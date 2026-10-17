@@ -1084,4 +1084,5 @@ enum DetectorType {
   GitBook = 1080;
   Loops = 1081;
   Unkey = 1082;
+  GCSHMACKey = 1084;
 }
