@@ -2,7 +2,9 @@ package azuresearchadminkey
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 
@@ -61,25 +63,10 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				if client == nil {
 					client = defaultClient
 				}
-				req, err := http.NewRequestWithContext(ctx, "GET", "https://"+resServiceMatch+".search.windows.net/servicestats?api-version=2023-10-01-Preview", nil)
-				if err != nil {
-					continue
-				}
-				req.Header.Add("api-key", resMatch)
-
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					} else if res.StatusCode == 401 || res.StatusCode == 403 {
-						// The secret is determinately not verified (nothing to do)
-					} else {
-						err = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
-						s1.SetVerificationError(err, resMatch)
-					}
-				} else {
-					s1.SetVerificationError(err, resMatch)
+				verified, verificationErr := verifyKey(ctx, client, resServiceMatch, resMatch)
+				s1.Verified = verified
+				if verificationErr != nil {
+					s1.SetVerificationError(verificationErr, resMatch)
 				}
 			}
 
@@ -88,6 +75,58 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	return results, nil
+}
+
+const maxErrorBodySize = 4 << 10
+
+type errorResponse struct {
+	Error struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	} `json:"error"`
+}
+
+func verifyKey(ctx context.Context, client *http.Client, service, key string) (bool, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+service+".search.windows.net/servicestats?api-version=2023-10-01-Preview", nil)
+	if err != nil {
+		return false, err
+	}
+	req.Header.Add("api-key", key)
+
+	res, err := client.Do(req)
+	if err != nil {
+		return false, err
+	}
+	defer func() {
+		_, _ = io.Copy(io.Discard, res.Body)
+		_ = res.Body.Close()
+	}()
+
+	switch {
+	case res.StatusCode >= 200 && res.StatusCode < 300:
+		return true, nil
+	case res.StatusCode == http.StatusUnauthorized, res.StatusCode == http.StatusForbidden:
+		// The secret is determinately not verified (nothing to do).
+		return false, nil
+	case res.StatusCode == http.StatusBadRequest:
+		body, readErr := io.ReadAll(io.LimitReader(res.Body, maxErrorBodySize))
+		if readErr == nil && isDisabledServiceResponse(body) {
+			// Azure Search returns HTTP 400 when the search service itself is disabled.
+			return false, nil
+		}
+		return false, fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
+	default:
+		return false, fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
+	}
+}
+
+func isDisabledServiceResponse(body []byte) bool {
+	var errResp errorResponse
+	if err := json.Unmarshal(body, &errResp); err != nil {
+		return false
+	}
+	return strings.Contains(errResp.Error.Message, "The search service") &&
+		strings.Contains(errResp.Error.Message, "is disabled")
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {
