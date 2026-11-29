@@ -36,8 +36,11 @@ var utf8ReplacementBytes = []byte(string(utf8.RuneError))
 // extractSubstrings sanitizes byte sequences to ensure consistent handling of malformed input
 // while maintaining readable content. It handles ASCII and UTF-8 data as follows:
 //
-// For ASCII range (0-127): preserves printable characters (32-126) while replacing
-// control characters with the UTF-8 replacement character.
+// For ASCII range (0-127): preserves printable characters (32-126) and ASCII
+// whitespace while replacing other control characters with the UTF-8
+// replacement character. Whitespace is preserved so line structure survives
+// sanitization: detectors rely on word boundaries around credentials, and
+// dropping line breaks would run adjacent assignments together.
 // https://cs.opensource.google/go/go/+/refs/tags/go1.23.3:src/unicode/utf8/utf8.go;l=16
 //
 // For multi-byte sequences: preserves valid UTF-8 as-is, while invalid sequences
@@ -49,7 +52,7 @@ func extractSubstrings(b []byte) []byte {
 		// If it's ASCII, handle separately.
 		// This is faster than decoding for common cases.
 		if b[idx] < utf8.RuneSelf {
-			if isPrintableByte(b[idx]) {
+			if isPrintableByte(b[idx]) || isWhitespaceByte(b[idx]) {
 				buf = append(buf, b[idx])
 			} else {
 				buf = append(buf, utf8ReplacementBytes...)
@@ -83,3 +86,14 @@ func extractSubstrings(b []byte) []byte {
 //
 // https://www.rapidtables.com/code/text/ascii-table.html
 func isPrintableByte(c byte) bool { return c > 31 && c < 127 }
+
+// isWhitespaceByte reports whether a byte is ASCII whitespace. It covers the
+// same set as unicode.IsSpace for the ASCII range, excluding space itself,
+// which isPrintableByte already accepts.
+func isWhitespaceByte(c byte) bool {
+	switch c {
+	case '\t', '\n', '\v', '\f', '\r':
+		return true
+	}
+	return false
+}

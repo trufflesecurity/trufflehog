@@ -2,8 +2,10 @@ package decoders
 
 import (
 	"bytes"
+	"encoding/binary"
 	"os"
 	"testing"
+	"unicode/utf16"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/sources"
 )
@@ -71,6 +73,46 @@ func TestUTF16Decoder(t *testing.T) {
 			}
 			if !bytes.Equal(decodedChunk.Data, tc.expected) {
 				t.Errorf("Expected decoded data: %s, got: %s", tc.expected, decodedChunk.Data)
+			}
+		})
+	}
+}
+
+// TestUTF16DecoderPreservesLineBreaks is a regression test for
+// https://github.com/trufflesecurity/trufflehog/issues/5611: newline-separated
+// assignments in UTF-16 files must keep their line breaks after decoding, or
+// detectors that require a word boundary after a credential ID miss the pair.
+func TestUTF16DecoderPreservesLineBreaks(t *testing.T) {
+	const text = "AWS_ACCESS_KEY_ID=AKIABCDFGHJKLMNPQRST\nAWS_SECRET_ACCESS_KEY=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\n"
+
+	encode := func(order binary.ByteOrder, bom []byte) []byte {
+		out := append([]byte{}, bom...)
+		for _, u := range utf16.Encode([]rune(text)) {
+			var b [2]byte
+			order.PutUint16(b[:], u)
+			out = append(out, b[:]...)
+		}
+		return out
+	}
+
+	testCases := []struct {
+		name  string
+		input []byte
+	}{
+		{"UTF-16LE with BOM", encode(binary.LittleEndian, []byte{0xFF, 0xFE})},
+		{"UTF-16BE without BOM", encode(binary.BigEndian, nil)},
+		{"UTF-16BE with BOM", encode(binary.BigEndian, []byte{0xFE, 0xFF})},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			chunk := &sources.Chunk{Data: tc.input}
+			decoded := (&UTF16{}).FromChunk(chunk)
+			if decoded == nil {
+				t.Fatal("expected decoded chunk, got nil")
+			}
+			if string(decoded.Data) != text {
+				t.Errorf("decoded data mismatch:\n got: %q\nwant: %q", decoded.Data, text)
 			}
 		})
 	}
