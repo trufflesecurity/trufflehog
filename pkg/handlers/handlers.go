@@ -72,7 +72,6 @@ func recoveredPanicError(ctx logContext.Context, r any, msg string) error {
 // This type is used to pass content through the processing pipeline
 // while carrying its detected MIME type, avoiding redundant type detection.
 type mimeTypeReader struct {
-	mimeExt  string
 	mimeName mimeType
 	io.Reader
 }
@@ -80,7 +79,6 @@ type mimeTypeReader struct {
 // newMimeTypeReaderFromFileReader creates a new mimeTypeReader from a fileReader.
 func newMimeTypeReaderFromFileReader(r fileReader) mimeTypeReader {
 	return mimeTypeReader{
-		mimeExt:  r.mime.Extension(),
 		mimeName: mimeType(r.mime.String()),
 		Reader:   r.BufferedReadSeeker,
 	}
@@ -104,7 +102,7 @@ func newMimeTypeReader(r io.Reader) (mimeTypeReader, error) {
 
 	mime := mimetype.Detect(buffer)
 
-	return mimeTypeReader{mimeExt: mime.Extension(), mimeName: mimeType(mime.String()), Reader: bufReader}, nil
+	return mimeTypeReader{mimeName: mimeType(mime.String()), Reader: bufReader}, nil
 }
 
 // newFileReader creates a fileReader from an io.Reader, optionally using BufferedFileWriter for certain formats.
