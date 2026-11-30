@@ -862,6 +862,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/voicegain"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/voodoosms"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/vouchery"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/voyageai"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/vpnapi"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/vultrapikey"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/vyte"
@@ -1799,6 +1800,7 @@ func buildDetectorList() []detectors.Detector {
 		&voicegain.Scanner{},
 		&voodoosms.Scanner{},
 		&vouchery.Scanner{},
+		&voyageai.Scanner{},
 		&vpnapi.Scanner{},
 		&vultrapikey.Scanner{},
 		&vyte.Scanner{},
@@ -1934,6 +1936,8 @@ func buildDetectorList() []detectors.Detector {
 			return !feature.ServalDetectorEnabled.Load()
 		case *basetenv1.Scanner, *basetenv2.Scanner:
 			return !feature.BasetenDetectorEnabled.Load()
+		case *voyageai.Scanner:
+			return !feature.VoyageAIDetectorEnabled.Load()
 		default:
 			return false
 		}
