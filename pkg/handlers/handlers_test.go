@@ -887,8 +887,6 @@ func mockChunkReader(chunks []sources.ChunkResult) sources.ChunkReader {
 	}
 }
 
-// TestPopulateChunkLineNumber verifies that populateChunkLineNumber correctly clones
-// metadata and sets line numbers for different metadata types.
 // countingReader counts the bytes read through it. It deliberately does not
 // implement io.Seeker, so HandleFile buffers it the way it buffers a pipe or an
 // HTTP response body.
@@ -909,9 +907,11 @@ func (c *countingReader) Read(p []byte) (int, error) {
 func pngContent(size int) []byte {
 	data := make([]byte, size)
 	_, _ = rand.New(rand.NewSource(1)).Read(data)
-	copy(data, "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89")
+	copy(data, pngHeader)
 	return data
 }
+
+const pngHeader = "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
 
 func gzipContent(t *testing.T, data []byte) []byte {
 	t.Helper()
@@ -968,17 +968,19 @@ func TestHandleFileDrainSkipped(t *testing.T) {
 	// that is not drained must cost no more than one buffered read past that.
 	const maxUndrainedRead = 64 << 10
 
+	png := pngContent(size)
+	gzippedPNG := gzipContent(t, png)
 	tests := []struct {
 		name      string
 		data      []byte
 		options   []func(*fileHandlingConfig)
 		wantDrain bool
 	}{
-		{name: "default drains skipped content", data: pngContent(size), wantDrain: true},
-		{name: "true drains skipped content", data: pngContent(size), options: []func(*fileHandlingConfig){WithDrainSkipped(true)}, wantDrain: true},
-		{name: "false stops after detection", data: pngContent(size), options: []func(*fileHandlingConfig){WithDrainSkipped(false)}},
-		{name: "default drains skipped content inside gzip", data: gzipContent(t, pngContent(size)), wantDrain: true},
-		{name: "false stops after detection inside gzip", data: gzipContent(t, pngContent(size)), options: []func(*fileHandlingConfig){WithDrainSkipped(false)}},
+		{name: "default drains skipped content", data: png, wantDrain: true},
+		{name: "true drains skipped content", data: png, options: []func(*fileHandlingConfig){WithDrainSkipped(true)}, wantDrain: true},
+		{name: "false stops after detection", data: png, options: []func(*fileHandlingConfig){WithDrainSkipped(false)}},
+		{name: "default drains skipped content inside gzip", data: gzippedPNG, wantDrain: true},
+		{name: "false stops after detection inside gzip", data: gzippedPNG, options: []func(*fileHandlingConfig){WithDrainSkipped(false)}},
 	}
 
 	for _, tc := range tests {
@@ -996,10 +998,15 @@ func TestHandleFileDrainSkipped(t *testing.T) {
 
 func TestHandleFileDrainSkippedLeavesScannedContentUnchanged(t *testing.T) {
 	text := []byte(strings.Repeat("aws_access_key_id = AKIAEXAMPLEEXAMPLE00\n", 1<<15))
+	tarOfPNGAndText := tarContent(t, map[string][]byte{"image": pngContent(1 << 20), "notes.txt": text})
+	rpmOfPNGAndText := rpmContent(t, map[string][]byte{"/image": pngContent(1 << 20), "/notes.txt": text})
 	inputs := map[string][]byte{
 		"text":                text,
-		"tar of png and text": tarContent(t, map[string][]byte{"image": pngContent(1 << 20), "notes.txt": text}),
+		"tar of png and text": tarOfPNGAndText,
 		"gzip of text":        gzipContent(t, text),
+		"tar inside tar":      tarContent(t, map[string][]byte{"inner": tarOfPNGAndText, "notes.txt": text}),
+		"rpm inside tar":      tarContent(t, map[string][]byte{"package": rpmOfPNGAndText, "notes.txt": text}),
+		"truncated tar":       tarOfPNGAndText[:len(tarOfPNGAndText)/2],
 	}
 	entries, err := os.ReadDir("testdata")
 	require.NoError(t, err)
@@ -1019,6 +1026,8 @@ func TestHandleFileDrainSkippedLeavesScannedContentUnchanged(t *testing.T) {
 	}
 }
 
+// TestPopulateChunkLineNumber verifies that populateChunkLineNumber correctly clones
+// metadata and sets line numbers for different metadata types.
 func TestPopulateChunkLineNumber(t *testing.T) {
 	tests := []struct {
 		name       string

@@ -39,6 +39,10 @@ type fileReader struct {
 	format           archives.Format
 	mime             *mimetype.MIME
 	isGenericArchive bool
+	// canAbandon is true when a skipped file may be left unread instead of
+	// drained. Only the code that creates the reader sets it, and only when the
+	// reader's producer neither blocks nor buffers the unread rest.
+	canAbandon bool
 
 	*iobuf.BufferedReadSeeker
 }
@@ -72,17 +76,19 @@ func recoveredPanicError(ctx logContext.Context, r any, msg string) error {
 // This type is used to pass content through the processing pipeline
 // while carrying its detected MIME type, avoiding redundant type detection.
 type mimeTypeReader struct {
-	mimeExt  string
-	mimeName mimeType
+	mimeExt    string
+	mimeName   mimeType
+	canAbandon bool
 	io.Reader
 }
 
 // newMimeTypeReaderFromFileReader creates a new mimeTypeReader from a fileReader.
 func newMimeTypeReaderFromFileReader(r fileReader) mimeTypeReader {
 	return mimeTypeReader{
-		mimeExt:  r.mime.Extension(),
-		mimeName: mimeType(r.mime.String()),
-		Reader:   r.BufferedReadSeeker,
+		mimeExt:    r.mime.Extension(),
+		mimeName:   mimeType(r.mime.String()),
+		canAbandon: r.canAbandon,
+		Reader:     r.BufferedReadSeeker,
 	}
 }
 
@@ -231,12 +237,14 @@ func WithSkipArchives(skip bool) func(*fileHandlingConfig) {
 	return func(c *fileHandlingConfig) { c.skipArchives = skip }
 }
 
-// WithDrainSkipped controls whether HandleFile reads a skipped file to the end
-// before returning. It defaults to true, which keeps a producer writing into a
-// pipe from blocking on a reader that stopped early. A caller whose reader can
-// be abandoned, such as an HTTP response body it closes after HandleFile
-// returns, passes false so a file skipped for its content type costs only the
-// bytes read to detect that type.
+// WithDrainSkipped controls whether HandleFile reads a file skipped as binary
+// or for an ignored extension to the end before returning. It defaults to
+// true, which keeps a producer writing into a pipe from blocking on a reader
+// that stopped early. A caller whose reader can be abandoned, such as an HTTP
+// response body it closes after HandleFile returns, passes false so a skipped
+// file costs about the bytes read to detect its type. Inside an archive, false
+// applies only to formats that move past an unread member without buffering
+// it. Other archive members are still drained.
 func WithDrainSkipped(drain bool) func(*fileHandlingConfig) {
 	return func(c *fileHandlingConfig) { c.drainSkipped = drain }
 }
@@ -336,19 +344,19 @@ var skipArchiverMimeTypes = map[mimeType]struct{}{
 // - archiveHandler is used for common archive formats supported by the archiver library (.zip, .tar, .gz, etc.).
 // - defaultHandler is used for non-archive files.
 // The selected handler is then returned, ready to handle the file according to its specific format and requirements.
-func selectHandler(mimeT mimeType, isGenericArchive bool, opts ...defaultHandlerOption) FileHandler {
+func selectHandler(mimeT mimeType, isGenericArchive bool) FileHandler {
 	switch mimeT {
 	case arMime, unixArMime, debMime:
-		return newARHandler(opts...)
+		return newARHandler()
 	case rpmMime, cpioMime:
-		return newRPMHandler(opts...)
+		return newRPMHandler()
 	case apkMime:
-		return newAPKHandler(opts...)
+		return newAPKHandler()
 	default:
 		if isGenericArchive {
-			return newArchiveHandler(opts...)
+			return newArchiveHandler()
 		}
-		return newDefaultHandler(defaultHandlerType, opts...)
+		return newDefaultHandler(defaultHandlerType)
 	}
 }
 
@@ -392,7 +400,6 @@ func HandleFile(
 		return fmt.Errorf("unable to HandleFile, error creating file reader: %w", err)
 	}
 	defer func() {
-		// Ensure all data is read to prevent broken pipe.
 		if closeErr := rdr.Close(); closeErr != nil {
 			if err != nil {
 				err = errors.Join(err, closeErr)
@@ -410,11 +417,12 @@ func HandleFile(
 		ctx.Logger().V(5).Info("skipping archive file", "mime", mimeT)
 		return nil
 	}
+	rdr.canAbandon = !config.drainSkipped
 
 	processingCtx, cancel := logContext.WithTimeout(ctx, maxTimeout)
 	defer cancel()
 
-	handler := selectHandler(mimeT, rdr.isGenericArchive, withDrainSkipped(config.drainSkipped))
+	handler := selectHandler(mimeT, rdr.isGenericArchive)
 	dataOrErrChan := handler.HandleFile(processingCtx, rdr) // Delegate to the specific handler to process the file.
 
 	return handleChunksWithError(processingCtx, dataOrErrChan, chunkSkel, reporter)

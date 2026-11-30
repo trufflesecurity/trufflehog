@@ -134,9 +134,9 @@ type apkHandler struct {
 }
 
 // newAPKHandler creates an apkHandler.
-func newAPKHandler(opts ...defaultHandlerOption) *apkHandler {
+func newAPKHandler() *apkHandler {
 	return &apkHandler{
-		defaultHandler: newDefaultHandler(apkHandlerType, opts...),
+		defaultHandler: newDefaultHandler(apkHandlerType),
 		keywordMatcher: getDefaultDetectorKeywordMatcher(),
 	}
 }
