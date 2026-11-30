@@ -26,9 +26,10 @@ const verifyURL = "https://api.voyageai.com/v1/files?limit=1"
 var (
 	defaultClient = common.SaneHttpClient()
 
-	// Voyage AI dashboard keys are "pa-" followed by 43 base64url characters.
-	// A key can end in "-", so explicit boundaries are used instead of \b.
-	keyPat = regexp.MustCompile(`(?:^|[^\w-])(pa-[\w-]{43})(?:[^\w-]|$)`)
+	// Voyage AI dashboard keys are "pa-" followed by 43 base64url characters. Keys can end in "-",
+	// so instead of \b the pattern takes the whole run of key characters and FromData drops runs of
+	// the wrong length. No trailing delimiter is consumed, so adjacent keys still match.
+	keyPat = regexp.MustCompile(`(?:^|[^\w-])(pa-[\w-]{43,})`)
 )
 
 // Keywords are used for efficiently pre-filtering chunks.
@@ -40,7 +41,9 @@ func (s Scanner) Keywords() []string {
 func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
 	uniqueMatches := make(map[string]struct{})
 	for _, match := range keyPat.FindAllStringSubmatch(string(data), -1) {
-		uniqueMatches[match[1]] = struct{}{}
+		if len(match[1]) == len("pa-")+43 {
+			uniqueMatches[match[1]] = struct{}{}
+		}
 	}
 
 	for key := range uniqueMatches {

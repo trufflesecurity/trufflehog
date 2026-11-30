@@ -5,10 +5,9 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
-
-	"github.com/google/go-cmp/cmp"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick"
@@ -27,8 +26,8 @@ func TestVoyageAI_Pattern(t *testing.T) {
 		{name: "env var", input: "VOYAGE_API_KEY=" + validKey, want: []string{validKey}},
 		{name: "quoted, deduplicated", input: `key = "` + validKey + `" # ` + validKey, want: []string{validKey}},
 		{name: "key ending in dash", input: "VOYAGE_API_KEY='" + dashEndKey + "'", want: []string{dashEndKey}},
-		{name: "too short", input: validKey[:45], want: nil},
-		{name: "too long", input: validKey + "X", want: nil},
+		{name: "adjacent keys", input: validKey + "\n" + dashEndKey + "," + validKey[:45] + "X", want: []string{dashEndKey, validKey, validKey[:45] + "X"}},
+		{name: "too short or too long", input: validKey[:45] + " " + validKey + "X", want: nil},
 		{name: "inside a longer token", input: "spa-" + validKey[3:], want: nil},
 	}
 
@@ -45,8 +44,8 @@ func TestVoyageAI_Pattern(t *testing.T) {
 					t.Errorf("SecretParts[key] = %q, want %q", r.SecretParts["key"], r.Raw)
 				}
 			}
-			if diff := cmp.Diff(test.want, got); diff != "" {
-				t.Errorf("(-want +got)\n%s", diff)
+			if slices.Sort(got); !slices.Equal(got, test.want) {
+				t.Errorf("got %q, want %q", got, test.want)
 			}
 		})
 	}
