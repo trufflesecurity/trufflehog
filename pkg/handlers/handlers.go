@@ -239,12 +239,14 @@ func WithSkipArchives(skip bool) func(*fileHandlingConfig) {
 
 // WithDrainSkipped controls whether HandleFile reads a file skipped as binary
 // or for an ignored extension to the end before returning. It defaults to
-// true, which keeps a producer writing into a pipe from blocking on a reader
-// that stopped early. A caller whose reader can be abandoned, such as an HTTP
-// response body it closes after HandleFile returns, passes false so a skipped
-// file costs about the bytes read to detect its type. False also covers the
-// decompressed content of a single compressed file, such as a .gz. Members
-// extracted from an archive are always drained.
+// true. HandleFile does not close the reader. The caller must close it after
+// HandleFile returns. With false, a producer writing into a pipe, such as git
+// output or stdin, blocks until the caller closes the reader. Keep the default
+// for a pipe-backed reader. Pass false for a reader the caller can abandon,
+// such as an HTTP response body. A skipped file then costs about the bytes
+// read to detect its type. False also covers the decompressed content of a
+// single compressed file, such as a .gz. Members extracted from an archive are
+// always drained.
 func WithDrainSkipped(drain bool) func(*fileHandlingConfig) {
 	return func(c *fileHandlingConfig) { c.drainSkipped = drain }
 }
