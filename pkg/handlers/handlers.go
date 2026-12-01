@@ -242,9 +242,9 @@ func WithSkipArchives(skip bool) func(*fileHandlingConfig) {
 // true, which keeps a producer writing into a pipe from blocking on a reader
 // that stopped early. A caller whose reader can be abandoned, such as an HTTP
 // response body it closes after HandleFile returns, passes false so a skipped
-// file costs about the bytes read to detect its type. Inside an archive, false
-// applies only to formats that move past an unread member without buffering
-// it. Other archive members are still drained.
+// file costs about the bytes read to detect its type. False also covers the
+// decompressed content of a single compressed file, such as a .gz. Members
+// extracted from an archive are always drained.
 func WithDrainSkipped(drain bool) func(*fileHandlingConfig) {
 	return func(c *fileHandlingConfig) { c.drainSkipped = drain }
 }

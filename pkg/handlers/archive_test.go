@@ -15,7 +15,6 @@ import (
 	"unicode/utf16"
 
 	"github.com/bodgit/sevenzip"
-	"github.com/mholt/archives"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -425,17 +424,4 @@ func TestArchiveHandlerRar5ZeroHeaderSize(t *testing.T) {
 			assert.NotContains(t, dataOrErr.Err.Error(), "panic")
 		}
 	}
-}
-
-func TestCanAbandonMembers(t *testing.T) {
-	// unlistedFormat stands in for a format added to archives later.
-	type unlistedFormat struct{ archives.Tar }
-	allowed := fileReader{canAbandon: true}
-
-	assert.True(t, canAbandonMembers(allowed, archives.Tar{}))
-	assert.True(t, canAbandonMembers(allowed, archives.Zip{}))
-	assert.True(t, canAbandonMembers(allowed, archives.SevenZip{}))
-	assert.False(t, canAbandonMembers(allowed, archives.Rar{}))
-	assert.False(t, canAbandonMembers(allowed, unlistedFormat{}))
-	assert.False(t, canAbandonMembers(fileReader{}, archives.Tar{}))
 }

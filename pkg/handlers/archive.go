@@ -153,11 +153,7 @@ func (h *archiveHandler) openArchive(
 
 		return h.openArchive(ctx, depth+1, rdr, dataOrErrChan)
 	case archives.Extractor:
-		err := archive.Extract(
-			logContext.WithValue(ctx, depthKey, depth+1),
-			reader,
-			h.extractorHandler(dataOrErrChan, canAbandonMembers(reader, archive)),
-		)
+		err := archive.Extract(logContext.WithValue(ctx, depthKey, depth+1), reader, h.extractorHandler(dataOrErrChan))
 		if err != nil {
 			return fmt.Errorf("error extracting archive with format: %s: %w", reader.format.MediaType(), err)
 		}
@@ -171,10 +167,7 @@ func (h *archiveHandler) openArchive(
 // It logs the extraction, checks for cancellation, and decides whether to skip the file based on its name or type,
 // particularly for binary files if configured to skip. If the file is not skipped, it recursively calls openArchive
 // to handle nested archives or to continue processing based on the file's content and depth in the archive structure.
-func (h *archiveHandler) extractorHandler(
-	dataOrErrChan chan DataOrErr,
-	canAbandon bool,
-) func(context.Context, archives.FileInfo) error {
+func (h *archiveHandler) extractorHandler(dataOrErrChan chan DataOrErr) func(context.Context, archives.FileInfo) error {
 	return func(ctx context.Context, file archives.FileInfo) error {
 		if common.IsDone(ctx) {
 			return ctx.Err()
@@ -242,27 +235,11 @@ func (h *archiveHandler) extractorHandler(
 			return fmt.Errorf("error creating reader for file %s: %w", file.Name(), err)
 		}
 		defer func() { _ = rdr.Close() }()
-		rdr.canAbandon = canAbandon
 
 		h.metrics.incFilesProcessed()
 		h.metrics.observeFileSize(fileSize)
 
 		lCtx.Logger().V(4).Info("Opened file successfully", "filename", file.Name(), "size", file.Size())
 		return h.openArchive(lCtx, depth, rdr, dataOrErrChan)
-	}
-}
-
-// canAbandonMembers reports whether skipped members that ex extracts from
-// parent may be left unread. That needs the caller to allow abandoning parent,
-// and ex to move past an unread member without buffering the rest of it.
-func canAbandonMembers(parent fileReader, ex archives.Extractor) bool {
-	if !parent.canAbandon {
-		return false
-	}
-	switch ex.(type) {
-	case archives.Tar, archives.Zip, archives.SevenZip:
-		return true
-	default:
-		return false
 	}
 }
