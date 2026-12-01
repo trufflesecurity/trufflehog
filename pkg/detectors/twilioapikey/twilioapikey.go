@@ -129,122 +129,16 @@ func verifyTwilioAPIKey(ctx context.Context, client *http.Client, apiKey, secret
 
 	switch resp.StatusCode {
 	case http.StatusOK:
-		extraData := make(map[string]string)
 		bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 		if err != nil {
 			return nil, false, err
 		}
 
-		var hasTwilioPayload bool
-
-		// Try decoding as Verify API /v2/Services response
-		var serviceResponse struct {
-			Services *[]struct {
-				FriendlyName string `json:"friendly_name"`
-				SID          string `json:"sid"`
-				AccountSID   string `json:"account_sid"`
-			} `json:"services"`
-		}
-		if err := json.Unmarshal(bodyBytes, &serviceResponse); err == nil && serviceResponse.Services != nil {
-			hasTwilioPayload = true
-			if len(*serviceResponse.Services) > 0 {
-				service := (*serviceResponse.Services)[0]
-				if service.FriendlyName != "" {
-					extraData["friendly_name"] = service.FriendlyName
-				}
-				if service.AccountSID != "" {
-					extraData["account_sid"] = service.AccountSID
-				}
-			}
-		}
-
-		// Try decoding as Core REST API Accounts list response (e.g. Accounts.json)
-		if !hasTwilioPayload {
-			var accountsList struct {
-				Accounts *[]struct {
-					SID             string `json:"sid"`
-					OwnerAccountSID string `json:"owner_account_sid"`
-					FriendlyName    string `json:"friendly_name"`
-					Status          string `json:"status"`
-					Type            string `json:"type"`
-				} `json:"accounts"`
-			}
-			if err := json.Unmarshal(bodyBytes, &accountsList); err == nil && accountsList.Accounts != nil {
-				hasTwilioPayload = true
-				if len(*accountsList.Accounts) > 0 {
-					var chosenAcc *struct {
-						SID             string `json:"sid"`
-						OwnerAccountSID string `json:"owner_account_sid"`
-						FriendlyName    string `json:"friendly_name"`
-						Status          string `json:"status"`
-						Type            string `json:"type"`
-					}
-					// Prefer the main (parent) account where OwnerAccountSID == SID
-					for i := range *accountsList.Accounts {
-						acc := &(*accountsList.Accounts)[i]
-						if acc.OwnerAccountSID != "" && acc.SID != "" && acc.OwnerAccountSID == acc.SID {
-							chosenAcc = acc
-							break
-						}
-					}
-					// If no main account was explicitly identified, prefer an active account over closed/suspended
-					if chosenAcc == nil {
-						for i := range *accountsList.Accounts {
-							acc := &(*accountsList.Accounts)[i]
-							if strings.EqualFold(acc.Status, "active") {
-								chosenAcc = acc
-								break
-							}
-						}
-					}
-					// Fallback to first account
-					if chosenAcc == nil {
-						chosenAcc = &(*accountsList.Accounts)[0]
-					}
-
-					if chosenAcc.SID != "" {
-						extraData["account_sid"] = chosenAcc.SID
-					}
-					if chosenAcc.FriendlyName != "" {
-						extraData["friendly_name"] = chosenAcc.FriendlyName
-					}
-					if chosenAcc.Status != "" {
-						extraData["status"] = chosenAcc.Status
-					}
-					if chosenAcc.Type != "" {
-						extraData["type"] = chosenAcc.Type
-					}
-				}
-			}
-		}
-
-		// Try decoding as single account response
-		if !hasTwilioPayload {
-			var singleAcc struct {
-				SID          string `json:"sid"`
-				FriendlyName string `json:"friendly_name"`
-				Status       string `json:"status"`
-				Type         string `json:"type"`
-			}
-			if err := json.Unmarshal(bodyBytes, &singleAcc); err == nil && strings.HasPrefix(singleAcc.SID, "AC") {
-				hasTwilioPayload = true
-				extraData["account_sid"] = singleAcc.SID
-				if singleAcc.FriendlyName != "" {
-					extraData["friendly_name"] = singleAcc.FriendlyName
-				}
-				if singleAcc.Status != "" {
-					extraData["status"] = singleAcc.Status
-				}
-				if singleAcc.Type != "" {
-					extraData["type"] = singleAcc.Type
-				}
-			}
-		}
-
+		extraData, ok := parseTwilioPayload(bodyBytes)
 		// Require a confirmed Twilio service or account structure to verify the credential.
 		// This prevents generic 200 OK responses (e.g. health check endpoints or auth proxy portals)
 		// from falsely validating arbitrary candidate credentials.
-		if !hasTwilioPayload {
+		if !ok {
 			return nil, false, fmt.Errorf("unexpected response payload from verifier endpoint")
 		}
 
@@ -257,5 +151,90 @@ func verifyTwilioAPIKey(ctx context.Context, client *http.Client, apiKey, secret
 		return nil, false, nil
 	default:
 		return nil, false, fmt.Errorf("unexpected HTTP response status %d", resp.StatusCode)
+	}
+}
+
+// account is a Core REST API Account resource (2010-04-01/Accounts).
+type account struct {
+	SID             string `json:"sid"`
+	OwnerAccountSID string `json:"owner_account_sid"`
+	FriendlyName    string `json:"friendly_name"`
+	Status          string `json:"status"`
+	Type            string `json:"type"`
+}
+
+// service is a Verify API Service resource (v2/Services).
+type service struct {
+	FriendlyName string `json:"friendly_name"`
+	AccountSID   string `json:"account_sid"`
+}
+
+// parseTwilioPayload extracts account metadata from a Verify Services list, a Core
+// Accounts list, or a single Core Account response. It reports false when the body
+// matches none of those shapes.
+func parseTwilioPayload(body []byte) (map[string]string, bool) {
+	extraData := make(map[string]string)
+
+	var services struct {
+		Services *[]service `json:"services"`
+	}
+	err := json.Unmarshal(body, &services)
+	if err == nil && services.Services != nil {
+		if len(*services.Services) > 0 {
+			svc := (*services.Services)[0]
+			setIfNotEmpty(extraData, "friendly_name", svc.FriendlyName)
+			setIfNotEmpty(extraData, "account_sid", svc.AccountSID)
+		}
+		return extraData, true
+	}
+
+	var accounts struct {
+		Accounts *[]account `json:"accounts"`
+	}
+	err = json.Unmarshal(body, &accounts)
+	if err == nil && accounts.Accounts != nil {
+		if len(*accounts.Accounts) > 0 {
+			addAccountData(extraData, selectAccount(*accounts.Accounts))
+		}
+		return extraData, true
+	}
+
+	var single account
+	err = json.Unmarshal(body, &single)
+	if err == nil && strings.HasPrefix(single.SID, "AC") {
+		addAccountData(extraData, single)
+		return extraData, true
+	}
+
+	return nil, false
+}
+
+// selectAccount picks the authenticating account from an Accounts list, which also
+// contains every subaccount. It prefers the main account (owner_account_sid == sid),
+// then the first active account, then the first entry. accounts must be non-empty.
+func selectAccount(accounts []account) account {
+	for _, acc := range accounts {
+		if acc.SID != "" && acc.OwnerAccountSID == acc.SID {
+			return acc
+		}
+	}
+	for _, acc := range accounts {
+		if strings.EqualFold(acc.Status, "active") {
+			return acc
+		}
+	}
+	return accounts[0]
+}
+
+func addAccountData(extraData map[string]string, acc account) {
+	setIfNotEmpty(extraData, "account_sid", acc.SID)
+	setIfNotEmpty(extraData, "friendly_name", acc.FriendlyName)
+	setIfNotEmpty(extraData, "status", acc.Status)
+	setIfNotEmpty(extraData, "type", acc.Type)
+}
+
+func setIfNotEmpty(m map[string]string, key, value string) {
+	if value != "" {
+		m[key] = value
 	}
 }

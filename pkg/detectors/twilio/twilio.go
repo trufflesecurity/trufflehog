@@ -152,7 +152,8 @@ func verifyTwilio(ctx context.Context, client *http.Client, key, sid, baseURL st
 	switch resp.StatusCode {
 	case http.StatusOK:
 		var account accountResponse
-		if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&account); err != nil {
+		err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&account)
+		if err != nil {
 			return nil, false, fmt.Errorf("unexpected response payload from verifier endpoint: %w", err)
 		}
 
