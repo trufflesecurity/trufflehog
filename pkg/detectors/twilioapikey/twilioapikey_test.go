@@ -135,7 +135,7 @@ func TestTwilioAPIKey_VerificationDeterminacy(t *testing.T) {
 			wantVerificationErr: false,
 		},
 		{
-			name:                "forbidden rejection is determinate",
+			name:                "forbidden_rejection_is_determinate",
 			client:              common.ConstantResponseHttpClient(http.StatusForbidden, ""),
 			wantVerified:        false,
 			wantVerificationErr: false,
@@ -279,7 +279,8 @@ func TestTwilioAPIKey_CustomEndpoint_ExactURIPreserved(t *testing.T) {
 	}
 
 	s := Scanner{client: client}
-	if err := s.SetConfiguredEndpoints("https://authproxy.corp.internal/v2/Services"); err != nil {
+	err := s.SetConfiguredEndpoints("https://authproxy.corp.internal/v2/Services")
+	if err != nil {
 		t.Fatalf("SetConfiguredEndpoints error = %v", err)
 	}
 
@@ -313,7 +314,8 @@ func TestTwilioAPIKey_CustomEndpoint_CustomPathPreserved(t *testing.T) {
 	}
 
 	s := Scanner{client: client}
-	if err := s.SetConfiguredEndpoints("https://mock-verifier.internal/api/verify"); err != nil {
+	err := s.SetConfiguredEndpoints("https://mock-verifier.internal/api/verify")
+	if err != nil {
 		t.Fatalf("SetConfiguredEndpoints error = %v", err)
 	}
 
@@ -348,7 +350,8 @@ func TestTwilioAPIKey_CustomEndpoint_MissingPathHitsRoot(t *testing.T) {
 	}
 
 	s := Scanner{client: client}
-	if err := s.SetConfiguredEndpoints("https://authproxy.corp.internal"); err != nil {
+	err := s.SetConfiguredEndpoints("https://authproxy.corp.internal")
+	if err != nil {
 		t.Fatalf("SetConfiguredEndpoints error = %v", err)
 	}
 
@@ -368,7 +371,7 @@ func TestTwilioAPIKey_CustomEndpoint_MissingPathHitsRoot(t *testing.T) {
 func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 	data := []byte(fmt.Sprintf("twilio %s %s", validAPIKey, validSecret))
 
-	t.Run("default cloud endpoint", func(t *testing.T) {
+	t.Run("default_cloud_endpoint", func(t *testing.T) {
 		var requestedURL string
 		client := &http.Client{
 			Transport: common.FakeTransport{
@@ -397,7 +400,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("configured custom endpoint exact uri preserved", func(t *testing.T) {
+	t.Run("configured_custom_endpoint_exact_uri_preserved", func(t *testing.T) {
 		var requestedURL string
 		client := &http.Client{
 			Transport: common.FakeTransport{
@@ -412,7 +415,8 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 
 		s := Scanner{client: client}
-		if err := s.SetConfiguredEndpoints("https://authproxy.corp.internal/v2/Services"); err != nil {
+		err := s.SetConfiguredEndpoints("https://authproxy.corp.internal/v2/Services")
+		if err != nil {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
@@ -430,7 +434,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("multi-endpoint first fails then succeeds clears error", func(t *testing.T) {
+	t.Run("multi_endpoint_first_fails_then_succeeds_clears_error", func(t *testing.T) {
 		client := &http.Client{
 			Transport: common.FakeTransport{
 				CreateResponse: func(req *http.Request) (*http.Response, error) {
@@ -449,7 +453,8 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 
 		s := Scanner{client: client}
-		if err := s.SetConfiguredEndpoints("https://fail-proxy.internal.net/v2/Services", "https://success-proxy.internal.net/v2/Services"); err != nil {
+		err := s.SetConfiguredEndpoints("https://fail-proxy.internal.net/v2/Services", "https://success-proxy.internal.net/v2/Services")
+		if err != nil {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
@@ -465,7 +470,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("configured custom endpoint with custom path preserved", func(t *testing.T) {
+	t.Run("configured_custom_endpoint_with_custom_path_preserved", func(t *testing.T) {
 		var requestedURL string
 		client := &http.Client{
 			Transport: common.FakeTransport{
@@ -480,7 +485,8 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 
 		s := Scanner{client: client}
-		if err := s.SetConfiguredEndpoints("https://mock-verifier.internal/api/verify"); err != nil {
+		err := s.SetConfiguredEndpoints("https://mock-verifier.internal/api/verify")
+		if err != nil {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
@@ -498,7 +504,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("configured custom endpoint targeting Core Accounts.json API", func(t *testing.T) {
+	t.Run("configured_custom_endpoint_targeting_core_accounts_json_api", func(t *testing.T) {
 		var requestedURL string
 		client := &http.Client{
 			Transport: common.FakeTransport{
@@ -513,7 +519,8 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 
 		s := Scanner{client: client}
-		if err := s.SetConfiguredEndpoints("https://api.twilio.com/2010-04-01/Accounts.json"); err != nil {
+		err := s.SetConfiguredEndpoints("https://api.twilio.com/2010-04-01/Accounts.json")
+		if err != nil {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
@@ -544,7 +551,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("configured custom endpoint targeting Accounts.json prefers main active account over closed subaccount", func(t *testing.T) {
+	t.Run("configured_custom_endpoint_targeting_accounts_json_prefers_main_active_account_over_closed_subaccount", func(t *testing.T) {
 		mockAccountsJSON := `{
 			"accounts": [
 				{
@@ -575,7 +582,8 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 
 		s := Scanner{client: client}
-		if err := s.SetConfiguredEndpoints("https://api.twilio.com/2010-04-01/Accounts.json"); err != nil {
+		err := s.SetConfiguredEndpoints("https://api.twilio.com/2010-04-01/Accounts.json")
+		if err != nil {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
@@ -597,7 +605,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("configured custom endpoint with trailing slash on custom path", func(t *testing.T) {
+	t.Run("configured_custom_endpoint_with_trailing_slash_on_custom_path", func(t *testing.T) {
 		var requestedURL string
 		client := &http.Client{
 			Transport: common.FakeTransport{
@@ -612,7 +620,8 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 
 		s := Scanner{client: client}
-		if err := s.SetConfiguredEndpoints("https://mock-verifier.internal/api/verify/"); err != nil {
+		err := s.SetConfiguredEndpoints("https://mock-verifier.internal/api/verify/")
+		if err != nil {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
@@ -629,7 +638,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("response body read error returns verification error", func(t *testing.T) {
+	t.Run("response_body_read_error_returns_verification_error", func(t *testing.T) {
 		client := &http.Client{
 			Transport: common.FakeTransport{
 				CreateResponse: func(req *http.Request) (*http.Response, error) {
@@ -657,7 +666,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("generic 200 OK without Twilio payload returns unverified", func(t *testing.T) {
+	t.Run("generic_200_ok_without_twilio_payload_returns_unverified", func(t *testing.T) {
 		client := &http.Client{
 			Transport: common.FakeTransport{
 				CreateResponse: func(req *http.Request) (*http.Response, error) {
@@ -670,7 +679,8 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 
 		s := Scanner{client: client}
-		if err := s.SetConfiguredEndpoints("https://proxy.internal/"); err != nil {
+		err := s.SetConfiguredEndpoints("https://proxy.internal/")
+		if err != nil {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
@@ -686,7 +696,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("custom endpoint with userinfo verifies without error", func(t *testing.T) {
+	t.Run("custom_endpoint_with_userinfo_verifies_without_error", func(t *testing.T) {
 		client := &http.Client{
 			Transport: common.FakeTransport{
 				CreateResponse: func(req *http.Request) (*http.Response, error) {
@@ -699,7 +709,8 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 
 		s := Scanner{client: client}
-		if err := s.SetConfiguredEndpoints("https://user:secret123@authproxy.corp.internal"); err != nil {
+		err := s.SetConfiguredEndpoints("https://user:secret123@authproxy.corp.internal")
+		if err != nil {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
@@ -712,7 +723,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("useCloudEndpoint false skips verification without outbound network requests", func(t *testing.T) {
+	t.Run("use_cloud_endpoint_false_skips_verification_without_outbound_network_requests", func(t *testing.T) {
 		var requestCount int
 		client := &http.Client{
 			Transport: common.FakeTransport{
@@ -749,7 +760,8 @@ func TestTwilioAPIKey_Verification_ClosedAccount_AccountsList(t *testing.T) {
 
 	client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)
 	s := Scanner{client: client}
-	if err := s.SetConfiguredEndpoints("https://api.twilio.com/2010-04-01/Accounts.json"); err != nil {
+	err := s.SetConfiguredEndpoints("https://api.twilio.com/2010-04-01/Accounts.json")
+	if err != nil {
 		t.Fatalf("SetConfiguredEndpoints error = %v", err)
 	}
 
@@ -785,7 +797,8 @@ func TestTwilioAPIKey_Verification_ClosedAccount_SingleAccount(t *testing.T) {
 
 	client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)
 	s := Scanner{client: client}
-	if err := s.SetConfiguredEndpoints("https://api.twilio.com/2010-04-01/Accounts/AC12345678901234567890123456789012.json"); err != nil {
+	err := s.SetConfiguredEndpoints("https://api.twilio.com/2010-04-01/Accounts/AC12345678901234567890123456789012.json")
+	if err != nil {
 		t.Fatalf("SetConfiguredEndpoints error = %v", err)
 	}
 
@@ -818,7 +831,8 @@ func TestTwilioAPIKey_Verification_SuspendedAccount(t *testing.T) {
 
 	client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)
 	s := Scanner{client: client}
-	if err := s.SetConfiguredEndpoints("https://api.twilio.com/2010-04-01/Accounts.json"); err != nil {
+	err := s.SetConfiguredEndpoints("https://api.twilio.com/2010-04-01/Accounts.json")
+	if err != nil {
 		t.Fatalf("SetConfiguredEndpoints error = %v", err)
 	}
 
@@ -848,7 +862,8 @@ func TestTwilioAPIKey_Verification_ClosedAccount_CaseInsensitive(t *testing.T) {
 
 	client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)
 	s := Scanner{client: client}
-	if err := s.SetConfiguredEndpoints("https://api.twilio.com/2010-04-01/Accounts/AC12345678901234567890123456789012.json"); err != nil {
+	err := s.SetConfiguredEndpoints("https://api.twilio.com/2010-04-01/Accounts/AC12345678901234567890123456789012.json")
+	if err != nil {
 		t.Fatalf("SetConfiguredEndpoints error = %v", err)
 	}
 

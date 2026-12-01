@@ -117,7 +117,7 @@ func TestTwilio_VerificationDeterminacy(t *testing.T) {
 			wantVerificationErr: false,
 		},
 		{
-			name:                "forbidden rejection is determinate",
+			name:                "forbidden_rejection_is_determinate",
 			client:              common.ConstantResponseHttpClient(http.StatusForbidden, ""),
 			wantVerified:        false,
 			wantVerificationErr: false,
@@ -277,7 +277,7 @@ func TestTwilio_Verification_HappyPath_SuspendedAccount(t *testing.T) {
 func TestTwilio_EndpointCustomization(t *testing.T) {
 	data := []byte(fmt.Sprintf("twilio sid %s key %s", validSid, validKey))
 
-	t.Run("default cloud endpoint", func(t *testing.T) {
+	t.Run("default_cloud_endpoint", func(t *testing.T) {
 		var requestedURL string
 		client := &http.Client{
 			Transport: common.FakeTransport{
@@ -306,7 +306,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("configured custom endpoint", func(t *testing.T) {
+	t.Run("configured_custom_endpoint", func(t *testing.T) {
 		var requestedURL string
 		client := &http.Client{
 			Transport: common.FakeTransport{
@@ -321,7 +321,8 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 
 		s := Scanner{client: client}
-		if err := s.SetConfiguredEndpoints("https://custom-proxy.internal.net"); err != nil {
+		err := s.SetConfiguredEndpoints("https://custom-proxy.internal.net")
+		if err != nil {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
@@ -339,7 +340,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("trailing slash normalization", func(t *testing.T) {
+	t.Run("trailing_slash_normalization", func(t *testing.T) {
 		var requestedURL string
 		client := &http.Client{
 			Transport: common.FakeTransport{
@@ -354,7 +355,8 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 
 		s := Scanner{client: client}
-		if err := s.SetConfiguredEndpoints("https://custom-proxy.internal.net/"); err != nil {
+		err := s.SetConfiguredEndpoints("https://custom-proxy.internal.net/")
+		if err != nil {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
@@ -372,7 +374,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("multi-endpoint first fails then succeeds clears error", func(t *testing.T) {
+	t.Run("multi_endpoint_first_fails_then_succeeds_clears_error", func(t *testing.T) {
 		client := &http.Client{
 			Transport: common.FakeTransport{
 				CreateResponse: func(req *http.Request) (*http.Response, error) {
@@ -391,7 +393,8 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 
 		s := Scanner{client: client}
-		if err := s.SetConfiguredEndpoints("https://fail-proxy.internal.net", "https://success-proxy.internal.net"); err != nil {
+		err := s.SetConfiguredEndpoints("https://fail-proxy.internal.net", "https://success-proxy.internal.net")
+		if err != nil {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
@@ -407,7 +410,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("configured custom endpoint already ending with /2010-04-01/Accounts does not duplicate prefix", func(t *testing.T) {
+	t.Run("configured_custom_endpoint_already_ending_with_2010_04_01_accounts_does_not_duplicate_prefix", func(t *testing.T) {
 		var requestedURL string
 		client := &http.Client{
 			Transport: common.FakeTransport{
@@ -422,7 +425,8 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 
 		s := Scanner{client: client}
-		if err := s.SetConfiguredEndpoints("https://custom-proxy.internal.net/2010-04-01/Accounts"); err != nil {
+		err := s.SetConfiguredEndpoints("https://custom-proxy.internal.net/2010-04-01/Accounts")
+		if err != nil {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
@@ -440,7 +444,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("configured custom endpoint already ending with /2010-04-01/Accounts.json does not duplicate prefix", func(t *testing.T) {
+	t.Run("configured_custom_endpoint_already_ending_with_2010_04_01_accounts_json_does_not_duplicate_prefix", func(t *testing.T) {
 		var requestedURL string
 		client := &http.Client{
 			Transport: common.FakeTransport{
@@ -455,7 +459,8 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 
 		s := Scanner{client: client}
-		if err := s.SetConfiguredEndpoints("https://custom-proxy.internal.net/2010-04-01/Accounts.json"); err != nil {
+		err := s.SetConfiguredEndpoints("https://custom-proxy.internal.net/2010-04-01/Accounts.json")
+		if err != nil {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
@@ -473,7 +478,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("omitted SID in 200 response returns verification error", func(t *testing.T) {
+	t.Run("omitted_sid_in_200_response_returns_verification_error", func(t *testing.T) {
 		mockBody := fmt.Sprintf(`{"owner_account_sid":"%s","friendly_name":"Primary Account","status":"active"}`, validSid)
 		client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)
 
@@ -493,7 +498,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("non-JSON 200 response returns verification error", func(t *testing.T) {
+	t.Run("non_json_200_response_returns_verification_error", func(t *testing.T) {
 		client := common.ConstantResponseHttpClient(http.StatusOK, "<html><body>Auth Proxy Portal</body></html>")
 
 		s := newTestScanner(client)
@@ -512,7 +517,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("mismatched SID in 200 response returns verification error", func(t *testing.T) {
+	t.Run("mismatched_sid_in_200_response_returns_verification_error", func(t *testing.T) {
 		mockBody := `{"sid":"AC99999999999999999999999999999999","friendly_name":"Other Account","status":"active"}`
 		client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)
 
@@ -532,7 +537,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("non-AC prefix SID in 200 response returns verification error", func(t *testing.T) {
+	t.Run("non_ac_prefix_sid_in_200_response_returns_verification_error", func(t *testing.T) {
 		mockBody := fmt.Sprintf(`{"sid":"SK%s","friendly_name":"API Key Response","status":"active"}`, validSid[2:])
 		client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)
 
@@ -552,7 +557,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("useCloudEndpoint false skips verification without outbound network requests", func(t *testing.T) {
+	t.Run("use_cloud_endpoint_false_skips_verification_without_outbound_network_requests", func(t *testing.T) {
 		var requestCount int
 		client := &http.Client{
 			Transport: common.FakeTransport{
@@ -582,7 +587,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 	})
 
-	t.Run("closed account reports unverified with status closed", func(t *testing.T) {
+	t.Run("closed_account_reports_unverified_with_status_closed", func(t *testing.T) {
 		mockBody := fmt.Sprintf(`{"sid":"%s","friendly_name":"Closed Project","status":"closed","type":"Full"}`, validSid)
 		client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)
 
