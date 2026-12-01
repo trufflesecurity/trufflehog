@@ -62,6 +62,7 @@ var (
 	ServalDetectorEnabled                    atomic.Bool
 	ProntunoApiKeyDetectorEnabled            atomic.Bool
 	ProntunoSmtpPasswordDetectorEnabled      atomic.Bool
+	BasetenDetectorEnabled                   atomic.Bool
 )
 
 type AtomicString struct {

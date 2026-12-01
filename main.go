@@ -611,6 +611,7 @@ func run(state overseer.State, logSync func() error) {
 	feature.ServalDetectorEnabled.Store(true)
 	feature.ProntunoApiKeyDetectorEnabled.Store(true)
 	feature.ProntunoSmtpPasswordDetectorEnabled.Store(true)
+	feature.BasetenDetectorEnabled.Store(true)
 
 	conf := &config.Config{}
 	if *configFilename != "" {
