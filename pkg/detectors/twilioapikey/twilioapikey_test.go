@@ -544,6 +544,59 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 	})
 
+	t.Run("configured custom endpoint targeting Accounts.json prefers main active account over closed subaccount", func(t *testing.T) {
+		mockAccountsJSON := `{
+			"accounts": [
+				{
+					"sid": "ACsubaccount000000000000000000000",
+					"owner_account_sid": "ACmainaccount00000000000000000000",
+					"friendly_name": "Closed Subaccount",
+					"status": "closed",
+					"type": "Full"
+				},
+				{
+					"sid": "ACmainaccount00000000000000000000",
+					"owner_account_sid": "ACmainaccount00000000000000000000",
+					"friendly_name": "Primary Active Account",
+					"status": "active",
+					"type": "Full"
+				}
+			]
+		}`
+		client := &http.Client{
+			Transport: common.FakeTransport{
+				CreateResponse: func(req *http.Request) (*http.Response, error) {
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Body:       io.NopCloser(strings.NewReader(mockAccountsJSON)),
+					}, nil
+				},
+			},
+		}
+
+		s := Scanner{client: client}
+		if err := s.SetConfiguredEndpoints("https://api.twilio.com/2010-04-01/Accounts.json"); err != nil {
+			t.Fatalf("SetConfiguredEndpoints error = %v", err)
+		}
+
+		results, err := s.FromData(context.Background(), true, data)
+		if err != nil {
+			t.Fatalf("FromData() error = %v", err)
+		}
+		if len(results) != 1 || !results[0].Verified {
+			t.Fatalf("expected verified result for active main account, got %+v", results)
+		}
+		if results[0].ExtraData["account_sid"] != "ACmainaccount00000000000000000000" {
+			t.Errorf("account_sid = %q, want ACmainaccount00000000000000000000", results[0].ExtraData["account_sid"])
+		}
+		if results[0].ExtraData["friendly_name"] != "Primary Active Account" {
+			t.Errorf("friendly_name = %q, want Primary Active Account", results[0].ExtraData["friendly_name"])
+		}
+		if results[0].ExtraData["status"] != "active" {
+			t.Errorf("status = %q, want active", results[0].ExtraData["status"])
+		}
+	})
+
 	t.Run("configured custom endpoint with trailing slash on custom path", func(t *testing.T) {
 		var requestedURL string
 		client := &http.Client{

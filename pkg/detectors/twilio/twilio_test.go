@@ -440,6 +440,39 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 	})
 
+	t.Run("configured custom endpoint already ending with /2010-04-01/Accounts.json does not duplicate prefix", func(t *testing.T) {
+		var requestedURL string
+		client := &http.Client{
+			Transport: common.FakeTransport{
+				CreateResponse: func(req *http.Request) (*http.Response, error) {
+					requestedURL = req.URL.String()
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Body:       io.NopCloser(strings.NewReader(fmt.Sprintf(`{"sid":"%s","status":"active"}`, validSid))),
+					}, nil
+				},
+			},
+		}
+
+		s := Scanner{client: client}
+		if err := s.SetConfiguredEndpoints("https://custom-proxy.internal.net/2010-04-01/Accounts.json"); err != nil {
+			t.Fatalf("SetConfiguredEndpoints error = %v", err)
+		}
+
+		results, err := s.FromData(context.Background(), true, data)
+		if err != nil {
+			t.Fatalf("FromData() error = %v", err)
+		}
+		if len(results) != 1 || !results[0].Verified {
+			t.Fatalf("expected verified result, got %+v", results)
+		}
+
+		wantURL := fmt.Sprintf("https://custom-proxy.internal.net/2010-04-01/Accounts/%s.json", validSid)
+		if requestedURL != wantURL {
+			t.Errorf("requestedURL = %q, want %q", requestedURL, wantURL)
+		}
+	})
+
 	t.Run("omitted SID in 200 response returns verification error", func(t *testing.T) {
 		mockBody := fmt.Sprintf(`{"owner_account_sid":"%s","friendly_name":"Primary Account","status":"active"}`, validSid)
 		client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)

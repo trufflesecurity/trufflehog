@@ -162,27 +162,57 @@ func verifyTwilioAPIKey(ctx context.Context, client *http.Client, apiKey, secret
 		if !hasTwilioPayload {
 			var accountsList struct {
 				Accounts *[]struct {
-					SID          string `json:"sid"`
-					FriendlyName string `json:"friendly_name"`
-					Status       string `json:"status"`
-					Type         string `json:"type"`
+					SID             string `json:"sid"`
+					OwnerAccountSID string `json:"owner_account_sid"`
+					FriendlyName    string `json:"friendly_name"`
+					Status          string `json:"status"`
+					Type            string `json:"type"`
 				} `json:"accounts"`
 			}
 			if err := json.Unmarshal(bodyBytes, &accountsList); err == nil && accountsList.Accounts != nil {
 				hasTwilioPayload = true
 				if len(*accountsList.Accounts) > 0 {
-					acc := (*accountsList.Accounts)[0]
-					if acc.SID != "" {
-						extraData["account_sid"] = acc.SID
+					var chosenAcc *struct {
+						SID             string `json:"sid"`
+						OwnerAccountSID string `json:"owner_account_sid"`
+						FriendlyName    string `json:"friendly_name"`
+						Status          string `json:"status"`
+						Type            string `json:"type"`
 					}
-					if acc.FriendlyName != "" {
-						extraData["friendly_name"] = acc.FriendlyName
+					// Prefer the main (parent) account where OwnerAccountSID == SID
+					for i := range *accountsList.Accounts {
+						acc := &(*accountsList.Accounts)[i]
+						if acc.OwnerAccountSID != "" && acc.SID != "" && acc.OwnerAccountSID == acc.SID {
+							chosenAcc = acc
+							break
+						}
 					}
-					if acc.Status != "" {
-						extraData["status"] = acc.Status
+					// If no main account was explicitly identified, prefer an active account over closed/suspended
+					if chosenAcc == nil {
+						for i := range *accountsList.Accounts {
+							acc := &(*accountsList.Accounts)[i]
+							if strings.EqualFold(acc.Status, "active") {
+								chosenAcc = acc
+								break
+							}
+						}
 					}
-					if acc.Type != "" {
-						extraData["type"] = acc.Type
+					// Fallback to first account
+					if chosenAcc == nil {
+						chosenAcc = &(*accountsList.Accounts)[0]
+					}
+
+					if chosenAcc.SID != "" {
+						extraData["account_sid"] = chosenAcc.SID
+					}
+					if chosenAcc.FriendlyName != "" {
+						extraData["friendly_name"] = chosenAcc.FriendlyName
+					}
+					if chosenAcc.Status != "" {
+						extraData["status"] = chosenAcc.Status
+					}
+					if chosenAcc.Type != "" {
+						extraData["type"] = chosenAcc.Type
 					}
 				}
 			}

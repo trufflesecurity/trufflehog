@@ -126,6 +126,8 @@ func verifyTwilio(ctx context.Context, client *http.Client, key, sid, baseURL st
 	switch {
 	case strings.HasSuffix(baseURL, fmt.Sprintf("/2010-04-01/Accounts/%s.json", sid)):
 		reqURL = baseURL
+	case strings.HasSuffix(baseURL, "/2010-04-01/Accounts.json"):
+		reqURL = strings.TrimSuffix(baseURL, ".json") + fmt.Sprintf("/%s.json", sid)
 	case strings.HasSuffix(baseURL, "/2010-04-01/Accounts"):
 		reqURL = fmt.Sprintf("%s/%s.json", baseURL, sid)
 	default:
