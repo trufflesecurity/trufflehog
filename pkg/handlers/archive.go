@@ -149,6 +149,7 @@ func (h *archiveHandler) openArchive(
 			)
 		}
 		defer func() { _ = rdr.Close() }()
+		rdr.canAbandon = reader.canAbandon
 
 		return h.openArchive(ctx, depth+1, rdr, dataOrErrChan)
 	case archives.Extractor:
