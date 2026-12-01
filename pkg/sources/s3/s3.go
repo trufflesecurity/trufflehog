@@ -475,7 +475,13 @@ func (s *Source) scanBucket(
 
 	regionalClient, err := s.getRegionalClientForBucket(ctx, client, role, bucket)
 	if err != nil {
-		ctx.Logger().Error(err, "could not get regional client for bucket")
+		if ctx.Err() != nil {
+			ctx.Logger().V(4).Info("Skipping bucket", "reason", "scan cancelled")
+			return 0
+		}
+		// Reported rather than logged so the bucket counts as a failed unit
+		// instead of the scan finishing as if it had been scanned.
+		_ = reporter.ChunkErr(ctx, fmt.Errorf("could not get regional client for bucket %q: %w", bucket, err))
 		return 0
 	}
 
@@ -500,17 +506,22 @@ func (s *Source) scanBucket(
 	for paginator.HasMorePages() {
 		output, err := paginator.NextPage(ctx)
 		if err != nil {
-			if s.listErrorsAreExpected(role) {
+			switch {
+			case ctx.Err() != nil:
+				// A pause or stop cuts the listing off; that is not a failure of the bucket.
+				ctx.Logger().V(4).Info("Skipping bucket", "reason", "scan cancelled")
+			case s.listErrorsAreExpected(role):
 				// Our documentation blesses specifying a role to assume without specifying buckets to scan, which will
 				// often cause this to happen a lot (because in that case the scanner tries to scan every bucket in the
 				// account, but the role probably doesn't have access to all of them). This makes it expected behavior
 				// and therefore not an error.
 				ctx.Logger().V(4).Info("Skipping bucket", "reason", "role cannot list objects", "error", err)
-			} else {
+			default:
 				// This can also be a failure to assume the role itself: role credentials
 				// are resolved lazily, so the first request that needs them surfaces the
-				// STS error here rather than at client construction.
-				ctx.Logger().Error(err, "could not list objects in bucket")
+				// STS error here rather than at client construction. It is reported
+				// rather than logged so the bucket counts as a failed unit.
+				_ = reporter.ChunkErr(ctx, fmt.Errorf("could not list objects in bucket %q: %w", bucket, err))
 			}
 			s.metricsCollector.RecordBucketListError(bucket, role)
 			listFailed = true

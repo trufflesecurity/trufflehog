@@ -726,3 +726,45 @@ func TestSource_DebugLogging(t *testing.T) {
 		logtest.CheckNoDebugLines(t, runSource(t, false))
 	})
 }
+
+func TestSource_ChunkUnit_ReportsBucketFailures(t *testing.T) {
+	fake := &fakeS3{buckets: map[string]fakeBucket{
+		"bucket": {objects: map[string]string{"a.txt": "a"}},
+		"slow":   {objects: map[string]string{"a.txt": "a"}, countDelay: time.Minute},
+	}}
+	server := httptest.NewServer(fake)
+	t.Cleanup(server.Close)
+
+	newSource := func(t *testing.T) *Source {
+		conn, err := anypb.New(&sourcespb.S3{
+			Credential: &sourcespb.S3_Unauthenticated{},
+			Endpoint:   server.URL,
+		})
+		require.NoError(t, err)
+		s := &Source{}
+		require.NoError(t, s.Init(context.Background(), "s3 test source", 0, 0, false, conn, 1))
+		return s
+	}
+
+	t.Run("listing failure is reported", func(t *testing.T) {
+		reporter := sourcestest.TestReporter{}
+		require.NoError(t, newSource(t).ChunkUnit(context.Background(), S3SourceUnit{Bucket: "missing"}, &reporter))
+		require.Len(t, reporter.ChunkErrs, 1)
+		assert.Contains(t, reporter.ChunkErrs[0].Error(), `could not list objects in bucket "missing"`)
+	})
+
+	t.Run("successful listing reports nothing", func(t *testing.T) {
+		reporter := sourcestest.TestReporter{}
+		require.NoError(t, newSource(t).ChunkUnit(context.Background(), S3SourceUnit{Bucket: "bucket"}, &reporter))
+		assert.Empty(t, reporter.ChunkErrs)
+		assert.NotEmpty(t, reporter.Chunks)
+	})
+
+	t.Run("listing cut off by cancellation is not reported", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+		t.Cleanup(cancel)
+		reporter := sourcestest.TestReporter{}
+		require.NoError(t, newSource(t).ChunkUnit(ctx, S3SourceUnit{Bucket: "slow"}, &reporter))
+		assert.Empty(t, reporter.ChunkErrs)
+	})
+}
