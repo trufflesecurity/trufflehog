@@ -109,6 +109,45 @@ func TestPypi_LongTokenNotTruncated(t *testing.T) {
 	}
 }
 
+// TestPypi_LongTokenThroughEngineWindow guards the MaxSecretSize override. The
+// scanning engine only passes a keyword-centered window of the chunk to
+// FromData (512 bytes by default). Project-scoped PyPI tokens run well past
+// that, so without MaxSecretSize the token is truncated before the regex sees
+// it and verification fails. This exercises the full Aho-Corasick windowing
+// path rather than calling FromData on the whole input directly.
+func TestPypi_LongTokenThroughEngineWindow(t *testing.T) {
+	// 922 characters in total: the keyword prefix plus a 900-character
+	// payload, within the pattern bound but far past the 512-byte default
+	// engine window.
+	token := "pypi-AgEIcHlwaS5vcmcCJ" + strings.Repeat("aB3-_x", 150)
+	chunk := []byte("PYPI_TOKEN=" + token + "\n")
+
+	d := Scanner{}
+	core := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})
+	matches := core.FindDetectorMatches(chunk)
+	if len(matches) == 0 {
+		t.Fatal("no detector matches for long token")
+	}
+
+	var found bool
+	for _, m := range matches {
+		for _, data := range m.Matches() {
+			results, err := d.FromData(context.Background(), false, data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, r := range results {
+				if string(r.Raw) == token {
+					found = true
+				}
+			}
+		}
+	}
+	if !found {
+		t.Errorf("full %d-char token was not captured through the engine window (MaxSecretSize regression?)", len(token))
+	}
+}
+
 func TestPypi_VerifyEndpointRouting(t *testing.T) {
 	const controlToken = "pypi-AgEIcHlwaS5vcmcCJDQyM2M0Yjg4LWUyNDnnnnhhMy1hNigyLWI2ZWUyMTMwYzI2MgACKlszLCJhOWQwMWE0MS01Nzk4LTQyOWYtOTk4MS1lYzE5NTJhM2E3YzgiXQAABiBeGtDnnnnnV32VpiyeU-YUDKplSv0E5ngmwsnHaV2jGg"
 

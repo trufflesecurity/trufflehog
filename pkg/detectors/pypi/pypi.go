@@ -22,6 +22,17 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.MaxSecretSizeProvider = (*Scanner)(nil)
+
+// maxSecretSize overrides the engine's default keyword window (512 bytes) so
+// the full token is passed to FromData. The longest token the pattern can
+// match is 1027 characters (the "pypi-" prefix, the 22-character TestPyPI
+// header, and a 1000-character payload), and project-scoped tokens run well
+// past 512 characters; without this the engine truncates the chunk window
+// and verification fails. The value leaves headroom over the pattern bound.
+const maxSecretSize = 2048
+
+func (s Scanner) MaxSecretSize() int64 { return maxSecretSize }
 
 var (
 	defaultClient = common.SaneHttpClient()
