@@ -16,6 +16,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/log"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/endpoints"
+	"golang.org/x/sync/errgroup"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
 
@@ -36,11 +37,9 @@ const (
 )
 
 // Ensure the Source satisfies the interfaces at compile time.
-// SourceUnitChunker is not implemented yet, which keeps SourceManager on the
-// non-unit Chunks path for scans.
 var (
 	_ sources.Source                 = (*Source)(nil)
-	_ sources.SourceUnitEnumerator   = (*Source)(nil)
+	_ sources.SourceUnitEnumChunker  = (*Source)(nil)
 	_ sources.SourceUnitUnmarshaller = (*Source)(nil)
 )
 
@@ -63,6 +62,7 @@ func (s *Source) JobID() sources.JobID {
 type objectManager interface {
 	ListBuckets(context.Context) ([]string, error)
 	ListObjects(context.Context) (chan io.Reader, error)
+	BucketObjects(ctx context.Context, bucket string, emit func(object)) error
 	Attributes(ctx context.Context) (*attributes, error)
 }
 
@@ -77,6 +77,9 @@ type Source struct {
 	gcsManager objectManager
 	stats      *attributes
 	chunksCh   chan *sources.Chunk
+	// objectPool caps how many objects ChunkUnit scans at once, across all
+	// units, since SourceManager chunks several units in parallel.
+	objectPool *errgroup.Group
 
 	mu               sync.Mutex
 	sources.Progress // progress is not thread safe
@@ -134,6 +137,7 @@ func (s *Source) Init(aCtx context.Context, name string, id sources.JobID, sourc
 		return err
 	}
 	s.gcsManager = gcsManager
+	s.objectPool = newObjectPool(gcsManager.concurrency)
 
 	aCtx.Logger().V(1).Info("GCS source initialized",
 		"auth_method", authMethod(&conn),
@@ -338,6 +342,47 @@ func (s *Source) UnmarshalSourceUnit(data []byte) (sources.SourceUnit, error) {
 	return unit, nil
 }
 
+// ChunkUnit implements the SourceUnitChunker interface. It scans every object
+// in the unit's bucket. A failed object listing is reported against the unit,
+// as S3 does. An object that can't be read or scanned is only logged, as in
+// Chunks.
+func (s *Source) ChunkUnit(ctx context.Context, unit sources.SourceUnit, reporter sources.ChunkReporter) error {
+	gcsUnit, ok := unit.(GCSSourceUnit)
+	if !ok {
+		return fmt.Errorf("expected GCSSourceUnit, got %T", unit)
+	}
+	ctx = context.WithValue(ctx, "bucket", gcsUnit.Bucket)
+
+	var wg sync.WaitGroup
+	listErr := s.gcsManager.BucketObjects(ctx, gcsUnit.Bucket, func(o object) {
+		wg.Add(1)
+		s.objectPool.Go(func() error {
+			defer wg.Done()
+			objCtx := context.WithValue(ctx, "object", o.name)
+			objCtx.Logger().V(3).Info("Scanning object", "size", o.size)
+			if err := s.processObject(objCtx, o, reporter); err != nil && objCtx.Err() == nil {
+				objCtx.Logger().Error(err, "Error scanning object")
+			}
+			return nil
+		})
+	})
+	wg.Wait()
+
+	// A pause or stop cuts the listing off. That is not a failure of the bucket.
+	if listErr == nil || ctx.Err() != nil {
+		return nil
+	}
+	// Reports are stored outside the logs, so log redaction doesn't cover
+	// them. Drop the request URL, which carries an API key.
+	return reporter.ChunkErr(ctx, fmt.Errorf("failed to list objects in bucket %q: %s", gcsUnit.Bucket, errWithoutURL(listErr)))
+}
+
+func newObjectPool(limit int) *errgroup.Group {
+	pool := new(errgroup.Group)
+	pool.SetLimit(limit)
+	return pool
+}
+
 // Chunks emits chunks of bytes over a channel.
 func (s *Source) Chunks(ctx context.Context, chunksChan chan *sources.Chunk, _ ...sources.ChunkingTarget) error {
 	persistableCache := s.setupCache(ctx)
@@ -368,7 +413,7 @@ func (s *Source) Chunks(ctx context.Context, chunksChan chan *sources.Chunk, _ .
 
 			objCtx := context.WithValues(ctx, "bucket", o.bucket, "object", o.name)
 			objCtx.Logger().V(3).Info("Scanning object", "size", o.size)
-			if err := s.processObject(objCtx, o); err != nil {
+			if err := s.processObject(objCtx, o, sources.ChanReporter{Ch: s.chunksCh}); err != nil {
 				if objCtx.Err() == nil {
 					objCtx.Logger().Error(err, "Error scanning object")
 				}
@@ -419,7 +464,7 @@ func (s *Source) completeProgress(ctx context.Context) {
 	s.Message = fmt.Sprintf("GCS source finished processing %d objects", s.stats.numObjects)
 }
 
-func (s *Source) processObject(ctx context.Context, o object) error {
+func (s *Source) processObject(ctx context.Context, o object, reporter sources.ChunkReporter) error {
 	chunkSkel := &sources.Chunk{
 		SourceName:   s.name,
 		SourceType:   s.Type(),
@@ -442,5 +487,5 @@ func (s *Source) processObject(ctx context.Context, o object) error {
 		},
 	}
 
-	return handlers.HandleFile(ctx, io.NopCloser(o), chunkSkel, sources.ChanReporter{Ch: s.chunksCh})
+	return handlers.HandleFile(ctx, io.NopCloser(o), chunkSkel, reporter)
 }

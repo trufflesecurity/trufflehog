@@ -217,6 +217,8 @@ type mockObjectManager struct {
 	numObjects int
 	buckets    []string
 	wantErr    bool
+	// listErr is returned by BucketObjects after it emits its objects.
+	listErr error
 }
 
 func (m *mockObjectManager) ListBuckets(context.Context) ([]string, error) {
@@ -224,6 +226,16 @@ func (m *mockObjectManager) ListBuckets(context.Context) ([]string, error) {
 		return nil, fmt.Errorf("some error")
 	}
 	return m.buckets, nil
+}
+
+func (m *mockObjectManager) BucketObjects(_ context.Context, _ string, emit func(object)) error {
+	if m.wantErr {
+		return fmt.Errorf("some error")
+	}
+	for i := 0; i < m.numObjects; i++ {
+		emit(createTestObject(i))
+	}
+	return m.listErr
 }
 
 func (m *mockObjectManager) Attributes(_ context.Context) (*attributes, error) {

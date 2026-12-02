@@ -567,11 +567,22 @@ func (g *gcsManager) listBucketObjects(ctx context.Context, bkt *bucket) chan io
 		// TODO (ahrav): Look to extend gcsManager to allow for exact buckets/objects
 		// include filters. This will increase performance substantially
 
-		if err := g.bucketObjects(ctx, bkt, ch); err != nil && ctx.Err() == nil {
+		emit := func(o object) { ch <- o }
+		if err := g.bucketObjects(ctx, bkt, emit); err != nil && ctx.Err() == nil {
 			ctx.Logger().Error(err, "Failed to list bucket objects")
 		}
 	}()
 	return ch
+}
+
+// BucketObjects lists one bucket's objects and passes each one to emit. It
+// returns a failed listing as an error. An object that can't be read is logged
+// and skipped.
+func (g *gcsManager) BucketObjects(ctx context.Context, name string, emit func(object)) error {
+	bkt := bucket{name: name}
+	g.setupBktHandle(ctx, &bkt)
+	ctx.Logger().V(2).Info("Listing objects in bucket")
+	return g.bucketObjects(ctx, &bkt, emit)
 }
 
 func (g *gcsManager) setupBktHandle(ctx context.Context, bkt *bucket) {
@@ -585,7 +596,7 @@ func (g *gcsManager) setupBktHandle(ctx context.Context, bkt *bucket) {
 		storage.WithErrorFunc(func(err error) bool {
 			retry := storage.ShouldRetry(err)
 			if retry {
-				ctx.Logger().V(4).Info("Retrying GCS request", "error", retryError(err))
+				ctx.Logger().V(4).Info("Retrying GCS request", "error", errWithoutURL(err))
 			}
 			return retry
 		}),
@@ -593,9 +604,9 @@ func (g *gcsManager) setupBktHandle(ctx context.Context, bkt *bucket) {
 	bkt.BucketHandle = b
 }
 
-// retryError returns the error text without the request URL, since an API key is
+// errWithoutURL returns the error text without the request URL, since an API key is
 // sent in the URL query.
-func retryError(err error) string {
+func errWithoutURL(err error) string {
 	var urlErr *url.Error
 	if errors.As(err, &urlErr) {
 		return urlErr.Err.Error()
@@ -603,7 +614,7 @@ func retryError(err error) string {
 	return err.Error()
 }
 
-func (g *gcsManager) bucketObjects(ctx context.Context, bkt *bucket, ch chan<- io.Reader) error {
+func (g *gcsManager) bucketObjects(ctx context.Context, bkt *bucket, emit func(object)) error {
 	q, err := setObjectQuery(bkt)
 	if err != nil {
 		return fmt.Errorf("failed to set object query: %w", err)
@@ -644,7 +655,7 @@ func (g *gcsManager) bucketObjects(ctx context.Context, bkt *bucket, ch chan<- i
 			continue
 		}
 		listed++
-		ch <- o
+		emit(o)
 	}
 	return nil
 }
