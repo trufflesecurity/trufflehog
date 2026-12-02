@@ -269,10 +269,9 @@ func (s *Source) scanArtifact(ctx context.Context, ref jobRef, a artifact, chunk
 	if err != nil {
 		return fmt.Errorf("downloading artifact: %w", redactURLError(err))
 	}
-	defer func() {
-		_, _ = io.Copy(io.Discard, resp.Body)
-		_ = resp.Body.Close()
-	}()
+	// Close without draining. A drain would download a skipped or capped
+	// artifact in full, and the connection is not worth keeping for that.
+	defer func() { _ = resp.Body.Close() }()
 
 	switch {
 	case resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusNotFound:

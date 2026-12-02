@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -208,6 +209,19 @@ func fakeCircleCI(t *testing.T, secretOutput string) *fakeServer {
 			_, _ = w.Write([]byte("artifact " + secretOutput))
 			return
 		}
+		if r.URL.Path == "/artifact/big.bin" {
+			// Claims to be over the size cap, then stalls. A source that
+			// downloads skipped artifacts in full hangs here.
+			w.Header().Set("Content-Length", strconv.Itoa(maxArtifactSize+1))
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte("partial"))
+			w.(http.Flusher).Flush()
+			select {
+			case <-r.Context().Done():
+			case <-time.After(10 * time.Second):
+			}
+			return
+		}
 		if r.Header.Get("Authorization") != "Bearer test-token" {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
@@ -304,7 +318,10 @@ func fakeCircleCI(t *testing.T, secretOutput string) *fakeServer {
 			fake.skippedJobRead.Store(true)
 			w.WriteHeader(http.StatusNotFound)
 		case "/jobs/j1/artifacts":
-			list(w, "", map[string]any{"attributes": map[string]any{"path": "report.txt", "url": fake.URL + "/artifact/report.txt?sig=circledebuglogtestsig", "execution": 0}})
+			list(w, "",
+				map[string]any{"attributes": map[string]any{"path": "report.txt", "url": fake.URL + "/artifact/report.txt?sig=circledebuglogtestsig", "execution": 0}},
+				map[string]any{"attributes": map[string]any{"path": "big.bin", "url": fake.URL + "/artifact/big.bin?sig=circledebuglogtestsig", "execution": 0}},
+			)
 		default:
 			list(w, "")
 		}
@@ -372,7 +389,10 @@ func TestSource_Chunks(t *testing.T) {
 		fake := fakeCircleCI(t, secret)
 		defer fake.Close()
 
+		start := time.Now()
 		chunks, progress := scanFake(t, context.Background(), fake, &sourcespb.CircleCI{})
+		// The too-large artifact stalls for 10s if it is downloaded in full.
+		assert.Less(t, time.Since(start), 5*time.Second, "skipped artifact was downloaded in full")
 
 		assert.Equal(t, defaultSteps, buildSteps(chunks))
 		assert.Equal(t, int32(2), progress.SectionsCompleted)
