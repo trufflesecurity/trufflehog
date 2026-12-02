@@ -186,11 +186,7 @@ func readInChunks(ctx context.Context, reader io.Reader, config *chunkReaderConf
 			var chunkRes ChunkResult
 			switch {
 			case isErrAndNotEOF(err):
-				// Once ctx is done the caller may have closed the reader under
-				// this goroutine, so a failed read is expected and not logged.
-				if ctx.Err() == nil {
-					ctx.Logger().Error(err, "error reading chunk")
-				}
+				ctx.Logger().Error(err, "error reading chunk")
 				chunkRes = NewChunkResultError(err)
 			case n > 0:
 				chunkRes = NewChunkResult(chunkBytes, n)

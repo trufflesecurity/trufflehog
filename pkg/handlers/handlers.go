@@ -204,6 +204,10 @@ type DataOrErr struct {
 // FileHandler represents a handler for files.
 // It has a single method, HandleFile, which takes a context and a fileReader as input,
 // and returns a channel of byte slices and an error.
+//
+// HandleFile takes ownership of the reader: it must close it once nothing
+// reads it any more, including when it stops early because ctx is done.
+// The caller must not close it.
 type FileHandler interface {
 	HandleFile(ctx logContext.Context, reader fileReader) chan DataOrErr
 }
@@ -353,7 +357,6 @@ func selectHandler(mimeT mimeType, isGenericArchive bool) FileHandler {
 // The function will return an error in the following cases:
 // - If the reader is nil
 // - If there's an error creating the file reader
-// - If there's an error closing the reader
 // - If a critical error occurs during chunk processing (context cancellation, deadline exceeded, or ErrProcessingFatal)
 // - If there's an error reporting a chunk
 //
@@ -378,16 +381,6 @@ func HandleFile(
 		}
 		return fmt.Errorf("unable to HandleFile, error creating file reader: %w", err)
 	}
-	defer func() {
-		// Ensure all data is read to prevent broken pipe.
-		if closeErr := rdr.Close(); closeErr != nil {
-			if err != nil {
-				err = errors.Join(err, closeErr)
-			} else {
-				err = fmt.Errorf("error closing reader: %w", closeErr)
-			}
-		}
-	}()
 
 	ctx = logContext.WithValues(ctx, "mime", rdr.mime.String())
 
@@ -395,12 +388,15 @@ func HandleFile(
 	config := newFileHandlingConfig(options...)
 	if config.skipArchives && rdr.isGenericArchive {
 		ctx.Logger().V(5).Info("skipping archive file", "mime", mimeT)
+		_ = rdr.Close()
 		return nil
 	}
 
 	processingCtx, cancel := logContext.WithTimeout(ctx, maxTimeout)
 	defer cancel()
 
+	// The handler owns rdr from here and closes it, so HandleFile can return
+	// early without closing a reader the handler is still reading.
 	handler := selectHandler(mimeT, rdr.isGenericArchive)
 	dataOrErrChan := handler.HandleFile(processingCtx, rdr) // Delegate to the specific handler to process the file.
 

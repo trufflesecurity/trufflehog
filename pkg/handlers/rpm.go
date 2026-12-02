@@ -37,12 +37,14 @@ func (h *rpmHandler) HandleFile(ctx logContext.Context, input fileReader) chan D
 	dataOrErrChan := make(chan DataOrErr, defaultBufferSize)
 
 	if feature.ForceSkipArchives.Load() {
+		_ = input.Close()
 		close(dataOrErrChan)
 		return dataOrErrChan
 	}
 
 	go func() {
 		defer close(dataOrErrChan)
+		defer func() { _ = input.Close() }()
 
 		// Defer a panic recovery to handle any panics that occur during the RPM processing.
 		defer func() {
