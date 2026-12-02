@@ -47,9 +47,9 @@ var (
 	cli = kingpin.New("trufflehog", "TruffleHog is a tool for finding credentials. Run without a command for interactive mode.")
 	cmd string
 	// https://github.com/trufflesecurity/trufflehog/blob/main/CONTRIBUTING.md#logging-in-trufflehog
-	logLevel            = cli.Flag("log-level", `Logging verbosity on a scale of 0 (info) to 5 (trace). Can be disabled with "-1".`).Default("0").Int()
-	debug               = cli.Flag("debug", "Run in debug mode.").Hidden().Bool()
-	trace               = cli.Flag("trace", "Run in trace mode.").Hidden().Bool()
+	logLevel            = cli.Flag("log-level", `Logging verbosity on a scale of 0 (info) to 5 (debug). Can be disabled with "-1".`).Default("0").Int()
+	debug               = cli.Flag("debug", "Run in debug mode (same as --log-level=5).").Hidden().Bool()
+	trace               = cli.Flag("trace", "Deprecated: use --debug.").Hidden().Bool() // TODO: remove; deprecated alias for --debug.
 	profile             = cli.Flag("profile", "Enables profiling and sets a pprof and fgprof server on :18066.").Bool()
 	localDev            = cli.Flag("local-dev", "Hidden feature to disable overseer for local dev.").Hidden().Bool()
 	jsonOut             = cli.Flag("json", "Output in JSON format.").Short('j').Bool()
@@ -378,10 +378,8 @@ func init() {
 
 	// Configure logging.
 	switch {
-	case *trace:
+	case *debug, *trace:
 		log.SetLevel(5)
-	case *debug:
-		log.SetLevel(2)
 	default:
 		l := int8(*logLevel)
 		if l < -1 || l > 5 {
@@ -465,13 +463,8 @@ func run(state overseer.State, logSync func() error) {
 	logger := ctx.Logger()
 	logFatal := logFatalFunc(logger, logSync)
 
-	// --debug and --trace still work the same, but in a future release --debug
-	// takes over --trace's level 5 and --trace goes away. Warn users now.
 	if *trace {
-		logger.Info("--trace is deprecated and will be replaced by --debug in a future release. Use --log-level=5 instead.")
-	}
-	if *debug {
-		logger.Info("--debug will switch from log level 2 to 5 (what --trace does today) in a future release. Use --log-level=2 to keep the current output.")
+		logger.Info("--trace is deprecated and now does the same as --debug (log level 5). Use --debug instead.")
 	}
 
 	killSignal := make(chan os.Signal, 1)

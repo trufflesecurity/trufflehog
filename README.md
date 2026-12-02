@@ -461,7 +461,7 @@ TruffleHog is a tool for finding credentials.
 
 Flags:
   -h, --[no-]help                Show context-sensitive help (also try --help-long and --help-man).
-      --log-level=0              Logging verbosity on a scale of 0 (info) to 5 (trace). Can be
+      --log-level=0              Logging verbosity on a scale of 0 (info) to 5 (debug). Can be
                                  disabled with "-1".
       --[no-]profile             Enables profiling and sets a pprof and fgprof server on :18066.
   -j, --[no-]json                Output in JSON format.
@@ -634,7 +634,7 @@ sources:
   debug: true
 ```
 
-To turn on debug logs for every source, use `--log-level=5` instead.
+To turn on debug logs for every source, use `--debug` (same as `--log-level=5`) instead.
 
 ## S3
 
