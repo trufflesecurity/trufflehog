@@ -62,7 +62,7 @@ func (s *Source) JobID() sources.JobID {
 type objectManager interface {
 	ListBuckets(context.Context) ([]string, error)
 	ListObjects(context.Context) (chan io.Reader, error)
-	BucketObjects(ctx context.Context, bucket string, emit func(object)) error
+	BucketObjects(ctx context.Context, bucket, startOffset string, emit func(object)) error
 	Attributes(ctx context.Context) (*attributes, error)
 }
 
@@ -346,6 +346,10 @@ func (s *Source) UnmarshalSourceUnit(data []byte) (sources.SourceUnit, error) {
 // in the unit's bucket. A failed object listing is reported against the unit,
 // as S3 does. An object that can't be read or scanned is only logged, as in
 // Chunks.
+//
+// Progress is saved per bucket under its unit ID. A restarted job restores it,
+// so a bucket scanned to the end is skipped, and any other bucket lists from
+// its saved watermark instead of from the top.
 func (s *Source) ChunkUnit(ctx context.Context, unit sources.SourceUnit, reporter sources.ChunkReporter) error {
 	gcsUnit, ok := unit.(GCSSourceUnit)
 	if !ok {
@@ -353,20 +357,46 @@ func (s *Source) ChunkUnit(ctx context.Context, unit sources.SourceUnit, reporte
 	}
 	ctx = context.WithValue(ctx, "bucket", gcsUnit.Bucket)
 
+	unitID, _ := gcsUnit.SourceUnitID()
+	resume := newBucketResume(s.GetEncodedResumeInfoFor(unitID), func(encoded string) {
+		s.SetEncodedResumeInfoFor(unitID, encoded)
+	})
+	if resume.done() {
+		ctx.Logger().V(2).Info("Skipping bucket", "reason", "already scanned by this job")
+		return nil
+	}
+
 	var wg sync.WaitGroup
-	listErr := s.gcsManager.BucketObjects(ctx, gcsUnit.Bucket, func(o object) {
+	listErr := s.gcsManager.BucketObjects(ctx, gcsUnit.Bucket, resume.startOffset(), func(o object) {
+		resume.start(ctx, o.name)
 		wg.Add(1)
 		s.objectPool.Go(func() error {
 			defer wg.Done()
+			// After a pause or stop, objects still waiting for a worker are
+			// left unfinished for the restart instead of being started.
+			if ctx.Err() != nil {
+				return nil
+			}
 			objCtx := context.WithValue(ctx, "object", o.name)
 			objCtx.Logger().V(3).Info("Scanning object", "size", o.size)
 			if err := s.processObject(objCtx, o, reporter); err != nil && objCtx.Err() == nil {
 				objCtx.Logger().Error(err, "Error scanning object")
 			}
+			// A scan cut short by a pause or stop is not finished, so a
+			// restart scans the object again.
+			if objCtx.Err() == nil {
+				resume.finish(o.name)
+			}
 			return nil
 		})
 	})
 	wg.Wait()
+
+	if listErr == nil && ctx.Err() == nil {
+		resume.markDone()
+	} else {
+		resume.flush()
+	}
 
 	// A pause or stop cuts the listing off. That is not a failure of the bucket.
 	if listErr == nil || ctx.Err() != nil {

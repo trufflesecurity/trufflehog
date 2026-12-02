@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -139,9 +140,13 @@ func fakeGCSProject(t *testing.T, buckets map[string]map[string]string, denied .
 				_ = json.NewEncoder(w).Encode(attrs(bkt, name))
 				return
 			}
+			// Like GCS, list in name order, from startOffset when it is set.
+			startOffset := r.URL.Query().Get("startOffset")
 			items := make([]map[string]any, 0, len(objects))
-			for name := range objects {
-				items = append(items, attrs(bkt, name))
+			for _, name := range slices.Sorted(maps.Keys(objects)) {
+				if name >= startOffset {
+					items = append(items, attrs(bkt, name))
+				}
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{"items": items})
 			return

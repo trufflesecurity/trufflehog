@@ -575,13 +575,14 @@ func (g *gcsManager) listBucketObjects(ctx context.Context, bkt *bucket) chan io
 	return ch
 }
 
-// BucketObjects lists one bucket's objects and passes each one to emit. It
-// returns a failed listing as an error. An object that can't be read is logged
-// and skipped.
-func (g *gcsManager) BucketObjects(ctx context.Context, name string, emit func(object)) error {
-	bkt := bucket{name: name}
+// BucketObjects lists one bucket's objects, starting at the object named
+// startOffset (or the first object when it is empty), and passes each one to
+// emit in listing order. It returns a failed listing as an error. An object
+// that can't be read is logged and skipped.
+func (g *gcsManager) BucketObjects(ctx context.Context, name, startOffset string, emit func(object)) error {
+	bkt := bucket{name: name, startOffset: startOffset}
 	g.setupBktHandle(ctx, &bkt)
-	ctx.Logger().V(2).Info("Listing objects in bucket")
+	ctx.Logger().V(2).Info("Listing objects in bucket", "start_offset", startOffset)
 	return g.bucketObjects(ctx, &bkt, emit)
 }
 
