@@ -79,9 +79,9 @@ func (h *archiveHandler) HandleFile(ctx logContext.Context, input fileReader) ch
 		defer func() {
 			if r := recover(); r != nil {
 				panicErr := recoveredPanicError(ctx, r, "Panic occurred when handling archive")
-				dataOrErrChan <- DataOrErr{
+				_ = common.CancellableWrite(ctx, dataOrErrChan, DataOrErr{
 					Err: fmt.Errorf("%w: panic error: %v", ErrProcessingFatal, panicErr),
-				}
+				})
 			}
 		}()
 

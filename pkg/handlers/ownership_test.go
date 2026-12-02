@@ -3,6 +3,7 @@ package handlers
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"testing"
@@ -81,6 +82,41 @@ func TestSkippedArchiveHandlersCloseTheirReader(t *testing.T) {
 			assert.True(t, isClosed(rdr), "the handler did not close its reader")
 		})
 	}
+}
+
+// makeAr builds an ar archive holding one file.
+func makeAr(t *testing.T, name string, data []byte) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	buf.WriteString("!<arch>\n")
+	_, err := fmt.Fprintf(&buf, "%-16s%-12d%-6d%-6d%-8s%-10d`\n", name+"/", 0, 0, 0, "100644", len(data))
+	require.NoError(t, err)
+	buf.Write(data)
+	if len(data)%2 == 1 {
+		buf.WriteByte('\n')
+	}
+	return buf.Bytes()
+}
+
+// TestARHandlerSendsNothingAfterCancel cancels the ar handler while nobody
+// reads its output, as when HandleFile has returned early. A send after the
+// cancel would block forever once the output is full, and keep the handler
+// from closing its reader.
+func TestARHandlerSendsNothingAfterCancel(t *testing.T) {
+	// More chunks than the output channel holds, so the handler fills it.
+	data := makeAr(t, "big.txt", bytes.Repeat([]byte("some text line\n"), 400_000))
+	rdr := unseekableFileReader(t, data)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	out := newARHandler().HandleFile(ctx, rdr)
+	require.Eventually(t, func() bool { return len(out) == cap(out) }, 10*time.Second, time.Millisecond)
+	cancel()
+
+	for dataOrErr := range out {
+		assert.NoError(t, dataOrErr.Err, "the handler sent an error after the cancel")
+	}
+	assert.True(t, isClosed(rdr), "the handler did not close its reader")
 }
 
 // TestHandlerWaitsForChunkReaderBeforeClosing stops a file while its chunk

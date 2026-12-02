@@ -8,6 +8,7 @@ import (
 
 	"github.com/sassoftware/go-rpmutils"
 
+	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	logContext "github.com/trufflesecurity/trufflehog/v3/pkg/context"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/feature"
 )
@@ -50,26 +51,26 @@ func (h *rpmHandler) HandleFile(ctx logContext.Context, input fileReader) chan D
 		defer func() {
 			if r := recover(); r != nil {
 				panicErr := recoveredPanicError(ctx, r, "Panic occurred when handling rpm archive")
-				dataOrErrChan <- DataOrErr{
+				_ = common.CancellableWrite(ctx, dataOrErrChan, DataOrErr{
 					Err: fmt.Errorf("%w: panic error: %v", ErrProcessingFatal, panicErr),
-				}
+				})
 			}
 		}()
 
 		start := time.Now()
 		rpm, err := rpmutils.ReadRpm(input)
 		if err != nil {
-			dataOrErrChan <- DataOrErr{
+			_ = common.CancellableWrite(ctx, dataOrErrChan, DataOrErr{
 				Err: fmt.Errorf("%w: reading rpm error: %v", ErrProcessingFatal, err),
-			}
+			})
 			return
 		}
 
 		reader, err := rpm.PayloadReaderExtended()
 		if err != nil {
-			dataOrErrChan <- DataOrErr{
+			_ = common.CancellableWrite(ctx, dataOrErrChan, DataOrErr{
 				Err: fmt.Errorf("%w: uncompressing rpm error: %v", ErrProcessingFatal, err),
-			}
+			})
 			return
 		}
 
@@ -113,10 +114,12 @@ func (h *rpmHandler) processRPMFiles(
 			}
 
 			if err := h.handleNonArchiveContent(fileCtx, rdr, dataOrErrChan); err != nil {
-				dataOrErrChan <- DataOrErr{
-					Err: fmt.Errorf("%w: error processing RPM archive: %v", ErrProcessingWarning, err),
-				}
 				h.metrics.incErrors()
+				if writeErr := common.CancellableWrite(ctx, dataOrErrChan, DataOrErr{
+					Err: fmt.Errorf("%w: error processing RPM archive: %v", ErrProcessingWarning, err),
+				}); writeErr != nil {
+					return writeErr
+				}
 			}
 
 			h.metrics.incFilesProcessed()
