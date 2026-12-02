@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"sync"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/buffers/buffer"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/buffers/pool"
@@ -61,6 +62,40 @@ type BufferedReadSeeker struct {
 	// without having to seek.
 	totalSize int64 // Total size of the reader
 	sizeKnown bool  // Whether the total size of the reader is known
+
+	// Close can be called while a read on another goroutine is still in
+	// progress, for example when a file handler gives up on a file but its
+	// reading goroutine has not stopped yet. The buffer and temp file are then
+	// freed when that read ends, not by Close, so the buffer is never back in
+	// the pool while it is still being written. mu guards closed and active.
+	mu     sync.Mutex
+	closed bool
+	active int // Calls in progress. Calls can nest, e.g. Seek reads.
+}
+
+// ErrClosed is returned by a BufferedReadSeeker that has been closed.
+var ErrClosed = errors.New("iobuf: BufferedReadSeeker is closed")
+
+// acquire marks a call as in progress, or fails if Close has been called.
+func (br *BufferedReadSeeker) acquire() error {
+	br.mu.Lock()
+	defer br.mu.Unlock()
+	if br.closed {
+		return ErrClosed
+	}
+	br.active++
+	return nil
+}
+
+// release ends a call. If Close was called during it, the last call to end
+// frees the resources.
+func (br *BufferedReadSeeker) release() {
+	br.mu.Lock()
+	defer br.mu.Unlock()
+	br.active--
+	if br.closed && br.active == 0 {
+		_ = br.freeLocked()
+	}
 }
 
 // asSeeker checks if a reader reliably supports seeking operations.
@@ -110,6 +145,11 @@ func NewBufferedReaderSeeker(r io.Reader) *BufferedReadSeeker {
 // Read reads len(out) bytes from the reader starting at the current index.
 // It handles both seekable and non-seekable underlying readers efficiently.
 func (br *BufferedReadSeeker) Read(out []byte) (int, error) {
+	if err := br.acquire(); err != nil {
+		return 0, err
+	}
+	defer br.release()
+
 	if br.seeker != nil {
 		// For seekable readers, read directly from the underlying reader.
 		n, err := br.reader.Read(out)
@@ -193,6 +233,11 @@ func (br *BufferedReadSeeker) Read(out []byte) (int, error) {
 // Seek sets the offset for the next Read or Write to offset.
 // It supports both seekable and non-seekable underlying readers.
 func (br *BufferedReadSeeker) Seek(offset int64, whence int) (int64, error) {
+	if err := br.acquire(); err != nil {
+		return 0, err
+	}
+	defer br.release()
+
 	if br.seeker != nil {
 		// Use the underlying Seeker if available.
 		return br.seeker.Seek(offset, whence)
@@ -353,6 +398,11 @@ func (br *BufferedReadSeeker) flushBufferToDisk() error {
 // ReadAt reads len(out) bytes into out starting at offset off in the underlying input source.
 // It uses Seek and Read to implement random access reading.
 func (br *BufferedReadSeeker) ReadAt(out []byte, offset int64) (int, error) {
+	if err := br.acquire(); err != nil {
+		return 0, err
+	}
+	defer br.release()
+
 	if br.seeker != nil {
 		// Use the underlying Seeker if available.
 		_, err := br.Seek(offset, io.SeekStart)
@@ -383,14 +433,34 @@ func (br *BufferedReadSeeker) ReadAt(out []byte, offset int64) (int, error) {
 
 // Close closes the BufferedReadSeeker and releases any resources used.
 // It closes the temporary file if one was created and removes it from disk and
-// returns the buffer to the pool.
+// returns the buffer to the pool. If a call is still in progress on another
+// goroutine, the resources are released when it ends instead, and Close
+// returns nil. Every call after Close fails with ErrClosed. Calling Close more
+// than once is safe.
 func (br *BufferedReadSeeker) Close() error {
+	br.mu.Lock()
+	defer br.mu.Unlock()
+	if br.closed {
+		return nil
+	}
+	br.closed = true
+	if br.active > 0 {
+		return nil
+	}
+	return br.freeLocked()
+}
+
+// freeLocked returns the buffer to the pool and removes the temp file. It must
+// be called with mu held, and only once no call is in progress.
+func (br *BufferedReadSeeker) freeLocked() error {
 	if br.buf != nil {
 		br.bufPool.Put(br.buf)
+		br.buf = nil
 	}
 
 	if br.tempFile != nil {
 		_ = br.tempFile.Close()
+		br.tempFile = nil
 		return os.Remove(br.tempFileName)
 	}
 	return nil
@@ -398,6 +468,11 @@ func (br *BufferedReadSeeker) Close() error {
 
 // Size returns the total size of the reader.
 func (br *BufferedReadSeeker) Size() (int64, error) {
+	if err := br.acquire(); err != nil {
+		return 0, err
+	}
+	defer br.release()
+
 	if br.sizeKnown {
 		return br.totalSize, nil
 	}
