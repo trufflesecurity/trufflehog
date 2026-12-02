@@ -211,8 +211,10 @@ var (
 	syslogTLSKey   = syslogScan.Flag("key", "Path to TLS key.").String()
 	syslogFormat   = syslogScan.Flag("format", "Log format. Can be rfc3164 or rfc5424").Required().String()
 
-	circleCiScan      = cli.Command("circleci", "Scan CircleCI")
-	circleCiScanToken = circleCiScan.Flag("token", "CircleCI token. Can also be provided with environment variable").Envar("CIRCLECI_TOKEN").Required().String()
+	circleCiScan           = cli.Command("circleci", "Scan CircleCI")
+	circleCiScanToken      = circleCiScan.Flag("token", "CircleCI token. Can also be provided with environment variable").Envar("CIRCLECI_TOKEN").Required().String()
+	circleCiAllOrgProjects = circleCiScan.Flag("all-org-projects", "Scan every project in your CircleCI orgs, not only the projects you follow.").Bool()
+	circleCiAllHistory     = circleCiScan.Flag("all-history", "Scan all run history, not only the last 90 days.").Bool()
 
 	dockerScan              = cli.Command("docker", "Scan Docker Image")
 	dockerScanImages        = dockerScan.Flag("image", "Docker image to scan. Use the file:// prefix to point to a local tarball, the docker:// prefix to point to the docker daemon, otherwise an image registry is assumed.").Strings()
@@ -1106,7 +1108,12 @@ func runSingleScan(ctx context.Context, cmd string, cfg engine.Config) (metrics,
 			refs = []sources.JobProgressRef{ref}
 		}
 	case circleCiScan.FullCommand():
-		if ref, err := eng.ScanCircleCI(ctx, *circleCiScanToken); err != nil {
+		cfg := sources.CircleCIConfig{
+			Token:          *circleCiScanToken,
+			AllOrgProjects: *circleCiAllOrgProjects,
+			AllHistory:     *circleCiAllHistory,
+		}
+		if ref, err := eng.ScanCircleCI(ctx, cfg); err != nil {
 			return scanMetrics, fmt.Errorf("failed to scan CircleCI: %v", err)
 		} else {
 			refs = []sources.JobProgressRef{ref}

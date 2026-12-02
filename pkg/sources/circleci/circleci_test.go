@@ -115,42 +115,6 @@ func TestSource_Scan(t *testing.T) {
 	}
 }
 
-func TestRemoveCircleSha1Line(t *testing.T) {
-	tests := []struct {
-		name  string
-		input string
-		want  string
-	}{
-		{
-			name:  "removes line containing CIRCLE_SHA1",
-			input: "export PATH=/usr/bin\nexport CIRCLE_SHA1=abcdef123456\necho done",
-			want:  "export PATH=/usr/bin\necho done",
-		},
-		{
-			name:  "no CIRCLE_SHA1 line present",
-			input: "line one\nline two",
-			want:  "line one\nline two",
-		},
-		{
-			name:  "removes multiple CIRCLE_SHA1 lines",
-			input: "a\nCIRCLE_SHA1=111\nb\nCIRCLE_SHA1=222\nc",
-			want:  "a\nb\nc",
-		},
-		{
-			name:  "empty input",
-			input: "",
-			want:  "",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := removeCircleSha1Line([]byte(tt.input))
-			assert.Equal(t, tt.want, string(got))
-		})
-	}
-}
-
 // additional test for edge cases
 func TestSource_EdgeCases(t *testing.T) {
 	tests := []struct {
@@ -189,48 +153,270 @@ func TestSource_EdgeCases(t *testing.T) {
 	}
 }
 
-// fakeCircleCI serves the parts of the CircleCI v1.1 API the source uses: one
-// project with no builds (404), and one with a build of two steps. One step's
-// signed output URL has expired (403). The first /projects call returns a 503,
-// which the client retries.
-func fakeCircleCI(t *testing.T, secretOutput string) *httptest.Server {
+// fakeServer records what the source asked for, so tests can check what it skipped.
+type fakeServer struct {
+	*httptest.Server
+	oldRunFetched   atomic.Bool
+	emptyStepRead   atomic.Bool
+	skippedJobRead  atomic.Bool
+	artifactAuthHdr atomic.Value
+}
+
+// fakeCircleCI serves the parts of the CircleCI v3 API the source uses. One org
+// has three projects: "empty" (followed, no runs), "app" (followed) and
+// "unfollowed". "app" has two pages of runs: two recent ones and one older than
+// the cutoff. The recent job has two parallel executions, a step with no
+// output, a step whose output has expired (403), and one artifact behind a
+// signed URL. The first followed-projects call returns a 503, which the client
+// retries.
+func fakeCircleCI(t *testing.T, secretOutput string) *fakeServer {
 	t.Helper()
+	fake := &fakeServer{}
 	var projectCalls atomic.Int32
-	var srv *httptest.Server
 	write := func(w http.ResponseWriter, body any) {
 		_ = json.NewEncoder(w).Encode(body)
 	}
-	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	list := func(w http.ResponseWriter, next string, items ...map[string]any) {
+		page := map[string]any{"next": nil}
+		if next != "" {
+			page["next"] = next
+		}
+		if items == nil {
+			items = []map[string]any{}
+		}
+		write(w, map[string]any{"data": items, "page": page})
+	}
+	orgRef := map[string]any{"org": map[string]any{"id": "o1", "attributes": map[string]any{"name": "org"}}}
+	proj := func(id, name string) map[string]any {
+		return map[string]any{"id": id, "attributes": map[string]any{"name": name}, "references": orgRef}
+	}
+	runAt := func(id string, number int, age time.Duration) map[string]any {
+		return map[string]any{"id": id, "attributes": map[string]any{"number": number, "created_at": time.Now().Add(-age).Format(time.RFC3339)}}
+	}
+	bytesOf := func(n int) *int { return &n }
+	step := func(num int, name string, command string, stdout, stderr int) map[string]any {
+		st := map[string]any{"num": num, "name": name, "stdout_bytes": bytesOf(stdout), "stderr_bytes": bytesOf(stderr)}
+		if command != "" {
+			st["command"] = command
+		}
+		return st
+	}
+
+	fake.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/artifact/report.txt" {
+			fake.artifactAuthHdr.Store(r.Header.Get("Authorization"))
+			_, _ = w.Write([]byte("artifact " + secretOutput))
+			return
+		}
+		if r.Header.Get("Authorization") != "Bearer test-token" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		q := r.URL.Query()
+		cursor := q.Get("page[cursor]")
 		switch r.URL.Path {
+		case "/orgs":
+			list(w, "", map[string]any{"id": "o1", "attributes": map[string]any{"name": "org", "vcs": map[string]any{"provider": "github"}}})
 		case "/projects":
-			if projectCalls.Add(1) == 1 {
-				w.WriteHeader(http.StatusServiceUnavailable)
-				return
+			switch {
+			case q.Get("filter[org_id]") == "o1":
+				list(w, "", proj("p0", "empty"), proj("p1", "app"), proj("p2", "unfollowed"))
+			case q.Get("filter[following]") == "true" && cursor == "":
+				if projectCalls.Add(1) == 1 {
+					w.WriteHeader(http.StatusServiceUnavailable)
+					return
+				}
+				list(w, "circlecursorprojects", proj("p0", "empty"))
+			case q.Get("filter[following]") == "true" && cursor == "circlecursorprojects":
+				list(w, "", proj("p1", "app"))
+			default:
+				w.WriteHeader(http.StatusBadRequest)
 			}
-			write(w, []map[string]any{
-				{"vcs_type": "github", "username": "org", "reponame": "empty", "vcs_url": "//circleci.com/org/empty"},
-				{"vcs_type": "github", "username": "org", "reponame": "app", "vcs_url": "//circleci.com/org/app"},
-			})
-		case "/project/circleci/org/app":
-			write(w, []map[string]any{{"build_num": 1}})
-		case "/project/circleci/org/app/1":
-			write(w, map[string]any{
-				"circle_yml": map[string]any{"string": "version: 2"},
-				"steps": []map[string]any{
-					{"name": "build", "actions": []map[string]any{{"output_url": srv.URL + "/output/build?sig=circledebuglogtestsig"}}},
-					{"name": "deploy", "actions": []map[string]any{{"output_url": srv.URL + "/output/expired?sig=circledebuglogtestsig"}}},
-				},
-			})
-		case "/output/build":
-			_, _ = w.Write([]byte(secretOutput))
-		case "/output/expired":
-			w.WriteHeader(http.StatusForbidden)
-			_, _ = w.Write([]byte("<Error>AccessDenied</Error>"))
+		case "/runs":
+			switch {
+			case q.Get("filter[project_id]") == "p1" && cursor == "":
+				list(w, "circlecursorruns", runAt("r1", 2, time.Hour))
+			case q.Get("filter[project_id]") == "p1" && cursor == "circlecursorruns":
+				list(w, "", runAt("r0", 1, 2*time.Hour), runAt("rOld", 0, 100*24*time.Hour))
+			default:
+				list(w, "")
+			}
+		case "/workflows":
+			switch q.Get("filter[run_id]") {
+			case "r1":
+				list(w, "", map[string]any{"id": "w1"})
+			case "rOld":
+				fake.oldRunFetched.Store(true)
+				list(w, "", map[string]any{"id": "wOld"})
+			default:
+				list(w, "")
+			}
+		case "/jobs":
+			switch q.Get("filter[workflow_id]") {
+			case "w1":
+				list(w, "",
+					map[string]any{"id": "j1", "attributes": map[string]any{"name": "test", "number": 7, "outcome": "success"}},
+					map[string]any{"id": "j5", "attributes": map[string]any{"name": "release", "number": 8}},
+					map[string]any{"id": "j6", "attributes": map[string]any{"name": "cancel", "number": 9, "outcome": "not_run"}},
+				)
+			case "wOld":
+				list(w, "", map[string]any{"id": "jOld", "attributes": map[string]any{"name": "test", "number": 1}})
+			default:
+				list(w, "")
+			}
+		case "/jobs/j1":
+			write(w, map[string]any{"data": map[string]any{"attributes": map[string]any{"parallel_executions": []map[string]any{
+				{"steps": []map[string]any{
+					step(0, "checkout", "git clone", 0, 0),
+					step(101, "build", "make build", 10, 5),
+					step(102, "deploy", "", 10, 0),
+				}},
+				{"steps": []map[string]any{step(101, "build", "make build", 10, 0)}},
+			}}}})
+		case "/jobs/jOld":
+			write(w, map[string]any{"data": map[string]any{"attributes": map[string]any{"parallel_executions": []map[string]any{
+				{"steps": []map[string]any{step(0, "old", "", 3, 0)}},
+			}}}})
+		case "/jobs/j1/stdout", "/jobs/jOld/stdout":
+			switch q.Get("filter[step_num]") + "/" + q.Get("filter[execution]") {
+			case "0/0":
+				if r.URL.Path == "/jobs/j1/stdout" {
+					fake.emptyStepRead.Store(true)
+				}
+				_, _ = w.Write([]byte("old output"))
+			case "101/0":
+				_, _ = w.Write([]byte(secretOutput + "\nexport CIRCLE_SHA1=abc123"))
+			case "101/1":
+				_, _ = w.Write([]byte("execution one output"))
+			case "102/0":
+				w.WriteHeader(http.StatusForbidden)
+			default:
+				w.WriteHeader(http.StatusBadRequest)
+			}
+		case "/jobs/j1/stderr":
+			_, _ = w.Write([]byte("a warning"))
+		case "/v2/pipeline/r1/config":
+			write(w, map[string]any{"source": "version: 2.1 # " + secretOutput, "compiled": "not scanned"})
+		case "/jobs/j5":
+			// A release job has no executions, and the API has no artifacts for it.
+			write(w, map[string]any{"data": map[string]any{"attributes": map[string]any{"parallel_executions": nil}}})
+		case "/jobs/j6", "/jobs/j5/artifacts":
+			fake.skippedJobRead.Store(true)
+			w.WriteHeader(http.StatusNotFound)
+		case "/jobs/j1/artifacts":
+			list(w, "", map[string]any{"attributes": map[string]any{"path": "report.txt", "url": fake.URL + "/artifact/report.txt?sig=circledebuglogtestsig", "execution": 0}})
 		default:
-			http.NotFound(w, r)
+			list(w, "")
 		}
 	}))
-	return srv
+	return fake
+}
+
+// scanFake runs the source against fake with the given options and returns
+// its chunks and progress.
+func scanFake(t *testing.T, ctx context.Context, fake *fakeServer, conn *sourcespb.CircleCI) ([]*sources.Chunk, *sources.Progress) {
+	t.Helper()
+	oldBaseURL, oldV2BaseURL := baseURL, v2BaseURL
+	baseURL, v2BaseURL = fake.URL, fake.URL+"/v2"
+	t.Cleanup(func() { baseURL, v2BaseURL = oldBaseURL, oldV2BaseURL })
+
+	conn.Credential = &sourcespb.CircleCI_Token{Token: "test-token"}
+	anyConn, err := anypb.New(conn)
+	require.NoError(t, err)
+
+	s := Source{}
+	require.NoError(t, s.Init(ctx, "test source", 1, 1, false, anyConn, 1))
+
+	chunksCh := make(chan *sources.Chunk, 100)
+	require.NoError(t, s.Chunks(ctx, chunksCh))
+	close(chunksCh)
+
+	var chunks []*sources.Chunk
+	for chunk := range chunksCh {
+		chunks = append(chunks, chunk)
+	}
+	return chunks, s.GetProgress()
+}
+
+// chunkFor returns the first chunk with the given step name.
+func chunkFor(t *testing.T, chunks []*sources.Chunk, step string) *sources.Chunk {
+	t.Helper()
+	for _, chunk := range chunks {
+		if chunk.SourceMetadata.GetCircleci().GetBuildStep() == step {
+			return chunk
+		}
+	}
+	t.Fatalf("no chunk for step %q", step)
+	return nil
+}
+
+func buildSteps(chunks []*sources.Chunk) []string {
+	var steps []string
+	for _, chunk := range chunks {
+		steps = append(steps, chunk.SourceMetadata.GetCircleci().GetBuildStep())
+	}
+	return steps
+}
+
+// defaultSteps is what one scan of the recent run yields: its config, then the
+// job's commands once, stdout per execution, stderr, and the artifact. The empty
+// and expired outputs, the job that did not run, and run 1's missing config are skipped.
+var defaultSteps = []string{
+	"config", "checkout (command)", "build (command)", "build", "build (stderr)", "build", "artifact: report.txt",
+}
+
+func TestSource_Chunks(t *testing.T) {
+	const secret = "circlechunkstestsecret"
+
+	t.Run("followed projects, last 90 days", func(t *testing.T) {
+		fake := fakeCircleCI(t, secret)
+		defer fake.Close()
+
+		chunks, progress := scanFake(t, context.Background(), fake, &sourcespb.CircleCI{})
+
+		assert.Equal(t, defaultSteps, buildSteps(chunks))
+		assert.Equal(t, int32(2), progress.SectionsCompleted)
+		assert.False(t, fake.oldRunFetched.Load(), "run older than the cutoff was fetched")
+		assert.False(t, fake.emptyStepRead.Load(), "step with no output was read")
+		assert.Equal(t, "", fake.artifactAuthHdr.Load(), "token sent to a non-CircleCI host")
+
+		out := chunkFor(t, chunks, "build")
+		assert.Contains(t, string(out.Data), secret)
+		assert.NotContains(t, string(out.Data), "CIRCLE_SHA1")
+		meta := out.SourceMetadata.GetCircleci()
+		assert.Equal(t, "github", meta.GetVcsType())
+		assert.Equal(t, "org", meta.GetUsername())
+		assert.Equal(t, "app", meta.GetRepository())
+		assert.Equal(t, int64(7), meta.GetBuildNumber())
+		assert.Equal(t, "https://app.circleci.com/pipelines/github/org/app/2/workflows/w1/jobs/7", meta.GetLink())
+
+		assert.Contains(t, string(chunkFor(t, chunks, "artifact: report.txt").Data), "artifact "+secret)
+
+		config := chunkFor(t, chunks, "config")
+		assert.Contains(t, string(config.Data), secret)
+		assert.Equal(t, "https://app.circleci.com/pipelines/github/org/app/2", config.SourceMetadata.GetCircleci().GetLink())
+		assert.False(t, fake.skippedJobRead.Load(), "a job that did not run, or its missing artifacts, was fetched")
+	})
+
+	t.Run("all history", func(t *testing.T) {
+		fake := fakeCircleCI(t, secret)
+		defer fake.Close()
+
+		chunks, _ := scanFake(t, context.Background(), fake, &sourcespb.CircleCI{AllHistory: true})
+
+		assert.True(t, fake.oldRunFetched.Load())
+		assert.Equal(t, append(append([]string{}, defaultSteps...), "old"), buildSteps(chunks))
+	})
+
+	t.Run("all org projects", func(t *testing.T) {
+		fake := fakeCircleCI(t, secret)
+		defer fake.Close()
+
+		chunks, progress := scanFake(t, context.Background(), fake, &sourcespb.CircleCI{AllOrgProjects: true})
+
+		assert.Equal(t, int32(3), progress.SectionsCompleted)
+		assert.Equal(t, defaultSteps, buildSteps(chunks))
+	})
 }
 
 func TestSource_DebugLogging(t *testing.T) {
@@ -241,37 +427,20 @@ func TestSource_DebugLogging(t *testing.T) {
 
 	runSource := func(t *testing.T, debug bool) []observer.LoggedEntry {
 		t.Helper()
-		srv := fakeCircleCI(t, "token = "+testSecret)
-		defer srv.Close()
-		oldBaseURL := baseURL
-		baseURL = srv.URL
-		defer func() { baseURL = oldBaseURL }()
+		fake := fakeCircleCI(t, "token = "+testSecret)
+		defer fake.Close()
 
 		ctx, logs := logtest.SourceContext(debug)
-		conn, err := anypb.New(&sourcespb.CircleCI{Credential: &sourcespb.CircleCI_Token{Token: "circledebuglogtesttoken"}})
-		require.NoError(t, err)
-
-		s := Source{}
-		require.NoError(t, s.Init(ctx, "test source", 1, 1, false, conn, 1))
+		scanFake(t, ctx, fake, &sourcespb.CircleCI{})
 		if debug {
 			logtest.CheckInitLine(t, logs.All())
 		}
-
-		chunksCh := make(chan *sources.Chunk, 10)
-		require.NoError(t, s.Chunks(ctx, chunksCh))
-		close(chunksCh)
-
-		// the expired step output is not scanned, only the good step and the yaml
-		var steps []string
-		for chunk := range chunksCh {
-			steps = append(steps, chunk.SourceMetadata.GetCircleci().GetBuildStep())
-		}
-		assert.Equal(t, []string{"build", ""}, steps)
 		return logs.All()
 	}
 
 	t.Run("debug on", func(t *testing.T) {
-		logtest.CheckSourceLines(t, runSource(t, true), testSecret, testSig)
+		// Signed URL parts and paging cursors are opaque and must never be logged.
+		logtest.CheckSourceLines(t, runSource(t, true), testSecret, testSig, "circlecursorprojects", "circlecursorruns")
 	})
 
 	t.Run("debug off", func(t *testing.T) {
