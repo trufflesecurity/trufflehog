@@ -579,7 +579,7 @@ func (s *Source) EnumerateAndScanAllObjects(ctx context.Context, chunksChan chan
 
 	// get repo metadata and store in cacheRepoInfo
 	ctx = context.WithValues(ctx, "repo", owner+"/"+repoName)
-	ghRepo, _, err := s.connector.APIClient().Repositories.Get(ctx, owner, repoName)
+	ghRepo, _, err := s.connector.APIClient(ctx).Repositories.Get(ctx, owner, repoName)
 	if err != nil {
 		return fmt.Errorf("failed to fetch repository: %w", err)
 	}
@@ -598,7 +598,7 @@ func (s *Source) EnumerateAndScanAllObjects(ctx context.Context, chunksChan chan
 	}
 
 	// get the number of forks
-	forksCount, err := getForksCount(ctx, s.connector.APIClient(), owner, repoName)
+	forksCount, err := getForksCount(ctx, s.connector.APIClient(ctx), owner, repoName)
 	if err != nil {
 		return fmt.Errorf("failed to get forks count: %w", err)
 	}
@@ -657,7 +657,7 @@ func (s *Source) EnumerateAndScanAllObjects(ctx context.Context, chunksChan chan
 	)
 
 	// Guess all possible commit hashes
-	if err := processCommits(ctx, s.connector.APIClient(), possibleCommits, owner, repoName, folderPath); err != nil {
+	if err := processCommits(ctx, s.connector.APIClient(ctx), possibleCommits, owner, repoName, folderPath); err != nil {
 		return fmt.Errorf("failed to check possible commits: %w", err)
 	}
 
