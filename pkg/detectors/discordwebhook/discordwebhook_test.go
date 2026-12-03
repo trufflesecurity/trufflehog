@@ -73,6 +73,31 @@ func TestDiscordWebHook_Pattern(t *testing.T) {
 			input: validPattern19Digits,
 			want:  []string{secret19Digits},
 		},
+		{
+			name:  "canary subdomain",
+			input: "https://canary.discord.com/api/webhooks/144147826297622273/Rz9B09dB7cXxtldzXXfmJY0opIzgeANtGJw08vx5PXrP8BpbOeE5lZ7wx8vVcyacYkEl",
+			want:  []string{"https://canary.discord.com/api/webhooks/144147826297622273/Rz9B09dB7cXxtldzXXfmJY0opIzgeANtGJw08vx5PXrP8BpbOeE5lZ7wx8vVcyacYkEl"},
+		},
+		{
+			name:  "ptb subdomain",
+			input: "https://ptb.discord.com/api/webhooks/144147826297622273/Rz9B09dB7cXxtldzXXfmJY0opIzgeANtGJw08vx5PXrP8BpbOeE5lZ7wx8vVcyacYkEl",
+			want:  []string{"https://ptb.discord.com/api/webhooks/144147826297622273/Rz9B09dB7cXxtldzXXfmJY0opIzgeANtGJw08vx5PXrP8BpbOeE5lZ7wx8vVcyacYkEl"},
+		},
+		{
+			name:  "legacy discordapp domain",
+			input: "https://discordapp.com/api/webhooks/144147826297622273/Rz9B09dB7cXxtldzXXfmJY0opIzgeANtGJw08vx5PXrP8BpbOeE5lZ7wx8vVcyacYkEl",
+			want:  []string{"https://discordapp.com/api/webhooks/144147826297622273/Rz9B09dB7cXxtldzXXfmJY0opIzgeANtGJw08vx5PXrP8BpbOeE5lZ7wx8vVcyacYkEl"},
+		},
+		{
+			name:  "versioned api path",
+			input: "https://discord.com/api/v10/webhooks/144147826297622273/Rz9B09dB7cXxtldzXXfmJY0opIzgeANtGJw08vx5PXrP8BpbOeE5lZ7wx8vVcyacYkEl",
+			want:  []string{"https://discord.com/api/v10/webhooks/144147826297622273/Rz9B09dB7cXxtldzXXfmJY0opIzgeANtGJw08vx5PXrP8BpbOeE5lZ7wx8vVcyacYkEl"},
+		},
+		{
+			name:  "underscore in token",
+			input: "https://discord.com/api/webhooks/144147826297622273/Rz9B09dB7cXxtldzXXfmJY0opIzgeANtGJw08vx5PXrP8BpbOeE5lZ7wx8vVcyacYk_l",
+			want:  []string{"https://discord.com/api/webhooks/144147826297622273/Rz9B09dB7cXxtldzXXfmJY0opIzgeANtGJw08vx5PXrP8BpbOeE5lZ7wx8vVcyacYk_l"},
+		},
 	}
 
 	for _, test := range tests {
