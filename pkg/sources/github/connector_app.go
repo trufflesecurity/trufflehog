@@ -97,17 +97,17 @@ func (c *appConnector) HasDefaultInstallation() bool {
 // (Validate, mapRemainingAccessibleRepos, member gist/repo lookups) use this
 // as a fallback client for repos/resources outside any installation listing
 // and call it unconditionally.
-func (c *appConnector) APIClient() *github.Client {
-	client, err := c.APIClientForInstallation(contextForClientLookup(), c.installationID)
+func (c *appConnector) APIClient(ctx context.Context) *github.Client {
+	client, err := c.APIClientForInstallation(ctx, c.installationID)
 	if err != nil {
 		return nil
 	}
 	return client
 }
 
-func (c *appConnector) APIClientForRepo(repoURL string) (*github.Client, error) {
+func (c *appConnector) APIClientForRepo(ctx context.Context, repoURL string) (*github.Client, error) {
 	installID, _ := c.installationIDForRepo(repoURL)
-	return c.APIClientForInstallation(contextForClientLookup(), installID)
+	return c.APIClientForInstallation(ctx, installID)
 }
 
 func (c *appConnector) GraphQLClientForRepo(ctx context.Context, repoURL string) (*githubv4.Client, error) {
@@ -241,8 +241,8 @@ func (c *appConnector) setRepoInstallationForWiki(repoURL string, installationID
 // GraphQLClient returns the GraphQL client for the connector's default
 // installation, lazily creating it if needed. See APIClient for why this
 // cannot simply return nil when no default installation is configured.
-func (c *appConnector) GraphQLClient() *githubv4.Client {
-	client, err := c.graphqlClientForInstallation(contextForClientLookup(), c.installationID)
+func (c *appConnector) GraphQLClient(ctx context.Context) *githubv4.Client {
+	client, err := c.graphqlClientForInstallation(ctx, c.installationID)
 	if err != nil {
 		return nil
 	}
@@ -268,17 +268,4 @@ func (c *appConnector) APIClientForInstallation(ctx context.Context, installatio
 
 func (c *appConnector) clientsForInstallation(ctx context.Context, installationID int64) (*AppInstallationClients, error) {
 	return GetAppInstallationClients(ctx, c.apiEndpoint, c.appID, c.appPrivateKey, installationID)
-}
-
-// contextForClientLookup is only for the Connector methods that don't take a
-// context: APIClient, APIClientForRepo and GraphQLClient. They only build a
-// client or take it from the cache, which makes no network call. On a cache
-// miss, though, the "Creating GraphQL client" line is logged without the
-// source fields and ignores per-source debug. The fix is to pass a context
-// through the Connector interface, which is left for a separate change since
-// it touches every connector and its callers. Everything else passes its own
-// context. That is why the semgrep rule against new contexts is turned off on
-// this line.
-func contextForClientLookup() context.Context {
-	return context.Background() // nosemgrep
 }
