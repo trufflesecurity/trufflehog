@@ -25,7 +25,8 @@ var _ detectors.Versioner = (*Scanner)(nil)
 var (
 	defaultClient = common.SaneHttpClient()
 
-	keyPat = regexp.MustCompile(detectors.PrefixRegex([]string{"circle"}) + `([a-fA-F0-9]{40})`)
+	// Match the whole hex run, so FromData can drop runs longer than a token (such as a SHA-256 digest).
+	keyPat = regexp.MustCompile(detectors.PrefixRegex([]string{"circle"}) + `([a-fA-F0-9]{40,})`)
 )
 
 func (s Scanner) getClient() *http.Client {
@@ -59,6 +60,10 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	var uniqueTokens = make(map[string]struct{})
 
 	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+		// A token is exactly 40 hex characters; a longer hex run is not cut into one.
+		if len(match[1]) != 40 {
+			continue
+		}
 		uniqueTokens[match[1]] = struct{}{}
 	}
 
