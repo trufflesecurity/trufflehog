@@ -23,7 +23,7 @@ var (
 	// Webhooks are also served from the canary and ptb subdomains and the
 	// legacy discordapp.com domain, may carry an API version segment
 	// (for example /api/v10/webhooks/), and tokens may contain underscores.
-	keyPat = regexp.MustCompile(`(https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/(?:v[0-9]+\/)?webhooks\/[0-9]{18,19}\/[0-9a-zA-Z_-]{68})`)
+	keyPat = regexp.MustCompile(`(https?:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/(?:v[0-9]+\/)?webhooks\/[0-9]{18,19}\/[0-9a-zA-Z_-]{68})`)
 )
 
 // Keywords are used for efficiently pre-filtering chunks.
