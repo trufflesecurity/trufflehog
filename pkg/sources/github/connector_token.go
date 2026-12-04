@@ -65,11 +65,11 @@ func NewTokenConnector(ctx context.Context, apiEndpoint, token, clonePath string
 	}, nil
 }
 
-func (c *tokenConnector) APIClient() *github.Client {
+func (c *tokenConnector) APIClient(_ context.Context) *github.Client {
 	return c.apiClient
 }
 
-func (c *tokenConnector) APIClientForRepo(_ string) (*github.Client, error) {
+func (c *tokenConnector) APIClientForRepo(_ context.Context, _ string) (*github.Client, error) {
 	return c.apiClient, nil
 }
 
@@ -81,7 +81,7 @@ func (c *tokenConnector) Clone(ctx context.Context, repoURL string, args ...stri
 	return git.CloneRepoUsingToken(ctx, c.token, repoURL, c.clonePath, c.user, c.authInUrl, args...)
 }
 
-func (c *tokenConnector) GraphQLClient() *githubv4.Client {
+func (c *tokenConnector) GraphQLClient(_ context.Context) *githubv4.Client {
 	return c.graphqlClient
 }
 
