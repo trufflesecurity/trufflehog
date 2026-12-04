@@ -144,7 +144,9 @@ func TestUTF8_FromChunk_InvalidUTF8(t *testing.T) {
 					0xFE, 0xFF, // checksum
 				}},
 			},
-			want:    &sources.Chunk{Data: []byte("�����PASSWORD12��")},
+			// The 0x0A length byte is preserved as a newline: extractSubstrings
+			// keeps ASCII whitespace so line structure survives sanitization.
+			want:    &sources.Chunk{Data: []byte("����\nPASSWORD12��")},
 			wantErr: false,
 		},
 		{
@@ -326,6 +328,15 @@ func TestUTF8_FromChunk_InvalidUTF8(t *testing.T) {
 				chunk: &sources.Chunk{Data: []byte{0xEF, 0xBB, 0xBF, 'h', 'e', 'l', 'l', 'o'}},
 			},
 			want:    &sources.Chunk{Data: []byte("\uFEFFhello")},
+			wantErr: false,
+		},
+		{
+			name: "invalid utf8 preserves line breaks",
+			d:    &UTF8{},
+			args: args{
+				chunk: &sources.Chunk{Data: []byte("\x89PNG\r\n\x1a\ntoken = ghp_aB3dF6hJ9kL2mN5pQ8sT1vX4zA7cE0gH3jK6\n")},
+			},
+			want:    &sources.Chunk{Data: []byte("�PNG\r\n�\ntoken = ghp_aB3dF6hJ9kL2mN5pQ8sT1vX4zA7cE0gH3jK6\n")},
 			wantErr: false,
 		},
 		{
