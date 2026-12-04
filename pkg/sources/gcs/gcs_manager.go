@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"runtime"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -491,6 +492,26 @@ func (g *gcsManager) ListObjects(ctx context.Context) (chan io.Reader, error) {
 	}()
 
 	return ch, nil
+}
+
+// ListBuckets returns the sorted names of the buckets ListObjects would scan.
+func (g *gcsManager) ListBuckets(ctx context.Context) ([]string, error) {
+	listed, err := g.listBuckets(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list buckets: %w", err)
+	}
+
+	// listBuckets leaves out buckets already in g.buckets, but ListObjects
+	// scans those too.
+	names := make([]string, 0, len(g.buckets)+len(listed))
+	for name := range g.buckets {
+		names = append(names, name)
+	}
+	for _, b := range listed {
+		names = append(names, b.name)
+	}
+	slices.Sort(names)
+	return slices.Compact(names), nil
 }
 
 func (g *gcsManager) listBuckets(ctx context.Context) ([]bucket, error) {

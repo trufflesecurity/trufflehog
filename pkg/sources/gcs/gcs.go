@@ -1,6 +1,8 @@
 package gcs
 
 import (
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -34,8 +36,13 @@ const (
 )
 
 // Ensure the Source satisfies the interfaces at compile time.
-var _ sources.Source = (*Source)(nil)
-var _ sources.SourceUnitUnmarshaller = (*Source)(nil)
+// SourceUnitChunker is not implemented yet, which keeps SourceManager on the
+// non-unit Chunks path for scans.
+var (
+	_ sources.Source                 = (*Source)(nil)
+	_ sources.SourceUnitEnumerator   = (*Source)(nil)
+	_ sources.SourceUnitUnmarshaller = (*Source)(nil)
+)
 
 // Type returns the type of source.
 // It is used for matching source types in configuration and job input.
@@ -54,6 +61,7 @@ func (s *Source) JobID() sources.JobID {
 }
 
 type objectManager interface {
+	ListBuckets(context.Context) ([]string, error)
 	ListObjects(context.Context) (chan io.Reader, error)
 	Attributes(ctx context.Context) (*attributes, error)
 }
@@ -72,7 +80,6 @@ type Source struct {
 
 	mu               sync.Mutex
 	sources.Progress // progress is not thread safe
-	sources.CommonSourceUnitUnmarshaller
 }
 
 // persistableCache is a wrapper around cache.Cache that allows
@@ -276,6 +283,59 @@ func (s *Source) enumerate(ctx context.Context) error {
 	s.stats = stats
 
 	return nil
+}
+
+// Enumerate implements the SourceUnitEnumerator interface. It reports one unit
+// per bucket, using the same bucket filters as Chunks. A failed bucket listing
+// is reported to the UnitReporter rather than returned.
+func (s *Source) Enumerate(ctx context.Context, reporter sources.UnitReporter) error {
+	buckets, err := s.gcsManager.ListBuckets(ctx)
+	if err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return reporter.UnitErr(ctx, err)
+	}
+
+	for _, bkt := range buckets {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err := reporter.UnitOk(ctx, GCSSourceUnit{Bucket: bkt}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// UnmarshalSourceUnit implements the SourceUnitUnmarshaller interface. It
+// accepts three shapes: the persisted envelope carrying unit_data (round-trips
+// the unit exactly), the envelope without unit_data (rebuilt from id), and a
+// bare GCSSourceUnit.
+func (s *Source) UnmarshalSourceUnit(data []byte) (sources.SourceUnit, error) {
+	var envelope unitEnvelope
+	if err := json.Unmarshal(data, &envelope); err == nil && envelope.Kind == string(SourceUnitKindBucket) {
+		if envelope.UnitData != "" {
+			if decoded, err := base64.StdEncoding.DecodeString(envelope.UnitData); err == nil {
+				var unit GCSSourceUnit
+				if json.Unmarshal(decoded, &unit) == nil && unit.Bucket != "" {
+					return unit, nil
+				}
+			}
+		}
+		if envelope.ID != "" {
+			return GCSSourceUnit{Bucket: envelope.ID}, nil
+		}
+	}
+
+	var unit GCSSourceUnit
+	if err := json.Unmarshal(data, &unit); err != nil {
+		return nil, err
+	}
+	if unit.Bucket == "" {
+		return nil, fmt.Errorf("not a GCS bucket unit")
+	}
+	return unit, nil
 }
 
 // Chunks emits chunks of bytes over a channel.

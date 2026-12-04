@@ -215,7 +215,15 @@ func TestSourceOauth2Client(t *testing.T) {
 type mockObjectManager struct {
 	// numObjects is the number of objects to return in the listObjects call.
 	numObjects int
+	buckets    []string
 	wantErr    bool
+}
+
+func (m *mockObjectManager) ListBuckets(context.Context) ([]string, error) {
+	if m.wantErr {
+		return nil, fmt.Errorf("some error")
+	}
+	return m.buckets, nil
 }
 
 func (m *mockObjectManager) Attributes(_ context.Context) (*attributes, error) {
