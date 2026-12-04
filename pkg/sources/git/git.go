@@ -631,6 +631,10 @@ func createClonePath(gitURL, clonePath string) (string, error) {
 	return path, nil
 }
 
+// cmdWaitDelay is how long a cancelled git command waits for git, and any
+// children holding its output pipes open, to exit before it returns anyway.
+const cmdWaitDelay = 5 * time.Second
+
 // executeClone prepares the Git URL, constructs, and executes the git clone command using the provided
 // clonePath. It then opens the cloned repository, returning a git.Repository object.
 func executeClone(ctx context.Context, params cloneParams) (*git.Repository, error) {
@@ -683,6 +687,10 @@ func executeClone(ctx context.Context, params cloneParams) (*git.Repository, err
 	gitArgs = append(gitArgs, params.args...)
 	gitArgs = append(gitArgs, cloneURL.String(), params.clonePath)
 	cloneCmd := exec.CommandContext(ctx, "git", gitArgs...)
+	// cancelling kills only the parent git process. Its children, like
+	// index-pack and git-remote-https, can keep the output pipe open, so
+	// don't wait for them past cmdWaitDelay.
+	cloneCmd.WaitDelay = cmdWaitDelay
 
 	// the parse error from stripPassword contains the raw URL, which can hold
 	// a password, so only log that stripping failed, not the error itself
@@ -1785,10 +1793,7 @@ func HandleBinary(
 		return nil
 	}
 
-	const (
-		cmdTimeout = 60 * time.Second
-		waitDelay  = 5 * time.Second
-	)
+	const cmdTimeout = 60 * time.Second
 	// NOTE: This kludge ensures the context timeout for the 'git cat-file' command
 	// matches the timeout for the HandleFile operation.
 	// By setting both timeouts to the same value, we can be more confident
@@ -1810,7 +1815,7 @@ func HandleBinary(
 	cmd := exec.CommandContext(catFileCtx, "git", "-C", gitDir, "cat-file", "blob", commitHash.String()+":"+path)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
-	cmd.WaitDelay = waitDelay // give the command a chance to finish before the timeout :)
+	cmd.WaitDelay = cmdWaitDelay // give the command a chance to finish before the timeout :)
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
