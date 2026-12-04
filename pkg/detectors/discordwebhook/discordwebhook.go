@@ -30,6 +30,17 @@ var (
 // Use identifiers in the secret preferably, or the provider name.
 func (s Scanner) Keywords() []string { return []string{"discord.com/api", "discordapp.com/api"} }
 
+// verificationURL returns the URL to verify a found webhook against. Discord
+// redirects plain http to https, and the detector client does not follow
+// redirects, so an http URL would only ever see a 3xx and never verify.
+// Verify the https form instead; the reported secret keeps the found form.
+func verificationURL(found string) string {
+	if rest, ok := strings.CutPrefix(found, "http://"); ok {
+		return "https://" + rest
+	}
+	return found
+}
+
 // FromData will find and optionally verify DiscordWebhook secrets in a given set of bytes.
 func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
 	dataStr := string(data)
@@ -45,7 +56,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		}
 
 		if verify {
-			req, err := http.NewRequestWithContext(ctx, http.MethodGet, resMatch, nil)
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, verificationURL(resMatch), nil)
 			if err != nil {
 				continue
 			}
