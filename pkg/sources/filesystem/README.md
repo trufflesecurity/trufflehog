@@ -131,7 +131,7 @@ sources:
 4. **File Filtering**: Each file is checked against the include and exclude patterns before it is scanned
 5. **Binary Check**: If skipping binaries is turned on, files that look like binary files are skipped
 6. **Content Scanning**: The file is opened and its content is sent to the detection engine as chunks
-7. **Progress Tracking**: The path of the last file scanned in each directory is saved, so a scan that stops can resume from that point
+7. **Progress Tracking**: For each path you give, a resume point is saved. It only moves forward when a file and every file before it in sorted order are done, so a restart never skips a file that was still being scanned. A followed symlink counts as one item and is saved once everything it points to is scanned
 
 ### What Gets Scanned
 
@@ -207,4 +207,4 @@ sources:
 ---
 
 **Issue**: A restarted scan seems to repeat or skip files
-**Solution**: Resume tracking saves the last file scanned inside each directory. If the directory contents changed between runs, the resume point may no longer line up with the same files.
+**Solution**: The resume point is a path, and files that sort before it are skipped after a restart. Files added or renamed between runs that sort before the resume point are skipped. Files that finished just before the restart, but sort after a file that was still running, are scanned again. A path you give that is itself a symlink has no resume progress and is scanned again from the start.
