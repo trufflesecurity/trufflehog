@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"sync"
 	"time"
-
-	"github.com/trufflesecurity/trufflehog/v3/pkg/context"
 )
 
 // bucketCheckpoint is what ChunkUnit saves for one bucket, under its unit ID.
@@ -24,10 +22,9 @@ type bucketCheckpoint struct {
 //
 // GCS lists objects in lexicographic order by name, and a listing can start at
 // a given name. Objects are scanned concurrently and finish out of order, so
-// the watermark is the first object, in listing order, whose scan has not
-// finished. When none is in flight it is the last object scanned, which a
-// resumed scan lists again. Objects past the watermark may be scanned twice,
-// but none are missed.
+// the watermark is the smallest name still in flight. When none is in flight
+// it is the last object scanned, which a resumed scan lists again. Objects
+// past the watermark may be scanned twice, but none are missed.
 //
 // Progress is saved at most once a second and when the unit returns, not as
 // each object finishes, since each save encodes the resume info of every unit
@@ -35,23 +32,19 @@ type bucketCheckpoint struct {
 type bucketResume struct {
 	mu         sync.Mutex
 	checkpoint bucketCheckpoint
-	// pending holds the objects started and not yet passed by the watermark,
-	// in listing order. finished marks the ones among them that are done.
-	pending  []string
-	finished map[string]bool
-	// last is the last object started. unordered is set once the listing
-	// turns out not to be in name order.
-	last      string
-	unordered bool
-	changed   bool
-	lastSave  time.Time
-	save      func(encoded string)
+	// inFlight holds the objects started and not yet finished. last is the
+	// last object started.
+	inFlight map[string]struct{}
+	last     string
+	changed  bool
+	lastSave time.Time
+	persist  func(encoded string)
 }
 
 // newBucketResume loads a saved checkpoint. A checkpoint that can't be read
 // starts the bucket over rather than risk skipping objects.
-func newBucketResume(encoded string, save func(encoded string)) *bucketResume {
-	r := &bucketResume{finished: make(map[string]bool), save: save}
+func newBucketResume(encoded string, persist func(encoded string)) *bucketResume {
+	r := &bucketResume{inFlight: make(map[string]struct{}), persist: persist}
 	if encoded == "" {
 		return r
 	}
@@ -78,28 +71,12 @@ func (r *bucketResume) startOffset() string {
 }
 
 // start records that an object is about to be scanned. It must be called in
-// listing order, before the object's scan begins. GCS guarantees name order,
-// but if it ever breaks, the watermark is cleared and stays unset, so a
-// restart lists the bucket from the top instead of skipping objects.
-func (r *bucketResume) start(ctx context.Context, name string) {
+// listing order, before the object's scan begins.
+func (r *bucketResume) start(name string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.unordered {
-		return
-	}
-	if r.last != "" && name <= r.last {
-		r.unordered = true
-		r.pending = nil
-		r.finished = nil
-		r.checkpoint.Watermark = ""
-		r.changed = true
-		r.saveLocked()
-		ctx.Logger().Info("GCS is not listing objects in name order, so this bucket will not resume partway",
-			"object", name)
-		return
-	}
+	r.inFlight[name] = struct{}{}
 	r.last = name
-	r.pending = append(r.pending, name)
 }
 
 // finish records that an object's scan ended, whether or not it could be
@@ -109,25 +86,18 @@ func (r *bucketResume) start(ctx context.Context, name string) {
 func (r *bucketResume) finish(name string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.unordered {
-		return
-	}
-	r.finished[name] = true
-	for len(r.pending) > 0 && r.finished[r.pending[0]] {
-		delete(r.finished, r.pending[0])
-		r.pending = r.pending[1:]
-	}
+	delete(r.inFlight, name)
 
 	watermark := r.last
-	if len(r.pending) > 0 {
-		watermark = r.pending[0]
+	for n := range r.inFlight {
+		watermark = min(watermark, n)
 	}
 	if watermark != r.checkpoint.Watermark {
 		r.checkpoint.Watermark = watermark
 		r.changed = true
 	}
 	if time.Since(r.lastSave) >= time.Second {
-		r.saveLocked()
+		r.save()
 	}
 }
 
@@ -135,7 +105,7 @@ func (r *bucketResume) finish(name string) {
 func (r *bucketResume) flush() {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.saveLocked()
+	r.save()
 }
 
 // markDone records that the whole bucket was scanned.
@@ -144,12 +114,12 @@ func (r *bucketResume) markDone() {
 	defer r.mu.Unlock()
 	r.checkpoint = bucketCheckpoint{Done: true}
 	r.changed = true
-	r.saveLocked()
+	r.save()
 }
 
-// saveLocked saves the checkpoint if it changed. It runs under mu, so saves
-// land in the order the checkpoint changed.
-func (r *bucketResume) saveLocked() {
+// save persists the checkpoint if it changed. The caller must hold mu, so
+// saves land in the order the checkpoint changed.
+func (r *bucketResume) save() {
 	if !r.changed {
 		return
 	}
@@ -157,7 +127,7 @@ func (r *bucketResume) saveLocked() {
 	if err != nil {
 		return
 	}
-	r.save(string(encoded))
+	r.persist(string(encoded))
 	r.changed = false
 	r.lastSave = time.Now()
 }

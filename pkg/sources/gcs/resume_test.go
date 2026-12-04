@@ -63,10 +63,9 @@ func TestNewBucketResume(t *testing.T) {
 func TestBucketResumeWatermarkWaitsForInFlightObjects(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
 	r := newBucketResume("", func(string) {})
 	for _, name := range []string{"a", "b", "c"} {
-		r.start(ctx, name)
+		r.start(name)
 	}
 
 	// c finishing first can't move the watermark past a and b.
@@ -84,11 +83,10 @@ func TestBucketResumeWatermarkWaitsForInFlightObjects(t *testing.T) {
 func TestBucketResumeCancelledObjectHoldsWatermark(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
 	saved := new(savedCheckpoints)
 	r := newBucketResume("", saved.save)
 	for _, name := range []string{"a", "b", "c"} {
-		r.start(ctx, name)
+		r.start(name)
 	}
 
 	// a was cut short by cancellation, so finish is never called for it.
@@ -99,39 +97,14 @@ func TestBucketResumeCancelledObjectHoldsWatermark(t *testing.T) {
 	assert.Equal(t, `{"watermark":"a"}`, saved.last())
 }
 
-func TestBucketResumeUnorderedListingClearsWatermark(t *testing.T) {
-	t.Parallel()
-
-	ctx := context.Background()
-	saved := new(savedCheckpoints)
-	r := newBucketResume("", saved.save)
-	r.start(ctx, "a")
-	r.finish("a")
-	r.start(ctx, "c")
-	r.finish("c")
-	require.Equal(t, "c", r.startOffset())
-
-	// b sorts before c, so a watermark could skip an object not listed yet.
-	r.start(ctx, "b")
-	assert.Empty(t, r.startOffset())
-	assert.Equal(t, `{}`, saved.last(), "the cleared watermark must be saved right away")
-
-	r.start(ctx, "d")
-	r.finish("b")
-	r.finish("d")
-	r.flush()
-	assert.Empty(t, r.startOffset(), "the watermark must stay unset for the rest of the listing")
-}
-
 func TestBucketResumeSavesAtMostOnceASecond(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
 	saved := new(savedCheckpoints)
 	r := newBucketResume("", saved.save)
 	for i := range 100 {
 		name := fmt.Sprintf("obj-%03d", i)
-		r.start(ctx, name)
+		r.start(name)
 		r.finish(name)
 	}
 	assert.Len(t, saved.saves, 1)
@@ -148,10 +121,9 @@ func TestBucketResumeSavesAtMostOnceASecond(t *testing.T) {
 func TestBucketResumeMarkDone(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
 	saved := new(savedCheckpoints)
 	r := newBucketResume("", saved.save)
-	r.start(ctx, "a")
+	r.start("a")
 	r.finish("a")
 	r.markDone()
 

@@ -368,7 +368,7 @@ func (s *Source) ChunkUnit(ctx context.Context, unit sources.SourceUnit, reporte
 
 	var wg sync.WaitGroup
 	listErr := s.gcsManager.BucketObjects(ctx, gcsUnit.Bucket, resume.startOffset(), func(o object) {
-		resume.start(ctx, o.name)
+		resume.start(o.name)
 		wg.Add(1)
 		s.objectPool.Go(func() error {
 			defer wg.Done()
