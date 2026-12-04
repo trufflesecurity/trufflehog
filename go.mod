@@ -98,7 +98,7 @@ require (
 	github.com/testcontainers/testcontainers-go/modules/mysql v0.42.0
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.42.1-0.20260423004847-9fc0246c3859
 	github.com/trufflesecurity/disk-buffer-reader v0.2.1
-	github.com/trufflesecurity/ldap-verify v0.0.0-20261027153024-0f42b087ac22
+	github.com/trufflesecurity/ldap-verify v0.0.0-20261123214227-951f8aa1edae
 	github.com/ulikunitz/xz v0.5.17
 	github.com/wasilibs/go-re2 v1.12.0
 	github.com/xo/dburl v0.23.8
