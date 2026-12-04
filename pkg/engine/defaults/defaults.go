@@ -93,6 +93,8 @@ import (
 	bannerbearv1 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/bannerbear/v1"
 	bannerbearv2 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/bannerbear/v2"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/baremetrics"
+	basetenv1 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/baseten/v1"
+	basetenv2 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/baseten/v2"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/beamer"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/beebole"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/besttime"
@@ -339,6 +341,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/getgist"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/getresponse"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/getsandbox"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/gitbook"
 	githubv1 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/github/v1"
 	githubv2 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/github/v2"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/github_oauth2"
@@ -702,6 +705,7 @@ import (
 	sentrytokenv2 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/sentrytoken/v2"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/serphouse"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/serpstack"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/serval"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/sheety"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/sherpadesk"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/shipday"
@@ -1002,6 +1006,8 @@ func buildDetectorList() []detectors.Detector {
 		&bannerbearv1.Scanner{},
 		&bannerbearv2.Scanner{},
 		&baremetrics.Scanner{},
+		&basetenv1.Scanner{},
+		&basetenv2.Scanner{},
 		&beamer.Scanner{},
 		&beebole.Scanner{},
 		// Besnappy appears to be abandoned. The domain has expired. API returns 200 OK for all secrets causing FPs
@@ -1258,6 +1264,7 @@ func buildDetectorList() []detectors.Detector {
 		&getgist.Scanner{},
 		&getresponse.Scanner{},
 		&getsandbox.Scanner{},
+		&gitbook.Scanner{},
 		&github_oauth2.Scanner{},
 		&githubapp.Scanner{},
 		&githubv1.Scanner{},
@@ -1633,6 +1640,7 @@ func buildDetectorList() []detectors.Detector {
 		&sentryorgtoken.Scanner{},
 		&serphouse.Scanner{},
 		&serpstack.Scanner{},
+		&serval.Scanner{},
 		&sheety.Scanner{},
 		&sherpadesk.Scanner{},
 		&shipday.Scanner{},
@@ -1924,6 +1932,12 @@ func buildDetectorList() []detectors.Detector {
 			return !feature.SonarQubeDetectorEnabled.Load()
 		case *infisical.Scanner:
 			return !feature.InfisicalDetectorEnabled.Load()
+		case *serval.Scanner:
+			return !feature.ServalDetectorEnabled.Load()
+		case *basetenv1.Scanner, *basetenv2.Scanner:
+			return !feature.BasetenDetectorEnabled.Load()
+		case *gitbook.Scanner:
+			return !feature.GitBookDetectorEnabled.Load()
 		default:
 			return false
 		}

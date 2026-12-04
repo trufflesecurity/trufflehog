@@ -41,11 +41,11 @@ func NewUnauthenticatedConnector(ctx context.Context, apiEndpoint, clonePath str
 	}, nil
 }
 
-func (c *unauthenticatedConnector) APIClient() *github.Client {
+func (c *unauthenticatedConnector) APIClient(_ context.Context) *github.Client {
 	return c.apiClient
 }
 
-func (c *unauthenticatedConnector) APIClientForRepo(_ string) (*github.Client, error) {
+func (c *unauthenticatedConnector) APIClientForRepo(_ context.Context, _ string) (*github.Client, error) {
 	return c.apiClient, nil
 }
 
@@ -53,7 +53,7 @@ func (c *unauthenticatedConnector) Clone(ctx context.Context, repoURL string, ar
 	return git.CloneRepoUsingUnauthenticated(ctx, repoURL, c.clonePath, args...)
 }
 
-func (c *unauthenticatedConnector) GraphQLClient() *githubv4.Client {
+func (c *unauthenticatedConnector) GraphQLClient(_ context.Context) *githubv4.Client {
 	return c.graphqlClient
 }
 

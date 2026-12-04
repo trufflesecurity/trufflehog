@@ -24,7 +24,7 @@ options.
 Show context-sensitive help (also try --help-long and --help-man).
 .TP
 \fB--log-level=0\fR
-Logging verbosity on a scale of 0 (info) to 5 (trace). Can be disabled with "-1".
+Logging verbosity on a scale of 0 (info) to 5 (debug). Can be disabled with "-1".
 .TP
 \fB--profile\fR
 Enables profiling and sets a pprof and fgprof server on :18066.
@@ -224,6 +224,9 @@ Include gist comments in scan.
 .TP
 \fB--comments-timeframe=COMMENTS-TIMEFRAME\fR
 Number of days in the past to review when scanning issue, PR, and gist comments.
+.TP
+\fB--use-graphql\fR
+Use the GitHub GraphQL API to scan issue and PR comments. Faster on large repositories. Needs a token and --issue-comments or --pr-comments.
 .TP
 \fB--auth-in-url\fR
 Embed authentication credentials in repository URLs instead of using secure HTTP headers

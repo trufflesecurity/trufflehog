@@ -1,6 +1,8 @@
 package gcs
 
 import (
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -11,10 +13,10 @@ import (
 
 	"cloud.google.com/go/storage"
 	"github.com/go-errors/errors"
-	"github.com/go-logr/logr"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/log"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/endpoints"
+	"golang.org/x/sync/errgroup"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
 
@@ -35,8 +37,11 @@ const (
 )
 
 // Ensure the Source satisfies the interfaces at compile time.
-var _ sources.Source = (*Source)(nil)
-var _ sources.SourceUnitUnmarshaller = (*Source)(nil)
+var (
+	_ sources.Source                 = (*Source)(nil)
+	_ sources.SourceUnitEnumChunker  = (*Source)(nil)
+	_ sources.SourceUnitUnmarshaller = (*Source)(nil)
+)
 
 // Type returns the type of source.
 // It is used for matching source types in configuration and job input.
@@ -55,7 +60,9 @@ func (s *Source) JobID() sources.JobID {
 }
 
 type objectManager interface {
+	ListBuckets(context.Context) ([]string, error)
 	ListObjects(context.Context) (chan io.Reader, error)
+	BucketObjects(ctx context.Context, bucket, startOffset string, emit func(object)) error
 	Attributes(ctx context.Context) (*attributes, error)
 }
 
@@ -69,12 +76,13 @@ type Source struct {
 
 	gcsManager objectManager
 	stats      *attributes
-	log        logr.Logger
 	chunksCh   chan *sources.Chunk
+	// objectPool caps how many objects ChunkUnit scans at once, across all
+	// units, since SourceManager chunks several units in parallel.
+	objectPool *errgroup.Group
 
 	mu               sync.Mutex
 	sources.Progress // progress is not thread safe
-	sources.CommonSourceUnitUnmarshaller
 }
 
 // persistableCache is a wrapper around cache.Cache that allows
@@ -112,8 +120,6 @@ func (c *persistableCache) shouldPersist() (bool, string) {
 
 // Init returns an initialized GCS source.
 func (s *Source) Init(aCtx context.Context, name string, id sources.JobID, sourceID sources.SourceID, verify bool, connection *anypb.Any, concurrency int) error {
-	s.log = aCtx.Logger()
-
 	s.name = name
 	s.verify = verify
 	s.sourceId = sourceID
@@ -131,13 +137,44 @@ func (s *Source) Init(aCtx context.Context, name string, id sources.JobID, sourc
 		return err
 	}
 	s.gcsManager = gcsManager
+	s.objectPool = newObjectPool(gcsManager.concurrency)
 
-	s.log.V(2).Info("enumerating buckets and objects")
+	aCtx.Logger().V(1).Info("GCS source initialized",
+		"auth_method", authMethod(&conn),
+		"project_id", conn.ProjectId,
+		"include_buckets", len(conn.GetIncludeBuckets()),
+		"exclude_buckets", len(conn.GetExcludeBuckets()),
+		"include_objects", len(conn.GetIncludeObjects()),
+		"exclude_objects", len(conn.GetExcludeObjects()),
+		"max_object_size", gcsManager.maxObjectSize,
+		"concurrency", gcsManager.concurrency,
+	)
+
 	if err := s.enumerate(aCtx); err != nil {
 		return fmt.Errorf("error enumerating buckets and objects: %w", err)
 	}
 
 	return nil
+}
+
+// authMethod names the credential type for logs. It never returns the credential.
+func authMethod(conn *sourcespb.GCS) string {
+	switch conn.Credential.(type) {
+	case *sourcespb.GCS_ApiKey:
+		return "api_key"
+	case *sourcespb.GCS_ServiceAccountFile:
+		return "service_account_file"
+	case *sourcespb.GCS_JsonServiceAccount:
+		return "json_service_account"
+	case *sourcespb.GCS_Adc:
+		return "adc"
+	case *sourcespb.GCS_Unauthenticated:
+		return "unauthenticated"
+	case *sourcespb.GCS_Oauth:
+		return "oauth"
+	default:
+		return "unknown"
+	}
 }
 
 func configureGCSManager(aCtx context.Context, conn *sourcespb.GCS, concurrency int) (*gcsManager, error) {
@@ -162,7 +199,7 @@ func configureGCSManager(aCtx context.Context, conn *sourcespb.GCS, concurrency 
 	case *sourcespb.GCS_Adc:
 		gcsManagerAuthOption = withDefaultADC(aCtx)
 	case *sourcespb.GCS_Unauthenticated:
-		gcsManagerAuthOption = withoutAuthentication()
+		gcsManagerAuthOption = withoutAuthentication(aCtx)
 	case *sourcespb.GCS_Oauth:
 		client, err := oauth2Client(aCtx, conn.GetOauth())
 		if err != nil {
@@ -186,7 +223,7 @@ func configureGCSManager(aCtx context.Context, conn *sourcespb.GCS, concurrency 
 		gcsManagerOpts = append(gcsManagerOpts, setGCSManagerObjectOptions(conn))
 	}
 
-	gcsManager, err := newGCSManager(conn.ProjectId, gcsManagerOpts...)
+	gcsManager, err := newGCSManager(aCtx, conn.ProjectId, gcsManagerOpts...)
 	if err != nil {
 		return nil, fmt.Errorf("error creating GCS manager: %w", err)
 	}
@@ -252,6 +289,130 @@ func (s *Source) enumerate(ctx context.Context) error {
 	return nil
 }
 
+// Enumerate implements the SourceUnitEnumerator interface. It reports one unit
+// per bucket, using the same bucket filters as Chunks. A failed bucket listing
+// is reported to the UnitReporter rather than returned.
+func (s *Source) Enumerate(ctx context.Context, reporter sources.UnitReporter) error {
+	buckets, err := s.gcsManager.ListBuckets(ctx)
+	if err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return reporter.UnitErr(ctx, err)
+	}
+
+	for _, bkt := range buckets {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err := reporter.UnitOk(ctx, GCSSourceUnit{Bucket: bkt}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// UnmarshalSourceUnit implements the SourceUnitUnmarshaller interface. It
+// accepts three shapes: the persisted envelope carrying unit_data (round-trips
+// the unit exactly), the envelope without unit_data (rebuilt from id), and a
+// bare GCSSourceUnit.
+func (s *Source) UnmarshalSourceUnit(data []byte) (sources.SourceUnit, error) {
+	var envelope unitEnvelope
+	if err := json.Unmarshal(data, &envelope); err == nil && envelope.Kind == string(SourceUnitKindBucket) {
+		if envelope.UnitData != "" {
+			if decoded, err := base64.StdEncoding.DecodeString(envelope.UnitData); err == nil {
+				var unit GCSSourceUnit
+				if json.Unmarshal(decoded, &unit) == nil && unit.Bucket != "" {
+					return unit, nil
+				}
+			}
+		}
+		if envelope.ID != "" {
+			return GCSSourceUnit{Bucket: envelope.ID}, nil
+		}
+	}
+
+	var unit GCSSourceUnit
+	if err := json.Unmarshal(data, &unit); err != nil {
+		return nil, err
+	}
+	if unit.Bucket == "" {
+		return nil, fmt.Errorf("not a GCS bucket unit")
+	}
+	return unit, nil
+}
+
+// ChunkUnit implements the SourceUnitChunker interface. It scans every object
+// in the unit's bucket. A failed object listing is reported against the unit,
+// as S3 does. An object that can't be read or scanned is only logged, as in
+// Chunks.
+//
+// Progress is saved per bucket under its unit ID. A restarted job restores it,
+// so a bucket scanned to the end is skipped, and any other bucket lists from
+// its saved watermark instead of from the top.
+func (s *Source) ChunkUnit(ctx context.Context, unit sources.SourceUnit, reporter sources.ChunkReporter) error {
+	gcsUnit, ok := unit.(GCSSourceUnit)
+	if !ok {
+		return fmt.Errorf("expected GCSSourceUnit, got %T", unit)
+	}
+	ctx = context.WithValue(ctx, "bucket", gcsUnit.Bucket)
+
+	unitID, _ := gcsUnit.SourceUnitID()
+	resume := newBucketResume(s.GetEncodedResumeInfoFor(unitID), func(encoded string) {
+		s.SetEncodedResumeInfoFor(unitID, encoded)
+	})
+	if resume.done() {
+		ctx.Logger().V(2).Info("Skipping bucket", "reason", "already scanned by this job")
+		return nil
+	}
+
+	var wg sync.WaitGroup
+	listErr := s.gcsManager.BucketObjects(ctx, gcsUnit.Bucket, resume.startOffset(), func(o object) {
+		resume.start(o.name)
+		wg.Add(1)
+		s.objectPool.Go(func() error {
+			defer wg.Done()
+			// After a pause or stop, objects still waiting for a worker are
+			// left unfinished for the restart instead of being started.
+			if ctx.Err() != nil {
+				return nil
+			}
+			objCtx := context.WithValue(ctx, "object", o.name)
+			objCtx.Logger().V(3).Info("Scanning object", "size", o.size)
+			if err := s.processObject(objCtx, o, reporter); err != nil && objCtx.Err() == nil {
+				objCtx.Logger().Error(err, "Error scanning object")
+			}
+			// A scan cut short by a pause or stop is not finished, so a
+			// restart scans the object again.
+			if objCtx.Err() == nil {
+				resume.finish(o.name)
+			}
+			return nil
+		})
+	})
+	wg.Wait()
+
+	if listErr == nil && ctx.Err() == nil {
+		resume.markDone()
+	} else {
+		resume.flush()
+	}
+
+	// A pause or stop cuts the listing off. That is not a failure of the bucket.
+	if listErr == nil || ctx.Err() != nil {
+		return nil
+	}
+	// Reports are stored outside the logs, so log redaction doesn't cover
+	// them. Drop the request URL, which carries an API key.
+	return reporter.ChunkErr(ctx, fmt.Errorf("failed to list objects in bucket %q: %s", gcsUnit.Bucket, errWithoutURL(listErr)))
+}
+
+func newObjectPool(limit int) *errgroup.Group {
+	pool := new(errgroup.Group)
+	pool.SetLimit(limit)
+	return pool
+}
+
 // Chunks emits chunks of bytes over a channel.
 func (s *Source) Chunks(ctx context.Context, chunksChan chan *sources.Chunk, _ ...sources.ChunkingTarget) error {
 	persistableCache := s.setupCache(ctx)
@@ -267,12 +428,12 @@ func (s *Source) Chunks(ctx context.Context, chunksChan chan *sources.Chunk, _ .
 	for obj := range objectCh {
 		o, ok := obj.(object)
 		if !ok {
-			ctx.Logger().Error(fmt.Errorf("unexpected object type: %T", obj), "GCS source unexpected object type", "name", s.name)
+			ctx.Logger().Error(fmt.Errorf("unexpected object type: %T", obj), "GCS source unexpected object type")
 			continue
 		}
 
 		if persistableCache.Exists(o.md5) {
-			ctx.Logger().V(5).Info("skipping object, object already processed", "name", o.name)
+			ctx.Logger().V(4).Info("Skipping object", "bucket", o.bucket, "object", o.name, "reason", "already scanned")
 			continue
 		}
 
@@ -280,11 +441,15 @@ func (s *Source) Chunks(ctx context.Context, chunksChan chan *sources.Chunk, _ .
 		go func(obj object) {
 			defer wg.Done()
 
-			if err := s.processObject(ctx, o); err != nil {
-				ctx.Logger().V(1).Info("error setting start progress progress", "name", o.name, "error", err)
+			objCtx := context.WithValues(ctx, "bucket", o.bucket, "object", o.name)
+			objCtx.Logger().V(3).Info("Scanning object", "size", o.size)
+			if err := s.processObject(objCtx, o, sources.ChanReporter{Ch: s.chunksCh}); err != nil {
+				if objCtx.Err() == nil {
+					objCtx.Logger().Error(err, "Error scanning object")
+				}
 				return
 			}
-			s.setProgress(ctx, o.md5, o.name, persistableCache)
+			s.setProgress(o.md5, persistableCache)
 		}(o)
 	}
 	wg.Wait()
@@ -303,7 +468,7 @@ func (s *Source) setupCache(ctx context.Context) *persistableCache {
 		}
 
 		c = simple.NewCacheWithData[string](entries)
-		ctx.Logger().V(3).Info("Loaded cache", "num_entries", len(entries))
+		ctx.Logger().V(1).Info("Resuming from saved progress", "num_entries", len(entries))
 	} else {
 		c = simple.NewCache[string]()
 	}
@@ -313,11 +478,10 @@ func (s *Source) setupCache(ctx context.Context) *persistableCache {
 	return persistCache
 }
 
-func (s *Source) setProgress(ctx context.Context, md5, objName string, cache cache.Cache[string]) {
+func (s *Source) setProgress(md5 string, cache cache.Cache[string]) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	ctx.Logger().V(5).Info("setting progress for object", "object-name", objName)
 	s.SectionsCompleted++
 
 	cache.Set(md5, md5)
@@ -326,12 +490,11 @@ func (s *Source) setProgress(ctx context.Context, md5, objName string, cache cac
 }
 
 func (s *Source) completeProgress(ctx context.Context) {
-	msg := fmt.Sprintf("GCS source finished processing %d objects", s.stats.numObjects)
-	ctx.Logger().Info(msg)
-	s.Message = msg
+	ctx.Logger().Info("GCS source finished processing objects", "objects", s.stats.numObjects)
+	s.Message = fmt.Sprintf("GCS source finished processing %d objects", s.stats.numObjects)
 }
 
-func (s *Source) processObject(ctx context.Context, o object) error {
+func (s *Source) processObject(ctx context.Context, o object, reporter sources.ChunkReporter) error {
 	chunkSkel := &sources.Chunk{
 		SourceName:   s.name,
 		SourceType:   s.Type(),
@@ -354,5 +517,5 @@ func (s *Source) processObject(ctx context.Context, o object) error {
 		},
 	}
 
-	return handlers.HandleFile(ctx, io.NopCloser(o), chunkSkel, sources.ChanReporter{Ch: s.chunksCh})
+	return handlers.HandleFile(ctx, io.NopCloser(o), chunkSkel, reporter)
 }
