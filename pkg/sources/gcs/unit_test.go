@@ -10,11 +10,13 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -59,9 +61,40 @@ func (r *testUnitReporter) unitIDs(t *testing.T) []string {
 	return ids
 }
 
+// testChunkReporter records everything ChunkUnit reports.
+type testChunkReporter struct {
+	mu     sync.Mutex
+	chunks []sources.Chunk
+	errs   []error
+}
+
+func (r *testChunkReporter) ChunkOk(_ context.Context, chunk sources.Chunk) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.chunks = append(r.chunks, chunk)
+	return nil
+}
+
+func (r *testChunkReporter) ChunkErr(_ context.Context, err error) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.errs = append(r.errs, err)
+	return nil
+}
+
+func (r *testChunkReporter) filenames() []string {
+	names := make([]string, 0, len(r.chunks))
+	for _, chunk := range r.chunks {
+		names = append(names, chunk.SourceMetadata.GetGcs().GetFilename())
+	}
+	slices.Sort(names)
+	return names
+}
+
 // fakeGCSProject serves the GCS JSON and XML API calls the source makes, for a
-// project holding the given buckets and their objects.
-func fakeGCSProject(t *testing.T, buckets map[string]map[string]string) *httptest.Server {
+// project holding the given buckets and their objects. Listing the objects of
+// a denied bucket fails with a 403.
+func fakeGCSProject(t *testing.T, buckets map[string]map[string]string, denied ...string) *httptest.Server {
 	t.Helper()
 
 	const api = "/storage/v1/b"
@@ -96,6 +129,11 @@ func fakeGCSProject(t *testing.T, buckets map[string]map[string]string) *httptes
 				http.NotFound(w, r)
 				return
 			}
+			if slices.Contains(denied, bkt) {
+				w.WriteHeader(http.StatusForbidden)
+				_, _ = io.WriteString(w, `{"error":{"code":403,"message":"access denied"}}`)
+				return
+			}
 			name := strings.TrimPrefix(strings.TrimPrefix(rest, "o"), "/")
 			if name != "" {
 				_ = json.NewEncoder(w).Encode(attrs(bkt, name))
@@ -123,10 +161,10 @@ func fakeGCSProject(t *testing.T, buckets map[string]map[string]string) *httptes
 
 // newFakeProjectSource starts a fake GCS project and returns a source
 // initialized against it.
-func newFakeProjectSource(t *testing.T, buckets map[string]map[string]string, conn *sourcespb.GCS) *Source {
+func newFakeProjectSource(t *testing.T, buckets map[string]map[string]string, conn *sourcespb.GCS, denied ...string) *Source {
 	t.Helper()
 
-	srv := fakeGCSProject(t, buckets)
+	srv := fakeGCSProject(t, buckets, denied...)
 	t.Cleanup(srv.Close)
 	t.Setenv("STORAGE_EMULATOR_HOST", srv.Listener.Addr().String())
 
@@ -289,6 +327,142 @@ func TestEnumerateMatchesChunks(t *testing.T) {
 	assert.Equal(t, []string{"team-a", "team-b"}, before.unitIDs(t))
 	assert.Equal(t, before.unitIDs(t), slices.Compact(scanned))
 	assert.Equal(t, before.unitIDs(t), after.unitIDs(t), "unit IDs must be stable across runs")
+}
+
+func TestChunkUnit(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	s := &Source{
+		gcsManager: &mockObjectManager{numObjects: 3},
+		objectPool: newObjectPool(2),
+	}
+
+	reporter := new(testChunkReporter)
+	require.NoError(t, s.ChunkUnit(ctx, GCSSourceUnit{Bucket: testBucket}, reporter))
+
+	assert.Equal(t, []string{"object0", "object1", "object2"}, reporter.filenames())
+	assert.Empty(t, reporter.errs)
+}
+
+func TestChunkUnitReportsListError(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	s := &Source{
+		gcsManager: &mockObjectManager{wantErr: true},
+		objectPool: newObjectPool(2),
+	}
+
+	reporter := new(testChunkReporter)
+	require.NoError(t, s.ChunkUnit(ctx, GCSSourceUnit{Bucket: testBucket}, reporter))
+
+	assert.Empty(t, reporter.chunks)
+	require.Len(t, reporter.errs, 1)
+	assert.ErrorContains(t, reporter.errs[0], testBucket)
+	assert.ErrorContains(t, reporter.errs[0], "some error")
+}
+
+func TestChunkUnitListErrorHidesAPIKey(t *testing.T) {
+	t.Parallel()
+
+	const apiKey = "gcsunittestapikey"
+	listErr := fmt.Errorf("failed to retrieve object iterator: %w", &url.Error{
+		Op:  "Get",
+		URL: "https://storage.googleapis.com/storage/v1/b/" + testBucket + "/o?key=" + apiKey,
+		Err: errors.New("connection reset by peer"),
+	})
+
+	ctx := context.Background()
+	s := &Source{
+		gcsManager: &mockObjectManager{numObjects: 1, listErr: listErr},
+		objectPool: newObjectPool(2),
+	}
+
+	reporter := new(testChunkReporter)
+	require.NoError(t, s.ChunkUnit(ctx, GCSSourceUnit{Bucket: testBucket}, reporter))
+
+	// Objects listed before the failure are still scanned.
+	assert.Equal(t, []string{"object0"}, reporter.filenames())
+	require.Len(t, reporter.errs, 1)
+	assert.ErrorContains(t, reporter.errs[0], "connection reset by peer")
+	assert.NotContains(t, reporter.errs[0].Error(), apiKey)
+}
+
+func TestChunkUnitIgnoresListErrorAfterCancel(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	s := &Source{
+		gcsManager: &mockObjectManager{wantErr: true},
+		objectPool: newObjectPool(2),
+	}
+
+	reporter := new(testChunkReporter)
+	require.NoError(t, s.ChunkUnit(ctx, GCSSourceUnit{Bucket: testBucket}, reporter))
+	assert.Empty(t, reporter.errs)
+}
+
+func TestChunkUnitRejectsOtherUnits(t *testing.T) {
+	t.Parallel()
+
+	s := &Source{
+		gcsManager: &mockObjectManager{numObjects: 1},
+		objectPool: newObjectPool(2),
+	}
+	unit := sources.CommonSourceUnit{ID: testBucket, Kind: SourceUnitKindBucket}
+	assert.Error(t, s.ChunkUnit(context.Background(), unit, new(testChunkReporter)))
+}
+
+// TestChunkUnitFailedBucket runs the source through SourceManager the way the
+// CLI does, and checks that a bucket that can't be listed shows up as an
+// errored unit while the other buckets are still scanned.
+func TestChunkUnitFailedBucket(t *testing.T) {
+	buckets := map[string]map[string]string{
+		"team-a": {"a.txt": "hello a"},
+		"team-b": {"b.txt": "hello b"},
+		"other":  {"o.txt": "hello o"},
+	}
+	s := newFakeProjectSource(t, buckets, &sourcespb.GCS{
+		ProjectId:  testProjectID,
+		Credential: &sourcespb.GCS_Adc{},
+	}, "team-b")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	mgr := sources.NewManager(
+		sources.WithSourceUnits(),
+		sources.WithConcurrentUnits(2),
+		sources.WithBufferedOutput(10),
+	)
+	ref, err := mgr.EnumerateAndScan(ctx, "test gcs units", s)
+	require.NoError(t, err)
+
+	var scanned []string
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for chunk := range mgr.Chunks() {
+			scanned = append(scanned, chunk.SourceMetadata.GetGcs().GetBucket())
+		}
+	}()
+	require.NoError(t, mgr.Wait())
+	<-done
+
+	slices.Sort(scanned)
+	assert.Equal(t, []string{"other", "team-a"}, scanned)
+
+	metrics := ref.Snapshot()
+	assert.Equal(t, uint64(3), metrics.TotalUnits)
+	assert.Equal(t, uint64(3), metrics.FinishedUnits)
+	require.Len(t, metrics.Errors, 1)
+	var chunkErr sources.ChunkError
+	require.ErrorAs(t, metrics.Errors[0], &chunkErr)
+	id, kind := chunkErr.Unit.SourceUnitID()
+	assert.Equal(t, "team-b", id)
+	assert.Equal(t, SourceUnitKindBucket, kind)
 }
 
 func TestUnmarshalSourceUnit(t *testing.T) {
