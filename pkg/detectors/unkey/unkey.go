@@ -97,8 +97,8 @@ func (s Scanner) IsFalsePositive(_ detectors.Result) (bool, string) {
 // verifyMatch calls workspace.getFlags, a read-only route. Unkey authenticates
 // the root key before it checks permissions, so a live key with no permissions
 // gets 403 insufficient_permissions while a missing, revoked, or IP-denied key
-// gets 401 key_not_found. Expired keys and disabled workspaces get other 403
-// types and are not usable.
+// gets 401 key_not_found. Expired and disabled keys, disabled workspaces, and
+// deleted workspaces get other 403 or 404 types and are not usable.
 func verifyMatch(ctx context.Context, client *http.Client, baseURL, key string) (bool, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+"/v2/workspace.getFlags", strings.NewReader("{}"))
 	if err != nil {
@@ -121,23 +121,25 @@ func verifyMatch(ctx context.Context, client *http.Client, baseURL, key string) 
 		return true, nil
 	case http.StatusUnauthorized:
 		return false, nil
-	case http.StatusForbidden:
+	case http.StatusForbidden, http.StatusNotFound:
 		var body struct {
 			Error struct {
 				Type string `json:"type"`
 			} `json:"error"`
 		}
 		if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
-			return false, fmt.Errorf("decoding 403 response: %w", err)
+			return false, fmt.Errorf("decoding %d response: %w", res.StatusCode, err)
 		}
 		switch {
 		case strings.HasSuffix(body.Error.Type, "/authorization/insufficient_permissions"):
 			return true, nil
 		case strings.HasSuffix(body.Error.Type, "/authorization/forbidden"),
-			strings.HasSuffix(body.Error.Type, "/authorization/workspace_disabled"):
+			strings.HasSuffix(body.Error.Type, "/authorization/key_disabled"),
+			strings.HasSuffix(body.Error.Type, "/authorization/workspace_disabled"),
+			strings.HasSuffix(body.Error.Type, "/data/workspace_not_found"):
 			return false, nil
 		default:
-			return false, fmt.Errorf("unexpected 403 error type %q", body.Error.Type)
+			return false, fmt.Errorf("unexpected %d error type %q", res.StatusCode, body.Error.Type)
 		}
 	default:
 		return false, fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)

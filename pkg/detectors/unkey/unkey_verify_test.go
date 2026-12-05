@@ -10,14 +10,18 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 )
 
-// Response bodies captured 2026-12-05 from the Unkey API at commit 0005ec750,
-// with request IDs and flag data trimmed. The disabled-workspace body follows
-// the same error shape; its type comes from Unkey's error codes.
+// The valid, key-not-found, insufficient-permissions, expired, and
+// key-disabled bodies were captured 2026-12-05 from the Unkey API at commit
+// 0005ec750, with request IDs and flag data trimmed. The workspace bodies use
+// the same shape with types from Unkey's error codes. The rest are synthetic.
 const (
 	bodyValid               = `{"data":{"app_v2":{"enabled":true}},"meta":{"requestId":"req_x"}}`
 	bodyKeyNotFound         = `{"error":{"detail":"The provided root key is invalid.","status":401,"title":"Unauthorized","type":"https://unkey.com/docs/errors/unkey/authentication/key_not_found"},"meta":{"requestId":"req_x"}}`
 	bodyInsufficientPerms   = `{"error":{"detail":"Missing permission: 'unkey:v1:{ws}:flags#read'.","status":403,"title":"Insufficient Permissions","type":"https://unkey.com/docs/errors/unkey/authorization/insufficient_permissions"},"meta":{"requestId":"req_x"}}`
 	bodyExpired             = `{"error":{"detail":"The provided root key is invalid.","status":403,"title":"Forbidden","type":"https://unkey.com/docs/errors/unkey/authorization/forbidden"},"meta":{"requestId":"req_x"}}`
+	bodyKeyDisabled         = `{"error":{"detail":"The provided root key is invalid. The key is disabled.","status":403,"title":"Key is disabled","type":"https://unkey.com/docs/errors/unkey/authorization/key_disabled"},"meta":{"requestId":"req_x"}}`
+	bodyWorkspaceNotFound   = `{"error":{"detail":"The requested workspace does not exist.","status":404,"title":"Not Found","type":"https://unkey.com/docs/errors/unkey/data/workspace_not_found"},"meta":{"requestId":"req_x"}}`
+	bodyRouteNotFound       = `{"error":{"status":404,"title":"Not Found","type":"https://unkey.com/docs/errors/unkey/application/route_not_found"}}`
 	bodyWorkspaceDisabled   = `{"error":{"detail":"The workspace is disabled.","status":403,"title":"Forbidden","type":"https://unkey.com/docs/errors/unkey/authorization/workspace_disabled"},"meta":{"requestId":"req_x"}}`
 	bodyUnknownForbidden    = `{"error":{"status":403,"type":"https://unkey.com/docs/errors/unkey/something/new"}}`
 	bodyRateLimited         = `{"error":{"status":429,"title":"Too Many Requests"}}`
@@ -36,7 +40,10 @@ func TestUnkey_Verify(t *testing.T) {
 		{name: "live key without permission", status: http.StatusForbidden, body: bodyInsufficientPerms, wantVerified: true},
 		{name: "missing or revoked key", status: http.StatusUnauthorized, body: bodyKeyNotFound},
 		{name: "expired key", status: http.StatusForbidden, body: bodyExpired},
+		{name: "disabled key", status: http.StatusForbidden, body: bodyKeyDisabled},
 		{name: "disabled workspace", status: http.StatusForbidden, body: bodyWorkspaceDisabled},
+		{name: "deleted workspace", status: http.StatusNotFound, body: bodyWorkspaceNotFound},
+		{name: "unknown 404 type", status: http.StatusNotFound, body: bodyRouteNotFound, wantErr: true},
 		{name: "unknown 403 type", status: http.StatusForbidden, body: bodyUnknownForbidden, wantErr: true},
 		{name: "unparseable 403", status: http.StatusForbidden, body: bodyCloudflareChallenge, wantErr: true},
 		{name: "rate limited", status: http.StatusTooManyRequests, body: bodyRateLimited, wantErr: true},
