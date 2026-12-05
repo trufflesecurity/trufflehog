@@ -3,6 +3,7 @@ package privatekey
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -51,6 +52,14 @@ func TestPrivatekey_Pattern(t *testing.T) {
 			name:  "invalid pattern",
 			input: fmt.Sprintf("%s = '%s'", keyword, invalidPattern),
 			want:  []string{},
+		},
+		{
+			name: "valid pattern - JSON escaped slashes and newlines",
+			input: fmt.Sprintf("%s = {\"text\": \"%s\"}", keyword,
+				strings.ReplaceAll(
+					strings.ReplaceAll(validPattern, "/", `\/`),
+					"\n", `\n`)),
+			want: []string{validPattern},
 		},
 	}
 
@@ -135,5 +144,39 @@ func TestPrivatekey_EncryptedKeyReported(t *testing.T) {
 	}
 	if r.ExtraData["encrypted"] != "true" {
 		t.Errorf("expected ExtraData[\"encrypted\"] = \"true\", got %q", r.ExtraData["encrypted"])
+	}
+}
+
+// TestNormalize_EscapedSlash asserts that Normalize unescapes the JSON
+// escaped forward slash (\/) without disturbing the other escape handling.
+func TestNormalize_EscapedSlash(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{
+			name: "escaped slash becomes slash",
+			in:   `abc\/def`,
+			want: "abc/def\n",
+		},
+		{
+			name: "escaped slash with escaped newlines",
+			in:   `-----BEGIN RSA PRIVATE KEY-----\nabc\/def\n-----END RSA PRIVATE KEY-----`,
+			want: "-----BEGIN RSA PRIVATE KEY-----\nabc/def\n-----END RSA PRIVATE KEY-----\n",
+		},
+		{
+			name: "plain slashes unchanged",
+			in:   "abc/def",
+			want: "abc/def\n",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := Normalize(test.in); got != test.want {
+				t.Errorf("Normalize(%q) = %q, want %q", test.in, got, test.want)
+			}
+		})
 	}
 }
