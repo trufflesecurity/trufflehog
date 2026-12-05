@@ -785,6 +785,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/tableau"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/tailscale"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/tallyfy"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/taskade"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/tatumio"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/taxjar"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/teamgate"
@@ -1722,6 +1723,7 @@ func buildDetectorList() []detectors.Detector {
 		&tableau.Scanner{},
 		&tailscale.Scanner{},
 		&tallyfy.Scanner{},
+		&taskade.Scanner{},
 		&tatumio.Scanner{},
 		&taxjar.Scanner{},
 		&teamgate.Scanner{},
@@ -1938,6 +1940,8 @@ func buildDetectorList() []detectors.Detector {
 			return !feature.BasetenDetectorEnabled.Load()
 		case *gitbook.Scanner:
 			return !feature.GitBookDetectorEnabled.Load()
+		case *taskade.Scanner:
+			return !feature.TaskadeDetectorEnabled.Load()
 		default:
 			return false
 		}

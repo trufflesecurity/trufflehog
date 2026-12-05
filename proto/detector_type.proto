@@ -1082,4 +1082,5 @@ enum DetectorType {
   Serval = 1078;
   Baseten = 1079;
   GitBook = 1080;
+  Taskade = 1081;
 }

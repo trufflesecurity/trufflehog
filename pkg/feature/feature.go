@@ -62,6 +62,7 @@ var (
 	ServalDetectorEnabled                    atomic.Bool
 	BasetenDetectorEnabled                   atomic.Bool
 	GitBookDetectorEnabled                   atomic.Bool
+	TaskadeDetectorEnabled                   atomic.Bool
 )
 
 type AtomicString struct {
