@@ -2,28 +2,39 @@ package unkey
 
 import (
 	"context"
-	"encoding/binary"
+	"encoding/json"
+	"fmt"
 	"hash/crc32"
+	"io"
+	"net/http"
 	"strings"
 
 	regexp "github.com/wasilibs/go-re2"
 
+	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
-type Scanner struct{}
+type Scanner struct {
+	client *http.Client
+}
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.CustomFalsePositiveChecker = (*Scanner)(nil)
 
 const (
 	// Bitcoin Base58 alphabet. Zero is '1'.
 	base58Alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 	checksumLength = 6
+
+	defaultBaseURL = "https://api.unkey.com"
 )
 
 var (
+	defaultClient = common.SaneHttpClient()
+
 	// Root keys are unkey_ + 8 Base58 characters + the literal unkeyv1 + 42
 	// Base58 characters (63 characters in all). The final 6 characters are a
 	// checksum, checked in validChecksum.
@@ -38,10 +49,7 @@ func (s Scanner) Keywords() []string {
 	return []string{"unkeyv1"}
 }
 
-// FromData finds Unkey root keys. Verification is not performed here: Unkey
-// checks keys reported to its revocation webhook. verify is ignored, matching
-// other pattern-only detectors. Every result is unverified and has no
-// verification error.
+// FromData finds Unkey root keys and optionally verifies them.
 func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
 	uniqueMatches := make(map[string]struct{})
 	for _, match := range keyPat.FindAllStringSubmatch(string(data), -1) {
@@ -53,77 +61,105 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for key := range uniqueMatches {
-		results = append(results, detectors.Result{
+		result := detectors.Result{
 			DetectorType: detector_typepb.DetectorType_Unkey,
 			Raw:          []byte(key),
 			SecretParts:  map[string]string{"key": key},
-		})
+			ExtraData: map[string]string{
+				"rotation_guide": "https://www.unkey.com/docs/security/root-keys",
+			},
+		}
+
+		if verify {
+			client := s.client
+			if client == nil {
+				client = defaultClient
+			}
+
+			verified, verificationErr := verifyMatch(ctx, client, defaultBaseURL, key)
+			result.Verified = verified
+			result.SetVerificationError(verificationErr, key)
+		}
+
+		results = append(results, result)
 	}
 
 	return results, nil
+}
+
+// IsFalsePositive always returns false. The checksum already rejects random
+// matches, and the default wordlist filter would drop every real key because
+// the unkey_ prefix contains the word "key_".
+func (s Scanner) IsFalsePositive(_ detectors.Result) (bool, string) {
+	return false, ""
+}
+
+// verifyMatch calls workspace.getFlags, a read-only route. Unkey authenticates
+// the root key before it checks permissions, so a live key with no permissions
+// gets 403 insufficient_permissions while a missing, revoked, or IP-denied key
+// gets 401 key_not_found. Expired keys and disabled workspaces get other 403
+// types and are not usable.
+func verifyMatch(ctx context.Context, client *http.Client, baseURL, key string) (bool, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+"/v2/workspace.getFlags", strings.NewReader("{}"))
+	if err != nil {
+		return false, err
+	}
+	req.Header.Set("Authorization", "Bearer "+key)
+	req.Header.Set("Content-Type", "application/json")
+
+	res, err := client.Do(req)
+	if err != nil {
+		return false, err
+	}
+	defer func() {
+		_, _ = io.Copy(io.Discard, res.Body)
+		_ = res.Body.Close()
+	}()
+
+	switch res.StatusCode {
+	case http.StatusOK:
+		return true, nil
+	case http.StatusUnauthorized:
+		return false, nil
+	case http.StatusForbidden:
+		var body struct {
+			Error struct {
+				Type string `json:"type"`
+			} `json:"error"`
+		}
+		if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+			return false, fmt.Errorf("decoding 403 response: %w", err)
+		}
+		switch {
+		case strings.HasSuffix(body.Error.Type, "/authorization/insufficient_permissions"):
+			return true, nil
+		case strings.HasSuffix(body.Error.Type, "/authorization/forbidden"),
+			strings.HasSuffix(body.Error.Type, "/authorization/workspace_disabled"):
+			return false, nil
+		default:
+			return false, fmt.Errorf("unexpected 403 error type %q", body.Error.Type)
+		}
+	default:
+		return false, fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
+	}
 }
 
 // validChecksum reports whether the trailing 6 characters are the CRC-32C
 // of the rest of the key. The checksum is the unsigned 32-bit sum written
 // big-endian, Base58-encoded, and left-padded with '1' to 6 characters.
 func validChecksum(key string) bool {
-	if len(key) <= checksumLength {
-		return false
-	}
-	unsigned := key[:len(key)-checksumLength]
-	return checksum(unsigned) == key[len(key)-checksumLength:]
+	n := len(key) - checksumLength
+	return checksum(key[:n]) == key[n:]
 }
 
 func checksum(unsigned string) string {
 	sum := crc32.Checksum([]byte(unsigned), checksumTable)
-	var raw [4]byte
-	binary.BigEndian.PutUint32(raw[:], sum)
-	encoded := encodeBase58(raw[:])
-	if len(encoded) >= checksumLength {
-		return encoded
+	var out [checksumLength]byte
+	for i := len(out) - 1; i >= 0; i-- {
+		out[i] = base58Alphabet[sum%58]
+		sum /= 58
 	}
-	return strings.Repeat("1", checksumLength-len(encoded)) + encoded
-}
-
-// encodeBase58 encodes with the Bitcoin alphabet and preserves leading zero
-// bytes as '1', matching the encoder Unkey uses for the checksum.
-func encodeBase58(buf []byte) string {
-	size := len(buf)
-
-	zcount := 0
-	for zcount < size && buf[zcount] == 0 {
-		zcount++
-	}
-
-	// Integer simplification of ceil(log(256)/log(58)).
-	size = zcount + (size-zcount)*555/406 + 1
-
-	out := make([]byte, size)
-
-	var i, high int
-	var carry uint32
-
-	high = size - 1
-	for _, b := range buf {
-		i = size - 1
-		for carry = uint32(b); i > high || carry != 0; i-- {
-			carry += 256 * uint32(out[i])
-			out[i] = byte(carry % 58)
-			carry /= 58
-		}
-		high = i
-	}
-
-	for i = zcount; i < size && out[i] == 0; i++ {
-	}
-
-	val := out[i-zcount:]
-	size = len(val)
-	for i = 0; i < size; i++ {
-		out[i] = base58Alphabet[val[i]]
-	}
-
-	return string(out[:size])
+	return string(out[:])
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

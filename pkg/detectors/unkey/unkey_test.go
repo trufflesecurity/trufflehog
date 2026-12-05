@@ -117,30 +117,6 @@ func TestUnkey_Pattern(t *testing.T) {
 	}
 }
 
-func TestUnkey_VerifyFlagIsIgnored(t *testing.T) {
-	d := Scanner{}
-	input := []byte("root " + fixtureKey)
-
-	for _, verify := range []bool{false, true} {
-		results, err := d.FromData(context.Background(), verify, input)
-		if err != nil {
-			t.Fatalf("verify=%v error = %v", verify, err)
-		}
-		if len(results) != 1 {
-			t.Fatalf("verify=%v got %d results, want 1", verify, len(results))
-		}
-		if results[0].Verified {
-			t.Errorf("verify=%v verified = true, want false", verify)
-		}
-		if err := results[0].VerificationError(); err != nil {
-			t.Errorf("verify=%v verification error = %v, want nil", verify, err)
-		}
-		if results[0].SecretParts["key"] != fixtureKey {
-			t.Errorf("verify=%v SecretParts[key] = %q", verify, results[0].SecretParts["key"])
-		}
-	}
-}
-
 func TestChecksumKnownVector(t *testing.T) {
 	unsigned := fixtureKey[:len(fixtureKey)-checksumLength]
 	if got := checksum(unsigned); got != fixtureKey[len(fixtureKey)-checksumLength:] {
@@ -148,14 +124,6 @@ func TestChecksumKnownVector(t *testing.T) {
 	}
 	if !validChecksum(fixtureKey) {
 		t.Fatal("fixture failed checksum validation")
-	}
-}
-
-func TestEncodeBase58LeadingZeros(t *testing.T) {
-	// Four big-endian bytes whose first three are zero encode as three '1's
-	// plus the final byte. Alphabet index 1 is '2'.
-	if got := encodeBase58([]byte{0, 0, 0, 1}); got != "1112" {
-		t.Fatalf("encodeBase58 = %q, want %q", got, "1112")
 	}
 }
 
