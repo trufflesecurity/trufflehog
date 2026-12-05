@@ -23,7 +23,6 @@ func TestHandleNonArchiveFile(t *testing.T) {
 
 	rdr, err := newFileReader(ctx, file)
 	assert.NoError(t, err)
-	defer func() { _ = rdr.Close() }()
 
 	handler := newDefaultHandler(defaultHandlerType)
 	dataOrErrChan := handler.HandleFile(context.AddLogger(ctx), rdr)

@@ -1080,5 +1080,7 @@ enum DetectorType {
   Fireworks = 1076;
   Composio = 1077;
   Serval = 1078;
-  Unkey = 1079;
+  Baseten = 1079;
+  GitBook = 1080;
+  Unkey = 1081;
 }
