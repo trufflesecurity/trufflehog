@@ -61,6 +61,16 @@ func TestPrivatekey_Pattern(t *testing.T) {
 					"\n", `\n`)),
 			want: []string{validPattern},
 		},
+		{
+			// Lines joined by a literal double backslash, as in source
+			// strings and double-encoded JSON. validPattern has a base64
+			// line starting with /, so this contains a \\/ sequence that
+			// the double-backslash heuristic must turn into a newline
+			// followed by /, not leave as a stray backslash.
+			name:  "valid pattern - double-backslash joined lines",
+			input: fmt.Sprintf("%s = '%s'", keyword, strings.ReplaceAll(validPattern, "\n", `\\`)),
+			want:  []string{validPattern},
+		},
 	}
 
 	for _, test := range tests {
@@ -169,6 +179,16 @@ func TestNormalize_EscapedSlash(t *testing.T) {
 			name: "plain slashes unchanged",
 			in:   "abc/def",
 			want: "abc/def\n",
+		},
+		{
+			name: "double backslash before slash becomes newline and slash",
+			in:   `abc\\/def`,
+			want: "abc\n/def\n",
+		},
+		{
+			name: "double backslash separator before slash line",
+			in:   `-----BEGIN RSA PRIVATE KEY-----\\abc\\/def\\-----END RSA PRIVATE KEY-----`,
+			want: "-----BEGIN RSA PRIVATE KEY-----\nabc\n/def\n-----END RSA PRIVATE KEY-----\n",
 		},
 	}
 
