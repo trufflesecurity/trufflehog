@@ -568,6 +568,23 @@ func CloneRepo(ctx context.Context, userInfo *url.Userinfo, gitURL string, clone
 // transient condition (a network interruption, e.g. a connection reset
 // mid-transfer, or a secondary rate limit) rather than a permanent
 // condition like an auth or permission error.
+// cloneEnv returns a copy of env with Git repository/quarantine overrides removed
+// so that `git clone` into a fresh directory succeeds even when invoked from inside
+// a git hook (such as pre-receive, where GIT_QUARANTINE_PATH forbids ref updates).
+func cloneEnv(env []string) []string {
+	filtered := make([]string, 0, len(env))
+	for _, entry := range env {
+		key, _, _ := strings.Cut(entry, "=")
+		switch key {
+		case "GIT_DIR", "GIT_WORK_TREE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_QUARANTINE_PATH":
+			continue
+		default:
+			filtered = append(filtered, entry)
+		}
+	}
+	return filtered
+}
+
 func isRetryableCloneError(err error) bool {
 	if err == nil {
 		return false
@@ -691,6 +708,7 @@ func executeClone(ctx context.Context, params cloneParams) (*git.Repository, err
 	// index-pack and git-remote-https, can keep the output pipe open, so
 	// don't wait for them past cmdWaitDelay.
 	cloneCmd.WaitDelay = cmdWaitDelay
+	cloneCmd.Env = cloneEnv(os.Environ())
 
 	// the parse error from stripPassword contains the raw URL, which can hold
 	// a password, so only log that stripping failed, not the error itself
@@ -1423,21 +1441,27 @@ func (s *Git) ScanRepo(ctx context.Context, repo *git.Repository, repoPath strin
 // If either commit cannot be resolved, it returns early.
 // If both are resolved, it finds and sets the merge base in scanOptions.
 func normalizeConfig(ctx context.Context, scanOptions *ScanOptions, repo *git.Repository, repoPath string) error {
-	baseCommit, err := resolveAndSetCommit(repo, &scanOptions.BaseHash)
+	isBare := isRepoBare(repoPath)
+	gitEnv, err := gitparse.CommandEnv(repoPath, isBare)
 	if err != nil {
 		return err
 	}
 
-	headCommit, err := resolveAndSetCommit(repo, &scanOptions.HeadHash)
+	baseHash, err := resolveCommitHash(ctx, repo, repoPath, gitEnv, isBare, &scanOptions.BaseHash)
 	if err != nil {
 		return err
 	}
 
-	if baseCommit == nil || headCommit == nil {
+	headHash, err := resolveCommitHash(ctx, repo, repoPath, gitEnv, isBare, &scanOptions.HeadHash)
+	if err != nil {
+		return err
+	}
+
+	if baseHash == "" || headHash == "" {
 		return nil
 	}
 
-	base, err := mergeBase(ctx, repoPath, headCommit.Hash.String(), baseCommit.Hash.String())
+	base, err := mergeBase(ctx, repoPath, headHash, baseHash)
 	if err != nil {
 		return err
 	}
@@ -1488,6 +1512,37 @@ func isShallowRepo(ctx context.Context, repoPath string, env []string) bool {
 	cmd.Env = env
 	out, err := cmd.Output()
 	return err == nil && strings.TrimSpace(string(out)) == "true"
+}
+
+// resolveCommitHash resolves ref to a commit hash, falling back to git rev-parse when
+// a bare repository uses GIT_OBJECT_DIRECTORY (such as a pre-receive quarantine),
+// because go-git does not read GIT_OBJECT_DIRECTORY.
+func resolveCommitHash(ctx context.Context, repo *git.Repository, repoPath string, gitEnv []string, isBare bool, ref *string) (string, error) {
+	if ref == nil || len(*ref) == 0 {
+		return "", nil
+	}
+	commit, err := resolveAndSetCommit(repo, ref)
+	if err == nil {
+		if commit == nil {
+			return "", nil
+		}
+		return commit.Hash.String(), nil
+	}
+	if !isBare || (os.Getenv("GIT_OBJECT_DIRECTORY") == "" && os.Getenv("GIT_QUARANTINE_PATH") == "") {
+		return "", err
+	}
+	cmd := exec.CommandContext(ctx, "git", "-C", repoPath, "rev-parse", "--verify", *ref+"^{commit}")
+	cmd.Env = gitEnv
+	out, gitErr := cmd.Output()
+	if gitErr != nil {
+		return "", err
+	}
+	resolved := strings.TrimSpace(string(out))
+	if resolved == "" {
+		return "", err
+	}
+	*ref = resolved
+	return resolved, nil
 }
 
 // resolveAndSetCommit resolves a Git reference to a commit object and updates the reference if it was not a direct hash.
