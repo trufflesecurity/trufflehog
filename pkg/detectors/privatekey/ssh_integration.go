@@ -29,7 +29,7 @@ var gitlabFingerprints = map[string]string{
 func firstResponseFromSSH(ctx context.Context, parsedKey any, username, hostport string) (string, error) {
 	signer, err := ssh.NewSignerFromKey(parsedKey)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("%w: %w", errUnsupportedSSHKey, err)
 	}
 
 	// Verify the server fingerprint to ensure that there is no MITM replay attack
@@ -101,7 +101,10 @@ func sshDialWithContext(ctx context.Context, network, addr string, config *ssh.C
 	return client, nil
 }
 
-var errPermissionDenied = errors.New("permission denied")
+var (
+	errPermissionDenied  = errors.New("permission denied")
+	errUnsupportedSSHKey = errors.New("key type not supported for SSH")
+)
 
 func VerifyGitHubUser(ctx context.Context, parsedKey any) (*string, error) {
 	output, err := firstResponseFromSSH(ctx, parsedKey, "git", "github.com:22")
