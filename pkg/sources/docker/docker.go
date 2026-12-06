@@ -32,13 +32,14 @@ import (
 const SourceType = sourcespb.SourceType_SOURCE_TYPE_DOCKER
 
 type Source struct {
-	name        string
-	sourceId    sources.SourceID
-	jobId       sources.JobID
-	verify      bool
-	concurrency int
-	conn        sourcespb.Docker
-	globFilter  *glob.Filter // Filter for excluding files based on glob patterns
+	name                string
+	sourceId            sources.SourceID
+	jobId               sources.JobID
+	verify              bool
+	concurrency         int
+	conn                sourcespb.Docker
+	globFilter          *glob.Filter // Filter for excluding files based on glob patterns
+	daemonClientFactory func() (daemon.Client, error)
 	sources.Progress
 	sources.CommonSourceUnitUnmarshaller
 }
@@ -263,7 +264,15 @@ func (s *Source) processImage(ctx context.Context, image string) (imageInfo, err
 		if err != nil {
 			return imgInfo, err
 		}
-		imgInfo.image, err = daemon.Image(imageName, daemon.WithContext(ctx))
+		daemonOpts := []daemon.Option{daemon.WithContext(ctx)}
+		cli, clientErr := s.getDaemonClient()
+		if clientErr != nil {
+			return imgInfo, clientErr
+		}
+		if cli != nil {
+			daemonOpts = append(daemonOpts, daemon.WithClient(cli))
+		}
+		imgInfo.image, err = daemon.Image(imageName, daemonOpts...)
 		if err != nil {
 			return imgInfo, err
 		}
@@ -281,6 +290,13 @@ func (s *Source) processImage(ctx context.Context, image string) (imageInfo, err
 	}
 
 	return imgInfo, nil
+}
+
+func (s *Source) getDaemonClient() (daemon.Client, error) {
+	if s.daemonClientFactory != nil {
+		return s.daemonClientFactory()
+	}
+	return newContainerdDaemonClient()
 }
 
 // extractImageNameTagDigest parses the provided Docker image string and returns a name.Reference
