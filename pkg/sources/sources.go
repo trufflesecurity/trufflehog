@@ -283,6 +283,8 @@ type GitConfig struct {
 	// ExcludeGlobs is a list of comma separated globs to exclude from the scan.
 	// This differs from the Filter exclusions as ExcludeGlobs is applied at the `git log -p` level
 	ExcludeGlobs string
+	// ExcludeCommitsFile is the path to a file containing newline-separated commit OIDs to exclude from the scan.
+	ExcludeCommitsFile string
 	// SkipBinaries allows skipping binary files from the scan.
 	SkipBinaries bool
 	// ClonePath is the local path used to clone repositories before scanning.

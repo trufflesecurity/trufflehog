@@ -191,6 +191,11 @@ func (s *Source) Init(aCtx context.Context, name string, jobId sources.JobID, so
 		return fmt.Errorf("error unmarshalling connection: %w", err)
 	}
 
+	excludedCommits, err := gitparse.LoadExcludedCommitsFile(conn.GetExcludeCommitsFile())
+	if err != nil {
+		return fmt.Errorf("error loading exclude commits file: %w", err)
+	}
+
 	if uri := conn.GetUri(); uri != "" {
 		repoPath, _, err := prepareRepoSinceCommit(aCtx, uri, conn.GetClonePath(), conn.GetBase(), conn.GetTrustLocalGitConfig(), conn.GetBare())
 		if err != nil || repoPath == "" {
@@ -218,6 +223,9 @@ func (s *Source) Init(aCtx context.Context, name string, jobId sources.JobID, so
 	if globs := conn.GetExcludeGlobs(); globs != "" {
 		excludedGlobs := strings.Split(globs, ",")
 		opts = append(opts, ScanOptionExcludeGlobs(excludedGlobs))
+	}
+	if len(excludedCommits) > 0 {
+		opts = append(opts, ScanOptionExcludedCommits(excludedCommits))
 	}
 	if isBare := conn.GetBare(); isBare {
 		opts = append(opts, ScanOptionBare(isBare))
@@ -914,7 +922,7 @@ func (s *Git) ScanCommits(ctx context.Context, repo *git.Repository, path string
 	}
 
 	// git computes the base..head range, so every commit on diffChan is in scope.
-	diffChan, err := s.parser.RepoPath(repoCtx, path, scanOptions.HeadHash, scanOptions.BaseHash, scanOptions.ExcludeGlobs, isRepoBare(path))
+	diffChan, err := s.parser.RepoPathWithExcludedCommits(repoCtx, path, scanOptions.HeadHash, scanOptions.BaseHash, scanOptions.ExcludeGlobs, isRepoBare(path), scanOptions.ExcludedCommits)
 	if err != nil {
 		return err
 	}

@@ -285,10 +285,22 @@ func (c *Parser) RepoPath(
 	excludedGlobs []string,
 	isBare bool,
 ) (chan *Diff, error) {
+	return c.RepoPathWithExcludedCommits(ctx, source, head, base, excludedGlobs, isBare, nil)
+}
+
+func (c *Parser) RepoPathWithExcludedCommits(
+	ctx context.Context,
+	source string,
+	head string,
+	base string,
+	excludedGlobs []string,
+	isBare bool,
+	excludedCommits map[string]struct{},
+) (chan *Diff, error) {
 	args := c.prepGitArgs(source, head, base, excludedGlobs, isBare)
 
 	if c.lowMemoryScan {
-		return c.repoPathLowMemory(ctx, args)
+		return c.repoPathLowMemory(ctx, args, excludedCommits)
 	}
 
 	showCmd := exec.CommandContext(ctx,
@@ -297,11 +309,32 @@ func (c *Parser) RepoPath(
 	)
 	showCmd.Env = args.env
 
-	return c.executeCommand(ctx, showCmd, false)
+	diffChan, err := c.executeCommand(ctx, showCmd, false)
+	if err != nil || len(excludedCommits) == 0 {
+		return diffChan, err
+	}
+
+	filtered := make(chan *Diff, 64)
+	go func() {
+		defer common.RecoverWithExit(ctx)
+		defer close(filtered)
+
+		for diff := range diffChan {
+			if diff != nil {
+				if _, skip := excludedCommits[strings.ToLower(diff.Commit.Hash)]; skip {
+					continue
+				}
+			}
+			if err := common.CancellableWrite(ctx, filtered, diff); err != nil {
+				return
+			}
+		}
+	}()
+	return filtered, nil
 }
 
-func (c *Parser) repoPathLowMemory(ctx context.Context, args gitArgs) (chan *Diff, error) {
-	commitGroups, err := c.enumerateCommits(ctx, args)
+func (c *Parser) repoPathLowMemory(ctx context.Context, args gitArgs, excludedCommits map[string]struct{}) (chan *Diff, error) {
+	commitGroups, err := c.enumerateCommits(ctx, args, excludedCommits)
 	if err != nil {
 		return nil, err
 	}
@@ -395,7 +428,7 @@ func (c *Parser) commitGroupSize() int {
 	return c.groupSize
 }
 
-func (c *Parser) enumerateCommits(ctx context.Context, args gitArgs) (chan []string, error) {
+func (c *Parser) enumerateCommits(ctx context.Context, args gitArgs, excludedCommits map[string]struct{}) (chan []string, error) {
 	// args.log holds only the options that choose commits, so it can go to rev-list
 	// as-is. Diff options live in args.show and rev-list would reject them.
 	cmd := exec.CommandContext(ctx,
@@ -452,7 +485,13 @@ func (c *Parser) enumerateCommits(ctx context.Context, args gitArgs) (chan []str
 		groupSize := c.commitGroupSize()
 		commitGroup := make([]string, 0, groupSize)
 		for s.Scan() && !common.IsDone(ctx) {
-			commitGroup = append(commitGroup, s.Text())
+			oid := s.Text()
+			if len(excludedCommits) > 0 {
+				if _, skip := excludedCommits[strings.ToLower(oid)]; skip {
+					continue
+				}
+			}
+			commitGroup = append(commitGroup, oid)
 			if len(commitGroup) < groupSize {
 				continue
 			}
