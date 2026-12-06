@@ -855,6 +855,12 @@ func (s *Source) visitRoles(
 		roles = []string{""}
 	}
 
+	// A role that is denied ListBuckets is skipped rather than fatal, because one role failing
+	// must not cost the buckets the other roles can reach. The denial is still reported when no
+	// role managed to list anything, so a connection that can scan nothing still fails loudly.
+	var listErr error
+	roleListed := false
+
 	for _, role := range roles {
 		s.metricsCollector.RecordRoleScanned(role)
 
@@ -870,13 +876,25 @@ func (s *Source) visitRoles(
 
 		bucketsToScan, err := s.getBucketsToScan(roleCtx, client)
 		if err != nil {
+			if s.listErrorIsExpected(role, err) {
+				// Same reasoning as an expected denial on a bucket: the role is configured without
+				// a bucket list and cannot see the account, so scanning the rest still makes sense.
+				roleCtx.Logger().V(1).Info("Skipping role", "reason", "role cannot list buckets", "error", err)
+				listErr = fmt.Errorf("role %q could not list any s3 buckets for scanning: %w", role, err)
+				continue
+			}
 			return fmt.Errorf("role %q could not list any s3 buckets for scanning: %w", role, err)
 		}
+		roleListed = true
 		roleCtx.Logger().V(1).Info("Found buckets to scan", "bucket_count", len(bucketsToScan))
 
 		if err := f(roleCtx, client, role, bucketsToScan); err != nil {
 			return err
 		}
+	}
+
+	if !roleListed && listErr != nil {
+		return listErr
 	}
 
 	return nil
