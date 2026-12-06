@@ -6,13 +6,14 @@ import (
 )
 
 type ScanOptions struct {
-	Filter       *common.Filter
-	BaseHash     string // When scanning a git.Log, this is the oldest/first commit.
-	HeadHash     string
-	MaxDepth     int64
-	Bare         bool
-	ExcludeGlobs []string
-	LogOptions   *git.LogOptions
+	Filter          *common.Filter
+	BaseHash        string // When scanning a git.Log, this is the oldest/first commit.
+	HeadHash        string
+	MaxDepth        int64
+	Bare            bool
+	ExcludeGlobs    []string
+	ExcludedCommits map[string]struct{}
+	LogOptions      *git.LogOptions
 }
 
 type ScanOption func(*ScanOptions)
@@ -44,6 +45,12 @@ func ScanOptionMaxDepth(maxDepth int64) ScanOption {
 func ScanOptionExcludeGlobs(globs []string) ScanOption {
 	return func(scanOptions *ScanOptions) {
 		scanOptions.ExcludeGlobs = globs
+	}
+}
+
+func ScanOptionExcludedCommits(excluded map[string]struct{}) ScanOption {
+	return func(scanOptions *ScanOptions) {
+		scanOptions.ExcludedCommits = excluded
 	}
 }
 
