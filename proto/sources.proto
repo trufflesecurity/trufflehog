@@ -235,6 +235,7 @@ message Git {
   bool no_cleanup = 17;
   bool print_legacy_json = 18;
   bool trust_local_git_config = 19; // Trust local git configurations
+  string exclude_commits_file = 20; // path to file containing newline separated list of commit OIDs to exclude
 }
 
 message GitLab {

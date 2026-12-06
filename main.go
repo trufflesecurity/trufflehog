@@ -105,8 +105,9 @@ var (
 	gitScan                = cli.Command("git", "Find credentials in git repositories.")
 	gitScanURI             = gitScan.Arg("uri", "Git repository URL. https://, file://, or ssh:// schema expected.").Required().String()
 	gitScanIncludePaths    = gitScan.Flag("include-paths", "Path to file with newline separated regexes for files to include in scan.").Short('i').String()
-	gitScanExcludePaths    = gitScan.Flag("exclude-paths", "Path to file with newline separated regexes for files to exclude in scan.").Short('x').String()
-	gitScanExcludeGlobs    = gitScan.Flag("exclude-globs", "Comma separated list of globs to exclude in scan. This option filters at the `git log` level, resulting in faster scans.").String()
+	gitScanExcludePaths       = gitScan.Flag("exclude-paths", "Path to file with newline separated regexes for files to exclude in scan.").Short('x').String()
+	gitScanExcludeGlobs       = gitScan.Flag("exclude-globs", "Comma separated list of globs to exclude in scan. This option filters at the `git log` level, resulting in faster scans.").String()
+	gitScanExcludeCommitsFile = gitScan.Flag("exclude-commits-file", "Path to file with newline separated commit OIDs to exclude from scan.").String()
 	gitScanSinceCommit     = gitScan.Flag("since-commit", "Commit to start scan from.").String()
 	gitScanBranch          = gitScan.Flag("branch", "Branch to scan.").String()
 	gitScanMaxDepth        = gitScan.Flag("max-depth", "Maximum depth of commits to scan.").Int()
@@ -898,6 +899,7 @@ func runSingleScan(ctx context.Context, cmd string, cfg engine.Config) (metrics,
 			URI:                 *gitScanURI,
 			IncludePathsFile:    *gitScanIncludePaths,
 			ExcludePathsFile:    *gitScanExcludePaths,
+			ExcludeCommitsFile:  *gitScanExcludeCommitsFile,
 			HeadRef:             *gitScanBranch,
 			BaseRef:             *gitScanSinceCommit,
 			MaxDepth:            *gitScanMaxDepth,
