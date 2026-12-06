@@ -3,6 +3,7 @@ package common
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"os"
 	"strings"
 	"time"
@@ -114,7 +115,13 @@ func GetAllGistsForUser(client *gh.Client) ([]*gh.Gist, error) {
 		opt.Page = page
 		gists, resp, err := client.Gists.List(context.Background(), "", opt)
 		if err != nil {
-			color.Red("Error getting gists.")
+			// GitHub Enterprise Managed Users (EMUs) do not support Gists and return
+			// HTTP 403 (even with a misleading "Rate Limit Exceeded" body while
+			// X-RateLimit-Remaining > 0). Treat non-rate-limited 403s as having no
+			// accessible gists rather than an error.
+			if resp != nil && resp.StatusCode == http.StatusForbidden && resp.Rate.Remaining > 0 {
+				return nil, nil
+			}
 			return nil, err
 		}
 		allGists = append(allGists, gists...)
