@@ -51,6 +51,11 @@ func TestGitLabV4_Pattern(t *testing.T) {
 			want:  []string{"glcbt-Qw2eRt5yUi8oP1aSd4fGhttps://gitlab.com"},
 		},
 		{
+			name:  "CI job token with partition id",
+			input: `CI_JOB_TOKEN=` + "glcbt-" + "a1b2c" + "_" + "Qw2eRt5yUi8oP1aSd4fG",
+			want:  []string{"glcbt-" + "a1b2c" + "_" + "Qw2eRt5yUi8oP1aSd4fG" + "https://gitlab.com"},
+		},
+		{
 			name:  "personal access token is not a v4 secret",
 			input: `gitlab_secret = "glpat-W6fYSu70dPEo5w_SwbHWgQ"`,
 			want:  nil,
@@ -239,6 +244,7 @@ func TestGitLabV4_TokenTypes(t *testing.T) {
 		"glrtr-Ab3dEf6hIj9kLm2nOp5q":                                    "runner_token",
 		"glrt-t1_Ab3dEf6hIj9kLm2nOp5qRs7tUvWxYz0123456789.01.1203abcde": "runner_token",
 		"glcbt-Qw2eRt5yUi8oP1aSd4fG":                                    "ci_job_token",
+		"glcbt-" + "a1b2c" + "_" + "Qw2eRt5yUi8oP1aSd4fG":               "ci_job_token",
 	} {
 		if got := tokenType(token); got != want {
 			t.Errorf("tokenType(%s) = %q, want %q", token, got, want)

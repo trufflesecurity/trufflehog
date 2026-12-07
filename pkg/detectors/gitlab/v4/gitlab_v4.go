@@ -36,9 +36,11 @@ var (
 	defaultClient = common.SaneHttpClient()
 
 	// Classic 20-character tokens. GitLab generates 20 characters after the
-	// prefix for deploy tokens (gldt-), runner authentication tokens
-	// (glrt-, glrtr-), and CI/CD job tokens (glcbt-).
-	classicKeyPat = regexp.MustCompile(`\b((?:gldt|glrtr|glrt|glcbt)-[a-zA-Z0-9\-=_]{20})\b`)
+	// prefix for deploy tokens (gldt-) and runner authentication tokens
+	// (glrt-, glrtr-). CI/CD job tokens (glcbt-) carry a 1-5 character
+	// partition id, an underscore, then 20 characters, so the plain 20
+	// character form would miss every real job token.
+	classicKeyPat = regexp.MustCompile(`\b((?:gldt|glrtr|glrt)-[a-zA-Z0-9\-=_]{20}|glcbt-(?:[0-9a-zA-Z]{1,5}_)?[a-zA-Z0-9\-=_]{20})\b`)
 	// Routable runner tokens share the shape GitLab introduced for routable
 	// personal access tokens: glrt-t<version>_<body>.<2 chars>.<9 chars>.
 	routableKeyPat = regexp.MustCompile(`\b(glrt-t[0-9]_[a-zA-Z0-9\-=_]{27,300}\.[0-9a-z]{2}\.[a-z0-9]{9})\b`)
