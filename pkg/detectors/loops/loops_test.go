@@ -2,12 +2,14 @@ package loops
 
 import (
 	"context"
+	"io"
 	"net/http"
-	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick"
 )
@@ -106,19 +108,21 @@ func TestLoops_Verification(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if r.Method != http.MethodGet || r.URL.Path != "/api/v1/api-key" {
-					t.Errorf("request = %s %s, want GET /api/v1/api-key", r.Method, r.URL.Path)
-				}
-				if got, want := r.Header.Get("Authorization"), "Bearer "+apiKey; got != want {
-					t.Errorf("Authorization = %q, want %q", got, want)
-				}
-				w.WriteHeader(test.status)
-				_, _ = w.Write([]byte(test.body))
-			}))
-			defer server.Close()
-
-			s := Scanner{client: server.Client(), endpoint: server.URL}
+			s := Scanner{client: &http.Client{Transport: common.FakeTransport{
+				CreateResponse: func(r *http.Request) (*http.Response, error) {
+					if r.Method != http.MethodGet || r.URL.String() != verifyURL {
+						t.Errorf("request = %s %s, want GET %s", r.Method, r.URL, verifyURL)
+					}
+					if got, want := r.Header.Get("Authorization"), "Bearer "+apiKey; got != want {
+						t.Errorf("Authorization = %q, want %q", got, want)
+					}
+					return &http.Response{
+						Request:    r,
+						StatusCode: test.status,
+						Body:       io.NopCloser(strings.NewReader(test.body)),
+					}, nil
+				},
+			}}}
 			results, err := s.FromData(context.Background(), true, []byte(apiKey))
 			if err != nil {
 				t.Fatalf("FromData: %v", err)

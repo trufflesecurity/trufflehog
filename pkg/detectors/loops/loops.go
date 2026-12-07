@@ -18,15 +18,13 @@ import (
 
 type Scanner struct {
 	client *http.Client
-	// endpoint overrides defaultEndpoint in tests.
-	endpoint string
 }
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
 
 const (
-	defaultEndpoint          = "https://app.loops.so"
+	verifyURL                = "https://app.loops.so/api/v1/api-key"
 	apiAccessDisabledMessage = "API access disabled"
 )
 
@@ -67,8 +65,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 		if verify {
 			client := cmp.Or(s.client, defaultClient)
-			endpoint := cmp.Or(s.endpoint, defaultEndpoint)
-			isVerified, vErr := verifyKey(ctx, client, endpoint, key)
+			isVerified, vErr := verifyKey(ctx, client, key)
 			r.Verified = isVerified
 			r.SetVerificationError(vErr, key)
 		}
@@ -97,8 +94,8 @@ func keyChecksum(text string) string {
 // answers 401 for an invalid key and 403 with the message "API access
 // disabled" for a key of a team that cannot use the API. A 403 with a
 // different body does not come from the Loops API.
-func verifyKey(ctx context.Context, client *http.Client, baseURL, key string) (bool, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+"/api/v1/api-key", nil)
+func verifyKey(ctx context.Context, client *http.Client, key string) (bool, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, verifyURL, nil)
 	if err != nil {
 		return false, err
 	}
