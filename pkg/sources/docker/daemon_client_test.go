@@ -350,3 +350,40 @@ func TestContainerdDaemonClient_MissingImageReturnsNotFound(t *testing.T) {
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "No such image")
 }
+
+func TestSelectAvailablePlatformFor(t *testing.T) {
+	manifests := []dockerimage.ManifestSummary{
+		{
+			Available: true,
+			Kind:      dockerimage.ManifestKindImage,
+			ImageData: &dockerimage.ImageProperties{
+				Platform: ocispec.Platform{OS: "linux", Architecture: "amd64"},
+			},
+		},
+		{
+			Available: true,
+			Kind:      dockerimage.ManifestKindImage,
+			ImageData: &dockerimage.ImageProperties{
+				Platform: ocispec.Platform{OS: "linux", Architecture: "arm64"},
+			},
+		},
+	}
+
+	// On macOS arm64 (Docker Desktop), prefer linux/arm64 instead of the first listed linux/amd64.
+	got := selectAvailablePlatformFor(manifests, "darwin", "arm64")
+	require.NotNil(t, got)
+	require.Equal(t, "linux", got.OS)
+	require.Equal(t, "arm64", got.Architecture)
+
+	// On Windows amd64, prefer linux/amd64.
+	got = selectAvailablePlatformFor(manifests, "windows", "amd64")
+	require.NotNil(t, got)
+	require.Equal(t, "linux", got.OS)
+	require.Equal(t, "amd64", got.Architecture)
+
+	// On an architecture with no match, fall back to the first available manifest.
+	got = selectAvailablePlatformFor(manifests, "linux", "riscv64")
+	require.NotNil(t, got)
+	require.Equal(t, "linux", got.OS)
+	require.Equal(t, "amd64", got.Architecture)
+}

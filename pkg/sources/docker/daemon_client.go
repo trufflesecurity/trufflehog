@@ -270,6 +270,12 @@ func matchSummaryRef(summary dockerimage.Summary, target, targetNorm string) str
 }
 
 func selectAvailablePlatform(manifests []dockerimage.ManifestSummary) *ocispec.Platform {
+	return selectAvailablePlatformFor(manifests, runtime.GOOS, runtime.GOARCH)
+}
+
+func selectAvailablePlatformFor(manifests []dockerimage.ManifestSummary, goos, goarch string) *ocispec.Platform {
+	var linuxArchMatch *ocispec.Platform
+	var archMatch *ocispec.Platform
 	var fallback *ocispec.Platform
 	for _, m := range manifests {
 		if !m.Available || m.Kind != dockerimage.ManifestKindImage {
@@ -286,12 +292,26 @@ func selectAvailablePlatform(manifests []dockerimage.ManifestSummary) *ocispec.P
 		if p == nil {
 			continue
 		}
-		if p.OS == runtime.GOOS && p.Architecture == runtime.GOARCH {
+		if p.OS == goos && p.Architecture == goarch {
 			return p
+		}
+		// Docker Desktop on macOS/Windows runs Linux containers, so prefer linux/<goarch>
+		// before falling back to an arbitrary architecture.
+		if linuxArchMatch == nil && p.OS == "linux" && p.Architecture == goarch {
+			linuxArchMatch = p
+		}
+		if archMatch == nil && p.Architecture == goarch {
+			archMatch = p
 		}
 		if fallback == nil {
 			fallback = p
 		}
+	}
+	if linuxArchMatch != nil {
+		return linuxArchMatch
+	}
+	if archMatch != nil {
+		return archMatch
 	}
 	return fallback
 }
