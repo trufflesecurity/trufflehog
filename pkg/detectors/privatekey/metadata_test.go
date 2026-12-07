@@ -455,7 +455,13 @@ func TestKeyMetadata_CommentIsSanitized(t *testing.T) {
 		{"invalid utf-8", "bad\xff\xfeutf8", "bad\uFFFD" + "utf8"},
 		{"nul bytes", "a\x00b", "ab"},
 		{"long", strings.Repeat("a", 10000), strings.Repeat("a", maxCommentLen)},
-		{"long multibyte", strings.Repeat("\u00e9", 5000), strings.Repeat("\u00e9", maxCommentLen)},
+		{"long multibyte", strings.Repeat("é", 5000), strings.Repeat("é", maxCommentLen/2)},
+		{"long four-byte UTF-8", strings.Repeat("😀", 5000), strings.Repeat("😀", maxCommentLen/4)},
+		{"long HTML escapes", strings.Repeat("&", 5000), strings.Repeat("&", maxCommentLen/6)},
+		{"long quotes", strings.Repeat("\"", 5000), strings.Repeat("\"", maxCommentLen/2)},
+		{"long backslashes", strings.Repeat("\\", 5000), strings.Repeat("\\", maxCommentLen/2)},
+		{"JSON escape boundary", strings.Repeat("a", maxCommentLen-5) + "&tail", strings.Repeat("a", maxCommentLen-5)},
+		{"UTF-8 boundary", strings.Repeat("a", maxCommentLen-1) + "é", strings.Repeat("a", maxCommentLen-1)},
 		{"only whitespace", "  \t ", ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -698,10 +704,9 @@ func TestDescribeSSHEncoding_LeavesOutHugePublicKeys(t *testing.T) {
 // Whatever a key holds, the metadata stays small enough that it cannot push a
 // result's ExtraData past size limits that systems storing results enforce.
 func TestKeyMetadata_SizeIsBounded(t *testing.T) {
-	const budget = 2048 // characters of JSON, as downstream stores count them
+	const budget = 2048 // bytes of JSON, including escaping and field names
 
 	pub := fakeRSAPublicKey(t, 5880).Marshal()
-	huge := strings.Repeat("é", 10000)
 	header := func(cipher, kdf string, block []byte) []byte {
 		body := ssh.Marshal(struct {
 			CipherName, KdfName, KdfOpts string
@@ -710,35 +715,49 @@ func TestKeyMetadata_SizeIsBounded(t *testing.T) {
 		}{cipher, kdf, "", 1, pub, block})
 		return pemOf("OPENSSH PRIVATE KEY", append([]byte(privateKeyAuthMagic), body...))
 	}
-	// An unencrypted RSA private section whose fields are junk but whose
-	// layout is right, so the comment after them is read.
-	unencryptedBlock := ssh.Marshal(struct {
-		Check1, Check2      uint32
-		Keytype             string
-		N, E, D, Iqmp, P, Q []byte
-		Comment             string
-	}{7, 7, ssh.KeyAlgoRSA, []byte{1}, []byte{3}, []byte{1}, []byte{1}, []byte{1}, []byte{1}, huge})
-
-	for name, in := range map[string][]byte{
-		"encrypted, huge cipher and KDF names": header(huge, huge, make([]byte, 64)),
-		"unencrypted, huge comment":            header("none", "none", unencryptedBlock),
+	for name, text := range map[string]string{
+		"ASCII":              "a",
+		"two-byte UTF-8":     "é",
+		"four-byte UTF-8":    "😀",
+		"HTML escapes":       "&<>",
+		"quotes and slashes": "\"\\",
+		"Unicode escapes":    "a\u2028\u2029",
 	} {
 		t.Run(name, func(t *testing.T) {
-			md := keyMetadata(in, nil)
-			if md["public_key"] == "" || md["key_type"] != "rsa" {
-				t.Fatalf("expected the full set of fields to be measured, got %v", md)
-			}
-			// What the detector itself adds next to the metadata.
-			md["encrypted"] = "true"
-			md["cracked_encryption_passphrase"] = "true"
-			b, err := json.Marshal(md)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if n := utf8.RuneCount(b); n > budget {
-				t.Errorf("metadata is %d characters of JSON, budget %d", n, budget)
-			} else {
-				t.Logf("metadata is %d characters of JSON", n)
+			huge := strings.Repeat(text, 10000)
+			// An unencrypted RSA private section whose fields are junk but
+			// whose layout is right, so the comment after them is read.
+			unencryptedBlock := ssh.Marshal(struct {
+				Check1, Check2      uint32
+				Keytype             string
+				N, E, D, Iqmp, P, Q []byte
+				Comment             string
+			}{7, 7, ssh.KeyAlgoRSA, []byte{1}, []byte{3}, []byte{1}, []byte{1}, []byte{1}, []byte{1}, huge})
+
+			for name, in := range map[string][]byte{
+				"encrypted, huge cipher and KDF names":   header(huge, huge, make([]byte, 64)),
+				"unencrypted, huge comment":              header("none", "none", unencryptedBlock),
+				"unencrypted, huge comment and KDF name": header("none", huge, unencryptedBlock),
+			} {
+				t.Run(name, func(t *testing.T) {
+					md := keyMetadata(in, nil)
+					if md["public_key"] == "" || md["key_type"] != "rsa" {
+						t.Fatalf("expected the full set of fields to be measured, got %v", md)
+					}
+					checkPrintable(t, md)
+					// What the detector itself adds next to the metadata.
+					md["encrypted"] = "true"
+					md["cracked_encryption_passphrase"] = "true"
+					b, err := json.Marshal(md)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if n := len(b); n > budget {
+						t.Errorf("metadata is %d bytes of JSON, budget %d", n, budget)
+					} else {
+						t.Logf("metadata is %d bytes of JSON", n)
+					}
+				})
 			}
 		})
 	}

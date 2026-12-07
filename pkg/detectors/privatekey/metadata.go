@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/ssh"
 )
@@ -60,8 +61,9 @@ var pemKeyFormats = map[string]string{
 	"OPENSSH PRIVATE KEY": "openssh",
 }
 
-// Bounds, in runes, on values copied out of a key's own bytes, which can hold
-// anything at all. Real cipher and KDF names are under 32 characters.
+// Bounds, in JSON-encoded bytes excluding quotes, on values copied out of a
+// key's own bytes. Count UTF-8 and JSON escaping so these values cannot expand
+// past the metadata budget. Real cipher and KDF names are under 32 characters.
 const (
 	maxCommentLen = 256
 	maxNameLen    = 64
@@ -312,7 +314,8 @@ func openSSHComment(block []byte) string {
 // setText records a value copied from the key's own bytes, if anything is
 // left of it once it is made safe to print and to store: valid UTF-8, which
 // protobuf string fields require, no control or format characters, which
-// would reach terminals verbatim, and at most maxLen runes.
+// would reach terminals verbatim, and at most maxLen JSON-encoded bytes
+// excluding quotes.
 func setText(md map[string]string, key, value string, maxLen int) {
 	if len(value) > 4*maxLen {
 		value = value[:4*maxLen]
@@ -324,8 +327,20 @@ func setText(md map[string]string, key, value string, maxLen int) {
 		}
 		return r
 	}, value)
-	if runes := []rune(value); len(runes) > maxLen {
-		value = string(runes[:maxLen])
+	size := 0
+	for i, r := range value {
+		n := utf8.RuneLen(r)
+		switch r {
+		case '"', '\\':
+			n = 2
+		case '&', '<', '>', '\u2028', '\u2029':
+			n = 6 // encoding/json emits a six-byte \uXXXX escape.
+		}
+		if size+n > maxLen {
+			value = value[:i]
+			break
+		}
+		size += n
 	}
 	if value = strings.TrimSpace(value); value != "" {
 		md[key] = value
