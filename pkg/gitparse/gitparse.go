@@ -262,6 +262,7 @@ type gitArgs struct {
 	log    []string
 	show   []string
 	paths  []string
+	stdin  string
 }
 
 // RepoPath parses the output of the `git log` command for the `source` path.
@@ -291,10 +292,13 @@ func (c *Parser) RepoPath(
 	// before updating any refs, so `--all` alone will not reach incoming commits.
 	if isBare && head == "" {
 		if quarantineDir := os.Getenv("GIT_QUARANTINE_PATH"); quarantineDir != "" {
-			if commits, err := c.quarantinedCommits(ctx, source, quarantineDir); err != nil {
-				ctx.Logger().Error(err, "failed to enumerate quarantined commits", "quarantine_dir", quarantineDir)
-			} else if len(commits) > 0 {
-				args.log = append(args.log, commits...)
+			commits, err := c.quarantinedCommits(ctx, source, quarantineDir)
+			if err != nil {
+				return nil, fmt.Errorf("failed to enumerate quarantined commits: %w", err)
+			}
+			if len(commits) > 0 {
+				args.log = append(args.log, "--stdin")
+				args.stdin = strings.Join(commits, "\n") + "\n"
 			}
 		}
 	}
@@ -308,6 +312,9 @@ func (c *Parser) RepoPath(
 		slices.Concat(args.global, []string{"log"}, args.show, args.log, args.paths)...,
 	)
 	showCmd.Env = args.env
+	if args.stdin != "" {
+		showCmd.Stdin = strings.NewReader(args.stdin)
+	}
 
 	return c.executeCommand(ctx, showCmd, false)
 }
@@ -455,6 +462,9 @@ func (c *Parser) enumerateCommits(ctx context.Context, args gitArgs) (chan []str
 		)...)
 	cmd.WaitDelay = c.waitDelay
 	cmd.Env = args.env
+	if args.stdin != "" {
+		cmd.Stdin = strings.NewReader(args.stdin)
+	}
 
 	// Keep stderr, because it carries the reason a bad ref or a broken repo failed.
 	var stderr strings.Builder
