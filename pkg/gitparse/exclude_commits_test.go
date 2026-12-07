@@ -187,3 +187,61 @@ func TestRepoPathWithExcludedCommits(t *testing.T) {
 		})
 	}
 }
+
+func TestRepoPathWithExcludedCommitsSHA256(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git binary not available")
+	}
+
+	repoDir := t.TempDir()
+	runGit := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = repoDir
+		out, err := cmd.CombinedOutput()
+		require.NoError(t, err, "git %v failed: %s", args, string(out))
+		return strings.TrimSpace(string(out))
+	}
+
+	initCmd := exec.Command("git", "init", "--object-format=sha256")
+	initCmd.Dir = repoDir
+	if out, err := initCmd.CombinedOutput(); err != nil {
+		t.Skipf("git does not support --object-format=sha256: %s", string(out))
+	}
+	runGit("config", "user.email", "tester@example.com")
+	runGit("config", "user.name", "Tester")
+
+	require.NoError(t, os.WriteFile(filepath.Join(repoDir, "a.txt"), []byte("a\n"), 0o600))
+	runGit("add", "a.txt")
+	runGit("commit", "-m", "sha256 c1")
+	c1 := runGit("rev-parse", "HEAD")
+	require.Len(t, c1, 64)
+
+	require.NoError(t, os.WriteFile(filepath.Join(repoDir, "b.txt"), []byte("b\n"), 0o600))
+	runGit("add", "b.txt")
+	runGit("commit", "-m", "sha256 c2")
+	c2 := runGit("rev-parse", "HEAD")
+	require.Len(t, c2, 64)
+
+	for _, lowMem := range []bool{false, true} {
+		mode := "standard"
+		if lowMem {
+			mode = "low-memory"
+		}
+		t.Run(mode, func(t *testing.T) {
+			var opts []Option
+			if lowMem {
+				opts = append(opts, UseLowMemoryScan())
+			}
+			p := NewParser(opts...)
+			diffChan, err := p.RepoPathWithExcludedCommits(context.Background(), repoDir, "HEAD", "", nil, false, map[string]struct{}{c1: {}})
+			require.NoError(t, err)
+			seen := make(map[string]bool)
+			for d := range diffChan {
+				seen[d.Commit.Hash] = true
+			}
+			require.False(t, seen[c1], "excluded SHA-256 commit c1 must be skipped")
+			require.True(t, seen[c2], "non-excluded SHA-256 commit c2 must be scanned")
+		})
+	}
+}
