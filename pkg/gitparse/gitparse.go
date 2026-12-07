@@ -262,6 +262,7 @@ type gitArgs struct {
 	log    []string
 	show   []string
 	paths  []string
+	stdin  string
 }
 
 // RepoPath parses the output of the `git log` command for the `source` path.
@@ -287,6 +288,21 @@ func (c *Parser) RepoPath(
 ) (chan *Diff, error) {
 	args := c.prepGitArgs(source, head, base, excludedGlobs, isBare)
 
+	// Inside a pre-receive hook, Git places incoming objects in GIT_QUARANTINE_PATH
+	// before updating any refs, so `--all` alone will not reach incoming commits.
+	if isBare && head == "" {
+		if quarantineDir := os.Getenv("GIT_QUARANTINE_PATH"); quarantineDir != "" {
+			commits, err := c.quarantinedCommits(ctx, source, quarantineDir)
+			if err != nil {
+				return nil, fmt.Errorf("failed to enumerate quarantined commits: %w", err)
+			}
+			if len(commits) > 0 {
+				args.log = append(args.log, "--stdin")
+				args.stdin = strings.Join(commits, "\n") + "\n"
+			}
+		}
+	}
+
 	if c.lowMemoryScan {
 		return c.repoPathLowMemory(ctx, args)
 	}
@@ -296,8 +312,48 @@ func (c *Parser) RepoPath(
 		slices.Concat(args.global, []string{"log"}, args.show, args.log, args.paths)...,
 	)
 	showCmd.Env = args.env
+	if args.stdin != "" {
+		showCmd.Stdin = strings.NewReader(args.stdin)
+	}
 
 	return c.executeCommand(ctx, showCmd, false)
+}
+
+// quarantinedCommits returns the OIDs of all commit objects stored in quarantineDir.
+// By omitting GIT_ALTERNATE_OBJECT_DIRECTORIES, git cat-file inspects only the
+// quarantined object store rather than the full repository history.
+func (c *Parser) quarantinedCommits(ctx context.Context, source string, quarantineDir string) ([]string, error) {
+	absPath, err := filepath.Abs(source)
+	if err != nil {
+		return nil, err
+	}
+	absQuarantine, err := filepath.Abs(quarantineDir)
+	if err != nil {
+		return nil, err
+	}
+
+	cmd := exec.CommandContext(ctx, "git", "-C", absPath, "cat-file", "--batch-check=%(objecttype) %(objectname)", "--batch-all-objects")
+	cmd.WaitDelay = c.waitDelay
+	cmd.Env = []string{
+		"GIT_DIR=" + absPath,
+		"GIT_OBJECT_DIRECTORY=" + absQuarantine,
+	}
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, err
+	}
+
+	var commits []string
+	scanner := bufio.NewScanner(bytes.NewReader(out))
+	for scanner.Scan() {
+		if hash, ok := strings.CutPrefix(scanner.Text(), "commit "); ok && hash != "" {
+			commits = append(commits, hash)
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return nil, err
+	}
+	return commits, nil
 }
 
 func (c *Parser) repoPathLowMemory(ctx context.Context, args gitArgs) (chan *Diff, error) {
@@ -406,6 +462,9 @@ func (c *Parser) enumerateCommits(ctx context.Context, args gitArgs) (chan []str
 		)...)
 	cmd.WaitDelay = c.waitDelay
 	cmd.Env = args.env
+	if args.stdin != "" {
+		cmd.Stdin = strings.NewReader(args.stdin)
+	}
 
 	// Keep stderr, because it carries the reason a bad ref or a broken repo failed.
 	var stderr strings.Builder
@@ -553,8 +612,12 @@ func (c *Parser) prepGitArgs(source string, head string, base string, excludedGl
 			args.env = append(args.env, "GIT_DIR="+absPath)
 			// We need those variables to handle incoming commits
 			// while using trufflehog in pre-receive hooks
-			if dir := os.Getenv("GIT_OBJECT_DIRECTORY"); dir != "" {
-				args.env = append(args.env, "GIT_OBJECT_DIRECTORY="+dir)
+			objDir := os.Getenv("GIT_OBJECT_DIRECTORY")
+			if objDir == "" {
+				objDir = os.Getenv("GIT_QUARANTINE_PATH")
+			}
+			if objDir != "" {
+				args.env = append(args.env, "GIT_OBJECT_DIRECTORY="+objDir)
 			}
 			if dir := os.Getenv("GIT_ALTERNATE_OBJECT_DIRECTORIES"); dir != "" {
 				args.env = append(args.env, "GIT_ALTERNATE_OBJECT_DIRECTORIES="+dir)
