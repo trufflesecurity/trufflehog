@@ -60,6 +60,8 @@ var (
 	SonarQubeDetectorEnabled                 atomic.Bool
 	InfisicalDetectorEnabled                 atomic.Bool
 	ServalDetectorEnabled                    atomic.Bool
+	BasetenDetectorEnabled                   atomic.Bool
+	GitBookDetectorEnabled                   atomic.Bool
 )
 
 type AtomicString struct {
