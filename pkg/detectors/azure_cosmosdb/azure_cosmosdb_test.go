@@ -57,6 +57,18 @@ func TestCosmosDB_Pattern(t *testing.T) {
 			want: []string{"key: FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg== account_url: trufflesecurity-fake.table.cosmos.azure.com"},
 		},
 		{
+			name:  "valid pattern - connection string with + and / in the key",
+			input: `AccountEndpoint=https://trufflesecurity-fake.documents.azure.com:443/;AccountKey=Fakee+35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfake/ifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg==;`,
+			want:  []string{"key: Fakee+35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfake/ifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg== account_url: trufflesecurity-fake.documents.azure.com"},
+		},
+		{
+			name: "invalid pattern - end of a longer base64 string",
+			input: `
+				certificate: MIIDdzCCAl+gAwIBAgIEAgAAuTANBgkqhkiG9w0BAQUFADBaMQswCQYDVQQGEwJJFakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg==
+				https://trufflesecurity-fake.documents.azure.com:443`,
+			want: nil,
+		},
+		{
 			name: "invalid pattern",
 			input: `
 				FakeeP35zYGPXaEUfakeU7S8kcOY7I7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg==
