@@ -726,9 +726,17 @@ func (c *Parser) FromReader(ctx context.Context, stdOut io.Reader, diffChan chan
 			// Create a new currentDiff and currentCommit
 			currentCommit = &Commit{Message: strings.Builder{}}
 			currentDiff = diff(currentCommit)
-			// Check that the commit line contains a hash and set it.
-			if len(line) >= 47 {
-				currentCommit.Hash = string(line[7:47])
+			// Check that the commit line contains a SHA-1 (40) or SHA-256 (64) hash and set it.
+			if rest := bytes.TrimSpace(line[7:]); len(rest) >= 40 {
+				hash := rest
+				if idx := bytes.IndexAny(rest, " \t"); idx != -1 {
+					hash = rest[:idx]
+				}
+				if len(hash) == 64 || len(hash) == 40 {
+					currentCommit.Hash = string(hash)
+				} else {
+					currentCommit.Hash = string(rest[:40])
+				}
 			}
 		case isMergeLine(isStaged, latestState, line):
 			latestState = MergeLine
