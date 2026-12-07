@@ -215,7 +215,35 @@ func TestSourceOauth2Client(t *testing.T) {
 type mockObjectManager struct {
 	// numObjects is the number of objects to return in the listObjects call.
 	numObjects int
+	buckets    []string
 	wantErr    bool
+	// listErr is returned by BucketObjects after it emits its objects.
+	listErr error
+	// names, when set, renames the objects BucketObjects emits, in order.
+	names []string
+}
+
+func (m *mockObjectManager) ListBuckets(context.Context) ([]string, error) {
+	if m.wantErr {
+		return nil, fmt.Errorf("some error")
+	}
+	return m.buckets, nil
+}
+
+func (m *mockObjectManager) BucketObjects(_ context.Context, _, startOffset string, emit func(object)) error {
+	if m.wantErr {
+		return fmt.Errorf("some error")
+	}
+	for i := 0; i < m.numObjects; i++ {
+		obj := createTestObject(i)
+		if i < len(m.names) {
+			obj.name = m.names[i]
+		}
+		if obj.name >= startOffset {
+			emit(obj)
+		}
+	}
+	return m.listErr
 }
 
 func (m *mockObjectManager) Attributes(_ context.Context) (*attributes, error) {
