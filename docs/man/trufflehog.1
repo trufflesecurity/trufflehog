@@ -408,11 +408,17 @@ Path to TLS key.
 \fB--format=FORMAT\fR
 Log format. Can be rfc3164 or rfc5424
 .SS
-\fBcircleci --token=TOKEN\fR
+\fBcircleci --token=TOKEN [<flags>]\fR
 Scan CircleCI
 .TP
 \fB--token=TOKEN\fR
 CircleCI token. Can also be provided with environment variable
+.TP
+\fB--all-org-projects\fR
+Scan every project in your CircleCI orgs, not only the projects you follow.
+.TP
+\fB--all-history\fR
+Scan all run history, not only the last 90 days.
 .SS
 \fBdocker [<flags>]\fR
 Scan Docker Image
