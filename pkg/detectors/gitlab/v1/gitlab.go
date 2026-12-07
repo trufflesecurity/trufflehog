@@ -74,8 +74,15 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		// ignore v2 detectors which have a prefix of `glpat-`
-		if strings.Contains(match[0], "glpat-") {
+		// ignore tokens covered by the prefixed detectors (v2, v3, v4)
+		covered := false
+		for _, prefix := range []string{"glpat-", "gldt-", "glrt-", "glrtr-", "glcbt-"} {
+			if strings.Contains(match[0], prefix) {
+				covered = true
+				break
+			}
+		}
+		if covered {
 			continue
 		}
 
