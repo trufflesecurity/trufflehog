@@ -80,7 +80,7 @@ var (
 	printAvgDetectorTime = cli.Flag("print-avg-detector-time", "Print the average time spent on each detector.").Bool()
 	noUpdate             = cli.Flag("no-update", "Don't check for updates.").Bool()
 	fail                 = cli.Flag("fail", "Exit with code 183 if results are found. Scan errors still exit 0 unless --fail-on-scan-errors is also set.").Bool()
-	failOnScanErrors     = cli.Flag("fail-on-scan-errors", "Exit with code 1 if any error occurs during the scan (e.g. a commit or file could not be read")).Bool()
+	failOnScanErrors     = cli.Flag("fail-on-scan-errors", "Exit with code 1 if any error occurs during the scan (e.g. a commit or file could not be read).").Bool()
 	verifiers            = cli.Flag("verifier", "Set custom verification endpoints.").StringMap()
 	customVerifiersOnly  = cli.Flag("custom-verifiers-only", "Only use custom verification endpoints.").Bool()
 	detectorTimeout      = cli.Flag("detector-timeout", "Maximum time to spend scanning chunks per detector (e.g., 30s).").Duration()
