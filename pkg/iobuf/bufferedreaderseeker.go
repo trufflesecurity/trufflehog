@@ -61,7 +61,12 @@ type BufferedReadSeeker struct {
 	// without having to seek.
 	totalSize int64 // Total size of the reader
 	sizeKnown bool  // Whether the total size of the reader is known
+
+	closed bool // Set by Close
 }
+
+// ErrClosed is returned by reads and seeks on a closed BufferedReadSeeker.
+var ErrClosed = errors.New("iobuf: BufferedReadSeeker is closed")
 
 // asSeeker checks if a reader reliably supports seeking operations.
 // Some types, like os.File when used as a pipe, may implement io.Seeker
@@ -110,6 +115,9 @@ func NewBufferedReaderSeeker(r io.Reader) *BufferedReadSeeker {
 // Read reads len(out) bytes from the reader starting at the current index.
 // It handles both seekable and non-seekable underlying readers efficiently.
 func (br *BufferedReadSeeker) Read(out []byte) (int, error) {
+	if br.closed {
+		return 0, ErrClosed
+	}
 	if br.seeker != nil {
 		// For seekable readers, read directly from the underlying reader.
 		n, err := br.reader.Read(out)
@@ -193,6 +201,9 @@ func (br *BufferedReadSeeker) Read(out []byte) (int, error) {
 // Seek sets the offset for the next Read or Write to offset.
 // It supports both seekable and non-seekable underlying readers.
 func (br *BufferedReadSeeker) Seek(offset int64, whence int) (int64, error) {
+	if br.closed {
+		return 0, ErrClosed
+	}
 	if br.seeker != nil {
 		// Use the underlying Seeker if available.
 		return br.seeker.Seek(offset, whence)
@@ -383,14 +394,24 @@ func (br *BufferedReadSeeker) ReadAt(out []byte, offset int64) (int, error) {
 
 // Close closes the BufferedReadSeeker and releases any resources used.
 // It closes the temporary file if one was created and removes it from disk and
-// returns the buffer to the pool.
+// returns the buffer to the pool. Calling Close more than once is safe.
+//
+// Close must not be called while another goroutine is still reading: the
+// buffer would go back to the pool while that read still writes to it.
 func (br *BufferedReadSeeker) Close() error {
+	if br.closed {
+		return nil
+	}
+	br.closed = true
+
 	if br.buf != nil {
 		br.bufPool.Put(br.buf)
+		br.buf = nil
 	}
 
 	if br.tempFile != nil {
 		_ = br.tempFile.Close()
+		br.tempFile = nil
 		return os.Remove(br.tempFileName)
 	}
 	return nil

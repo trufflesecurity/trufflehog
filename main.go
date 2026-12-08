@@ -47,9 +47,9 @@ var (
 	cli = kingpin.New("trufflehog", "TruffleHog is a tool for finding credentials. Run without a command for interactive mode.")
 	cmd string
 	// https://github.com/trufflesecurity/trufflehog/blob/main/CONTRIBUTING.md#logging-in-trufflehog
-	logLevel            = cli.Flag("log-level", `Logging verbosity on a scale of 0 (info) to 5 (trace). Can be disabled with "-1".`).Default("0").Int()
-	debug               = cli.Flag("debug", "Run in debug mode.").Hidden().Bool()
-	trace               = cli.Flag("trace", "Run in trace mode.").Hidden().Bool()
+	logLevel            = cli.Flag("log-level", `Logging verbosity on a scale of 0 (info) to 5 (debug). Can be disabled with "-1".`).Default("0").Int()
+	debug               = cli.Flag("debug", "Run in debug mode (same as --log-level=5).").Hidden().Bool()
+	trace               = cli.Flag("trace", "Deprecated: use --debug.").Hidden().Bool() // TODO: remove; deprecated alias for --debug.
 	profile             = cli.Flag("profile", "Enables profiling and sets a pprof and fgprof server on :18066.").Bool()
 	localDev            = cli.Flag("local-dev", "Hidden feature to disable overseer for local dev.").Hidden().Bool()
 	jsonOut             = cli.Flag("json", "Output in JSON format.").Short('j').Bool()
@@ -211,8 +211,10 @@ var (
 	syslogTLSKey   = syslogScan.Flag("key", "Path to TLS key.").String()
 	syslogFormat   = syslogScan.Flag("format", "Log format. Can be rfc3164 or rfc5424").Required().String()
 
-	circleCiScan      = cli.Command("circleci", "Scan CircleCI")
-	circleCiScanToken = circleCiScan.Flag("token", "CircleCI token. Can also be provided with environment variable").Envar("CIRCLECI_TOKEN").Required().String()
+	circleCiScan           = cli.Command("circleci", "Scan CircleCI")
+	circleCiScanToken      = circleCiScan.Flag("token", "CircleCI token. Can also be provided with environment variable").Envar("CIRCLECI_TOKEN").Required().String()
+	circleCiAllOrgProjects = circleCiScan.Flag("all-org-projects", "Scan every project in your CircleCI orgs, not only the projects you follow.").Bool()
+	circleCiAllHistory     = circleCiScan.Flag("all-history", "Scan all run history, not only the last 90 days.").Bool()
 
 	dockerScan              = cli.Command("docker", "Scan Docker Image")
 	dockerScanImages        = dockerScan.Flag("image", "Docker image to scan. Use the file:// prefix to point to a local tarball, the docker:// prefix to point to the docker daemon, otherwise an image registry is assumed.").Strings()
@@ -378,10 +380,8 @@ func init() {
 
 	// Configure logging.
 	switch {
-	case *trace:
+	case *debug, *trace:
 		log.SetLevel(5)
-	case *debug:
-		log.SetLevel(2)
 	default:
 		l := int8(*logLevel)
 		if l < -1 || l > 5 {
@@ -465,13 +465,8 @@ func run(state overseer.State, logSync func() error) {
 	logger := ctx.Logger()
 	logFatal := logFatalFunc(logger, logSync)
 
-	// --debug and --trace still work the same, but in a future release --debug
-	// takes over --trace's level 5 and --trace goes away. Warn users now.
 	if *trace {
-		logger.Info("--trace is deprecated and will be replaced by --debug in a future release. Use --log-level=5 instead.")
-	}
-	if *debug {
-		logger.Info("--debug will switch from log level 2 to 5 (what --trace does today) in a future release. Use --log-level=2 to keep the current output.")
+		logger.Info("--trace is deprecated and now does the same as --debug (log level 5). Use --debug instead.")
 	}
 
 	killSignal := make(chan os.Signal, 1)
@@ -611,6 +606,7 @@ func run(state overseer.State, logSync func() error) {
 	feature.ServalDetectorEnabled.Store(true)
 	feature.BasetenDetectorEnabled.Store(true)
 	feature.GitBookDetectorEnabled.Store(true)
+	feature.LoopsDetectorEnabled.Store(true)
 
 	conf := &config.Config{}
 	if *configFilename != "" {
@@ -1106,7 +1102,12 @@ func runSingleScan(ctx context.Context, cmd string, cfg engine.Config) (metrics,
 			refs = []sources.JobProgressRef{ref}
 		}
 	case circleCiScan.FullCommand():
-		if ref, err := eng.ScanCircleCI(ctx, *circleCiScanToken); err != nil {
+		cfg := sources.CircleCIConfig{
+			Token:          *circleCiScanToken,
+			AllOrgProjects: *circleCiAllOrgProjects,
+			AllHistory:     *circleCiAllHistory,
+		}
+		if ref, err := eng.ScanCircleCI(ctx, cfg); err != nil {
 			return scanMetrics, fmt.Errorf("failed to scan CircleCI: %v", err)
 		} else {
 			refs = []sources.JobProgressRef{ref}

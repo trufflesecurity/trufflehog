@@ -30,10 +30,10 @@ Limit log levels to _**info**_ (indicate normal or expected operation) and _**er
 ```
 0. — logs we always want to see
 1. — logs we could possibly want to turn off
-2. — logs that are useful for debugging
+2. — logs that add detail, such as one line per unit of work
 3. — frequently called logs that may produce a lot of output
 4. — extremely verbose logs (never log secrets or credentials at any level)
-5. — ultimate verbosity
+5. — debug: the most verbose level, turned on by `--debug` or per-source debug
 ```
 Example: `Logger().V(2).Info("skipping file: extension is ignored", "ext", mimeExt)`
 
