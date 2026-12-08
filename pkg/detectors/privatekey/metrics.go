@@ -90,6 +90,15 @@ func crackMetricLabels(key []byte) (format, roundsLabel string) {
 	if block.Type != "OPENSSH PRIVATE KEY" {
 		return format, roundsUnknown
 	}
+	// x/crypto's ParseRawPrivateKey reports keys carrying a legacy
+	// ENCRYPTED header as passphrase-protected without inspecting the
+	// body, so this reader can see an OpenSSH-typed block whose body
+	// never carried the magic. Guard the slice like opensshBcryptRounds
+	// and fail closed to the unknown-rounds label.
+	if len(block.Bytes) < len(privateKeyAuthMagic) ||
+		string(block.Bytes[:len(privateKeyAuthMagic)]) != privateKeyAuthMagic {
+		return format, roundsUnknown
+	}
 	roundsLabel = roundsUnknown
 	var w openSSHEncryptedPrivateKey
 	if err := ssh.Unmarshal(block.Bytes[len(privateKeyAuthMagic):], &w); err != nil {

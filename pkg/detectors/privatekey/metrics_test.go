@@ -377,6 +377,24 @@ func Test_crackMetricLabels(t *testing.T) {
 			format: "unknown",
 			rounds: "unknown",
 		},
+		{
+			// An OpenSSH-typed block whose body is shorter than the
+			// magic. x/crypto's ParseRawPrivateKey reports keys carrying a
+			// legacy ENCRYPTED header as passphrase-protected without
+			// inspecting the body, so this exact shape reaches
+			// crackMetricLabels through the Crack walk - the label reader
+			// must fail closed, not slice out of range.
+			name: "OpenSSH-typed block with a body shorter than the magic",
+			key: []byte(`-----BEGIN OPENSSH PRIVATE KEY-----
+Proc-Type: 4,ENCRYPTED
+DEK-Info: DES-EDE3-CBC,0123456789ABCDEF
+
+QUJD
+-----END OPENSSH PRIVATE KEY-----
+`),
+			format: "openssh",
+			rounds: "unknown",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -703,6 +721,43 @@ QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo=
 	verr := results[0].VerificationError()
 	require.Error(t, verr)
 	assert.NotContains(t, sink.core.renderAll(), "ACME")
+
+	findCrackLog(t, sink, crackOutcomeFailed)
+}
+
+// The reachability counterpart: x/crypto's ParseRawPrivateKey reports keys
+// carrying a legacy ENCRYPTED header as passphrase-protected from the
+// header alone, without inspecting the body - so an OpenSSH-typed block
+// whose body is shorter than the OpenSSH magic reaches the crack walk.
+// The label reader must fail closed to the unknown-rounds label instead of
+// panicking on the slice, and the walk must end on the first attempt's
+// parse failure.
+func TestFromData_CrackMetrics_TruncatedOpenSSHBody(t *testing.T) {
+	sink := newCrackLogSink()
+	ctx := logContext.WithLogger(context.Background(), logr.New(sink))
+
+	truncated := []byte(`-----BEGIN OPENSSH PRIVATE KEY-----
+Proc-Type: 4,ENCRYPTED
+DEK-Info: DES-EDE3-CBC,0123456789ABCDEF
+
+QUJD
+-----END OPENSSH PRIVATE KEY-----
+`)
+
+	before := crackSampleCount(t, "openssh", "unknown")
+	beforeAttempts := crackAttemptTotal(t)
+	results, err := Scanner{}.FromData(ctx, false, truncated)
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	assert.Equal(t, "true", results[0].ExtraData["encrypted"])
+	assert.Equal(t, before+1, crackSampleCount(t, "openssh", "unknown"),
+		"the truncated-armor path must still observe the histogram")
+	assert.Equal(t, beforeAttempts+float64(1), crackAttemptTotal(t),
+		"the truncated body cannot be decrypted; the walk stops on the first attempt")
+
+	// The truncated body is not a real key, so there is no passphrase to
+	// leak-check; the contract this path touches is the bounded label set.
+	assertLabelsBounded(t)
 
 	findCrackLog(t, sink, crackOutcomeFailed)
 }
