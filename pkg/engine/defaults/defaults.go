@@ -262,6 +262,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/dwolla"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/dynalist"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/dyspatch"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/e2b"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/eagleeyenetworks"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/easyinsight"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/ecostruxureit"
@@ -1184,6 +1185,7 @@ func buildDetectorList() []detectors.Detector {
 		&dwolla.Scanner{},
 		&dynalist.Scanner{},
 		&dyspatch.Scanner{},
+		&e2b.Scanner{},
 		&eagleeyenetworks.Scanner{},
 		&easyinsight.Scanner{},
 		&ecostruxureit.Scanner{},
@@ -1944,6 +1946,8 @@ func buildDetectorList() []detectors.Detector {
 			return !feature.GitBookDetectorEnabled.Load()
 		case *loops.Scanner:
 			return !feature.LoopsDetectorEnabled.Load()
+		case *e2b.Scanner:
+			return !feature.E2BDetectorEnabled.Load()
 		default:
 			return false
 		}
