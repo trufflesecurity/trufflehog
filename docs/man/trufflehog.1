@@ -81,10 +81,10 @@ Print the average time spent on each detector.
 Don't check for updates.
 .TP
 \fB--fail\fR
-Exit with code 183 if results are found.
+Exit with code 183 if results are found. Scan errors still exit 0 unless --fail-on-scan-errors is also set.
 .TP
 \fB--fail-on-scan-errors\fR
-Exit with non-zero error code if an error occurs during the scan.
+Exit with code 1 if any error occurs during the scan (e.g. a commit or file could not be read)
 .TP
 \fB--verifier=VERIFIER\fR
 Set custom verification endpoints.
