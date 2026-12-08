@@ -1083,5 +1083,6 @@ enum DetectorType {
   Baseten = 1079;
   GitBook = 1080;
   Loops = 1081;
-  Daytona = 1082;
+  Unkey = 1082;
+  Daytona = 1083;
 }
