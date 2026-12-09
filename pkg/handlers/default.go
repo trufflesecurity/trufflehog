@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"time"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
@@ -108,26 +107,21 @@ func (h *defaultHandler) measureLatencyAndHandleErrors(
 }
 
 // handleNonArchiveContent processes files that do not contain nested archives, serving as the final stage in the
-// extraction/decompression process. It reads the content to detect its MIME type and decides whether to skip based
-// on the type, particularly for binary files. It manages reading file chunks and writing them to the archive channel,
+// extraction/decompression process. It manages reading file chunks and writing them to the archive channel,
 // effectively collecting the final bytes for further processing. This function is a key component in ensuring that all
 // file content, regardless of being an archive or not, is handled appropriately.
 // It also tracks line numbers for each chunk to enable accurate line number reporting for secrets.
+//
+// Content is never skipped here based on its sniffed MIME type: a secret
+// appended after an image or PDF header is still a committed secret, and the
+// decoders downstream extract printable text from binary chunks. Filename
+// based skipping (common.SkipFile and common.IsBinary) is applied by callers
+// that know the file name, such as the archive handler and the sources.
 func (h *defaultHandler) handleNonArchiveContent(
 	ctx logContext.Context,
 	reader mimeTypeReader,
 	dataOrErrChan chan DataOrErr,
 ) error {
-	mimeExt := reader.mimeExt
-
-	if common.SkipFile(mimeExt) || common.IsBinary(mimeExt) {
-		ctx.Logger().V(4).Info("skipping file: extension is ignored", "ext", mimeExt)
-		h.metrics.incFilesSkipped()
-		// Make sure we consume the reader to avoid potentially blocking indefinitely.
-		_, _ = io.Copy(io.Discard, reader)
-		return nil
-	}
-
 	// Track the current line number (1-indexed) across chunks.
 	// This allows accurate line number reporting for secrets found in later chunks.
 	currentLine := int64(1)
