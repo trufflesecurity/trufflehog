@@ -733,3 +733,73 @@ func TestChunks_SameHostSeedsRunInOrder(t *testing.T) {
 	assert.Len(t, chunks, 2)
 	assert.Equal(t, int32(1), maxInFlight.Load())
 }
+
+// TestChunks_RedirectOffDomainNotScanned checks that a redirect to another
+// domain is not followed, for a crawled link and for the seed URL itself.
+func TestChunks_RedirectOffDomainNotScanned(t *testing.T) {
+	var offDomainHits atomic.Int32
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		offDomainHits.Add(1)
+		_, _ = fmt.Fprint(w, "off domain page")
+	}))
+	defer other.Close()
+	// Same machine, different hostname, so it is outside the seed domain.
+	otherURL := strings.Replace(other.URL, "127.0.0.1", "localhost", 1) + "/"
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/":
+			w.Header().Set("Content-Type", "text/html")
+			_, _ = fmt.Fprint(w, `<html><body><a href="/go">go</a></body></html>`)
+		case "/go", "/seed-redirect":
+			http.Redirect(w, r, otherURL, http.StatusFound)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	t.Run("crawled link", func(t *testing.T) {
+		s := initSource(t, &sourcespb.Web{Urls: []string{srv.URL + "/"}, Crawl: true}, 1)
+		chunks := collectChunks(t, s)
+		require.Len(t, chunks, 1, "only the seed page is scanned")
+		assert.Equal(t, srv.URL+"/", chunks[0].SourceMetadata.GetWeb().GetUrl())
+	})
+
+	t.Run("seed URL", func(t *testing.T) {
+		s := initSource(t, &sourcespb.Web{Urls: []string{srv.URL + "/seed-redirect"}}, 1)
+		chunksChan := make(chan *sources.Chunk, 16)
+		err := s.Chunks(context.TODO(), chunksChan)
+		close(chunksChan)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "outside the seed domain")
+		assert.Empty(t, chunksChan)
+	})
+
+	assert.Zero(t, offDomainHits.Load(), "the off-domain server is never requested")
+}
+
+func TestInSeedDomain(t *testing.T) {
+	tests := []struct {
+		host, seed string
+		want       bool
+	}{
+		{"example.com", "example.com", true},
+		{"Example.COM", "example.com", true},
+		{"example.com", "EXAMPLE.com", true},
+		{"WWW.Example.com", "example.com", true},
+		{"other.com", "example.com", false},
+		{"notexample.com", "example.com", false},
+	}
+	for _, tt := range tests {
+		assert.Equal(t, tt.want, inSeedDomain(tt.host, tt.seed), "%s in %s", tt.host, tt.seed)
+	}
+}
+
+func TestGroupByHost_IgnoresCase(t *testing.T) {
+	groups := groupByHost([]string{"https://Example.com/a", "https://other.com/", "https://example.COM/b"})
+	assert.Equal(t, [][]string{
+		{"https://Example.com/a", "https://example.COM/b"},
+		{"https://other.com/"},
+	}, groups)
+}

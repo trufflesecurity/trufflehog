@@ -52,7 +52,7 @@ trufflehog web --url https://example.com --crawl --depth 2 --timeout 60
 
 ### Domain scope
 
-The crawler visits the exact domain provided and all of its subdomains. External links to other domains are always skipped.
+The crawler visits the exact domain provided and all of its subdomains. External links to other domains are always skipped. Redirects follow the same rule: a redirect to another domain is not followed. If the seed URL itself redirects to another domain, the scan fails for that URL. Hostnames are compared without case, so `Example.com` and `example.com` are the same domain.
 
 ### Depth counting
 

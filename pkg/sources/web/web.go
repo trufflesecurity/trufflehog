@@ -199,6 +199,18 @@ func (s *Source) crawlURL(ctx context.Context, seedURL string, transport http.Ro
 	var seedErrMu sync.Mutex
 	var seedErr error
 
+	// On a timeout this function returns while colly callbacks may still
+	// run, and the source manager closes chunksChan once Chunks returns. The
+	// flag stops callbacks from sending after that, and taking the write
+	// lock waits for a send that is already running.
+	var stopMu sync.RWMutex
+	stopped := false
+	defer func() {
+		stopMu.Lock()
+		stopped = true
+		stopMu.Unlock()
+	}()
+
 	// docs: http://go-colly.org/docs/introduction/configuration/
 	collector := colly.NewCollector(
 		colly.UserAgent(s.conn.GetUserAgent()),
@@ -232,10 +244,23 @@ func (s *Source) crawlURL(ctx context.Context, seedURL string, transport http.Ro
 	collector.SetRequestTimeout(30 * time.Second)
 	collector.WithTransport(transport)
 
+	// Redirects are followed inside the HTTP client and never reach
+	// OnRequest, so they need the same domain check.
+	collector.SetRedirectHandler(func(req *http.Request, via []*http.Request) error {
+		if !inSeedDomain(req.URL.Hostname(), parsedURL.Hostname()) {
+			return fmt.Errorf("redirect to %s is outside the seed domain", req.URL.Redacted())
+		}
+		// Setting a handler replaces colly's own redirect limit, so keep Go's
+		// default of 10.
+		if len(via) >= 10 {
+			return http.ErrUseLastResponse
+		}
+		return nil
+	})
+
 	// request validations
 	collector.OnRequest(func(r *colly.Request) {
-		host := r.URL.Hostname()
-		if host != parsedURL.Hostname() && !strings.HasSuffix(host, "."+parsedURL.Hostname()) {
+		if !inSeedDomain(r.URL.Hostname(), parsedURL.Hostname()) {
 			ctx.Logger().V(4).Info("Skipping page", "url", r.URL.Redacted(), "reason", "outside seed domain")
 			r.Abort()
 		}
@@ -243,6 +268,11 @@ func (s *Source) crawlURL(ctx context.Context, seedURL string, transport http.Ro
 
 	// Set up callbacks
 	collector.OnResponse(func(r *colly.Response) {
+		stopMu.RLock()
+		defer stopMu.RUnlock()
+		if stopped {
+			return
+		}
 		// Increment metric for each page actually fetched.
 		jobIDStr := fmt.Sprint(s.jobId)
 		webUrlsScanned.WithLabelValues(s.name, jobIDStr).Inc()
@@ -423,6 +453,14 @@ func extractPageTitle(body []byte) string {
 	return title
 }
 
+// inSeedDomain reports whether host is the seed host or one of its
+// subdomains. Hostnames are not case sensitive.
+func inSeedDomain(host, seedHost string) bool {
+	host = strings.ToLower(host)
+	seedHost = strings.ToLower(seedHost)
+	return host == seedHost || strings.HasSuffix(host, "."+seedHost)
+}
+
 // groupByHost groups seed URLs by hostname, keeping the order they were given
 // in. Init has already checked that every URL parses.
 func groupByHost(urls []string) [][]string {
@@ -432,7 +470,7 @@ func groupByHost(urls []string) [][]string {
 		parsed, err := url.Parse(u)
 		host := u
 		if err == nil {
-			host = parsed.Hostname()
+			host = strings.ToLower(parsed.Hostname())
 		}
 		i, ok := index[host]
 		if !ok {
