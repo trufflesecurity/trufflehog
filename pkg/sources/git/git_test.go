@@ -2370,7 +2370,12 @@ func runGit(t *testing.T, repoPath string, args ...string) {
 	if repoPath != "" {
 		args = append([]string{"-C", repoPath}, args...)
 	}
-	out, err := exec.Command("git", args...).CombinedOutput()
+	cmd := exec.Command("git", args...)
+	cmd.Env = append(cmd.Environ(),
+		"GIT_CONFIG_GLOBAL=/dev/null",
+		"GIT_CONFIG_SYSTEM=/dev/null",
+	)
+	out, err := cmd.CombinedOutput()
 	assert.NoError(t, err, "git %v: %s", args, out)
 }
 
