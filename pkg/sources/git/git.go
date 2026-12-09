@@ -6,7 +6,6 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	regexp "github.com/wasilibs/go-re2"
 	"io"
 	"net/url"
 	"os"
@@ -16,6 +15,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+
+	regexp "github.com/wasilibs/go-re2"
 
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -608,7 +609,7 @@ func createClonePath(gitURL, clonePath string) (string, error) {
 		return path, nil
 	}
 
-	if err := os.MkdirAll(clonePath, 0755); err != nil {
+	if err := os.MkdirAll(clonePath, 0o755); err != nil {
 		return "", fmt.Errorf("failed to create clone path %s: %w", clonePath, err)
 	}
 
@@ -622,7 +623,7 @@ func createClonePath(gitURL, clonePath string) (string, error) {
 	}
 
 	// os.MkdirTemp creates 0700; --clone-path directories are 0755.
-	if err := os.Chmod(path, 0755); err != nil {
+	if err := os.Chmod(path, 0o755); err != nil {
 		return "", fmt.Errorf("failed to set permissions on clone path %s: %w", path, err)
 	}
 	return path, nil
@@ -780,7 +781,6 @@ func PingRepoUsingToken(ctx context.Context, token, gitUrl, user string) error {
 	gitArgs := []string{"ls-remote", lsUrl.String(), "--quiet", fakeRef}
 	cmd := exec.Command("git", gitArgs...)
 	output, err := cmd.CombinedOutput()
-
 	if err != nil {
 		// Record the ping failure with the appropriate reason and exit code
 		failureReason := ClassifyCloneError(string(output))
@@ -1690,7 +1690,7 @@ func PrepareRepo(ctx context.Context, uriString, clonePath string, trustLocalGit
 				if err != nil {
 					return path, remote, fmt.Errorf("failed to read index file: %w", err)
 				}
-				if err := os.WriteFile(clonedIndexPath, indexData, 0644); err != nil {
+				if err := os.WriteFile(clonedIndexPath, indexData, 0o644); err != nil {
 					return path, remote, fmt.Errorf("failed to write index file: %w", err)
 				}
 
@@ -1708,8 +1708,8 @@ func PrepareRepo(ctx context.Context, uriString, clonePath string, trustLocalGit
 					sourceObjectsPath = filepath.Join(filepath.Clean(commondir), "objects")
 				}
 				alternatesPath := filepath.Join(path, gitDirName, "objects", "info", "alternates")
-				if err := os.MkdirAll(filepath.Dir(alternatesPath), 0755); err == nil {
-					_ = os.WriteFile(alternatesPath, []byte(sourceObjectsPath+"\n"), 0644)
+				if err := os.MkdirAll(filepath.Dir(alternatesPath), 0o755); err == nil {
+					_ = os.WriteFile(alternatesPath, []byte(sourceObjectsPath+"\n"), 0o644)
 				}
 			}
 		}
