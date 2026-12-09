@@ -75,6 +75,9 @@ func NewYAML(input []byte) (*Config, error) {
 
 // instantiateSourceFromType creates a concrete implementation of
 // sources.Source for the provided type.
+//
+// TODO: add the web source here, so it can be set up in the config file and
+// per-source `debug: true` works for it.
 func instantiateSourceFromType(sourceType string) (sources.Source, error) {
 	var source sources.Source
 	switch sourceType {

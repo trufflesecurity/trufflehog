@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -11,9 +12,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap/zaptest/observer"
 	"google.golang.org/protobuf/types/known/anypb"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/context"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/log/logtest"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/source_metadatapb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/sourcespb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/sources"
@@ -483,9 +486,14 @@ func TestChunks_ServerReturns404(t *testing.T) {
 	defer srv.Close()
 
 	s := initSource(t, &sourcespb.Web{Urls: []string{srv.URL}}, 1)
-	// colly treats 4xx as errors and fires OnError; no chunk should be emitted.
-	chunks := collectChunks(t, s)
-	assert.Empty(t, chunks, "a 404 response should not produce a chunk")
+	// colly treats 4xx as errors and fires OnError. A dead seed URL fails the
+	// scan and produces no chunk.
+	chunksChan := make(chan *sources.Chunk, 16)
+	err := s.Chunks(context.TODO(), chunksChan)
+	close(chunksChan)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "status 404")
+	assert.Empty(t, chunksChan, "a 404 response should not produce a chunk")
 }
 
 func TestChunks_EmptyBody(t *testing.T) {
@@ -584,4 +592,144 @@ func TestChunks_IgnoreRobotsTxt(t *testing.T) {
 	_ = collectChunks(t, s)
 
 	assert.True(t, secretVisited.Load(), "/secret should be crawled when IgnoreRobots=true")
+}
+
+// TestChunks_TimeoutKeepsScannedPages checks that hitting --timeout stops the
+// crawl without failing the scan, and the pages scanned so far are kept.
+func TestChunks_TimeoutKeepsScannedPages(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/":
+			w.Header().Set("Content-Type", "text/html")
+			_, _ = fmt.Fprint(w, `<html><body><a href="/slow">slow</a></body></html>`)
+		case "/slow":
+			// Hang until the crawl gives up on this request.
+			<-r.Context().Done()
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	s := initSource(t, &sourcespb.Web{Urls: []string{srv.URL + "/"}, Crawl: true, Timeout: 1}, 1)
+	chunks := collectChunks(t, s)
+
+	require.Len(t, chunks, 1, "the seed page is kept")
+	meta := chunks[0].SourceMetadata.Data.(*source_metadatapb.MetaData_Web)
+	assert.Equal(t, srv.URL+"/", meta.Web.Url)
+}
+
+func TestSource_DebugLogging(t *testing.T) {
+	const testSecret = "webdebuglogtestsecret"
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/":
+			w.Header().Set("Content-Type", "text/html")
+			_, _ = fmt.Fprint(w, `<html><head><title>Home</title></head><body>
+				password=`+testSecret+`
+				<a href="/missing">broken</a>
+				<a href="http://other.invalid/">off domain</a>
+				<script src="/app.js"></script>
+			</body></html>`)
+		case "/app.js":
+			w.Header().Set("Content-Type", "application/javascript")
+			_, _ = fmt.Fprint(w, `const key = "`+testSecret+`";`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	runSource := func(t *testing.T, debug bool) []observer.LoggedEntry {
+		t.Helper()
+		ctx, logs := logtest.SourceContext(debug)
+
+		conn, err := anypb.New(&sourcespb.Web{Urls: []string{srv.URL + "/"}, Crawl: true})
+		require.NoError(t, err)
+		s := &Source{}
+		require.NoError(t, s.Init(ctx, "test source", 1, 1, false, conn, 1))
+		if debug {
+			logtest.CheckInitLine(t, logs.All())
+		}
+
+		chunksChan := make(chan *sources.Chunk, 16)
+		require.NoError(t, s.Chunks(ctx, chunksChan), "a broken link on a crawled page does not fail the scan")
+		close(chunksChan)
+
+		var urls []string
+		for c := range chunksChan {
+			urls = append(urls, c.SourceMetadata.GetWeb().GetUrl())
+		}
+		assert.ElementsMatch(t, []string{srv.URL + "/", srv.URL + "/app.js"}, urls,
+			"the broken and off-domain links are not scanned")
+		return logs.All()
+	}
+
+	t.Run("debug on", func(t *testing.T) {
+		logtest.CheckSourceLines(t, runSource(t, true), testSecret)
+	})
+
+	t.Run("debug off", func(t *testing.T) {
+		logtest.CheckNoDebugLines(t, runSource(t, false))
+	})
+}
+
+// inFlightServer starts a site whose pages each link to a few more pages. It
+// records the most requests it saw at the same time, robots.txt included.
+func inFlightServer(t *testing.T, inFlight, maxInFlight *atomic.Int32) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := inFlight.Add(1)
+		defer inFlight.Add(-1)
+		for {
+			old := maxInFlight.Load()
+			if n <= old || maxInFlight.CompareAndSwap(old, n) {
+				break
+			}
+		}
+		time.Sleep(30 * time.Millisecond)
+		if r.URL.Path == "/robots.txt" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = fmt.Fprint(w, `<html><body><a href="/p1">1</a><a href="/p2">2</a><a href="/p3">3</a></body></html>`)
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+// TestChunks_RequestsCappedAcrossSeeds checks that the whole scan never has more
+// than concurrency requests in flight, even with one collector per seed.
+func TestChunks_RequestsCappedAcrossSeeds(t *testing.T) {
+	var inFlight, maxInFlight atomic.Int32
+	// Two hostnames, so the seeds are crawled at the same time. Seeds on the
+	// same hostname would run one after another.
+	urls := []string{
+		inFlightServer(t, &inFlight, &maxInFlight).URL + "/",
+		strings.Replace(inFlightServer(t, &inFlight, &maxInFlight).URL, "127.0.0.1", "localhost", 1) + "/",
+	}
+
+	// Without the shared cap, each collector would run 2 requests at once,
+	// so 4 in flight.
+	s := initSource(t, &sourcespb.Web{Urls: urls, Crawl: true, Depth: 2}, 2)
+	chunks := collectChunks(t, s)
+
+	assert.Len(t, chunks, 8, "each site has a seed and three linked pages")
+	assert.LessOrEqual(t, maxInFlight.Load(), int32(2))
+}
+
+// TestChunks_SameHostSeedsRunInOrder checks that seeds on the same host are not
+// crawled at the same time, so --delay holds for that host.
+func TestChunks_SameHostSeedsRunInOrder(t *testing.T) {
+	var inFlight, maxInFlight atomic.Int32
+	srv := inFlightServer(t, &inFlight, &maxInFlight)
+
+	// Concurrency 4 would allow both seeds at once if they were not grouped.
+	s := initSource(t, &sourcespb.Web{Urls: []string{srv.URL + "/a", srv.URL + "/b"}}, 4)
+	chunks := collectChunks(t, s)
+
+	assert.Len(t, chunks, 2)
+	assert.Equal(t, int32(1), maxInFlight.Load())
 }

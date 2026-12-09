@@ -15,9 +15,9 @@ Crawls and scans websites for secrets and sensitive information using the [Colly
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--crawl` | `false` | Follow links found on each page. Without this flag only the seed URL(s) are scanned. |
-| `--depth` | `1` | Maximum link depth to follow when `--crawl` is enabled. `1` = seed; `2` = one level deeper; `0` = unlimited. Has no effect without `--crawl`. |
+| `--depth` | `2` | Maximum link depth to follow when `--crawl` is enabled. `1` = seed; `2` = one level deeper; `0` = unlimited. Has no effect without `--crawl`. |
 | `--delay` | `1` | Seconds to wait between requests to the same domain. Increase this to reduce load on the target server. |
-| `--timeout` | `30` | Seconds to spend crawling each URL before aborting. Applied independently per URL. |
+| `--timeout` | `30` | Seconds to spend crawling each URL. Applied independently per URL. When it runs out, the crawl stops and the pages scanned so far are kept. |
 | `--user-agent` | TruffleHog identifier | User-Agent header sent with each request. |
 | `--ignore-robots` | `false` | Ignore `robots.txt` restrictions. Only enable this if you have explicit permission to crawl the target site. |
 
@@ -62,6 +62,14 @@ Depth is counted in hops from the seed URL. The seed itself is hop 1; pages link
 
 Robots.txt rules are respected by default. Disabling this with `--ignore-robots` should only be done with explicit permission from the site owner.
 
+### Load on the target
+
+The whole scan sends at most `concurrency` requests at once, across every seed URL. Seed URLs on the same hostname are crawled one after another, so `--delay` holds for that host. Seeds on different hostnames are crawled at the same time.
+
+### Errors and timeouts
+
+A seed URL that can't be fetched (connection error or a 4xx/5xx status) fails the scan. A broken link found while crawling is skipped and does not fail the scan. Hitting `--timeout` is not an error: the crawl stops with a warning and the pages scanned so far are kept.
+
 ## Output
 
 Each crawled page produces a chunk with the following metadata:
@@ -84,6 +92,23 @@ Example:
   "timestamp": "2026-03-27T17:26:34Z"
 }
 ```
+
+## Debug Logs
+
+Without debug, the scan logs one `Finished scanning web` line with the number of URLs, pages scanned and failed URLs. It also logs a warning when `--ignore-robots` is set and when a crawl stops at `--timeout`. Failed seed URLs are logged as errors.
+
+With debug on for this source, the scan logs:
+
+- `V(1)`: `Web source initialized` with the URL count, `crawl`, `depth`, `delay`, `timeout`, `user_agent`, `ignore_robots` and `concurrency`.
+- `V(2)`: `Crawling URL` and `Finished crawling URL` with the page count, for each seed URL.
+- `V(3)`: `Scanning page` with the URL, depth, content type and size.
+- `V(4)`: `Skipping page` with a `reason` (outside the seed domain, or a fetch error with its `status`), and `Skipping link` or `Skipping script` when a discovered URL can't be queued (for example blocked by robots.txt or past `--depth`).
+
+Lines for a crawl carry `seed_url`. Passwords in URLs are redacted in every log line. The page body is never logged.
+
+## TODO
+
+- **Config file**: the web source can't be set up in the config file yet (`pkg/config/config.go`), so per-source `debug: true` can't be turned on for it. For now use `--log-level` to see its debug lines.
 
 ## Limitations
 

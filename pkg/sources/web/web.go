@@ -2,10 +2,15 @@ package web
 
 import (
 	"bytes"
+	stdctx "context"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
 	"net/url"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gocolly/colly/v2"
@@ -22,6 +27,8 @@ import (
 )
 
 const SourceType = sourcespb.SourceType_SOURCE_TYPE_WEB
+
+const defaultUserAgent = "trufflehog-web (+https://github.com/trufflesecurity/trufflehog)"
 
 type Source struct {
 	name        string
@@ -64,8 +71,7 @@ func (s *Source) Init(ctx context.Context, name string, jobId sources.JobID, sou
 
 	// Use the user-provided User-Agent if set; otherwise fall back to a default that identifies TruffleHog.
 	if s.conn.GetUserAgent() == "" {
-		ctx.Logger().Info("No user agent set; using default", "user-agent", "trufflehog-web (+https://github.com/trufflesecurity/trufflehog)")
-		s.conn.UserAgent = "trufflehog-web (+https://github.com/trufflesecurity/trufflehog)"
+		s.conn.UserAgent = defaultUserAgent
 	}
 
 	// The 30-second timeout is a safety net
@@ -116,6 +122,16 @@ func (s *Source) Init(ctx context.Context, name string, jobId sources.JobID, sou
 	jobIDStr := fmt.Sprint(s.jobId)
 	webUrlsScanned.WithLabelValues(s.name, jobIDStr).Set(0)
 
+	ctx.Logger().V(1).Info("Web source initialized",
+		"urls", len(s.conn.GetUrls()),
+		"crawl", s.conn.GetCrawl(),
+		"depth", s.conn.GetDepth(),
+		"delay", s.conn.GetDelay(),
+		"timeout", s.conn.GetTimeout(),
+		"user_agent", s.conn.GetUserAgent(),
+		"ignore_robots", s.conn.GetIgnoreRobots(),
+		"concurrency", s.concurrency,
+	)
 	return nil
 }
 
@@ -124,17 +140,24 @@ func (s *Source) Chunks(ctx context.Context, chunksChan chan *sources.Chunk, _ .
 	var eg errgroup.Group
 	eg.SetLimit(s.concurrency)
 	scanErrs := sources.NewScanErrors()
+	var totalPages atomic.Int64
 
-	for _, u := range s.conn.GetUrls() {
-		ctx.Logger().V(5).Info("Processing Url", "url", u)
+	// Each seed URL has its own collector, and colly's parallelism limit is
+	// per collector. Sharing one transport caps the requests of the whole
+	// scan at s.concurrency.
+	transport := newLimitedTransport(http.DefaultTransport, s.concurrency)
+
+	// Seeds on the same host are crawled one after another, so --delay holds
+	// for that host. Colly's delay is per collector and would not be shared.
+	for _, seeds := range groupByHost(s.conn.GetUrls()) {
 		eg.Go(func() error {
-			// Each URL gets its own timeout budget so the --timeout flag applies
-			// per URL, not to the combined crawl of every seed URL.
-			crawlCtx, cancel := context.WithTimeout(ctx, time.Duration(s.conn.GetTimeout())*time.Second)
-			defer cancel()
-			if err := s.crawlURL(crawlCtx, u, chunksChan); err != nil {
-				ctx.Logger().Error(err, "Crawl failed", "url", u)
-				scanErrs.Add(fmt.Errorf("%s: %w", u, err))
+			for _, u := range seeds {
+				pages, err := s.crawlSeed(ctx, u, transport, chunksChan)
+				totalPages.Add(pages)
+				if err != nil {
+					ctx.Logger().Error(err, "Crawl failed", "url", redactURL(u))
+					scanErrs.Add(fmt.Errorf("%s: %w", redactURL(u), err))
+				}
 			}
 			return nil // continue on error; don't propagate to errgroup
 		})
@@ -142,26 +165,39 @@ func (s *Source) Chunks(ctx context.Context, chunksChan chan *sources.Chunk, _ .
 
 	_ = eg.Wait()
 
-	if err := scanErrs.Errors(); err != nil {
-		return err
-	}
-
-	ctx.Logger().Info("All crawls completed")
-	return nil
+	ctx.Logger().Info("Finished scanning web",
+		"urls", len(s.conn.GetUrls()),
+		"pages", totalPages.Load(),
+		"failed_urls", scanErrs.Count(),
+	)
+	return scanErrs.Errors()
 }
 
-func (s *Source) crawlURL(ctx context.Context, seedURL string, chunksChan chan *sources.Chunk) error {
-	// Add static crawl configuration to the context so that all subsequent logs include these fields.
-	ctx = context.WithValues(ctx,
-		"url", seedURL,
-		"user_agent", s.conn.GetUserAgent(),
-		"ignore_robots", s.conn.GetIgnoreRobots(),
-	)
+// crawlSeed crawls one seed URL with its own --timeout budget, so the flag
+// applies per URL and not to the combined crawl of every seed URL.
+func (s *Source) crawlSeed(ctx context.Context, seedURL string, transport http.RoundTripper, chunksChan chan *sources.Chunk) (int64, error) {
+	crawlCtx, cancel := context.WithTimeout(ctx, time.Duration(s.conn.GetTimeout())*time.Second)
+	defer cancel()
+	return s.crawlURL(crawlCtx, seedURL, transport, chunksChan)
+}
 
+// crawlURL crawls one seed URL and returns how many pages it scanned. Hitting
+// the --timeout is not an error: the pages scanned so far are kept and the
+// crawl stops with a warning.
+func (s *Source) crawlURL(ctx context.Context, seedURL string, transport http.RoundTripper, chunksChan chan *sources.Chunk) (int64, error) {
 	parsedURL, err := url.Parse(seedURL)
 	if err != nil {
-		return fmt.Errorf("invalid URL %q: %w", seedURL, err)
+		return 0, fmt.Errorf("invalid URL %q: %w", redactURL(seedURL), err)
 	}
+
+	// Every line for this crawl carries the seed URL, without any credentials in it.
+	ctx = context.WithValues(ctx, "seed_url", parsedURL.Redacted())
+
+	var pages atomic.Int64
+	// A failed seed fetch only reaches OnError, not Visit's return value, so
+	// keep it here to fail the crawl.
+	var seedErrMu sync.Mutex
+	var seedErr error
 
 	// docs: http://go-colly.org/docs/introduction/configuration/
 	collector := colly.NewCollector(
@@ -184,7 +220,7 @@ func (s *Source) crawlURL(ctx context.Context, seedURL string, chunksChan chan *
 		Parallelism: s.concurrency,
 		Delay:       time.Duration(s.conn.GetDelay()) * time.Second,
 	}); err != nil {
-		return fmt.Errorf("failed to limit rules to the colly collector: %w", err)
+		return 0, fmt.Errorf("failed to limit rules to the colly collector: %w", err)
 	}
 
 	// Wire the collector to our cancellable context so in-flight HTTP requests
@@ -194,28 +230,41 @@ func (s *Source) crawlURL(ctx context.Context, seedURL string, chunksChan chan *
 	// Per-request HTTP timeout as a safety net for individual slow responses.
 	// This is separate from the overall crawl timeout controlled by ctx.
 	collector.SetRequestTimeout(30 * time.Second)
+	collector.WithTransport(transport)
 
 	// request validations
 	collector.OnRequest(func(r *colly.Request) {
 		host := r.URL.Hostname()
 		if host != parsedURL.Hostname() && !strings.HasSuffix(host, "."+parsedURL.Hostname()) {
-			ctx.Logger().V(5).Info("blocked by domain filter", "url", r.URL.String())
+			ctx.Logger().V(4).Info("Skipping page", "url", r.URL.Redacted(), "reason", "outside seed domain")
 			r.Abort()
 		}
 	})
 
 	// Set up callbacks
 	collector.OnResponse(func(r *colly.Response) {
-		ctx.Logger().Info("Response received")
 		// Increment metric for each page actually fetched.
 		jobIDStr := fmt.Sprint(s.jobId)
 		webUrlsScanned.WithLabelValues(s.name, jobIDStr).Inc()
+		pages.Add(1)
 		if err := s.processChunk(ctx, r, chunksChan); err != nil {
-			ctx.Logger().Error(err, "error processing page")
+			ctx.Logger().Error(err, "Failed to process page", "url", r.Request.URL.Redacted())
 		}
 	})
 	collector.OnError(func(r *colly.Response, err error) {
-		ctx.Logger().Error(err, "error fetching page", "url", r.Request.URL)
+		// Broken links on crawled pages are common, so only the seed URL is
+		// an error. Colly gives the seed request depth 1.
+		if r.Request.Depth <= 1 {
+			if r.StatusCode != 0 {
+				err = fmt.Errorf("status %d: %w", r.StatusCode, err)
+			}
+			seedErrMu.Lock()
+			seedErr = errors.Join(seedErr, err)
+			seedErrMu.Unlock()
+			return
+		}
+		ctx.Logger().V(4).Info("Skipping page", "url", r.Request.URL.Redacted(),
+			"status", r.StatusCode, "reason", err.Error())
 	})
 
 	// Follow links only when crawling is explicitly enabled.
@@ -228,7 +277,7 @@ func (s *Source) crawlURL(ctx context.Context, seedURL string, chunksChan chan *
 
 			if err := e.Request.Visit(link); err != nil {
 				if _, ok := err.(*colly.AlreadyVisitedError); !ok {
-					ctx.Logger().V(5).Info("Skipping "+kind, "url", link, "reason", err)
+					ctx.Logger().V(4).Info("Skipping "+kind, "url", redactURL(link), "reason", err.Error())
 				}
 			}
 		}
@@ -250,9 +299,8 @@ func (s *Source) crawlURL(ctx context.Context, seedURL string, chunksChan chan *
 	// goroutine, blocked forever on the send.
 	done := make(chan error, 1)
 	go func() {
-		ctx.Logger().Info("Starting crawl")
+		ctx.Logger().V(2).Info("Crawling URL")
 		if err := collector.Visit(seedURL); err != nil {
-			ctx.Logger().Error(err, "Visit failed")
 			done <- err
 			return
 		}
@@ -264,24 +312,44 @@ func (s *Source) crawlURL(ctx context.Context, seedURL string, chunksChan chan *
 	select {
 	case err := <-done:
 		if err != nil {
-			return err
+			return pages.Load(), err
 		}
-		ctx.Logger().Info("Crawl finished normally")
-		return nil
+		seedErrMu.Lock()
+		err = seedErr
+		seedErrMu.Unlock()
+		if err != nil {
+			return pages.Load(), err
+		}
+		ctx.Logger().V(2).Info("Finished crawling URL", "pages", pages.Load())
+		return pages.Load(), nil
 	case <-ctx.Done():
 		// Don't block on <-done here: collector.Wait() is not guaranteed to
 		// return promptly on cancellation. Return immediately and let the
 		// crawl goroutine finish (or leak) on its own; the buffered channel
 		// above ensures it won't itself deadlock.
-		ctx.Logger().Info("Context cancelled or timeout reached")
-		return ctx.Err()
+		if errors.Is(ctx.Err(), stdctx.DeadlineExceeded) {
+			ctx.Logger().Info("Crawl stopped at timeout, some pages may not be scanned",
+				"timeout_seconds", s.conn.GetTimeout(), "pages", pages.Load())
+			return pages.Load(), nil
+		}
+		return pages.Load(), ctx.Err()
 	}
 }
 
 func (s *Source) processChunk(ctx context.Context, data *colly.Response, chunksChan chan *sources.Chunk) error {
-	pageTitle := extractPageTitle(data.Body)
+	contentType := data.Headers.Get("Content-Type")
+	// Only HTML has a <title>, so don't parse JS, JSON or other bodies.
+	var pageTitle string
+	if strings.Contains(contentType, "html") {
+		pageTitle = extractPageTitle(data.Body)
+	}
 
-	ctx.Logger().V(5).WithValues("page_title", pageTitle).Info("Processing web chunk")
+	ctx.Logger().V(3).Info("Scanning page",
+		"url", data.Request.URL.Redacted(),
+		"depth", data.Request.Depth,
+		"content_type", contentType,
+		"size", len(data.Body),
+	)
 
 	// Create a chunk from the response body.
 	chunk := &sources.Chunk{
@@ -297,7 +365,7 @@ func (s *Source) processChunk(ctx context.Context, data *colly.Response, chunksC
 					Url:         data.Request.URL.String(),
 					PageTitle:   pageTitle,
 					Depth:       int64(data.Request.Depth),
-					ContentType: data.Headers.Get("Content-Type"),
+					ContentType: contentType,
 					Timestamp:   time.Now().UTC().Format(time.RFC3339),
 				},
 			},
@@ -305,6 +373,16 @@ func (s *Source) processChunk(ctx context.Context, data *colly.Response, chunksC
 	}
 
 	return common.CancellableWrite(ctx, chunksChan, chunk)
+}
+
+// redactURL hides any password in rawURL so it can be logged. A URL that does
+// not parse is not logged at all.
+func redactURL(rawURL string) string {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return "<unparsable URL>"
+	}
+	return u.Redacted()
 }
 
 // extractPageTitle parses an HTML document and returns the text content of the
@@ -343,4 +421,67 @@ func extractPageTitle(body []byte) string {
 	}
 	f(doc)
 	return title
+}
+
+// groupByHost groups seed URLs by hostname, keeping the order they were given
+// in. Init has already checked that every URL parses.
+func groupByHost(urls []string) [][]string {
+	var groups [][]string
+	index := make(map[string]int)
+	for _, u := range urls {
+		parsed, err := url.Parse(u)
+		host := u
+		if err == nil {
+			host = parsed.Hostname()
+		}
+		i, ok := index[host]
+		if !ok {
+			i = len(groups)
+			index[host] = i
+			groups = append(groups, nil)
+		}
+		groups[i] = append(groups[i], u)
+	}
+	return groups
+}
+
+// limitedTransport lets at most cap(slots) requests run at once, across every
+// collector that shares it.
+type limitedTransport struct {
+	base  http.RoundTripper
+	slots chan struct{}
+}
+
+func newLimitedTransport(base http.RoundTripper, limit int) *limitedTransport {
+	return &limitedTransport{base: base, slots: make(chan struct{}, limit)}
+}
+
+func (t *limitedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	select {
+	case t.slots <- struct{}{}:
+	case <-req.Context().Done():
+		return nil, req.Context().Err()
+	}
+	resp, err := t.base.RoundTrip(req)
+	if err != nil {
+		<-t.slots
+		return nil, err
+	}
+	// The request is still in flight while the body is read, so give the
+	// slot back only when the body is closed.
+	resp.Body = &slotBody{ReadCloser: resp.Body, release: func() { <-t.slots }}
+	return resp, nil
+}
+
+// slotBody gives a limitedTransport slot back the first time it is closed.
+type slotBody struct {
+	io.ReadCloser
+	once    sync.Once
+	release func()
+}
+
+func (b *slotBody) Close() error {
+	err := b.ReadCloser.Close()
+	b.once.Do(b.release)
+	return err
 }

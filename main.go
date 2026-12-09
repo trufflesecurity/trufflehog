@@ -305,7 +305,7 @@ var (
 	webCrawl        = webScan.Flag("crawl", "Follow links found on each page. Without this flag only the seed URL(s) are scanned.").Default("false").Bool()
 	webDepth        = webScan.Flag("depth", "Maximum link depth to follow when --crawl is enabled. 1 = seed; 2 = one level deeper; 0 = unlimited.").Default("2").Int()
 	webDelay        = webScan.Flag("delay", "Seconds to wait between requests to the same domain. Increase this to reduce load on the target server.").Default("1").Int()
-	webTimeout      = webScan.Flag("timeout", "Seconds to spend crawling URLs before aborting. Total time shared across all URLs when multiple --url flags are given.").Default("30").Int()
+	webTimeout      = webScan.Flag("timeout", "Seconds to spend crawling each URL. When it runs out, the crawl stops and the pages scanned so far are kept.").Default("30").Int()
 	webUserAgent    = webScan.Flag("user-agent", "User-Agent header to send with each request. Defaults to a TruffleHog identifier if not set.").String()
 	webIgnoreRobots = webScan.Flag("ignore-robots", "Ignore robots.txt restrictions. Only use this if you have explicit permission to crawl the target site.").Default("false").Bool()
 
