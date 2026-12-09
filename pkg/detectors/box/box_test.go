@@ -2,6 +2,7 @@ package box
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -95,4 +96,83 @@ func TestBox_Pattern(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestBox_FromDataWithIgnorePattern(t *testing.T) {
+	const token = "Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4z"
+	const other = "Zz9yXx8wVv7uTt6sRr5qPp4oNn3mLl2k"
+
+	tests := []struct {
+		name           string
+		data           string
+		ignorePatterns []string
+		want           []string
+	}{
+		{
+			name: "no patterns",
+			data: `box_token = "` + token + `"`,
+			want: []string{token},
+		},
+		{
+			name:           "token ignored",
+			data:           `box_token = "` + token + `"`,
+			ignorePatterns: []string{`^Ab3dEf`},
+		},
+		{
+			name:           "line ignored by text before the keyword",
+			data:           `checkbox_hash = "` + token + `"`,
+			ignorePatterns: []string{`(?i)checkbox`},
+		},
+		{
+			name:           "non-matching pattern still reports",
+			data:           `box_token = "` + token + `"`,
+			ignorePatterns: []string{`^zzz`, `(?i)checkbox`},
+			want:           []string{token},
+		},
+		{
+			name:           "pattern on the previous line does not ignore the token",
+			data:           "box_widget_hash: none\nbox_api_token: " + token + "\n",
+			ignorePatterns: []string{`box_widget_hash`},
+			want:           []string{token},
+		},
+		{
+			name:           "only the token on the ignored line is dropped",
+			data:           "box_api_token: " + token + "\ncheckbox_hash: " + other + "\n",
+			ignorePatterns: []string{`checkbox`},
+			want:           []string{token},
+		},
+		{
+			name:           "token seen on an ignored and an unignored line still reports",
+			data:           "checkbox_hash: " + token + "\nbox_api_token: " + token + "\n",
+			ignorePatterns: []string{`checkbox`},
+			want:           []string{token},
+		},
+		{
+			name:           "anchored line pattern matches with CRLF line endings",
+			data:           "box_api_token: " + other + "\r\ncheckbox_hash: " + token + "\r\n",
+			ignorePatterns: []string{`^checkbox_hash: \w+$`},
+			want:           []string{other},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := New(WithIgnorePattern(tt.ignorePatterns))
+			results, err := s.FromData(context.Background(), false, []byte(tt.data))
+			require.NoError(t, err)
+			var got []string
+			for _, r := range results {
+				got = append(got, string(r.Raw))
+			}
+			require.ElementsMatch(t, tt.want, got)
+		})
+	}
+}
+
+func TestLineAt(t *testing.T) {
+	data := "first\r\nbox: TOKEN here\nlast"
+	start := strings.Index(data, "TOKEN")
+	require.Equal(t, "box: TOKEN here", lineAt(data, start, start+len("TOKEN")))
+	require.Equal(t, "first", lineAt(data, 0, len("first")))
+	require.Equal(t, "last", lineAt(data, len(data)-len("last"), len(data)))
+	require.Equal(t, "TOKEN", lineAt("TOKEN\nnext", 0, len("TOKEN")))
 }

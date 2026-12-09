@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 
 	regexp "github.com/wasilibs/go-re2"
 
@@ -15,7 +16,34 @@ import (
 )
 
 type Scanner struct {
-	client *http.Client
+	client         *http.Client
+	ignorePatterns []*regexp.Regexp
+}
+
+func New(opts ...func(*Scanner)) *Scanner {
+	scanner := &Scanner{}
+	for _, opt := range opts {
+		opt(scanner)
+	}
+	return scanner
+}
+
+// WithIgnorePattern drops a token when any pattern matches the token itself or
+// the line it appears on. Matching the line lets a pattern target the text that
+// makes a match a known false positive, such as a field name like
+// `checkbox_hash`, but it also drops every other token on that line.
+func WithIgnorePattern(ignoreStrings []string) func(*Scanner) {
+	return func(s *Scanner) {
+		var ignorePatterns []*regexp.Regexp
+		for _, ignoreString := range ignoreStrings {
+			ignorePattern, err := regexp.Compile(ignoreString)
+			if err != nil {
+				panic(fmt.Sprintf("%s is not a valid regex, error received: %v", ignoreString, err))
+			}
+			ignorePatterns = append(ignorePatterns, ignorePattern)
+		}
+		s.ignorePatterns = ignorePatterns
+	}
 }
 
 // Ensure the Scanner satisfies the interface at compile time.
@@ -42,8 +70,12 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	dataStr := string(data)
 
 	uniqueMatches := make(map[string]struct{})
-	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
-		uniqueMatches[match[1]] = struct{}{}
+	for _, loc := range keyPat.FindAllStringSubmatchIndex(dataStr, -1) {
+		token := dataStr[loc[2]:loc[3]]
+		if s.shouldIgnore(token, lineAt(dataStr, loc[2], loc[3])) {
+			continue
+		}
+		uniqueMatches[token] = struct{}{}
 	}
 
 	for match := range uniqueMatches {
@@ -69,6 +101,26 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	return
+}
+
+func (s Scanner) shouldIgnore(token, line string) bool {
+	for _, ignore := range s.ignorePatterns {
+		if ignore.MatchString(token) || ignore.MatchString(line) {
+			return true
+		}
+	}
+	return false
+}
+
+// lineAt returns the line of data that holds data[start:end], without its line
+// ending.
+func lineAt(data string, start, end int) string {
+	lineStart := strings.LastIndexByte(data[:start], '\n') + 1
+	lineEnd := len(data)
+	if i := strings.IndexByte(data[end:], '\n'); i >= 0 {
+		lineEnd = end + i
+	}
+	return strings.TrimSuffix(data[lineStart:lineEnd], "\r")
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, token string) (bool, map[string]string, error) {

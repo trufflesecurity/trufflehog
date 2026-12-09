@@ -18,7 +18,68 @@ import (
 )
 
 type Scanner struct {
-	client *http.Client
+	client         *http.Client
+	ignorePatterns []*regexp.Regexp
+}
+
+func New(opts ...func(*Scanner)) *Scanner {
+	scanner := &Scanner{}
+	for _, opt := range opts {
+		opt(scanner)
+	}
+	return scanner
+}
+
+// WithIgnorePattern drops a client ID or client secret candidate when any
+// pattern matches the value itself or the line it appears on. Filtering runs
+// per part before pairing, so an ignored part is never paired or sent to Box's
+// token endpoint, and ignoring a client ID drops every pair that uses it.
+func WithIgnorePattern(ignoreStrings []string) func(*Scanner) {
+	return func(s *Scanner) {
+		var ignorePatterns []*regexp.Regexp
+		for _, ignoreString := range ignoreStrings {
+			ignorePattern, err := regexp.Compile(ignoreString)
+			if err != nil {
+				panic(fmt.Sprintf("%s is not a valid regex, error received: %v", ignoreString, err))
+			}
+			ignorePatterns = append(ignorePatterns, ignorePattern)
+		}
+		s.ignorePatterns = ignorePatterns
+	}
+}
+
+// uniqueUnignoredMatches returns the distinct values captured by pat, leaving
+// out any occurrence that an ignore pattern matches.
+func (s Scanner) uniqueUnignoredMatches(pat *regexp.Regexp, data string) map[string]struct{} {
+	matches := make(map[string]struct{})
+	for _, loc := range pat.FindAllStringSubmatchIndex(data, -1) {
+		value := data[loc[2]:loc[3]]
+		if s.shouldIgnore(value, lineAt(data, loc[2], loc[3])) {
+			continue
+		}
+		matches[value] = struct{}{}
+	}
+	return matches
+}
+
+func (s Scanner) shouldIgnore(value, line string) bool {
+	for _, ignore := range s.ignorePatterns {
+		if ignore.MatchString(value) || ignore.MatchString(line) {
+			return true
+		}
+	}
+	return false
+}
+
+// lineAt returns the line of data that holds data[start:end], without its line
+// ending.
+func lineAt(data string, start, end int) string {
+	lineStart := strings.LastIndexByte(data[:start], '\n') + 1
+	lineEnd := len(data)
+	if i := strings.IndexByte(data[end:], '\n'); i >= 0 {
+		lineEnd = end + i
+	}
+	return strings.TrimSuffix(data[lineStart:lineEnd], "\r")
 }
 
 // Ensure the Scanner satisfies the interface at compile time.
@@ -108,15 +169,8 @@ func (s Scanner) Description() string {
 func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
 	dataStr := string(data)
 
-	uniqueIdMatches := make(map[string]struct{})
-	for _, match := range clientIdPat.FindAllStringSubmatch(dataStr, -1) {
-		uniqueIdMatches[match[1]] = struct{}{}
-	}
-
-	uniqueSecretMatches := make(map[string]struct{})
-	for _, match := range clientSecretPat.FindAllStringSubmatch(dataStr, -1) {
-		uniqueSecretMatches[match[1]] = struct{}{}
-	}
+	uniqueIdMatches := s.uniqueUnignoredMatches(clientIdPat, dataStr)
+	uniqueSecretMatches := s.uniqueUnignoredMatches(clientSecretPat, dataStr)
 
 	subjectIds := rankSubjectIDs(dataStr)
 
