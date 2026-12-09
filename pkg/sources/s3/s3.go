@@ -19,6 +19,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/aws/aws-sdk-go-v2/service/sts"
+	"github.com/aws/smithy-go"
 	"github.com/go-errors/errors"
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/protobuf/proto"
@@ -510,11 +511,10 @@ func (s *Source) scanBucket(
 			case ctx.Err() != nil:
 				// A pause or stop cuts the listing off; that is not a failure of the bucket.
 				ctx.Logger().V(4).Info("Skipping bucket", "reason", "scan cancelled")
-			case s.listErrorsAreExpected(role):
-				// Our documentation blesses specifying a role to assume without specifying buckets to scan, which will
-				// often cause this to happen a lot (because in that case the scanner tries to scan every bucket in the
-				// account, but the role probably doesn't have access to all of them). This makes it expected behavior
-				// and therefore not an error.
+			case s.listErrorIsExpected(role, err):
+				// Our documentation blesses specifying a role to assume without specifying buckets to scan. The
+				// scanner then tries every bucket in the account, and the role probably can't list all of them, so
+				// those denials are expected and not an error.
 				ctx.Logger().V(4).Info("Skipping bucket", "reason", "role cannot list objects", "error", err)
 			default:
 				// This can also be a failure to assume the role itself: role credentials
@@ -566,14 +566,22 @@ func (s *Source) scanBucket(
 	return objectCount
 }
 
-// listErrorsAreExpected reports whether a failure to list a bucket's objects
-// should be suppressed rather than logged as an error. When a role is assumed
+// listErrorIsExpected reports whether a failure to list a bucket's objects
+// should be skipped rather than reported as an error. When a role is assumed
 // without an explicit bucket list, the scanner attempts every bucket in the
-// account and is expected to be denied on some of them. When buckets are
-// explicitly configured, a listing failure means a configured target is being
-// silently skipped, so it is always an error, even under an assumed role.
-func (s *Source) listErrorsAreExpected(role string) bool {
-	return role != "" && len(s.conn.GetBuckets()) == 0
+// account and is expected to be denied on some of them. Only a denial is
+// expected there; any other failure, such as a network error, still means the
+// bucket went unscanned. When buckets are explicitly configured, a listing
+// failure means a configured target is being skipped, so it is always an
+// error, even under an assumed role.
+func (s *Source) listErrorIsExpected(role string, err error) bool {
+	return role != "" && len(s.conn.GetBuckets()) == 0 && isAccessDenied(err)
+}
+
+// isAccessDenied reports whether err is an S3 API error with the AccessDenied code.
+func isAccessDenied(err error) bool {
+	var apiErr smithy.APIError
+	return errors.As(err, &apiErr) && apiErr.ErrorCode() == "AccessDenied"
 }
 
 // Chunks emits chunks of bytes over a channel.

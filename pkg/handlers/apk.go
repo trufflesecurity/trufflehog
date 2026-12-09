@@ -157,6 +157,7 @@ func (h *apkHandler) HandleFile(ctx logContext.Context, input fileReader) chan D
 
 	go func() {
 		defer close(apkChan)
+		defer func() { _ = input.Close() }()
 
 		// Defer a panic recovery to handle any panics that occur during the APK processing.
 		defer func() {

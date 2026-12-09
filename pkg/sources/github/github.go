@@ -446,7 +446,7 @@ func (s *Source) Validate(ctx context.Context) []error {
 		return nil
 	}
 
-	if _, _, err := s.connector.APIClient().RateLimit.Get(ctx); err != nil {
+	if _, _, err := s.connector.APIClient(ctx).RateLimit.Get(ctx); err != nil {
 		return []error{err}
 	}
 
@@ -634,7 +634,7 @@ func (s *Source) ensureRepoInfoCache(ctx context.Context, repo string, reporter 
 		// Cache gist info.
 		for {
 			gistID := extractGistID(urlParts)
-			gist, _, err := s.connector.APIClient().Gists.Get(ctx, gistID)
+			gist, _, err := s.connector.APIClient(ctx).Gists.Get(ctx, gistID)
 			// Normalize the URL to the Gist's pull URL.
 			// See https://github.com/trufflesecurity/trufflehog/pull/2625#issuecomment-2025507937
 			repo = gist.GetGitPullURL()
@@ -653,7 +653,7 @@ func (s *Source) ensureRepoInfoCache(ctx context.Context, repo string, reporter 
 	} else {
 		// Cache repository info.
 		for {
-			apiClient, err := s.connector.APIClientForRepo(repo)
+			apiClient, err := s.connector.APIClientForRepo(ctx, repo)
 			if err != nil {
 				return repo, fmt.Errorf("failed to create API client for repository: %w", err)
 			}
@@ -726,7 +726,7 @@ func (s *Source) enumerateWithToken(ctx context.Context, isGithubEnterprise bool
 	var ghUser *github.User
 	var err error
 	for {
-		ghUser, _, err = s.connector.APIClient().Users.Get(ctx, "")
+		ghUser, _, err = s.connector.APIClient(ctx).Users.Get(ctx, "")
 		if s.handleRateLimitWithUnitReporter(ctx, reporter, err) {
 			continue
 		}
@@ -1201,7 +1201,7 @@ func (s *Source) mapRemainingAccessibleRepos(
 	}
 
 	var errs error
-	client := connector.APIClient()
+	client := connector.APIClient(ctx)
 	for _, requested := range wantedRepos {
 		for i, lookupURL := range requested.lookupURLs {
 			_, parts, err := getRepoURLParts(lookupURL)
@@ -1653,7 +1653,7 @@ func (s *Source) addUserGistsToCache(ctx context.Context, user string, reporter 
 	ctx = context.WithValues(ctx, "user", user)
 
 	for {
-		gists, res, err := s.connector.APIClient().Gists.List(ctx, user, gistOpts)
+		gists, res, err := s.connector.APIClient(ctx).Gists.List(ctx, user, gistOpts)
 		if s.handleRateLimitWithUnitReporter(ctx, reporter, err) {
 			continue
 		}
@@ -1729,7 +1729,7 @@ func (s *Source) addAllVisibleOrgs(ctx context.Context, reporter sources.UnitRep
 		},
 	}
 	for {
-		orgs, _, err := s.connector.APIClient().Organizations.ListAll(ctx, orgOpts)
+		orgs, _, err := s.connector.APIClient(ctx).Organizations.ListAll(ctx, orgOpts)
 		if s.handleRateLimitWithUnitReporter(ctx, reporter, err) {
 			continue
 		}
@@ -1769,7 +1769,7 @@ func (s *Source) addOrgsByUser(ctx context.Context, user string, reporter source
 	// every log line below is about this user
 	ctx = context.WithValues(ctx, "user", user)
 	for {
-		orgs, resp, err := s.connector.APIClient().Organizations.List(ctx, "", orgOpts)
+		orgs, resp, err := s.connector.APIClient(ctx).Organizations.List(ctx, "", orgOpts)
 		if s.handleRateLimitWithUnitReporter(ctx, reporter, err) {
 			continue
 		}
@@ -1794,7 +1794,7 @@ func (s *Source) addOrgsByUser(ctx context.Context, user string, reporter source
 }
 
 func (s *Source) addMembersByOrg(ctx context.Context, org string, reporter sources.UnitReporter) error {
-	return s.addMembersByOrgWithClient(ctx, s.connector.APIClient(), org, reporter)
+	return s.addMembersByOrgWithClient(ctx, s.connector.APIClient(ctx), org, reporter)
 }
 
 func (s *Source) addMembersByOrgWithClient(ctx context.Context, client *github.Client, org string, reporter sources.UnitReporter) error {
@@ -1886,7 +1886,7 @@ func (s *Source) scanComments(ctx context.Context, repoPath string, repoInfo rep
 		cutoffTime = &t
 	}
 
-	apiClient, err := s.connector.APIClientForRepo(repoPath)
+	apiClient, err := s.connector.APIClientForRepo(ctx, repoPath)
 	if err != nil {
 		return err
 	}
@@ -2676,7 +2676,7 @@ func (s *Source) scanTarget(ctx context.Context, target sources.ChunkingTarget, 
 		}
 		return s.scanWikiTarget(ctx, wikiURL, meta, &chunkSkel, reporter)
 	}
-	apiClient, err := s.connector.APIClientForRepo(repoURL)
+	apiClient, err := s.connector.APIClientForRepo(ctx, repoURL)
 	if err != nil {
 		return err
 	}

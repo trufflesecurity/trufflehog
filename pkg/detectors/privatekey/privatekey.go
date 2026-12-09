@@ -14,6 +14,7 @@ import (
 	"golang.org/x/crypto/ssh"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
+	logContext "github.com/trufflesecurity/trufflehog/v3/pkg/context"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
@@ -79,7 +80,23 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		parsedKey, err := ssh.ParseRawPrivateKey([]byte(token))
 		if err != nil && strings.Contains(err.Error(), "private key is passphrase protected") {
 			s1.ExtraData["encrypted"] = "true"
+			// Instrument the passphrase walk: the key's own header says how
+			// expensive each attempt is (the KDF round count is chosen by
+			// the key's author), which is the cost the engine-level metrics
+			// cannot attribute. crackMetricLabels reads the same header
+			// addKeyMetadata parses for the finding's ExtraData, so a
+			// metric series and a finding always describe the same key.
+			// The per-walk attempt count is deliberately absent from the
+			// log: on a cracked key it is the passphrase's position in the
+			// wordlist, so the attempts counter's aggregate carries it.
+			crackStart := time.Now()
 			parsedKey, passphrase, err = Crack(ctx, []byte(token))
+			crackElapsed := time.Since(crackStart)
+			crackDuration.WithLabelValues(crackMetricLabels([]byte(token))).Observe(crackElapsed.Seconds())
+			logContext.AddLogger(ctx).Logger().WithName("privatekey").V(2).Info(crackLogMsg,
+				"outcome", crackOutcome(err),
+				"duration", crackElapsed.String(),
+			)
 			if err != nil {
 				// The key is encrypted but could not be cracked: the
 				// passphrase is not in the wordlist, the key's KDF exceeded
@@ -88,6 +105,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				// KDFs, passphrase often reused or committed nearby), so
 				// surface it as an unverified finding instead of dropping it
 				// silently.
+				addKeyMetadata(s1.ExtraData, []byte(token), nil)
 				s1.SetVerificationError(err, token)
 				results = append(results, s1)
 				continue
@@ -104,6 +122,8 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		if err != nil {
 			continue
 		}
+
+		addKeyMetadata(s1.ExtraData, []byte(token), parsedKey)
 
 		if verify {
 			var (
@@ -161,7 +181,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				for k, v := range extraData.data {
 					s1.ExtraData[k] = v
 				}
-			} else {
+			}
+			// An unverified key keeps what was read from the key itself.
+			if len(s1.ExtraData) == 0 {
 				s1.ExtraData = nil
 			}
 			if len(verificationErrors.Errors) > 0 {
