@@ -131,9 +131,6 @@ func NewGit(config *Config) *Git {
 	if config.UseCustomContentWriter {
 		parserOpts = append(parserOpts, gitparse.UseCustomContentWriter())
 	}
-	if feature.UseGitLowMemoryScan.Load() {
-		parserOpts = append(parserOpts, gitparse.UseLowMemoryScan())
-	}
 
 	return &Git{
 		sourceType:         config.SourceType,
