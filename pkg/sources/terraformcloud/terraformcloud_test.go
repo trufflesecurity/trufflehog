@@ -407,3 +407,30 @@ func TestUnmarshalSourceUnit(t *testing.T) {
 	_, err = s.UnmarshalSourceUnit([]byte(`{"name":"no id"}`))
 	assert.Error(t, err)
 }
+
+func TestChunks_EnumerationFailureIsReturned(t *testing.T) {
+	f := newFakeTFC(t)
+
+	t.Run("invalid token", func(t *testing.T) {
+		s := newTestSource(t, &sourcespb.TerraformCloud{
+			Endpoint:   f.server.URL,
+			Credential: &sourcespb.TerraformCloud_Token{Token: "wrong"},
+		})
+		chunksCh := make(chan *sources.Chunk, 16)
+		err := s.Chunks(context.Background(), chunksCh)
+		require.ErrorContains(t, err, "invalid or expired token")
+		assert.Empty(t, chunksCh)
+	})
+
+	t.Run("one organization fails", func(t *testing.T) {
+		s := newTestSource(t, &sourcespb.TerraformCloud{
+			Endpoint:      f.server.URL,
+			Organizations: []string{"acme", "missing"},
+		})
+		chunksCh := make(chan *sources.Chunk, 16)
+		err := s.Chunks(context.Background(), chunksCh)
+		require.ErrorContains(t, err, `"missing"`)
+		// The organization that could be listed is still scanned.
+		assert.Len(t, chunksCh, 2)
+	})
+}
