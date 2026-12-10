@@ -6,7 +6,6 @@ import (
 	"io"
 	"net/http"
 	_ "net/http/pprof"
-	"net/url"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -38,6 +37,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/log"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/output"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/sources"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/sources/terraformcloud"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/updater"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/verificationcache"
@@ -1130,7 +1130,7 @@ func runSingleScan(ctx context.Context, cmd string, cfg engine.Config) (metrics,
 	case terraformCloudScan.FullCommand():
 		token := *terraformCloudToken
 		if token == "" {
-			token = terraformCLIToken(*terraformCloudEndpoint)
+			token = terraformcloud.TokenFromEnv(*terraformCloudEndpoint, os.Environ())
 		}
 		if token == "" {
 			return scanMetrics, fmt.Errorf("a Terraform Cloud API token is required: pass --token or set TFE_TOKEN")
@@ -1484,19 +1484,4 @@ func isPreCommitHook() bool {
 	}
 
 	return false
-}
-
-// terraformCLIToken returns the token the Terraform CLI would use for the
-// endpoint's host, from its TF_TOKEN_<host> environment variable. Dots in the
-// host become underscores, and so do hyphens as a fallback, as the CLI allows.
-func terraformCLIToken(endpoint string) string {
-	u, err := url.Parse(endpoint)
-	if err != nil || u.Hostname() == "" {
-		return ""
-	}
-	host := strings.ReplaceAll(u.Hostname(), ".", "_")
-	if token := os.Getenv("TF_TOKEN_" + host); token != "" {
-		return token
-	}
-	return os.Getenv("TF_TOKEN_" + strings.ReplaceAll(host, "-", "__"))
 }

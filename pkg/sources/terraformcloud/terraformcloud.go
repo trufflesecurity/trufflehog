@@ -363,9 +363,12 @@ func (s *Source) stateLink(ws Workspace, stateVersionID string) string {
 }
 
 // Chunks emits chunks of bytes over a channel. It is used when the source
-// manager is not running in unit mode.
+// manager is not running in unit mode. Whatever could be enumerated is
+// scanned, and any enumeration failure, such as an invalid token, is then
+// returned so the scan is not mistaken for a complete one.
 func (s *Source) Chunks(ctx context.Context, chunksChan chan *sources.Chunk, _ ...sources.ChunkingTarget) error {
 	var units []Workspace
+	var enumErrs []error
 	collector := sources.VisitorReporter{
 		VisitUnit: func(_ context.Context, unit sources.SourceUnit) error {
 			units = append(units, unit.(Workspace))
@@ -373,6 +376,7 @@ func (s *Source) Chunks(ctx context.Context, chunksChan chan *sources.Chunk, _ .
 		},
 		VisitErr: func(ctx context.Context, err error) error {
 			ctx.Logger().Error(err, "failed to enumerate workspaces")
+			enumErrs = append(enumErrs, err)
 			return nil
 		},
 	}
@@ -403,6 +407,9 @@ func (s *Source) Chunks(ctx context.Context, chunksChan chan *sources.Chunk, _ .
 	}
 
 	s.SetProgressComplete(len(units), len(units), fmt.Sprintf("Done scanning source %s", s.name), "")
+	if len(enumErrs) > 0 {
+		return fmt.Errorf("failed to enumerate some workspaces: %w", errors.Join(enumErrs...))
+	}
 	return nil
 }
 

@@ -25,7 +25,7 @@ trufflehog terraformcloud --endpoint=https://tfe.example.com --org=acme
 | Flag | Description |
 |------|-------------|
 | `--endpoint` | Instance URL. Defaults to `https://app.terraform.io`. Also read from `TFE_ADDRESS`. |
-| `--token` | API token. Also read from `TFE_TOKEN`, or from the Terraform CLI's `TF_TOKEN_<host>` variable for the endpoint (for example `TF_TOKEN_app_terraform_io`). |
+| `--token` | API token. Also read from `TFE_TOKEN`, or from the Terraform CLI's `TF_TOKEN_<host>` variable for the endpoint (for example `TF_TOKEN_app_terraform_io` or `TF_TOKEN_APP_TERRAFORM_IO`, matched case-insensitively as the CLI does). |
 | `--org` | Organization to scan. Repeatable. Defaults to every organization a user token can list. |
 | `--include-workspaces` | Only scan workspaces whose name matches this glob. Repeatable. |
 | `--exclude-workspaces` | Skip workspaces whose name matches this glob. Repeatable. |
