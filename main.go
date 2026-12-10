@@ -37,6 +37,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/log"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/output"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/sources"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/sources/terraformcloud"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/updater"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/verificationcache"
@@ -225,6 +226,14 @@ var (
 
 	travisCiScan      = cli.Command("travisci", "Scan TravisCI")
 	travisCiScanToken = travisCiScan.Flag("token", "TravisCI token. Can also be provided with environment variable").Envar("TRAVISCI_TOKEN").Required().String()
+
+	terraformCloudScan              = cli.Command("terraformcloud", "Scan state files in HCP Terraform (Terraform Cloud) or Terraform Enterprise")
+	terraformCloudEndpoint          = terraformCloudScan.Flag("endpoint", "HCP Terraform or Terraform Enterprise URL.").Default("https://app.terraform.io").Envar("TFE_ADDRESS").String()
+	terraformCloudToken             = terraformCloudScan.Flag("token", "API token. Can also be provided with the TFE_TOKEN environment variable, or the Terraform CLI's TF_TOKEN_<host> variable for the endpoint.").Envar("TFE_TOKEN").String()
+	terraformCloudOrgs              = terraformCloudScan.Flag("org", "Organization to scan. You can repeat this flag. Required for organization and team tokens; defaults to every organization a user token can see.").Strings()
+	terraformCloudIncludeWorkspaces = terraformCloudScan.Flag("include-workspaces", "Only scan workspaces whose name matches this glob pattern. You can repeat this flag.").Strings()
+	terraformCloudExcludeWorkspaces = terraformCloudScan.Flag("exclude-workspaces", "Skip workspaces whose name matches this glob pattern. You can repeat this flag.").Strings()
+	terraformCloudAllStateVersions  = terraformCloudScan.Flag("all-state-versions", "Scan every state version of each workspace, not only the current one. Older versions can hold secrets that have since been removed from the current state.").Bool()
 
 	// Postman is hidden for now until we get more feedback from the community.
 	postmanScan  = cli.Command("postman", "Scan Postman")
@@ -1115,6 +1124,27 @@ func runSingleScan(ctx context.Context, cmd string, cfg engine.Config) (metrics,
 	case travisCiScan.FullCommand():
 		if ref, err := eng.ScanTravisCI(ctx, *travisCiScanToken); err != nil {
 			return scanMetrics, fmt.Errorf("failed to scan TravisCI: %v", err)
+		} else {
+			refs = []sources.JobProgressRef{ref}
+		}
+	case terraformCloudScan.FullCommand():
+		token := *terraformCloudToken
+		if token == "" {
+			token = terraformcloud.TokenFromEnv(*terraformCloudEndpoint, os.Environ())
+		}
+		if token == "" {
+			return scanMetrics, fmt.Errorf("a Terraform Cloud API token is required: pass --token or set TFE_TOKEN")
+		}
+		cfg := engine.TerraformCloudConfig{
+			Endpoint:          *terraformCloudEndpoint,
+			Token:             token,
+			Organizations:     *terraformCloudOrgs,
+			IncludeWorkspaces: *terraformCloudIncludeWorkspaces,
+			ExcludeWorkspaces: *terraformCloudExcludeWorkspaces,
+			AllStateVersions:  *terraformCloudAllStateVersions,
+		}
+		if ref, err := eng.ScanTerraformCloud(ctx, cfg); err != nil {
+			return scanMetrics, fmt.Errorf("failed to scan Terraform Cloud: %v", err)
 		} else {
 			refs = []sources.JobProgressRef{ref}
 		}
