@@ -57,6 +57,7 @@ enum SourceType {
   SOURCE_TYPE_JSON_ENUMERATOR = 42;
   SOURCE_TYPE_AWS_SECRETS_MANAGER = 43;
   SOURCE_TYPE_GENERIC = 44;
+  SOURCE_TYPE_TERRAFORM_CLOUD = 45;
 }
 
 message LocalSource {
@@ -140,6 +141,26 @@ message TravisCI {
   oneof credential {
     string token = 2;
   }
+}
+
+// TerraformCloud scans state files stored in HCP Terraform (formerly Terraform
+// Cloud) or a self-hosted Terraform Enterprise instance.
+message TerraformCloud {
+  // Base URL of the instance. Defaults to https://app.terraform.io.
+  string endpoint = 1 [(validate.rules).string.uri_ref = true];
+  oneof credential {
+    // A user, team or organization API token.
+    string token = 2;
+  }
+  // Organizations to scan. Every organization the token can see is scanned
+  // when empty.
+  repeated string organizations = 3;
+  // Only scan workspaces whose name matches one of these glob patterns.
+  repeated string include_workspaces = 4;
+  // Skip workspaces whose name matches one of these glob patterns.
+  repeated string exclude_workspaces = 5;
+  // Scan every state version of each workspace, not only the current one.
+  bool all_state_versions = 6;
 }
 
 message Confluence {
