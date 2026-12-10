@@ -1306,7 +1306,8 @@ func (e *Engine) detectChunk(ctx context.Context, data detectableChunk) {
 
 		// With verification disabled for this chunk and detector, results carry whatever verdict the detector assigned
 		// without contacting the provider (normally unverified). Leave that verdict untouched and only record that the
-		// verifier never ran. Verifying paths, including cache hits, leave VerificationSkipped false.
+		// verifier never ran. Verifying paths, including cache hits, leave VerificationSkipped false, except for results
+		// the verification cache did not send to the verifier because the detector's deadline had already passed.
 		if !data.verify {
 			for i := range results {
 				results[i].VerificationSkipped = true

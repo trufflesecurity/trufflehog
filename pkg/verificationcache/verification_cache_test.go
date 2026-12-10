@@ -71,9 +71,15 @@ type testResultVerifier struct {
 	// verifyResultCalls records the Redacted value of each verified result in call order,
 	// so tests can assert exactly which results were verified rather than just how many.
 	verifyResultCalls []string
+	// afterVerify, when set, runs at the end of each VerifyResult call, so tests can end the
+	// context partway through a chunk.
+	afterVerify func()
 }
 
 func (t *testResultVerifier) VerifyResult(_ context.Context, result *detectors.Result) {
+	if t.afterVerify != nil {
+		defer t.afterVerify()
+	}
 	t.verifyResultCallCount++
 	t.verifyResultCalls = append(t.verifyResultCalls, result.Redacted)
 
@@ -609,6 +615,80 @@ func TestVerificationCache_FromData_ResultVerifier_VerifyFalse(t *testing.T) {
 	assert.Equal(t, int32(0), metrics.ResultCacheHits.Load())
 	assert.Equal(t, int32(0), metrics.ResultCacheMisses.Load())
 	assert.Equal(t, int32(0), metrics.ResultCacheHitsWasted.Load())
+}
+
+// Once the detector's deadline has passed, cache misses must not reach the verifier: they are
+// marked skipped with the context's error and kept out of the cache, while cache hits are still
+// served because they cost nothing.
+func TestVerificationCache_FromData_ResultVerifier_DeadlinePassed(t *testing.T) {
+	detector := testResultVerifier{testDetector: testDetector{results: []detectors.Result{
+		{Redacted: "hello", Raw: []byte("hello"), RawV2: []byte("helloV2"), Verified: true},
+		{Redacted: "world", Raw: []byte("world"), RawV2: []byte("worldV2"), Verified: true},
+		{Redacted: "again", Raw: []byte("again"), RawV2: []byte("againV2"), Verified: true},
+	}}}
+	metrics := InMemoryMetrics{}
+	cache := New(simple.NewCache[detectors.Result](), &metrics)
+	cache.resultCache.Set(getResultCacheKey(t, cache, detector.results[0]),
+		detectors.Result{Redacted: "hello", Verified: true})
+
+	ctx, cancel := logContext.WithDeadline(logContext.Background(), time.Now().Add(-time.Second))
+	defer cancel()
+
+	results, err := cache.FromData(ctx, &detector, true, false, nil)
+
+	require.NoError(t, err)
+	assert.Equal(t, 0, detector.verifyResultCallCount)
+	wantResults := []detectors.Result{
+		{Redacted: "hello", Raw: []byte("hello"), RawV2: []byte("helloV2"), Verified: true,
+			VerificationFromCache: true},
+		{Redacted: "world", Raw: []byte("world"), RawV2: []byte("worldV2"), VerificationSkipped: true},
+		{Redacted: "again", Raw: []byte("again"), RawV2: []byte("againV2"), VerificationSkipped: true},
+	}
+	wantResults[1].SetVerificationError(context.DeadlineExceeded)
+	wantResults[2].SetVerificationError(context.DeadlineExceeded)
+	assert.ElementsMatch(t, wantResults, results)
+	assert.ElementsMatch(t, []detectors.Result{{Redacted: "hello", Verified: true}}, cache.resultCache.Values())
+	assert.Equal(t, int64(0), metrics.FromDataVerifyTimeSpentMS.Load())
+	assert.Equal(t, int32(1), metrics.ResultCacheHits.Load())
+	assert.Equal(t, int32(2), metrics.ResultCacheMisses.Load())
+}
+
+// When the context ends partway through a chunk, results verified before that keep their
+// verdict and are cached; only the ones after it are skipped.
+func TestVerificationCache_FromData_ResultVerifier_ContextEndsMidChunk(t *testing.T) {
+	ctx, cancel := logContext.WithCancel(logContext.Background())
+	defer cancel()
+	detector := testResultVerifier{
+		testDetector: testDetector{results: []detectors.Result{
+			{Redacted: "hello", Raw: []byte("hello"), RawV2: []byte("helloV2"), Verified: true},
+			{Redacted: "world", Raw: []byte("world"), RawV2: []byte("worldV2"), Verified: true},
+		}},
+		afterVerify: cancel,
+	}
+	metrics := InMemoryMetrics{}
+	cache := New(simple.NewCache[detectors.Result](), &metrics)
+
+	results, err := cache.FromData(ctx, &detector, true, false, nil)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"hello"}, detector.verifyResultCalls)
+	wantResults := []detectors.Result{
+		{Redacted: "hello", Raw: []byte("hello"), RawV2: []byte("helloV2"), Verified: true},
+		{Redacted: "world", Raw: []byte("world"), RawV2: []byte("worldV2"), VerificationSkipped: true},
+	}
+	wantResults[1].SetVerificationError(context.Canceled)
+	assert.ElementsMatch(t, wantResults, results)
+	assert.ElementsMatch(t, []detectors.Result{{Redacted: "hello", Verified: true}}, cache.resultCache.Values())
+	assert.Less(t, int64(0), metrics.FromDataVerifyTimeSpentMS.Load())
+
+	// The skipped result was not cached, so a later scan verifies it.
+	results, err = cache.FromData(logContext.Background(), &detector, true, false, nil)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"hello", "world"}, detector.verifyResultCalls)
+	for _, r := range results {
+		assert.True(t, r.Verified)
+		assert.False(t, r.VerificationSkipped)
+	}
 }
 
 // Targeted re-verification scans (chunk.SecretID != 0) deliberately bypass the cache to get
