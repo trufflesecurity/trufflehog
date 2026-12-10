@@ -1,7 +1,6 @@
 package stdin
 
 import (
-	stdctx "context"
 	"os"
 	"strings"
 	"testing"
@@ -101,26 +100,45 @@ func TestSource_ChunkUnitReportsReadError(t *testing.T) {
 	assert.Len(t, reporter.errs, 1)
 }
 
-// Input that is still open when --archive-timeout runs out is reported with a hint
-// about the flag.
-func TestSource_ChunkUnitReportsArchiveTimeout(t *testing.T) {
+// Plain input that stays open past --archive-timeout is still scanned until it ends.
+func TestSource_PlainInputIgnoresArchiveTimeout(t *testing.T) {
+	const testSecret = "stdinlatesecretafterthetimeout"
 	handlers.SetArchiveMaxTimeout(100 * time.Millisecond)
 	t.Cleanup(func() { handlers.SetArchiveMaxTimeout(60 * time.Second) })
 
 	r, w, err := os.Pipe()
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = w.Close(); _ = r.Close() })
-	// Enough data for the type check, then the pipe stays open like a stream.
-	_, err = w.WriteString(strings.Repeat("line of log output\n", 1000))
-	require.NoError(t, err)
+	t.Cleanup(func() { _ = r.Close() })
+	go func() {
+		// Enough data for the type check, then the pipe stays open like a stream.
+		_, _ = w.WriteString(strings.Repeat("line of log output\n", 1000))
+		time.Sleep(300 * time.Millisecond)
+		_, _ = w.WriteString("token = " + testSecret + "\n")
+		_ = w.Close()
+	}()
 	setStdin(t, r)
 
 	ctx := context.Background()
 	s := new(Source)
 	require.NoError(t, s.Init(ctx, "test source", 1, 1, false, nil, 1))
-	reporter := &errReporter{}
+	reporter := &dataReporter{}
 	require.NoError(t, s.ChunkUnit(ctx, sources.CommonSourceUnit{ID: "<stdin>"}, reporter))
-	require.Len(t, reporter.errs, 1)
-	assert.ErrorIs(t, reporter.errs[0], stdctx.DeadlineExceeded)
-	assert.Contains(t, reporter.errs[0].Error(), "--archive-timeout")
+	assert.Empty(t, reporter.errs)
+	assert.Contains(t, reporter.data.String(), testSecret)
+}
+
+// dataReporter records chunk data and errors.
+type dataReporter struct {
+	data strings.Builder
+	errs []error
+}
+
+func (r *dataReporter) ChunkOk(_ context.Context, c sources.Chunk) error {
+	r.data.Write(c.Data)
+	return nil
+}
+
+func (r *dataReporter) ChunkErr(_ context.Context, err error) error {
+	r.errs = append(r.errs, err)
+	return nil
 }
