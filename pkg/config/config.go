@@ -20,6 +20,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/sources/json_enumerator"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/sources/postman"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/sources/s3"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/sources/terraformcloud"
 )
 
 // Config holds user supplied configuration.
@@ -106,6 +107,8 @@ func instantiateSourceFromType(sourceType string) (sources.Source, error) {
 		source = new(gcs.Source)
 	case sourcespb.SourceType_SOURCE_TYPE_DOCKER.String():
 		source = new(docker.Source)
+	case sourcespb.SourceType_SOURCE_TYPE_TERRAFORM_CLOUD.String():
+		source = new(terraformcloud.Source)
 	default:
 		return nil, fmt.Errorf("got unexpected source type: %q", sourceType)
 	}
