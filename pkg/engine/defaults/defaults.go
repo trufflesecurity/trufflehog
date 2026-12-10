@@ -466,6 +466,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/loginradius"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/logzio"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/lokalisetoken"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/loops"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/loyverse"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/lunchmoney"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/luno"
@@ -836,6 +837,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/ubidots"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/uclassify"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/unifyid"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/unkey"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/unplugg"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/unsplash"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/upcdatabase"
@@ -1393,6 +1395,7 @@ func buildDetectorList() []detectors.Detector {
 		&loginradius.Scanner{},
 		&logzio.Scanner{},
 		&lokalisetoken.Scanner{},
+		&loops.Scanner{},
 		&loyverse.Scanner{},
 		&lunchmoney.Scanner{},
 		&luno.Scanner{},
@@ -1774,6 +1777,7 @@ func buildDetectorList() []detectors.Detector {
 		&ubidots.Scanner{},
 		&uclassify.Scanner{},
 		&unifyid.Scanner{},
+		&unkey.Scanner{},
 		&unplugg.Scanner{},
 		&unsplash.Scanner{},
 		&upcdatabase.Scanner{},
@@ -1938,6 +1942,8 @@ func buildDetectorList() []detectors.Detector {
 			return !feature.BasetenDetectorEnabled.Load()
 		case *gitbook.Scanner:
 			return !feature.GitBookDetectorEnabled.Load()
+		case *loops.Scanner:
+			return !feature.LoopsDetectorEnabled.Load()
 		default:
 			return false
 		}

@@ -348,6 +348,22 @@
         "Parent": null
       },
       "Permission": {
+        "Value": "Incidents Write",
+        "Parent": null
+      },
+      "Condition": ""
+    },
+    {
+      "Resource": {
+        "Name": "Truffle Sec",
+        "FullyQualifiedName": "a4b3b545-24ec-11f0-9f57-22795724d251",
+        "Type": "User",
+        "Metadata": {
+          "email": "detectors@trufflesec.com"
+        },
+        "Parent": null
+      },
+      "Permission": {
         "Value": "Integrations Manage",
         "Parent": null
       },
@@ -733,6 +749,38 @@
       },
       "Permission": {
         "Value": "Security Filters Write",
+        "Parent": null
+      },
+      "Condition": ""
+    },
+    {
+      "Resource": {
+        "Name": "Truffle Sec",
+        "FullyQualifiedName": "a4b3b545-24ec-11f0-9f57-22795724d251",
+        "Type": "User",
+        "Metadata": {
+          "email": "detectors@trufflesec.com"
+        },
+        "Parent": null
+      },
+      "Permission": {
+        "Value": "Security Notification Rules Read",
+        "Parent": null
+      },
+      "Condition": ""
+    },
+    {
+      "Resource": {
+        "Name": "Truffle Sec",
+        "FullyQualifiedName": "a4b3b545-24ec-11f0-9f57-22795724d251",
+        "Type": "User",
+        "Metadata": {
+          "email": "detectors@trufflesec.com"
+        },
+        "Parent": null
+      },
+      "Permission": {
+        "Value": "Security Notification Rules Write",
         "Parent": null
       },
       "Condition": ""
