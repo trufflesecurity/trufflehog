@@ -15,6 +15,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/hashicorp/go-retryablehttp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/anypb"
@@ -435,24 +436,56 @@ func TestDownload_TokenOnlyToTrustedHosts(t *testing.T) {
 	assert.Equal(t, "", gotAuth.Load(), "the token must not be sent to an untrusted host")
 }
 
-func TestDownload_RefusesHTTPSDowngrade(t *testing.T) {
+func TestRedirects_HTTPSDowngradeIsRefused(t *testing.T) {
+	var plainHits atomic.Int32
 	plain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		t.Error("the redirect target must not be requested")
+		plainHits.Add(1)
+		_, _ = fmt.Fprint(w, `{"version":4}`)
 	}))
 	t.Cleanup(plain.Close)
+
+	var tlsHits atomic.Int32
 	tlsServer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, plain.URL+"/state", http.StatusFound)
+		tlsHits.Add(1)
+		switch r.URL.Path {
+		case "/state", "/api/v2/organizations":
+			http.Redirect(w, r, plain.URL+r.URL.Path, http.StatusFound)
+		case "/hop":
+			// A redirect that stays on https is still followed.
+			http.Redirect(w, r, "/final", http.StatusFound)
+		case "/final":
+			_, _ = fmt.Fprint(w, `{"version":4}`)
+		}
 	}))
 	t.Cleanup(tlsServer.Close)
 
+	endpoint, err := url.Parse(tlsServer.URL)
+	require.NoError(t, err)
 	s := &Source{
 		token:    testToken,
-		endpoint: &url.URL{Scheme: "https", Host: strings.TrimPrefix(tlsServer.URL, "https://")},
-		client:   tlsServer.Client(),
+		endpoint: endpoint,
+		// The client Init builds, trusting the test server's certificate.
+		client: newHTTPClient(func(c *retryablehttp.Client) {
+			c.HTTPClient.Transport = tlsServer.Client().Transport
+		}),
 	}
-	s.client.CheckRedirect = checkRedirect
-	_, err := s.download(context.Background(), tlsServer.URL+"/state")
-	require.ErrorContains(t, err, "refusing redirect from https to http")
+
+	_, err = s.download(context.Background(), tlsServer.URL+"/state")
+	require.ErrorIs(t, err, errRefusedRedirect)
+
+	var out any
+	err = s.getJSON(context.Background(), "organizations", nil, &out)
+	require.ErrorIs(t, err, errRefusedRedirect)
+
+	assert.Zero(t, plainHits.Load(), "a downgrade redirect must not be followed")
+	assert.Equal(t, int32(2), tlsHits.Load(), "a refused redirect must not be retried")
+
+	body, err := s.download(context.Background(), tlsServer.URL+"/hop")
+	require.NoError(t, err)
+	data, err := io.ReadAll(body)
+	require.NoError(t, err)
+	_ = body.Close()
+	assert.JSONEq(t, `{"version":4}`, string(data))
 }
 
 func TestDownload_SizeLimit(t *testing.T) {

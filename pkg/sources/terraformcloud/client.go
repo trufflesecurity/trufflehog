@@ -16,6 +16,7 @@ import (
 
 	"github.com/hashicorp/go-retryablehttp"
 
+	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/context"
 )
 
@@ -64,6 +65,9 @@ func (s *Source) getJSON(ctx context.Context, path string, query url.Values, out
 		// cannot read.
 		return errNotFound
 	default:
+		if isRedirect(resp.StatusCode) {
+			return fmt.Errorf("%w while fetching %s (status %d)", errRefusedRedirect, path, resp.StatusCode)
+		}
 		return fmt.Errorf("unexpected status code %d while fetching %s", resp.StatusCode, path)
 	}
 }
@@ -141,6 +145,9 @@ func (s *Source) download(ctx context.Context, rawURL string) (io.ReadCloser, er
 	if resp.StatusCode != http.StatusOK {
 		_, _ = io.Copy(io.Discard, resp.Body)
 		_ = resp.Body.Close()
+		if isRedirect(resp.StatusCode) {
+			return nil, fmt.Errorf("%w while downloading state (status %d)", errRefusedRedirect, resp.StatusCode)
+		}
 		// An error page must never be scanned as state.
 		return nil, fmt.Errorf("unexpected status code %d while downloading state", resp.StatusCode)
 	}
@@ -201,18 +208,45 @@ func canonicalHost(u *url.URL) string {
 	return net.JoinHostPort(host, port)
 }
 
-// checkRedirect refuses redirects that would downgrade from HTTPS. The
-// standard client already drops the Authorization header on redirects to
-// another domain, but not on a scheme change.
+// newHTTPClient builds the source's HTTP client. Options in extra are applied
+// last; tests use them to swap the transport.
+func newHTTPClient(extra ...common.ClientOption) *http.Client {
+	opts := []common.ClientOption{
+		common.WithAPILogHooks("terraformcloud"),
+		common.WithBackoff(rateLimitBackoff),
+		common.WithMaxRetries(maxRetries),
+		// retryablehttp's inner client follows redirects first.
+		func(c *retryablehttp.Client) { c.HTTPClient.CheckRedirect = checkRedirect },
+	}
+	client := common.RetryableHTTPClientTimeout(httpTimeout, append(opts, extra...)...)
+	// The standard client wrapped around it would follow a redirect the
+	// inner client handed back, so it needs the guard too.
+	client.CheckRedirect = checkRedirect
+	return client
+}
+
+// checkRedirect stops at a redirect that would downgrade from HTTPS, where
+// the standard client would keep the Authorization header, and hands back
+// the redirect response instead of following it. Returning a plain error
+// would make retryablehttp retry the request.
 func checkRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) >= 10 {
 		return errors.New("stopped after 10 redirects")
 	}
 	if via[0].URL.Scheme == "https" && req.URL.Scheme != "https" {
-		return fmt.Errorf("refusing redirect from https to %s", req.URL.Scheme)
+		return http.ErrUseLastResponse
 	}
 	return nil
 }
+
+// isRedirect reports whether status is a redirect that checkRedirect
+// refused to follow.
+func isRedirect(status int) bool {
+	return status >= 300 && status < 400
+}
+
+// errRefusedRedirect is returned for a redirect that was not followed.
+var errRefusedRedirect = errors.New("refused a redirect from https to http")
 
 // rateLimitBackoff honors the X-RateLimit-Reset header HCP Terraform sends
 // with 429 responses, and falls back to the default backoff otherwise.

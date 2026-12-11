@@ -117,12 +117,7 @@ func (s *Source) Init(ctx context.Context, name string, jobID sources.JobID, sou
 	s.excludeWorkspace = conn.GetExcludeWorkspaces()
 	s.allStateVersions = conn.GetAllStateVersions()
 
-	s.client = common.RetryableHTTPClientTimeout(httpTimeout,
-		common.WithAPILogHooks("terraformcloud"),
-		common.WithBackoff(rateLimitBackoff),
-		common.WithMaxRetries(maxRetries),
-	)
-	s.client.CheckRedirect = checkRedirect
+	s.client = newHTTPClient()
 
 	ctx.Logger().V(1).Info("initialized Terraform Cloud source",
 		"endpoint", s.endpoint.String(),
