@@ -62,7 +62,30 @@ type BufferedReadSeeker struct {
 	totalSize int64 // Total size of the reader
 	sizeKnown bool  // Whether the total size of the reader is known
 
+	// Set by DisableBuffering. Bytes from retained on are read through without
+	// being kept, so they cannot be read again.
+	noRetain bool
+	retained int64
+
 	closed bool // Set by Close
+}
+
+// ErrNotRetained is returned by a seek to data that was read after
+// DisableBuffering, which is not kept.
+var ErrNotRetained = errors.New("iobuf: data read after DisableBuffering is not retained")
+
+// DisableBuffering stops keeping data read from a non-seekable reader, so
+// reading a stream that never ends does not grow memory or a temp file without
+// limit. Data already buffered can still be read again. Data read from now on
+// can be read only once, and seeking back to it returns ErrNotRetained.
+//
+// It does nothing for a seekable reader, or once data has spilled to a temp file.
+func (br *BufferedReadSeeker) DisableBuffering() {
+	if br.seeker != nil || br.tempFile != nil {
+		return
+	}
+	br.noRetain = true
+	br.retained = br.bytesRead
 }
 
 // ErrClosed is returned by reads and seeks on a closed BufferedReadSeeker.
@@ -159,6 +182,13 @@ func (br *BufferedReadSeeker) Read(out []byte) (int, error) {
 		out = out[totalBytesRead:]
 	}
 
+	if br.noRetain && br.index < br.bytesRead {
+		if totalBytesRead > 0 {
+			return totalBytesRead, nil
+		}
+		return 0, ErrNotRetained
+	}
+
 	// If we've exceeded the in-memory threshold and have a temp file.
 	if br.tempFile != nil && br.index < br.diskBufferSize {
 		if _, err := br.tempFile.Seek(br.index-int64(br.buf.Len()), io.SeekStart); err != nil {
@@ -233,6 +263,10 @@ func (br *BufferedReadSeeker) Seek(offset int64, whence int) (int64, error) {
 		return 0, errors.New("can not seek to before start of reader")
 	}
 
+	if br.noRetain && newIndex >= br.retained && newIndex < br.bytesRead {
+		return 0, ErrNotRetained
+	}
+
 	// For non-seekable readers, we need to ensure we've read up to the new index.
 	if br.seeker == nil && newIndex > br.bytesRead {
 		if err := br.readUntil(newIndex); err != nil {
@@ -289,6 +323,11 @@ func (br *BufferedReadSeeker) readToEnd() error {
 }
 
 func (br *BufferedReadSeeker) writeData(data []byte) error {
+	if br.noRetain {
+		br.bytesRead += int64(len(data))
+		return nil
+	}
+
 	if br.buf == nil {
 		br.buf = br.bufPool.Get()
 	}
