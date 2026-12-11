@@ -42,6 +42,13 @@ func TestMongoDB_ExtraData(t *testing.T) {
 			wantDatabase: "csb-db",
 		},
 		{
+			name:         "replica set with multiple hosts",
+			data:         `mongodb://db-user:db-password@mongo-0.example.com:27017,mongo-1.example.com:27017,mongo-2.example.com/orders?replicaSet=rs0&authSource=admin`,
+			wantHost:     "mongo-0.example.com:27017,mongo-1.example.com:27017,mongo-2.example.com",
+			wantUsername: "db-user",
+			wantDatabase: "orders",
+		},
+		{
 			name:         "with database in path",
 			data:         `mongodb://db-user:db-password@mongodb-instance:27017/db-name`,
 			wantHost:     "mongodb-instance:27017",
