@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 
 	regexp "github.com/wasilibs/go-re2"
 
@@ -15,7 +16,48 @@ import (
 )
 
 type Scanner struct {
-	client *http.Client
+	client         *http.Client
+	ignorePatterns []*regexp.Regexp
+}
+
+func New(opts ...func(*Scanner)) *Scanner {
+	scanner := &Scanner{}
+	for _, opt := range opts {
+		opt(scanner)
+	}
+	return scanner
+}
+
+// WithIgnorePattern drops a token when any pattern matches the token itself or
+// the whole line it appears on. Matching the line lets a pattern target the
+// text that makes a match a known false positive, such as a field name like
+// `checkbox_hash`, but it also drops every other token on that line.
+//
+// Unlike the JDBC, Postgres and SQLServer options, which match only the
+// detector's own match, these patterns also see the rest of the line. The line
+// is not bounded: in minified or single-line data it is the whole chunk, so one
+// pattern can drop every token in it, and a pattern that matches a field name
+// such as `box` drops every token under that name. Near a chunk boundary a
+// token can be seen without its full line, so a line pattern may miss it there;
+// a pattern on the token itself does not.
+//
+// Empty and whitespace-only patterns are skipped. An invalid regex panics. A
+// later WithIgnorePattern replaces the patterns set by an earlier one.
+func WithIgnorePattern(ignoreStrings []string) func(*Scanner) {
+	return func(s *Scanner) {
+		var ignorePatterns []*regexp.Regexp
+		for _, ignoreString := range ignoreStrings {
+			if strings.TrimSpace(ignoreString) == "" {
+				continue
+			}
+			ignorePattern, err := regexp.Compile(ignoreString)
+			if err != nil {
+				panic(fmt.Sprintf("%s is not a valid regex, error received: %v", ignoreString, err))
+			}
+			ignorePatterns = append(ignorePatterns, ignorePattern)
+		}
+		s.ignorePatterns = ignorePatterns
+	}
 }
 
 // Ensure the Scanner satisfies the interface at compile time.
@@ -42,8 +84,11 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	dataStr := string(data)
 
 	uniqueMatches := make(map[string]struct{})
-	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
-		uniqueMatches[match[1]] = struct{}{}
+	for _, loc := range keyPat.FindAllStringSubmatchIndex(dataStr, -1) {
+		if s.shouldIgnore(dataStr, loc[2], loc[3]) {
+			continue
+		}
+		uniqueMatches[dataStr[loc[2]:loc[3]]] = struct{}{}
 	}
 
 	for match := range uniqueMatches {
@@ -69,6 +114,32 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	return
+}
+
+// shouldIgnore reports whether data[start:end] or its line matches an ignore
+// pattern.
+func (s Scanner) shouldIgnore(data string, start, end int) bool {
+	if len(s.ignorePatterns) == 0 {
+		return false
+	}
+	token, line := data[start:end], lineAt(data, start, end)
+	for _, ignore := range s.ignorePatterns {
+		if ignore.MatchString(token) || ignore.MatchString(line) {
+			return true
+		}
+	}
+	return false
+}
+
+// lineAt returns the line of data that holds data[start:end], without its line
+// ending.
+func lineAt(data string, start, end int) string {
+	lineStart := strings.LastIndexByte(data[:start], '\n') + 1
+	lineEnd := len(data)
+	if i := strings.IndexByte(data[end:], '\n'); i >= 0 {
+		lineEnd = end + i
+	}
+	return strings.TrimSuffix(data[lineStart:lineEnd], "\r")
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, token string) (bool, map[string]string, error) {
