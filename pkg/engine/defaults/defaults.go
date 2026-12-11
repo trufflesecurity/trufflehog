@@ -843,6 +843,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/upcdatabase"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/uplead"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/uploadcare"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/upstashqstash"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/uptimerobot"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/upwave"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/uri"
@@ -1783,6 +1784,7 @@ func buildDetectorList() []detectors.Detector {
 		&upcdatabase.Scanner{},
 		&uplead.Scanner{},
 		&uploadcare.Scanner{},
+		&upstashqstash.Scanner{},
 		&uptimerobot.Scanner{},
 		&upwave.Scanner{},
 		&uri.Scanner{},
@@ -1944,6 +1946,8 @@ func buildDetectorList() []detectors.Detector {
 			return !feature.GitBookDetectorEnabled.Load()
 		case *loops.Scanner:
 			return !feature.LoopsDetectorEnabled.Load()
+		case *upstashqstash.Scanner:
+			return !feature.UpstashQStashDetectorEnabled.Load()
 		default:
 			return false
 		}
