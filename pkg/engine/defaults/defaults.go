@@ -71,6 +71,7 @@ import (
 	aws_access_keys "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/aws/access_keys"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/aws/appsync"
 	aws_session_keys "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/aws/session_keys"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/axiom"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/axonaut"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/aylien"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/ayrshare"
@@ -985,6 +986,7 @@ func buildDetectorList() []detectors.Detector {
 		&aviationstack.Scanner{},
 		aws_access_keys.New(),
 		aws_session_keys.New(),
+		&axiom.Scanner{},
 		&axonaut.Scanner{},
 		&aylien.Scanner{},
 		&ayrshare.Scanner{},
@@ -1944,6 +1946,8 @@ func buildDetectorList() []detectors.Detector {
 			return !feature.GitBookDetectorEnabled.Load()
 		case *loops.Scanner:
 			return !feature.LoopsDetectorEnabled.Load()
+		case *axiom.Scanner:
+			return !feature.AxiomDetectorEnabled.Load()
 		default:
 			return false
 		}
