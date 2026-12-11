@@ -12,7 +12,7 @@ import (
 )
 
 var (
-	validPattern   = "4nXYKv]mHDeom5esert30Ea7]4QEfMg6"
+	validPattern   = "4nXYKvAmHDeom5esert30Ea7b4QEfMg6"
 	invalidPattern = "4nXYKv]mHD?om5esert30Ea7]4QEfMg6"
 	keyword        = "salescookie"
 )
@@ -38,6 +38,11 @@ func TestSalescookie_Pattern(t *testing.T) {
 		{
 			name:  "valid pattern - key out of prefix range",
 			input: fmt.Sprintf("%s keyword is not close to the real key in the data\n = '%s'", keyword, validPattern),
+			want:  []string{},
+		},
+		{
+			name:  "invalid pattern - non-alphanumeric characters",
+			input: fmt.Sprintf("%s token = '%s'", keyword, "4nXYKv]mHDeom5esert30Ea7]4QEfMg6"),
 			want:  []string{},
 		},
 		{

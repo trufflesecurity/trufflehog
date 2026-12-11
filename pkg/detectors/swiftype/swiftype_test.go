@@ -41,6 +41,11 @@ func TestSwiftype_Pattern(t *testing.T) {
 			want:  []string{},
 		},
 		{
+			name:  "invalid pattern - snake_case identifier",
+			input: "swiftype engine name: my_app_search-engine",
+			want:  []string{},
+		},
+		{
 			name:  "invalid pattern",
 			input: fmt.Sprintf("%s = '%s'", keyword, invalidPattern),
 			want:  []string{},
