@@ -209,6 +209,35 @@ func TestGenerateLink(t *testing.T) {
 			want: "https://onprem.customdomain.com/org/repo/blob/xyz123/main.go#L30",
 		},
 		{
+			name: "github repo without .git suffix",
+			args: args{
+				repo:   "https://github.com/org/myrepo",
+				commit: "abc123",
+				file:   "main.go",
+				line:   int64(10),
+			},
+			want: "https://github.com/org/myrepo/blob/abc123/main.go#L10",
+		},
+		{
+			name: "bitbucket repo without .git suffix",
+			args: args{
+				repo:   "https://bitbucket.org/org/myrepo",
+				commit: "abc123",
+				file:   "main.go",
+				line:   int64(10),
+			},
+			want: "https://bitbucket.org/org/myrepo/src/abc123/main.go#lines-10",
+		},
+		{
+			name: "short repo string does not panic",
+			args: args{
+				repo:   "git",
+				commit: "abc123",
+				file:   "main.go",
+			},
+			want: "git/blob/abc123/main.go",
+		},
+		{
 			name: "Unknown provider on-prem instance - no file",
 			args: args{
 				repo:   "https://onprem.customdomain.com/org/repo.git",
