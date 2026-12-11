@@ -417,7 +417,12 @@ func (s *Source) Chunks(ctx context.Context, chunksChan chan *sources.Chunk, _ .
 			return nil
 		})
 	}
-	if err := group.Wait(); err != nil && !common.IsDone(ctx) {
+	err := group.Wait()
+	// A cancelled scan stopped early, so it must not be reported as complete.
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return ctxErr
+	}
+	if err != nil {
 		return err
 	}
 

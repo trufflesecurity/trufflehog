@@ -1,6 +1,7 @@
 package terraformcloud
 
 import (
+	stdcontext "context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -43,6 +44,8 @@ type fakeTFC struct {
 	rateLimitOnce atomic.Bool
 	// downloadAuth records the Authorization header of state downloads.
 	downloadAuth []string
+	// onDownload, if set, runs before each state download is served.
+	onDownload func()
 }
 
 func newFakeTFC(t *testing.T) *fakeTFC {
@@ -61,7 +64,11 @@ func (f *fakeTFC) serve(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/archivist/") {
 		f.mu.Lock()
 		f.downloadAuth = append(f.downloadAuth, r.Header.Get("Authorization"))
+		onDownload := f.onDownload
 		f.mu.Unlock()
+		if onDownload != nil {
+			onDownload()
+		}
 		f.serveState(w, strings.TrimPrefix(r.URL.Path, "/archivist/"))
 		return
 	}
@@ -326,6 +333,19 @@ func TestChunks(t *testing.T) {
 	slices.Sort(stateVersions)
 	assert.Equal(t, []string{"sv-dev-1", "sv-prod-2"}, stateVersions)
 	assert.Equal(t, int64(100), s.GetProgress().PercentComplete)
+}
+
+func TestChunks_CancelledIsNotComplete(t *testing.T) {
+	f := newFakeTFC(t)
+	s := newTestSource(t, &sourcespb.TerraformCloud{Endpoint: f.server.URL, Organizations: []string{"acme"}})
+
+	ctx, cancel := context.WithCancel(context.Background())
+	chunksCh := make(chan *sources.Chunk, 16)
+	// Cancel as soon as the first state download starts.
+	f.onDownload = cancel
+	err := s.Chunks(ctx, chunksCh)
+	require.ErrorIs(t, err, stdcontext.Canceled)
+	assert.Less(t, s.GetProgress().PercentComplete, int64(100))
 }
 
 func TestInit(t *testing.T) {
