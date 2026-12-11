@@ -32,6 +32,10 @@ var (
 	connStrPat = regexp.MustCompile(`\b(mongodb(?:\+srv)?://(?P<username>\S{3,50}):(?P<password>\S{3,88})@(?P<host>[-.%\w]+(?::\d{1,5})?(?:,[-.%\w]+(?::\d{1,5})?)*)(?:/(?P<authdb>[\w-]+)?(?P<options>\?\w+=[\w@/.$-]+(?:&(?:amp;)?\w+=[\w@/.$-]+)*)?)?)(?:\b|$)`)
 	// TODO: Add support for sharded cluster, replica set and Atlas Deployment.
 	placeholderPasswordPat = regexp.MustCompile(`^[xX]+|\*+$`)
+	// multiHostPlaceholder stands in for a comma-separated host list while the connection
+	// string is parsed. Since Go 1.26, url.Parse rejects a host list such as
+	// "h1:27017,h2:27017", which MongoDB uses for replica sets and sharded clusters.
+	multiHostPlaceholder = "multi-host.trufflehog.invalid"
 )
 
 // Keywords are used for efficiently pre-filtering chunks.
@@ -59,7 +63,10 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 		// If the query string contains `&amp;` the options will not be parsed.
 		connStr := strings.ReplaceAll(strings.TrimSpace(match[1]), "&amp;", "&")
-		connUrl, err := url.Parse(connStr)
+		// Swap a multi-host list for a single placeholder host so url.Parse accepts it.
+		hosts := match[4]
+		parseStr, multiHost := replaceMultiHost(connStr, match[2], match[3], hosts)
+		connUrl, err := url.Parse(parseStr)
 		if err != nil {
 			logger.V(3).Info("Skipping invalid URL", "err", err)
 			continue
@@ -81,6 +88,10 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 		connUrl.RawQuery = params.Encode()
 		connStr = connUrl.String()
+		if multiHost {
+			connStr = strings.Replace(connStr, "@"+multiHostPlaceholder, "@"+hosts, 1)
+			connUrl.Host = hosts
+		}
 
 		uniqueMatches[connStr] = mongoMatch{password: password, parsedURL: connUrl}
 	}
@@ -126,6 +137,24 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	return results, nil
+}
+
+// replaceMultiHost returns connStr with a comma-separated host list replaced by
+// multiHostPlaceholder, and whether a replacement was made. The host list starts right
+// after "<scheme>://<username>:<password>@".
+func replaceMultiHost(connStr, username, password, hosts string) (string, bool) {
+	if !strings.Contains(hosts, ",") {
+		return connStr, false
+	}
+	schemeEnd := strings.Index(connStr, "://")
+	if schemeEnd == -1 {
+		return connStr, false
+	}
+	hostStart := schemeEnd + len("://") + len(username) + len(":") + len(password) + len("@")
+	if hostStart > len(connStr) || !strings.HasPrefix(connStr[hostStart:], hosts) {
+		return connStr, false
+	}
+	return connStr[:hostStart] + multiHostPlaceholder + connStr[hostStart+len(hosts):], true
 }
 
 func (s Scanner) IsFalsePositive(_ detectors.Result) (bool, string) {
