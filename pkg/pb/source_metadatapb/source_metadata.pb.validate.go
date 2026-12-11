@@ -2605,6 +2605,122 @@ var _ interface {
 	ErrorName() string
 } = JenkinsValidationError{}
 
+// Validate checks the field values on TerraformCloud with the rules defined in
+// the proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *TerraformCloud) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on TerraformCloud with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// result is a list of violation errors wrapped in TerraformCloudMultiError,
+// or nil if none found.
+func (m *TerraformCloud) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *TerraformCloud) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Organization
+
+	// no validation rules for Workspace
+
+	// no validation rules for WorkspaceId
+
+	// no validation rules for StateVersionId
+
+	// no validation rules for Serial
+
+	// no validation rules for RunId
+
+	// no validation rules for CreatedAt
+
+	// no validation rules for Link
+
+	if len(errors) > 0 {
+		return TerraformCloudMultiError(errors)
+	}
+
+	return nil
+}
+
+// TerraformCloudMultiError is an error wrapping multiple validation errors
+// returned by TerraformCloud.ValidateAll() if the designated constraints
+// aren't met.
+type TerraformCloudMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m TerraformCloudMultiError) Error() string {
+	var msgs []string
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m TerraformCloudMultiError) AllErrors() []error { return m }
+
+// TerraformCloudValidationError is the validation error returned by
+// TerraformCloud.Validate if the designated constraints aren't met.
+type TerraformCloudValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e TerraformCloudValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e TerraformCloudValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e TerraformCloudValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e TerraformCloudValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e TerraformCloudValidationError) ErrorName() string { return "TerraformCloudValidationError" }
+
+// Error satisfies the builtin error interface
+func (e TerraformCloudValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sTerraformCloud.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = TerraformCloudValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = TerraformCloudValidationError{}
+
 // Validate checks the field values on Teams with the rules defined in the
 // proto definition for this message. If any rules are violated, the first
 // error encountered is returned, or nil if there are no violations.
@@ -6004,6 +6120,47 @@ func (m *MetaData) validate(all bool) error {
 			if err := v.Validate(); err != nil {
 				return MetaDataValidationError{
 					field:  "AwsSecretsManager",
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	case *MetaData_TerraformCloud:
+		if v == nil {
+			err := MetaDataValidationError{
+				field:  "Data",
+				reason: "oneof value cannot be a typed-nil",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+		if all {
+			switch v := interface{}(m.GetTerraformCloud()).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, MetaDataValidationError{
+						field:  "TerraformCloud",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, MetaDataValidationError{
+						field:  "TerraformCloud",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(m.GetTerraformCloud()).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return MetaDataValidationError{
+					field:  "TerraformCloud",
 					reason: "embedded message failed validation",
 					cause:  err,
 				}
