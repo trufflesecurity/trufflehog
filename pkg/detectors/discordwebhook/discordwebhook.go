@@ -20,12 +20,26 @@ var (
 	client = detectors.DetectorHttpClientWithNoLocalAddresses
 
 	// Make sure that your group is surrounded in boundary characters such as below to reduce false positives.
-	keyPat = regexp.MustCompile(`(https:\/\/discord\.com\/api\/webhooks\/[0-9]{18,19}\/[0-9a-zA-Z-]{68})`)
+	// Webhooks are also served from the canary and ptb subdomains and the
+	// legacy discordapp.com domain, may carry an API version segment
+	// (for example /api/v10/webhooks/), and tokens may contain underscores.
+	keyPat = regexp.MustCompile(`(https?:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/(?:v[0-9]+\/)?webhooks\/[0-9]{18,19}\/[0-9a-zA-Z_-]{68})`)
 )
 
 // Keywords are used for efficiently pre-filtering chunks.
 // Use identifiers in the secret preferably, or the provider name.
-func (s Scanner) Keywords() []string { return []string{"https://discord.com/api/webhooks/"} }
+func (s Scanner) Keywords() []string { return []string{"discord.com/api", "discordapp.com/api"} }
+
+// verificationURL returns the URL to verify a found webhook against. Discord
+// redirects plain http to https, and the detector client does not follow
+// redirects, so an http URL would only ever see a 3xx and never verify.
+// Verify the https form instead; the reported secret keeps the found form.
+func verificationURL(found string) string {
+	if rest, ok := strings.CutPrefix(found, "http://"); ok {
+		return "https://" + rest
+	}
+	return found
+}
 
 // FromData will find and optionally verify DiscordWebhook secrets in a given set of bytes.
 func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
@@ -42,7 +56,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		}
 
 		if verify {
-			req, err := http.NewRequestWithContext(ctx, http.MethodGet, resMatch, nil)
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, verificationURL(resMatch), nil)
 			if err != nil {
 				continue
 			}
