@@ -52,6 +52,17 @@ func TestMeraki_Pattern(t *testing.T) {
 			want:  nil,
 		},
 		{
+			name: "invalid pattern - sha256 digest in a pip requirements file",
+			input: `meraki==1.53.0 \
+    --hash=sha256:3f7a1c9e5b2d48f0a6c3e9d1b7f5a2c8e4d0b6f3a9c1e7d5b3f1a8c6e4d2b0f9`,
+			want: nil,
+		},
+		{
+			name:  "invalid pattern - 40 hex characters inside a longer hex string",
+			input: "meraki build id: 9c4be3a1f07d52e8b6a0c9f3d1e7b5a2c8f4d06e3b9a1c7f",
+			want:  nil,
+		},
+		{
 			name:  "invalid pattern",
 			input: fmt.Sprintf("meraki = '%s'", invalidPattern),
 			want:  nil,

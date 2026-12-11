@@ -31,7 +31,7 @@ var _ detectors.Detector = (*Scanner)(nil)
 var (
 	defaultClient = detectors.NewClientWithDedup(common.SaneHttpClient())
 
-	apiKey = regexp.MustCompile(detectors.PrefixRegex([]string{"meraki"}) + `([0-9a-f]{40})`)
+	apiKey = regexp.MustCompile(detectors.PrefixRegex([]string{"meraki"}) + `\b([0-9a-f]{40})\b`)
 )
 
 func (s Scanner) getClient() *http.Client {
