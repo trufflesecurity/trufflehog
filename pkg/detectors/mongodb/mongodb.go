@@ -48,6 +48,8 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	type mongoMatch struct {
 		password  string
 		parsedURL *url.URL
+		// rawConnStr is the connection string as it appears in the data, before normalization.
+		rawConnStr string
 	}
 	uniqueMatches := make(map[string]mongoMatch)
 	for _, match := range connStrPat.FindAllStringSubmatch(dataStr, -1) {
@@ -57,8 +59,10 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			continue
 		}
 
+		rawConnStr := strings.TrimSpace(match[1])
+
 		// If the query string contains `&amp;` the options will not be parsed.
-		connStr := strings.ReplaceAll(strings.TrimSpace(match[1]), "&amp;", "&")
+		connStr := strings.ReplaceAll(rawConnStr, "&amp;", "&")
 		connUrl, err := url.Parse(connStr)
 		if err != nil {
 			logger.V(3).Info("Skipping invalid URL", "err", err)
@@ -82,7 +86,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		connUrl.RawQuery = params.Encode()
 		connStr = connUrl.String()
 
-		uniqueMatches[connStr] = mongoMatch{password: password, parsedURL: connUrl}
+		if _, ok := uniqueMatches[connStr]; !ok {
+			uniqueMatches[connStr] = mongoMatch{password: password, parsedURL: connUrl, rawConnStr: rawConnStr}
+		}
 	}
 
 	for connStr, m := range uniqueMatches {
@@ -105,6 +111,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			ExtraData:    extraData,
 			SecretParts:  map[string]string{"key": connStr},
 		}
+		// Raw holds the normalized connection string, whose query options are re-encoded in sorted order,
+		// so it may not appear in the data word for word. Use the string as written to locate the line.
+		r.SetPrimarySecretValue(m.rawConnStr)
 
 		if verify {
 			timeout := s.timeout
