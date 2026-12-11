@@ -402,6 +402,14 @@ message JSONEnumerator {
   string metadata = 1;
 }
 
+message Web {
+  string url = 1;
+  string page_title = 2;
+  string content_type = 3;
+  int64 depth = 4;
+  string timestamp = 5;
+}
+
 message MetaData {
   oneof data {
     Azure azure = 1;
@@ -441,5 +449,6 @@ message MetaData {
     SlackContinuous slackContinuous = 35;
     JSONEnumerator jsonEnumerator = 36;
     AWSSecretsManager awsSecretsManager = 37;
+    Web web = 38;
   }
 }
