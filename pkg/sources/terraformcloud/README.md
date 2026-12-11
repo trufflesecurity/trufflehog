@@ -6,6 +6,16 @@ The Terraform Cloud source scans Terraform state stored in HCP Terraform (former
 
 By default the source scans the **current** state version of every workspace it can see. With `--all-state-versions` it scans each workspace's full state history. Older versions can still hold secrets that have since been removed from or rotated out of the current state.
 
+## What it finds
+
+Not every state holds secrets: that depends on the resources a workspace manages. TruffleHog finds credentials that have a recognizable format, and verification shows which of them still work:
+
+- Keys and tokens issued by providers and services, such as `aws_iam_access_key` secrets, `google_service_account_key` keys, Azure storage connection strings, and GitHub or Slack tokens, whether a resource created them or a secrets data source read them.
+- Private keys and certificates, such as `tls_private_key` output and Kubernetes cluster credentials.
+- With `--all-state-versions`, credentials that were removed from the configuration but never revoked.
+
+Generated passwords, such as `random_password` results or database master passwords, are stored in state too, but they have no recognizable format, so TruffleHog does not report them.
+
 ## Usage
 
 ```bash
