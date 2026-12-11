@@ -274,7 +274,51 @@ func decodePerlEscape(input []byte) []byte {
 
 // decodeCssEscape handles \X format - CSS (hex without padding, with space delimiter or end of string or next hex sequence)
 func decodeCssEscape(input []byte) []byte {
-	return decodeWithPattern(input, cssEscapePat)
+	var out []byte
+	utf8Bytes := make([]byte, maxBytesPerRune)
+	pos := 0
+	for pos < len(input) {
+		m := cssEscapePat.FindSubmatchIndex(input[pos:])
+		if m == nil {
+			if out == nil {
+				return input
+			}
+			out = append(out, input[pos:]...)
+			return out
+		}
+		start := pos + m[0]
+		end := pos + m[1]
+		hexStart := pos + m[2]
+		hexEnd := pos + m[3]
+
+		// Do not consume a trailing backslash delimiter; it starts the next escape sequence.
+		if end > hexEnd && input[end-1] == '\\' {
+			end--
+		}
+
+		cp, err := strconv.ParseUint(string(input[hexStart:hexEnd]), 16, 32)
+		if err != nil || cp > 0x10FFFF {
+			if out != nil {
+				out = append(out, input[pos:end]...)
+			}
+			pos = end
+			continue
+		}
+
+		if out == nil {
+			out = make([]byte, 0, len(input))
+			out = append(out, input[:start]...)
+		} else {
+			out = append(out, input[pos:start]...)
+		}
+		utf8Len := utf8.EncodeRune(utf8Bytes, rune(cp))
+		out = append(out, utf8Bytes[:utf8Len]...)
+		pos = end
+	}
+	if out == nil {
+		return input
+	}
+	return out
 }
 
 // decodeHtmlEscape handles &#xX; format - HTML/XML

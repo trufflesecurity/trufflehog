@@ -100,6 +100,15 @@ func TestUnicodeEscape_FromChunk(t *testing.T) {
 				Data: []byte("token: \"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\""),
 			},
 		},
+		{
+			name: "[css] consecutive backslash-delimited escapes without whitespace",
+			chunk: &sources.Chunk{
+				Data: []byte(`\41\42\43\44`),
+			},
+			want: &sources.Chunk{
+				Data: []byte("ABCD"),
+			},
+		},
 
 		// &#xX; format - HTML/XML
 		{
