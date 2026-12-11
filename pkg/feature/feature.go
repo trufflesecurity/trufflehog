@@ -63,6 +63,7 @@ var (
 	BasetenDetectorEnabled                   atomic.Bool
 	GitBookDetectorEnabled                   atomic.Bool
 	LoopsDetectorEnabled                     atomic.Bool
+	PostOnceDetectorEnabled                  atomic.Bool
 )
 
 type AtomicString struct {
