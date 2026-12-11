@@ -153,6 +153,27 @@ func TestBox_FromDataWithIgnorePattern(t *testing.T) {
 			ignorePatterns: []string{`^checkbox_hash: \w+$`},
 			want:           []string{other},
 		},
+		{
+			name:           "any pattern in the list can ignore a token",
+			data:           `box_token = "` + token + `"`,
+			ignorePatterns: []string{`^zzz`, `^Ab3dEf`},
+		},
+		{
+			name:           "a line pattern drops every token on that line",
+			data:           `{"checkbox_hash":"` + other + `","box_api_token":"` + token + `"}`,
+			ignorePatterns: []string{`checkbox`},
+		},
+		{
+			name:           "empty and whitespace-only patterns are skipped",
+			data:           `box_token = "` + token + `"`,
+			ignorePatterns: []string{"", " ", "\t"},
+			want:           []string{token},
+		},
+		{
+			name:           "a pattern after a skipped empty one still applies",
+			data:           `box_token = "` + token + `"`,
+			ignorePatterns: []string{"", `^Ab3dEf`},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -166,6 +187,19 @@ func TestBox_FromDataWithIgnorePattern(t *testing.T) {
 			require.ElementsMatch(t, tt.want, got)
 		})
 	}
+}
+
+func TestBox_WithIgnorePatternReplacesEarlierPatterns(t *testing.T) {
+	const token = "Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4z"
+	s := New(WithIgnorePattern([]string{`^Ab3dEf`}), WithIgnorePattern([]string{`^zzz`}))
+	results, err := s.FromData(context.Background(), false, []byte(`box_token = "`+token+`"`))
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	require.Equal(t, token, string(results[0].Raw))
+}
+
+func TestBox_WithIgnorePatternPanicsOnInvalidRegex(t *testing.T) {
+	require.Panics(t, func() { New(WithIgnorePattern([]string{`box_[token`})) })
 }
 
 func TestLineAt(t *testing.T) {

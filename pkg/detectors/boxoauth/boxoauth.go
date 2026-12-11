@@ -31,13 +31,29 @@ func New(opts ...func(*Scanner)) *Scanner {
 }
 
 // WithIgnorePattern drops a client ID or client secret candidate when any
-// pattern matches the value itself or the line it appears on. Filtering runs
-// per part before pairing, so an ignored part is never paired or sent to Box's
-// token endpoint, and ignoring a client ID drops every pair that uses it.
+// pattern matches the value itself or the whole line it appears on. Filtering
+// runs per part before pairing, so an ignored part is never paired or sent to
+// Box's token endpoint, and ignoring a client ID drops every pair that uses it.
+// Subject IDs are still read from the whole chunk, ignored lines included,
+// because a subject ID is not a credential on its own.
+//
+// Unlike the JDBC, Postgres and SQLServer options, which match only the
+// detector's own match, these patterns also see the rest of the line. The line
+// is not bounded: in minified or single-line data it is the whole chunk, so one
+// pattern can drop every candidate in it, and a pattern that matches a field
+// name such as `secret` drops every candidate under that name. Near a chunk
+// boundary a value can be seen without its full line, so a line pattern may
+// miss it there; a pattern on the value itself does not.
+//
+// Empty and whitespace-only patterns are skipped. An invalid regex panics. A
+// later WithIgnorePattern replaces the patterns set by an earlier one.
 func WithIgnorePattern(ignoreStrings []string) func(*Scanner) {
 	return func(s *Scanner) {
 		var ignorePatterns []*regexp.Regexp
 		for _, ignoreString := range ignoreStrings {
+			if strings.TrimSpace(ignoreString) == "" {
+				continue
+			}
 			ignorePattern, err := regexp.Compile(ignoreString)
 			if err != nil {
 				panic(fmt.Sprintf("%s is not a valid regex, error received: %v", ignoreString, err))
@@ -53,16 +69,21 @@ func WithIgnorePattern(ignoreStrings []string) func(*Scanner) {
 func (s Scanner) uniqueUnignoredMatches(pat *regexp.Regexp, data string) map[string]struct{} {
 	matches := make(map[string]struct{})
 	for _, loc := range pat.FindAllStringSubmatchIndex(data, -1) {
-		value := data[loc[2]:loc[3]]
-		if s.shouldIgnore(value, lineAt(data, loc[2], loc[3])) {
+		if s.shouldIgnore(data, loc[2], loc[3]) {
 			continue
 		}
-		matches[value] = struct{}{}
+		matches[data[loc[2]:loc[3]]] = struct{}{}
 	}
 	return matches
 }
 
-func (s Scanner) shouldIgnore(value, line string) bool {
+// shouldIgnore reports whether data[start:end] or its line matches an ignore
+// pattern.
+func (s Scanner) shouldIgnore(data string, start, end int) bool {
+	if len(s.ignorePatterns) == 0 {
+		return false
+	}
+	value, line := data[start:end], lineAt(data, start, end)
 	for _, ignore := range s.ignorePatterns {
 		if ignore.MatchString(value) || ignore.MatchString(line) {
 			return true

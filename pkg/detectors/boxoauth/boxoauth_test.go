@@ -377,6 +377,27 @@ func TestBoxOauth_FromDataWithIgnorePattern(t *testing.T) {
 			ignorePatterns: []string{`^box_client_secret = "\w+"$`},
 			wantSecrets:    []string{otherSecret},
 		},
+		{
+			name:           "any pattern in the list can ignore a part",
+			data:           pair,
+			ignorePatterns: []string{`^zzz`, `^Pl0o`},
+		},
+		{
+			name:           "a line pattern drops every part on that line",
+			data:           `{"legacy_box":{"client_id":"` + id + `","client_secret":"` + secret + `"}}`,
+			ignorePatterns: []string{`legacy_box`},
+		},
+		{
+			name:           "empty and whitespace-only patterns are skipped",
+			data:           pair,
+			ignorePatterns: []string{"", " ", "\t"},
+			wantSecrets:    []string{secret},
+		},
+		{
+			name:           "a pattern after a skipped empty one still applies",
+			data:           pair,
+			ignorePatterns: []string{"", `^Pl0o`},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -396,10 +417,11 @@ func TestBoxOauth_FromDataWithIgnorePattern(t *testing.T) {
 // Ignored candidates are dropped before pairing, so they never reach Box's
 // token endpoint.
 func TestBoxOauth_IgnoredCredentialsAreNotVerified(t *testing.T) {
-	defer gock.Off()
-	defer gock.Clean()
 	client := common.SaneHttpClient()
+	defer gock.OffAll()
+	defer gock.RestoreClient(client)
 	gock.InterceptClient(client)
+	gock.New("https://api.box.com").Post("/oauth2/token").Reply(http.StatusBadRequest).BodyString(invalidClientBody)
 
 	s := New(WithIgnorePattern([]string{`^Pl0o`}))
 	s.client = client
@@ -408,7 +430,42 @@ func TestBoxOauth_IgnoredCredentialsAreNotVerified(t *testing.T) {
 	results, err := s.FromData(context.Background(), true, data)
 	require.NoError(t, err)
 	assert.Empty(t, results)
-	assert.False(t, gock.HasUnmatchedRequest(), "no request should reach Box")
+	assert.True(t, gock.IsPending(), "no request should reach Box's token endpoint")
+	assert.False(t, gock.HasUnmatchedRequest(), "unexpected requests: %v", gock.GetUnmatchedRequests())
+}
+
+func TestBoxOauth_SubjectIDsOnIgnoredLinesAreStillTried(t *testing.T) {
+	client := common.SaneHttpClient()
+	defer gock.OffAll()
+	defer gock.RestoreClient(client)
+	gock.InterceptClient(client)
+	gock.New("https://api.box.com").Post("/oauth2/token").Reply(http.StatusBadRequest).BodyString(unauthorizedClientBody)
+	gock.New("https://api.box.com").Post("/oauth2/token").
+		MatchType("url").BodyString(subjectRequest(subjectId, "enterprise")).
+		Reply(http.StatusOK).BodyString(tokenBody)
+
+	s := New(WithIgnorePattern([]string{`^legacy`}))
+	s.client = client
+	data := fmt.Sprintf("box id = '%s' box secret = '%s'\nlegacy enterprise = '%s'\n", clientId, clientSecret, subjectId)
+
+	results, err := s.FromData(context.Background(), true, []byte(data))
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	assert.True(t, results[0].Verified)
+	assert.Equal(t, subjectId, results[0].SecretParts["subject_id"])
+	assert.True(t, gock.IsDone(), "expected every mocked request to be made")
+}
+
+func TestBoxOauth_WithIgnorePatternReplacesEarlierPatterns(t *testing.T) {
+	s := New(WithIgnorePattern([]string{`^Pl0o`}), WithIgnorePattern([]string{`^zzz`}))
+	data := "box_client_id = \"Zq8wXe7rTy6uIo5pAs4dFg3hJk2lMn1b\"\nbox_client_secret = \"Pl0oKm9iJn8uHb7yGv6tFc5rDx4eSz3w\"\n"
+	results, err := s.FromData(context.Background(), false, []byte(data))
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+}
+
+func TestBoxOauth_WithIgnorePatternPanicsOnInvalidRegex(t *testing.T) {
+	require.Panics(t, func() { New(WithIgnorePattern([]string{`secret_[x`})) })
 }
 
 func TestLineAt(t *testing.T) {

@@ -29,13 +29,27 @@ func New(opts ...func(*Scanner)) *Scanner {
 }
 
 // WithIgnorePattern drops a token when any pattern matches the token itself or
-// the line it appears on. Matching the line lets a pattern target the text that
-// makes a match a known false positive, such as a field name like
+// the whole line it appears on. Matching the line lets a pattern target the
+// text that makes a match a known false positive, such as a field name like
 // `checkbox_hash`, but it also drops every other token on that line.
+//
+// Unlike the JDBC, Postgres and SQLServer options, which match only the
+// detector's own match, these patterns also see the rest of the line. The line
+// is not bounded: in minified or single-line data it is the whole chunk, so one
+// pattern can drop every token in it, and a pattern that matches a field name
+// such as `box` drops every token under that name. Near a chunk boundary a
+// token can be seen without its full line, so a line pattern may miss it there;
+// a pattern on the token itself does not.
+//
+// Empty and whitespace-only patterns are skipped. An invalid regex panics. A
+// later WithIgnorePattern replaces the patterns set by an earlier one.
 func WithIgnorePattern(ignoreStrings []string) func(*Scanner) {
 	return func(s *Scanner) {
 		var ignorePatterns []*regexp.Regexp
 		for _, ignoreString := range ignoreStrings {
+			if strings.TrimSpace(ignoreString) == "" {
+				continue
+			}
 			ignorePattern, err := regexp.Compile(ignoreString)
 			if err != nil {
 				panic(fmt.Sprintf("%s is not a valid regex, error received: %v", ignoreString, err))
@@ -71,11 +85,10 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	uniqueMatches := make(map[string]struct{})
 	for _, loc := range keyPat.FindAllStringSubmatchIndex(dataStr, -1) {
-		token := dataStr[loc[2]:loc[3]]
-		if s.shouldIgnore(token, lineAt(dataStr, loc[2], loc[3])) {
+		if s.shouldIgnore(dataStr, loc[2], loc[3]) {
 			continue
 		}
-		uniqueMatches[token] = struct{}{}
+		uniqueMatches[dataStr[loc[2]:loc[3]]] = struct{}{}
 	}
 
 	for match := range uniqueMatches {
@@ -103,7 +116,13 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	return
 }
 
-func (s Scanner) shouldIgnore(token, line string) bool {
+// shouldIgnore reports whether data[start:end] or its line matches an ignore
+// pattern.
+func (s Scanner) shouldIgnore(data string, start, end int) bool {
+	if len(s.ignorePatterns) == 0 {
+		return false
+	}
+	token, line := data[start:end], lineAt(data, start, end)
 	for _, ignore := range s.ignorePatterns {
 		if ignore.MatchString(token) || ignore.MatchString(line) {
 			return true
