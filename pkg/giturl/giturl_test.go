@@ -411,3 +411,66 @@ func TestUpdateLinkLineNumber(t *testing.T) {
 		})
 	}
 }
+
+func Test_GenerateLinkWithoutGitSuffix(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		repo   string
+		commit string
+		file   string
+		line   int64
+		want   string
+	}{
+		{
+			name:   "github without .git suffix",
+			repo:   "https://github.com/org/repo",
+			commit: "abc123",
+			file:   "main.go",
+			line:   10,
+			want:   "https://github.com/org/repo/blob/abc123/main.go#L10",
+		},
+		{
+			name:   "github commit without .git suffix",
+			repo:   "https://github.com/org/repo",
+			commit: "abc123",
+			file:   "",
+			line:   0,
+			want:   "https://github.com/org/repo/commit/abc123",
+		},
+		{
+			name:   "bitbucket without .git suffix",
+			repo:   "https://bitbucket.org/org/repo",
+			commit: "abc123",
+			file:   "main.go",
+			line:   10,
+			want:   "https://bitbucket.org/org/repo/src/abc123/main.go#lines-10",
+		},
+		{
+			name:   "gist without .git suffix",
+			repo:   "https://gist.github.com/org/abc123",
+			commit: "def456",
+			file:   "key.txt",
+			line:   3,
+			want:   "https://gist.github.com/org/abc123/def456/#file-key-txt-L3",
+		},
+		{
+			name:   "short repo string does not panic",
+			repo:   "a",
+			commit: "abc123",
+			file:   "main.go",
+			line:   0,
+			want:   "a/blob/abc123/main.go",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := GenerateLink(tt.repo, tt.commit, tt.file, tt.line); got != tt.want {
+				t.Errorf("GenerateLink() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
