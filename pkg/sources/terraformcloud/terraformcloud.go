@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"path"
@@ -121,6 +122,7 @@ func (s *Source) Init(ctx context.Context, name string, jobID sources.JobID, sou
 		common.WithBackoff(rateLimitBackoff),
 		common.WithMaxRetries(maxRetries),
 	)
+	s.client.CheckRedirect = checkRedirect
 
 	ctx.Logger().V(1).Info("initialized Terraform Cloud source",
 		"endpoint", s.endpoint.String(),
@@ -148,11 +150,24 @@ func parseEndpoint(raw string) (*url.URL, error) {
 	if (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
 		return nil, fmt.Errorf("invalid Terraform Cloud endpoint %q: must be an http(s) URL", u.Redacted())
 	}
+	// The API token must not travel unencrypted beyond this machine.
+	if u.Scheme == "http" && !isLoopback(u.Hostname()) {
+		return nil, fmt.Errorf("invalid Terraform Cloud endpoint %q: must use https unless it is on localhost", u.Redacted())
+	}
 	u.User = nil
 	u.Path = strings.TrimSuffix(u.Path, "/")
 	u.RawQuery = ""
 	u.Fragment = ""
 	return u, nil
+}
+
+// isLoopback reports whether host is localhost or a loopback address.
+func isLoopback(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 // shouldScan applies the workspace include and exclude patterns.

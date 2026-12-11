@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -99,19 +101,35 @@ func listAll[T any](ctx context.Context, s *Source, path string, query url.Value
 	return all, err
 }
 
+// maxStateSize caps how much of one state download is read. Terraform state
+// is JSON and rarely more than tens of MB; a larger body is refused rather
+// than streamed without bound.
+var maxStateSize int64 = 512 << 20
+
+var errStateTooLarge = errors.New("state exceeds the 512 MiB size limit")
+
+// hcpStateHosts are the hosts, besides the endpoint itself, that HCP
+// Terraform serves state downloads from.
+var hcpStateHosts = map[string][]string{
+	"app.terraform.io": {"archivist.terraform.io"},
+}
+
 // download opens the raw state at a hosted download URL. The caller closes
-// the body.
+// the body, which fails with errStateTooLarge past maxStateSize.
 func (s *Source) download(ctx context.Context, rawURL string) (io.ReadCloser, error) {
 	u, err := url.Parse(rawURL)
 	if err != nil {
 		return nil, fmt.Errorf("invalid state download URL: %w", err)
+	}
+	if u.Scheme != "https" && u.Scheme != "http" {
+		return nil, fmt.Errorf("invalid state download URL scheme %q", u.Scheme)
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), http.NoBody)
 	if err != nil {
 		return nil, err
 	}
 	// Download URLs are signed, but some deployments also accept the token.
-	// Only send it to hosts belonging to the endpoint's own domain.
+	// Only send it to the endpoint itself and HCP's known state hosts.
 	if s.trustedHost(u) {
 		req.Header.Set("Authorization", "Bearer "+s.token)
 	}
@@ -126,26 +144,74 @@ func (s *Source) download(ctx context.Context, rawURL string) (io.ReadCloser, er
 		// An error page must never be scanned as state.
 		return nil, fmt.Errorf("unexpected status code %d while downloading state", resp.StatusCode)
 	}
-	return resp.Body, nil
+	if resp.ContentLength > maxStateSize {
+		_ = resp.Body.Close()
+		return nil, errStateTooLarge
+	}
+	return &limitedBody{ReadCloser: resp.Body, remaining: maxStateSize}, nil
 }
 
-// trustedHost reports whether u is on the endpoint's host or a sibling host
-// in the same parent domain, e.g. archivist.terraform.io for app.terraform.io.
+// limitedBody fails with errStateTooLarge once more than remaining bytes are
+// read, so oversized state is reported instead of silently truncated.
+type limitedBody struct {
+	io.ReadCloser
+	remaining int64
+}
+
+func (b *limitedBody) Read(p []byte) (int, error) {
+	if b.remaining < 0 {
+		return 0, errStateTooLarge
+	}
+	// Read one byte past the limit to tell a body of exactly the limit from
+	// a larger one.
+	if int64(len(p)) > b.remaining+1 {
+		p = p[:b.remaining+1]
+	}
+	n, err := b.ReadCloser.Read(p)
+	b.remaining -= int64(n)
+	if b.remaining < 0 {
+		return n + int(b.remaining), errStateTooLarge
+	}
+	return n, err
+}
+
+// trustedHost reports whether the token may be sent to u: only over the
+// endpoint's scheme, to the endpoint's own host and port, or to one of HCP
+// Terraform's known state hosts.
 func (s *Source) trustedHost(u *url.URL) bool {
 	if u.Scheme != s.endpoint.Scheme {
 		return false
 	}
-	host := strings.ToLower(u.Hostname())
-	endpointHost := strings.ToLower(s.endpoint.Hostname())
+	host := canonicalHost(u)
+	endpointHost := canonicalHost(s.endpoint)
 	if host == endpointHost {
 		return true
 	}
-	// Only consider a parent domain that still has at least two labels, so
-	// that "example.com" never widens to "com".
-	if _, parent, ok := strings.Cut(endpointHost, "."); ok && strings.Contains(parent, ".") {
-		return strings.HasSuffix(host, "."+parent)
+	return slices.Contains(hcpStateHosts[endpointHost], host)
+}
+
+// canonicalHost is u's lowercased host, with the port kept only when it is
+// not the scheme's default.
+func canonicalHost(u *url.URL) string {
+	host := strings.ToLower(u.Hostname())
+	port := u.Port()
+	if port == "" || (u.Scheme == "https" && port == "443") || (u.Scheme == "http" && port == "80") {
+		return host
 	}
-	return false
+	return net.JoinHostPort(host, port)
+}
+
+// checkRedirect refuses redirects that would downgrade from HTTPS. The
+// standard client already drops the Authorization header on redirects to
+// another domain, but not on a scheme change.
+func checkRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("stopped after 10 redirects")
+	}
+	if via[0].URL.Scheme == "https" && req.URL.Scheme != "https" {
+		return fmt.Errorf("refusing redirect from https to %s", req.URL.Scheme)
+	}
+	return nil
 }
 
 // rateLimitBackoff honors the X-RateLimit-Reset header HCP Terraform sends

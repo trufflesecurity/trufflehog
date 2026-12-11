@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -338,6 +339,9 @@ func TestInit(t *testing.T) {
 		{name: "enterprise endpoint", conn: &sourcespb.TerraformCloud{Endpoint: "https://tfe.example.com/"}, wantURL: "https://tfe.example.com"},
 		{name: "missing token", conn: &sourcespb.TerraformCloud{Credential: &sourcespb.TerraformCloud_Token{}}, wantErr: "requires an API token"},
 		{name: "bad scheme", conn: &sourcespb.TerraformCloud{Endpoint: "ftp://tfe.example.com"}, wantErr: "must be an http(s) URL"},
+		{name: "plain http", conn: &sourcespb.TerraformCloud{Endpoint: "http://tfe.example.com"}, wantErr: "must use https unless it is on localhost"},
+		{name: "plain http on localhost", conn: &sourcespb.TerraformCloud{Endpoint: "http://localhost:8080"}, wantURL: "http://localhost:8080"},
+		{name: "plain http on loopback IP", conn: &sourcespb.TerraformCloud{Endpoint: "http://[::1]:8080"}, wantURL: "http://[::1]:8080"},
 		{name: "bad pattern", conn: &sourcespb.TerraformCloud{IncludeWorkspaces: []string{"["}}, wantErr: "invalid workspace pattern"},
 	}
 	for _, tt := range tests {
@@ -363,9 +367,12 @@ func TestTrustedHost(t *testing.T) {
 	s := &Source{endpoint: &url.URL{Scheme: "https", Host: "app.terraform.io"}}
 	tests := map[string]bool{
 		"https://app.terraform.io/x":       true,
-		"https://archivist.terraform.io/x": true,
 		"https://APP.terraform.io/x":       true,
+		"https://archivist.terraform.io/x": true,
 		"http://archivist.terraform.io/x":  false,
+		"https://app.terraform.io:8443/x":  false,
+		"https://app.terraform.io:443/x":   true,
+		"https://other.terraform.io/x":     false,
 		"https://terraform.io.evil.com/x":  false,
 		"https://evilterraform.io/x":       false,
 		"https://example.com/x":            false,
@@ -376,10 +383,94 @@ func TestTrustedHost(t *testing.T) {
 		assert.Equal(t, want, s.trustedHost(u), raw)
 	}
 
-	// A two-label endpoint host must not widen to its TLD.
-	s.endpoint = &url.URL{Scheme: "https", Host: "example.com"}
-	u, _ := url.Parse("https://other.com/x")
-	assert.False(t, s.trustedHost(u))
+	// A self-hosted endpoint trusts only its own host, never its siblings.
+	s.endpoint = &url.URL{Scheme: "https", Host: "tfe.example.com"}
+	for raw, want := range map[string]bool{
+		"https://tfe.example.com/_archivist/x": true,
+		"https://tfe.example.com:443/x":        true,
+		"https://files.example.com/x":          false,
+		"https://archivist.terraform.io/x":     false,
+	} {
+		u, err := url.Parse(raw)
+		require.NoError(t, err)
+		assert.Equal(t, want, s.trustedHost(u), raw)
+	}
+}
+
+func TestDownload_TokenOnlyToTrustedHosts(t *testing.T) {
+	var gotAuth atomic.Value
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth.Store(r.Header.Get("Authorization"))
+		_, _ = fmt.Fprint(w, `{"version":4}`)
+	}))
+	t.Cleanup(other.Close)
+
+	f := newFakeTFC(t)
+	s := newTestSource(t, &sourcespb.TerraformCloud{Endpoint: f.server.URL})
+	// The other server listens on another port, so it is another host.
+	body, err := s.download(context.Background(), other.URL+"/state")
+	require.NoError(t, err)
+	_, _ = io.Copy(io.Discard, body)
+	_ = body.Close()
+	assert.Equal(t, "", gotAuth.Load(), "the token must not be sent to an untrusted host")
+}
+
+func TestDownload_RefusesHTTPSDowngrade(t *testing.T) {
+	plain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("the redirect target must not be requested")
+	}))
+	t.Cleanup(plain.Close)
+	tlsServer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, plain.URL+"/state", http.StatusFound)
+	}))
+	t.Cleanup(tlsServer.Close)
+
+	s := &Source{
+		token:    testToken,
+		endpoint: &url.URL{Scheme: "https", Host: strings.TrimPrefix(tlsServer.URL, "https://")},
+		client:   tlsServer.Client(),
+	}
+	s.client.CheckRedirect = checkRedirect
+	_, err := s.download(context.Background(), tlsServer.URL+"/state")
+	require.ErrorContains(t, err, "refusing redirect from https to http")
+}
+
+func TestDownload_SizeLimit(t *testing.T) {
+	old := maxStateSize
+	maxStateSize = 16
+	t.Cleanup(func() { maxStateSize = old })
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/exact":
+			_, _ = fmt.Fprint(w, strings.Repeat("a", 16))
+		case "/declared":
+			_, _ = fmt.Fprint(w, strings.Repeat("a", 17))
+		case "/streamed":
+			// Flushing first leaves the length undeclared.
+			w.(http.Flusher).Flush()
+			_, _ = fmt.Fprint(w, strings.Repeat("a", 17))
+		}
+	}))
+	t.Cleanup(srv.Close)
+	s := newTestSource(t, &sourcespb.TerraformCloud{Endpoint: srv.URL})
+
+	body, err := s.download(context.Background(), srv.URL+"/exact")
+	require.NoError(t, err)
+	data, err := io.ReadAll(body)
+	require.NoError(t, err)
+	assert.Len(t, data, 16)
+	_ = body.Close()
+
+	_, err = s.download(context.Background(), srv.URL+"/declared")
+	require.ErrorIs(t, err, errStateTooLarge)
+
+	body, err = s.download(context.Background(), srv.URL+"/streamed")
+	require.NoError(t, err)
+	data, err = io.ReadAll(body)
+	require.ErrorIs(t, err, errStateTooLarge)
+	assert.Len(t, data, 16)
+	_ = body.Close()
 }
 
 func TestUnmarshalSourceUnit(t *testing.T) {

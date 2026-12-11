@@ -24,7 +24,7 @@ trufflehog terraformcloud --endpoint=https://tfe.example.com --org=acme
 
 | Flag | Description |
 |------|-------------|
-| `--endpoint` | Instance URL. Defaults to `https://app.terraform.io`. Also read from `TFE_ADDRESS`. |
+| `--endpoint` | Instance URL. Defaults to `https://app.terraform.io`. Also read from `TFE_ADDRESS`. Must be HTTPS, except on `localhost` or a loopback address. |
 | `--token` | API token. Also read from `TFE_TOKEN`, or from the Terraform CLI's `TF_TOKEN_<host>` variable for the endpoint (for example `TF_TOKEN_app_terraform_io` or `TF_TOKEN_APP_TERRAFORM_IO`, matched case-insensitively as the CLI does). |
 | `--org` | Organization to scan. Repeatable. Defaults to every organization a user token can list. |
 | `--include-workspaces` | Only scan workspaces whose name matches this glob. Repeatable. |
@@ -50,7 +50,7 @@ The token needs the **read state versions** permission (or higher) on each works
 3. For each workspace, get the current state version (`GET /api/v2/workspaces/:id/current-state-version`), or with `--all-state-versions` list them all (`GET /api/v2/state-versions`).
 4. Download each version's raw state from its `hosted-state-download-url` and scan it.
 
-Workspaces without state, and state versions that are still pending or whose data was deleted, are skipped. Download URLs are signed. The API token is only sent along with a download when its host is the endpoint's host or in the same parent domain (for example `archivist.terraform.io` for `app.terraform.io`).
+Workspaces without state, and state versions that are still pending or whose data was deleted, are skipped. Download URLs are signed. The API token is only sent along with a download to the endpoint's own host, or for HCP Terraform to `archivist.terraform.io`, and never over a redirect from HTTPS to HTTP. A state download larger than 512 MiB is reported as an error, not scanned.
 
 Requests that are rate limited (HTTP 429) are retried after the `X-RateLimit-Reset` interval the API returns.
 
