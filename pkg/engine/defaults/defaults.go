@@ -278,6 +278,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/eraser"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/etherscan"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/ethplorer"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/eusend"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/eventbrite"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/everhour"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/exchangerateapi"
@@ -1778,6 +1779,7 @@ func buildDetectorList() []detectors.Detector {
 		&uclassify.Scanner{},
 		&unifyid.Scanner{},
 		&unkey.Scanner{},
+		&eusend.Scanner{},
 		&unplugg.Scanner{},
 		&unsplash.Scanner{},
 		&upcdatabase.Scanner{},
