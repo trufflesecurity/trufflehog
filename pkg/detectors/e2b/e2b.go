@@ -23,7 +23,7 @@ type Scanner struct {
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
 
-const defaultEndpoint = "https://api.e2b.dev"
+const defaultEndpoint = "https://api.e2b.app"
 
 var (
 	defaultClient = common.SaneHttpClient()
