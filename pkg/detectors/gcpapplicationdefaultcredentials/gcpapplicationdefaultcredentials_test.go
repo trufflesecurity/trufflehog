@@ -30,6 +30,29 @@ func TestGcpapplicationdefaultcredentials_Pattern(t *testing.T) {
 				"191375729402-oiuj2498ry3497gjveoierj8294jfj411//0_joijgor3i4ut98579862709342j3kjJOIE02834jijfewoifjowiejfhghyzznfoiwejfwnvuhewiufnwinciwu_-o2i3jjfcc",
 			},
 		},
+		{
+			name: "oauth web client JSON without type or refresh_token is ignored (#3670)",
+			input: `{
+				"web": {
+					"client_id": "191375729402-oiuj2498ry3497gjveoierj8294jfj41.apps.googleusercontent.com",
+					"project_id": "mock-project",
+					"auth_uri": "https://accounts.google.com/o/oauth2/auth",
+					"token_uri": "https://oauth2.googleapis.com/token",
+					"client_secret": "GOCSPX-mockClientSecret12345"
+				}
+			}`,
+			want: []string{},
+		},
+		{
+			name: "non-authorized_user type is ignored (#3670)",
+			input: `{
+				"client_id": "191375729402-oiuj2498ry3497gjveoierj8294jfj41.apps.googleusercontent.com",
+				"client_secret": "z-OIFJWEOIJGWER91834325R",
+				"refresh_token": "1//0_refreshTokenValue",
+				"type": "service_account"
+			}`,
+			want: []string{},
+		},
 	}
 
 	for _, test := range tests {
