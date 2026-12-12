@@ -29,6 +29,13 @@ var (
 		"Slack User Token":              regexp.MustCompile(`xoxp\-[0-9]{10,13}\-[0-9]{10,13}[a-zA-Z0-9\-]*`),
 		"Slack Workspace Access Token":  regexp.MustCompile(`xoxa\-[0-9]{10,13}\-[0-9]{10,13}[a-zA-Z0-9\-]*`),
 		"Slack Workspace Refresh Token": regexp.MustCompile(`xoxr\-[0-9]{10,13}\-[0-9]{10,13}[a-zA-Z0-9\-]*`),
+		// Rotating tokens, issued by default since 2024. Access tokens are
+		// 183 characters in total and refresh tokens are 158 characters in
+		// total, so a 100-character minimum payload keeps false positives
+		// out while tolerating future payload growth.
+		"Slack Rotating Bot Token":     regexp.MustCompile(`xoxe\.xoxb-1-[A-Za-z0-9_-]{100,}`),
+		"Slack Rotating User Token":    regexp.MustCompile(`xoxe\.xoxp-1-[A-Za-z0-9_-]{100,}`),
+		"Slack Rotating Refresh Token": regexp.MustCompile(`xoxe-1-[A-Za-z0-9_-]{100,}`),
 	}
 	verifyURL = "https://slack.com/api/auth.test"
 )
@@ -47,7 +54,7 @@ type authRes struct {
 // Keywords are used for efficiently pre-filtering chunks.
 // Use identifiers in the secret preferably, or the provider name.
 func (s Scanner) Keywords() []string {
-	return []string{"xoxb-", "xoxp-", "xoxa-", "xoxr-"}
+	return []string{"xoxb-", "xoxp-", "xoxa-", "xoxr-", "xoxe.", "xoxe-"}
 }
 
 // FromData will find and optionally verify Slack secrets in a given set of bytes.
@@ -67,7 +74,11 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				"rotation_guide": "https://howtorotate.com/docs/tutorials/slack/",
 				"token_type":     key,
 			}
-			if verify {
+			// Rotating refresh tokens are not access tokens, so auth.test
+			// cannot verify them. Report them unverified with no
+			// verification error instead of spending a request on a call
+			// that can only fail.
+			if verify && key != "Slack Rotating Refresh Token" {
 				client := s.client
 				if s.client == nil {
 					client = defaultClient
