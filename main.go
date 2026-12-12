@@ -607,6 +607,7 @@ func run(state overseer.State, logSync func() error) {
 	feature.BasetenDetectorEnabled.Store(true)
 	feature.GitBookDetectorEnabled.Store(true)
 	feature.LoopsDetectorEnabled.Store(true)
+	feature.E2BDetectorEnabled.Store(true)
 
 	conf := &config.Config{}
 	if *configFilename != "" {
