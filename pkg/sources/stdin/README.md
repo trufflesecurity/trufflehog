@@ -61,7 +61,9 @@ Results from this source do not include a file name, line number, or link. The s
 
 ### Time Limit
 
-The time limit set with `--archive-timeout` is 60 seconds by default. It is applied to the whole time TruffleHog spends processing the piped input, not only to unpacking archives. If your input takes longer than that to read and process, raise it with `--archive-timeout`.
+The time limit set with `--archive-timeout` is 60 seconds by default. It only applies when the piped input is an archive. Plain input has no time limit and is scanned until it ends, so streams like `docker logs -f` or `tail -f` are scanned for as long as they run.
+
+When the limit is hit for an archive, contents not scanned by then are dropped, and the scan reports the error `stdin archive was not fully scanned: it took longer than the --archive-timeout limit`. Like other scan errors, it only makes TruffleHog exit with a non-zero code when `--fail-on-scan-errors` is set.
 
 ## Usage Examples
 
@@ -89,6 +91,16 @@ docker logs my-container 2>&1 | trufflehog stdin
 cat config.yaml | trufflehog stdin --json
 ```
 
+## Debug Logs
+
+With debug on for this source, the scan logs:
+
+- `V(0)`: `scanning stdin for secrets` when the scan starts.
+- `V(1)`: `Stdin source initialized` with whether verification is on, and `Finished scanning stdin` with `bytes_read` and its `duration`. A `bytes_read` of 0 means nothing was piped in.
+- `V(5)`: `empty reader, skipping file` when the input is empty, and `skipping archive file` when an archive is piped in with `--force-skip-archives`.
+
+A failure to read or process the input, including hitting the `--archive-timeout` limit on a piped archive, is reported as a scan error in `encountered errors during scan`.
+
 ## Troubleshooting
 
 ### Common Issues
@@ -108,5 +120,5 @@ cat config.yaml | trufflehog stdin --json
 
 ---
 
-**Issue**: A long running stream stops being scanned partway through
-**Solution**: Check the time limit. It defaults to 60 seconds and can be raised with `--archive-timeout`.
+**Issue**: `stdin archive was not fully scanned: it took longer than the --archive-timeout limit`
+**Solution**: The piped archive was still being unpacked when the time limit ran out. It defaults to 60 seconds and can be raised with `--archive-timeout`.

@@ -154,6 +154,11 @@ func makeDataDogRequest(client *http.Client, baseURL, endpoint, method, apiKey s
 	return responseBodyByte, resp.StatusCode, nil
 }
 
+// errUnexpectedStatus means a permission test got a status code that is in
+// neither its valid nor its invalid list, usually because Datadog changed the
+// endpoint's behavior.
+var errUnexpectedStatus = errors.New("unexpected status code")
+
 // RunTest executes an HTTP test against an API endpoint with provided headers
 func (h *HttpStatusTest) RunTest(client *http.Client, baseURL string, headers map[string]string) (bool, error) {
 	apiKey := headers[apiKeyHeader]
@@ -173,7 +178,7 @@ func (h *HttpStatusTest) RunTest(client *http.Client, baseURL string, headers ma
 	case slices.Contains(h.InvalidStatuses, statusCode):
 		return false, nil
 	default:
-		return false, fmt.Errorf("unexpected status code: %d", statusCode)
+		return false, fmt.Errorf("%w: %d", errUnexpectedStatus, statusCode)
 	}
 }
 
@@ -285,9 +290,17 @@ func CapturePermissions(client *http.Client, baseURL, apiKey, appKey string, sec
 		appKeyHeader: appKey,
 	}
 
+	// A test that gets an unexpected status leaves that one permission out
+	// instead of failing the whole analysis. Those errors are returned with the
+	// permissions that were found. Request errors still stop the loop.
+	var unexpected []error
 	for _, scope := range scopes {
 		if scope.HttpTest.Endpoint != "" {
 			status, err := scope.HttpTest.RunTest(client, baseURL, headers)
+			if errors.Is(err, errUnexpectedStatus) {
+				unexpected = append(unexpected, fmt.Errorf("running test for scope %s: %w", scope.Name, err))
+				continue
+			}
 			if err != nil {
 				return fmt.Errorf("running test for scope %s: %w", scope.Name, err)
 			}
@@ -309,7 +322,7 @@ func CapturePermissions(client *http.Client, baseURL, apiKey, appKey string, sec
 	}
 
 	secretInfo.Permissions = permissions
-	return nil
+	return errors.Join(unexpected...)
 }
 
 // API key is not finely grained, so we assign some default permissions

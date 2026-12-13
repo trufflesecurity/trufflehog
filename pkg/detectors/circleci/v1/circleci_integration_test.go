@@ -23,8 +23,8 @@ func TestCircleCI_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("CIRCLECI")
-	secretInactive := testSecrets.MustGetField("CIRCLECI_INACTIVE")
+	secret := testSecrets.MustGetField(t, "CIRCLECI")
+	secretInactive := testSecrets.MustGetField(t, "CIRCLECI_INACTIVE")
 	type args struct {
 		ctx    context.Context
 		data   []byte
@@ -84,6 +84,8 @@ func TestCircleCI_FromChunk(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := Scanner{}
+			s.SetCloudEndpoint(s.CloudEndpoint())
+			s.UseCloudEndpoint(true)
 			got, err := s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("CircleCI.FromData() error = %v, wantErr %v", err, tt.wantErr)

@@ -4,24 +4,33 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/aws/smithy-go"
 	"github.com/kylelemons/godebug/pretty"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap/zaptest/observer"
 	"google.golang.org/protobuf/types/known/anypb"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/context"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/log/logtest"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/credentialspb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/sourcespb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/sources"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/sourcestest"
 )
 
 func TestSource_Init_IncludeAndIgnoreBucketsError(t *testing.T) {
@@ -43,31 +52,51 @@ func TestSource_Init_IncludeAndIgnoreBucketsError(t *testing.T) {
 	assert.Error(t, err)
 }
 
-func TestSource_ListErrorsAreExpected(t *testing.T) {
+func TestSource_ListErrorIsExpected(t *testing.T) {
+	const role = "arn:aws:iam::123456789012:role/some-role"
+	accessDenied := fmt.Errorf("operation error S3: ListObjectsV2: %w", &smithy.GenericAPIError{Code: "AccessDenied"})
+
 	tests := []struct {
 		name    string
 		role    string
 		buckets []string
+		err     error
 		want    bool
 	}{
 		{
 			name: "no role, no explicit buckets",
+			err:  accessDenied,
 			want: false,
 		},
 		{
 			name:    "no role, explicit buckets",
 			buckets: []string{"bucket-a"},
+			err:     accessDenied,
 			want:    false,
 		},
 		{
 			name: "role without explicit buckets, denials are expected",
-			role: "arn:aws:iam::123456789012:role/some-role",
+			role: role,
+			err:  accessDenied,
 			want: true,
 		},
 		{
+			name: "role without explicit buckets, network errors are not expected",
+			role: role,
+			err:  fmt.Errorf("operation error S3: ListObjectsV2: %w", io.EOF),
+			want: false,
+		},
+		{
+			name: "role without explicit buckets, other API errors are not expected",
+			role: role,
+			err:  &smithy.GenericAPIError{Code: "NoSuchBucket"},
+			want: false,
+		},
+		{
 			name:    "role with explicit buckets, denials are errors",
-			role:    "arn:aws:iam::123456789012:role/some-role",
+			role:    role,
 			buckets: []string{"bucket-a"},
+			err:     accessDenied,
 			want:    false,
 		},
 	}
@@ -89,7 +118,7 @@ func TestSource_ListErrorsAreExpected(t *testing.T) {
 			s := Source{}
 			require.NoError(t, s.Init(context.Background(), "s3 test source", 0, 0, false, conn, 1))
 
-			assert.Equal(t, tt.want, s.listErrorsAreExpected(tt.role))
+			assert.Equal(t, tt.want, s.listErrorIsExpected(tt.role, tt.err))
 		})
 	}
 }
@@ -122,8 +151,8 @@ func TestSource_Chunks(t *testing.T) {
 		t.Fatal(fmt.Errorf("failed to access secret: %v", err))
 	}
 
-	s3key := secret.MustGetField("AWS_S3_KEY")
-	s3secret := secret.MustGetField("AWS_S3_SECRET")
+	s3key := secret.MustGetField(t, "AWS_S3_KEY")
+	s3secret := secret.MustGetField(t, "AWS_S3_SECRET")
 
 	type init struct {
 		name       string
@@ -647,4 +676,117 @@ func TestSource_SkipReason(t *testing.T) {
 			assert.Equal(t, tt.want, s.skipReason(tt.obj))
 		})
 	}
+}
+
+// slowDownOnce answers the first GET of key with S3's throttling error, so the client retries it.
+type slowDownOnce struct {
+	next http.Handler
+	key  string
+	done atomic.Bool
+}
+
+func (h *slowDownOnce) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if strings.HasSuffix(r.URL.Path, "/"+h.key) && h.done.CompareAndSwap(false, true) {
+		w.Header().Set("Content-Type", "application/xml")
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = w.Write([]byte(`<Error><Code>SlowDown</Code><Message>Please reduce your request rate.</Message></Error>`))
+		return
+	}
+	h.next.ServeHTTP(w, r)
+}
+
+func TestSource_DebugLogging(t *testing.T) {
+	const testSecret = "TESTSECRET-do-not-log-1234567890"
+
+	// One object of each kind the source logs about: scanned, empty, excluded by the filter, and a directory.
+	fake := &fakeS3{buckets: map[string]fakeBucket{"bucket": {objects: map[string]string{
+		"config.txt":      "aws_secret = " + testSecret,
+		"empty.txt":       "",
+		"archive/old.txt": "aws_secret = " + testSecret,
+		"dir/":            "x",
+	}}}}
+
+	// run the source with both Chunks and ChunkUnit, draining chunks the way the engine does
+	runSource := func(t *testing.T, debug bool) []observer.LoggedEntry {
+		ctx, logs := logtest.SourceContext(debug)
+		server := httptest.NewServer(&slowDownOnce{next: fake, key: "config.txt"})
+		t.Cleanup(server.Close)
+		conn, err := anypb.New(&sourcespb.S3{
+			Credential:      &sourcespb.S3_Unauthenticated{},
+			Endpoint:        server.URL,
+			Buckets:         []string{"bucket"},
+			ExcludePrefixes: []string{"archive/"},
+		})
+		require.NoError(t, err)
+
+		s := Source{}
+		require.NoError(t, s.Init(ctx, "test debug logging", 1, 1, false, conn, 1))
+		if debug {
+			logtest.CheckInitLine(t, logs.All())
+		}
+
+		chunksCh := make(chan *sources.Chunk, 64)
+		go func() {
+			for range chunksCh {
+			}
+		}()
+		require.NoError(t, s.Chunks(ctx, chunksCh))
+		close(chunksCh)
+
+		reporter := sourcestest.TestReporter{}
+		require.NoError(t, s.ChunkUnit(ctx, S3SourceUnit{Bucket: "bucket"}, &reporter))
+		require.Empty(t, reporter.ChunkErrs)
+		require.NotEmpty(t, reporter.Chunks)
+		return logs.All()
+	}
+
+	t.Run("debug on", func(t *testing.T) {
+		logtest.CheckSourceLines(t, runSource(t, true), testSecret)
+	})
+
+	t.Run("debug off", func(t *testing.T) {
+		logtest.CheckNoDebugLines(t, runSource(t, false))
+	})
+}
+
+func TestSource_ChunkUnit_ReportsBucketFailures(t *testing.T) {
+	fake := &fakeS3{buckets: map[string]fakeBucket{
+		"bucket": {objects: map[string]string{"a.txt": "a"}},
+		"slow":   {objects: map[string]string{"a.txt": "a"}, countDelay: time.Minute},
+	}}
+	server := httptest.NewServer(fake)
+	t.Cleanup(server.Close)
+
+	newSource := func(t *testing.T) *Source {
+		conn, err := anypb.New(&sourcespb.S3{
+			Credential: &sourcespb.S3_Unauthenticated{},
+			Endpoint:   server.URL,
+		})
+		require.NoError(t, err)
+		s := &Source{}
+		require.NoError(t, s.Init(context.Background(), "s3 test source", 0, 0, false, conn, 1))
+		return s
+	}
+
+	t.Run("listing failure is reported", func(t *testing.T) {
+		reporter := sourcestest.TestReporter{}
+		require.NoError(t, newSource(t).ChunkUnit(context.Background(), S3SourceUnit{Bucket: "missing"}, &reporter))
+		require.Len(t, reporter.ChunkErrs, 1)
+		assert.Contains(t, reporter.ChunkErrs[0].Error(), `could not list objects in bucket "missing"`)
+	})
+
+	t.Run("successful listing reports nothing", func(t *testing.T) {
+		reporter := sourcestest.TestReporter{}
+		require.NoError(t, newSource(t).ChunkUnit(context.Background(), S3SourceUnit{Bucket: "bucket"}, &reporter))
+		assert.Empty(t, reporter.ChunkErrs)
+		assert.NotEmpty(t, reporter.Chunks)
+	})
+
+	t.Run("listing cut off by cancellation is not reported", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+		t.Cleanup(cancel)
+		reporter := sourcestest.TestReporter{}
+		require.NoError(t, newSource(t).ChunkUnit(ctx, S3SourceUnit{Bucket: "slow"}, &reporter))
+		assert.Empty(t, reporter.ChunkErrs)
+	})
 }

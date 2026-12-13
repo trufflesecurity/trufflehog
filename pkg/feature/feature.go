@@ -52,11 +52,17 @@ var (
 	MSTeamsWebhookV2DetectorEnabled          atomic.Bool
 	SolarwindsDetectorEnabled                atomic.Bool
 	ResendDetectorEnabled                    atomic.Bool
+	ComposioDetectorEnabled                  atomic.Bool
 	WeightsAndBiasesV2DetectorEnabled        atomic.Bool
 	HumioAPITokenDetectorEnabled             atomic.Bool
 	EnableS3UnitProgress                     atomic.Bool // count each S3 bucket during a unit scan to report progress inside it
 	KongKonnectDetectorEnabled               atomic.Bool
 	SonarQubeDetectorEnabled                 atomic.Bool
+	InfisicalDetectorEnabled                 atomic.Bool
+	ServalDetectorEnabled                    atomic.Bool
+	BasetenDetectorEnabled                   atomic.Bool
+	GitBookDetectorEnabled                   atomic.Bool
+	LoopsDetectorEnabled                     atomic.Bool
 )
 
 type AtomicString struct {

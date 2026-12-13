@@ -657,6 +657,10 @@ func createClonePath(gitURL, clonePath string) (string, error) {
 // to be exact.
 const additionalRefsNamespace = "refs/trufflehog/"
 
+// cmdWaitDelay is how long a cancelled git command waits for git, and any
+// children holding its output pipes open, to exit before it returns anyway.
+const cmdWaitDelay = 5 * time.Second
+
 // executeClone prepares the Git URL, constructs, and executes the git clone command using the provided
 // clonePath. It then opens the cloned repository, returning a git.Repository object.
 func executeClone(ctx context.Context, params cloneParams) (*git.Repository, error) {
@@ -709,6 +713,10 @@ func executeClone(ctx context.Context, params cloneParams) (*git.Repository, err
 	gitArgs = append(gitArgs, params.args...)
 	gitArgs = append(gitArgs, cloneURL.String(), params.clonePath)
 	cloneCmd := exec.CommandContext(ctx, "git", gitArgs...)
+	// cancelling kills only the parent git process. Its children, like
+	// index-pack and git-remote-https, can keep the output pipe open, so
+	// don't wait for them past cmdWaitDelay.
+	cloneCmd.WaitDelay = cmdWaitDelay
 
 	// the parse error from stripPassword contains the raw URL, which can hold
 	// a password, so only log that stripping failed, not the error itself
@@ -1388,7 +1396,7 @@ func (s *Git) ScanRepo(ctx context.Context, repo *git.Repository, repoPath strin
 	if scanOptions == nil {
 		scanOptions = NewScanOptions()
 	}
-	if err := normalizeConfig(scanOptions, repo); err != nil {
+	if err := normalizeConfig(ctx, scanOptions, repo, repoPath); err != nil {
 		return err
 	}
 	start := time.Now().Unix()
@@ -1440,7 +1448,7 @@ func (s *Git) ScanRepo(ctx context.Context, repo *git.Repository, repoPath strin
 // other non-hash references. This ensures that both the base and head commits are resolved to actual commit hashes.
 // If either commit cannot be resolved, it returns early.
 // If both are resolved, it finds and sets the merge base in scanOptions.
-func normalizeConfig(scanOptions *ScanOptions, repo *git.Repository) error {
+func normalizeConfig(ctx context.Context, scanOptions *ScanOptions, repo *git.Repository, repoPath string) error {
 	baseCommit, err := resolveAndSetCommit(repo, &scanOptions.BaseHash)
 	if err != nil {
 		return err
@@ -1455,16 +1463,50 @@ func normalizeConfig(scanOptions *ScanOptions, repo *git.Repository) error {
 		return nil
 	}
 
-	// If baseCommit is an ancestor of headCommit, update c.BaseRef to be the common ancestor.
-	mergeBase, err := headCommit.MergeBase(baseCommit)
+	// Use the same Git history and object database as the parser, including shallow grafts.
+	// Keep this environment in sync with gitparse.prepGitArgs.
+	absPath, err := filepath.Abs(repoPath)
 	if err != nil {
+		return fmt.Errorf("unable to resolve repository path: %w", err)
+	}
+	gitDir := filepath.Join(absPath, gitDirName)
+	isBare := isRepoBare(repoPath)
+	if isBare {
+		gitDir = absPath
+	}
+	cmd := exec.CommandContext(ctx, "git", "-C", repoPath, "merge-base", headCommit.Hash.String(), baseCommit.Hash.String())
+	// Replace the process environment so GIT_DIR or GIT_TRACE cannot redirect or pollute this lookup.
+	cmd.Env = []string{"GIT_DIR=" + gitDir}
+	if isBare {
+		for _, key := range []string{"GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"} {
+			if value := os.Getenv(key); value != "" {
+				cmd.Env = append(cmd.Env, key+"="+value)
+			}
+		}
+	}
+	out, err := cmd.Output()
+	if err != nil {
+		var exitErr *exec.ExitError
+		if errors.As(err, &exitErr) {
+			if exitErr.ExitCode() == 1 && len(exitErr.Stderr) == 0 {
+				message := "unable to resolve merge base: no merge base found"
+				shallowCmd := exec.CommandContext(ctx, "git", "-C", repoPath, "rev-parse", "--is-shallow-repository")
+				shallowCmd.Env = cmd.Env
+				if shallow, shallowErr := shallowCmd.Output(); shallowErr == nil && strings.TrimSpace(string(shallow)) == "true" {
+					message += " (repository is shallow; fetch more history)"
+				}
+				return errors.New(message)
+			}
+			return fmt.Errorf("unable to resolve merge base: %w: %s", err, strings.TrimSpace(string(exitErr.Stderr)))
+		}
 		return fmt.Errorf("unable to resolve merge base: %w", err)
 	}
-	if len(mergeBase) == 0 {
-		return fmt.Errorf("unable to resolve merge base: no merge base found")
+	mergeBase := strings.TrimSpace(string(out))
+	if mergeBase == "" {
+		return errors.New("unable to resolve merge base: no merge base found")
 	}
 
-	scanOptions.BaseHash = mergeBase[0].Hash.String()
+	scanOptions.BaseHash = mergeBase
 
 	return nil
 }
@@ -1793,10 +1835,7 @@ func HandleBinary(
 		return nil
 	}
 
-	const (
-		cmdTimeout = 60 * time.Second
-		waitDelay  = 5 * time.Second
-	)
+	const cmdTimeout = 60 * time.Second
 	// NOTE: This kludge ensures the context timeout for the 'git cat-file' command
 	// matches the timeout for the HandleFile operation.
 	// By setting both timeouts to the same value, we can be more confident
@@ -1818,7 +1857,7 @@ func HandleBinary(
 	cmd := exec.CommandContext(catFileCtx, "git", "-C", gitDir, "cat-file", "blob", commitHash.String()+":"+path)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
-	cmd.WaitDelay = waitDelay // give the command a chance to finish before the timeout :)
+	cmd.WaitDelay = cmdWaitDelay // give the command a chance to finish before the timeout :)
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
