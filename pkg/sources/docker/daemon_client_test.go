@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	dockerimage "github.com/docker/docker/api/types/image"
-	dockerclient "github.com/docker/docker/client"
+	dockerimage "github.com/moby/moby/api/types/image"
+	dockerclient "github.com/moby/moby/client"
 	"github.com/google/go-containerregistry/pkg/name"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/daemon"

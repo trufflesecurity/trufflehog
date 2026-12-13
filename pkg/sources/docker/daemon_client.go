@@ -1,7 +1,6 @@
 package docker
 
 import (
-	"bytes"
 	stdctx "context"
 	"io"
 	"runtime"
@@ -9,11 +8,11 @@ import (
 	"sync"
 
 	"github.com/containerd/errdefs"
-	dockerimage "github.com/docker/docker/api/types/image"
-	"github.com/docker/docker/api/types/versions"
-	dockerclient "github.com/docker/docker/client"
 	"github.com/google/go-containerregistry/pkg/name"
 	"github.com/google/go-containerregistry/pkg/v1/daemon"
+	dockerimage "github.com/moby/moby/api/types/image"
+	dockerclient "github.com/moby/moby/client"
+	"github.com/moby/moby/client/pkg/versions"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 )
 
@@ -42,7 +41,7 @@ func newContainerdDaemonClient(opts ...dockerclient.Opt) (*containerdDaemonClien
 		dockerclient.FromEnv,
 		dockerclient.WithAPIVersionNegotiation(),
 	}, opts...)
-	cli, err := dockerclient.NewClientWithOpts(baseOpts...)
+	cli, err := dockerclient.New(baseOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -52,52 +51,55 @@ func newContainerdDaemonClient(opts ...dockerclient.Opt) (*containerdDaemonClien
 	}, nil
 }
 
-func (c *containerdDaemonClient) NegotiateAPIVersion(ctx stdctx.Context) {
-	c.cli.NegotiateAPIVersion(ctx)
+func (c *containerdDaemonClient) Ping(ctx stdctx.Context, options dockerclient.PingOptions) (dockerclient.PingResult, error) {
+	return c.cli.Ping(ctx, options)
 }
 
-func (c *containerdDaemonClient) ImageLoad(ctx stdctx.Context, input io.Reader, loadOpts ...dockerclient.ImageLoadOption) (dockerimage.LoadResponse, error) {
+func (c *containerdDaemonClient) ImageLoad(ctx stdctx.Context, input io.Reader, loadOpts ...dockerclient.ImageLoadOption) (dockerclient.ImageLoadResult, error) {
 	return c.cli.ImageLoad(ctx, input, loadOpts...)
 }
 
-func (c *containerdDaemonClient) ImageTag(ctx stdctx.Context, source, target string) error {
-	return c.cli.ImageTag(ctx, source, target)
+func (c *containerdDaemonClient) ImageTag(ctx stdctx.Context, options dockerclient.ImageTagOptions) (dockerclient.ImageTagResult, error) {
+	return c.cli.ImageTag(ctx, options)
 }
 
-func (c *containerdDaemonClient) ImageInspectWithRaw(ctx stdctx.Context, imageID string) (dockerimage.InspectResponse, []byte, error) {
+// ImageInspect resolves imageID with the containerd-store fallback. Caller
+// options (such as ImageInspectWithRawResponse) are applied to whichever
+// request ultimately succeeds.
+func (c *containerdDaemonClient) ImageInspect(ctx stdctx.Context, imageID string, inspectOpts ...dockerclient.ImageInspectOption) (dockerclient.ImageInspectResult, error) {
 	if resolved, ok := c.lookupResolved(imageID); ok {
-		resp, raw, err := c.inspectResolved(ctx, resolved)
+		res, err := c.inspectResolved(ctx, resolved, inspectOpts)
 		if err == nil {
-			return resp, raw, nil
+			return res, nil
 		}
 	}
 
-	resp, raw, err := c.cli.ImageInspectWithRaw(ctx, imageID)
+	res, err := c.cli.ImageInspect(ctx, imageID, inspectOpts...)
 	if err == nil {
-		c.cacheResolved(imageID, resolvedDaemonImage{ref: imageID, id: resp.ID})
-		return resp, raw, nil
+		c.cacheResolved(imageID, resolvedDaemonImage{ref: imageID, id: res.ID})
+		return res, nil
 	}
 	if !errdefs.IsNotFound(err) {
-		return resp, raw, err
+		return res, err
 	}
 
 	resolved, found, listErr := c.resolveFromImageList(ctx, imageID)
 	if listErr != nil || !found {
-		return resp, raw, err
+		return res, err
 	}
 
-	resp2, raw2, err2 := c.inspectResolved(ctx, resolved)
+	res2, err2 := c.inspectResolved(ctx, resolved, inspectOpts)
 	if err2 != nil {
-		return resp, raw, err
+		return res, err
 	}
 	if resolved.id == "" {
-		resolved.id = resp2.ID
+		resolved.id = res2.ID
 	}
 	c.cacheResolved(imageID, resolved)
-	return resp2, raw2, nil
+	return res2, nil
 }
 
-func (c *containerdDaemonClient) ImageHistory(ctx stdctx.Context, imageID string, historyOpts ...dockerclient.ImageHistoryOption) ([]dockerimage.HistoryResponseItem, error) {
+func (c *containerdDaemonClient) ImageHistory(ctx stdctx.Context, imageID string, historyOpts ...dockerclient.ImageHistoryOption) (dockerclient.ImageHistoryResult, error) {
 	if resolved, ok := c.lookupResolved(imageID); ok {
 		opts := append([]dockerclient.ImageHistoryOption(nil), historyOpts...)
 		if resolved.platform != nil && len(opts) == 0 && c.supportsAPIVersion("1.48") {
@@ -131,7 +133,7 @@ func (c *containerdDaemonClient) ImageHistory(ctx stdctx.Context, imageID string
 	return c.cli.ImageHistory(ctx, resolved.ref, opts...)
 }
 
-func (c *containerdDaemonClient) ImageSave(ctx stdctx.Context, imageIDs []string, saveOpts ...dockerclient.ImageSaveOption) (io.ReadCloser, error) {
+func (c *containerdDaemonClient) ImageSave(ctx stdctx.Context, imageIDs []string, saveOpts ...dockerclient.ImageSaveOption) (dockerclient.ImageSaveResult, error) {
 	mapped := make([]string, len(imageIDs))
 	var platforms []ocispec.Platform
 	for i, id := range imageIDs {
@@ -197,7 +199,7 @@ func (c *containerdDaemonClient) supportsAPIVersion(minVersion string) bool {
 	return versions.GreaterThanOrEqualTo(ver, minVersion)
 }
 
-func (c *containerdDaemonClient) inspectResolved(ctx stdctx.Context, resolved resolvedDaemonImage) (dockerimage.InspectResponse, []byte, error) {
+func (c *containerdDaemonClient) inspectResolved(ctx stdctx.Context, resolved resolvedDaemonImage, callerOpts []dockerclient.ImageInspectOption) (dockerclient.ImageInspectResult, error) {
 	candidates := []string{resolved.ref}
 	if resolved.id != "" && resolved.id != resolved.ref {
 		candidates = append(candidates, resolved.id)
@@ -205,33 +207,31 @@ func (c *containerdDaemonClient) inspectResolved(ctx stdctx.Context, resolved re
 
 	var lastErr error
 	for _, ref := range candidates {
-		var buf bytes.Buffer
-		opts := []dockerclient.ImageInspectOption{dockerclient.ImageInspectWithRawResponse(&buf)}
+		opts := append([]dockerclient.ImageInspectOption(nil), callerOpts...)
 		if resolved.platform != nil && c.supportsAPIVersion("1.49") {
 			opts = append(opts, dockerclient.ImageInspectWithPlatform(resolved.platform))
 		}
-		resp, err := c.cli.ImageInspect(ctx, ref, opts...)
+		res, err := c.cli.ImageInspect(ctx, ref, opts...)
 		if err == nil {
-			return resp, buf.Bytes(), nil
+			return res, nil
 		}
 		lastErr = err
 	}
-	return dockerimage.InspectResponse{}, nil, lastErr
+	return dockerclient.ImageInspectResult{}, lastErr
 }
 
 func (c *containerdDaemonClient) resolveFromImageList(ctx stdctx.Context, target string) (resolvedDaemonImage, bool, error) {
-	listOpts := dockerimage.ListOptions{All: true, Manifests: true}
-	summaries, err := c.cli.ImageList(ctx, listOpts)
+	list, err := c.cli.ImageList(ctx, dockerclient.ImageListOptions{All: true, Manifests: true})
 	if err != nil {
 		// Retry without Manifests in case the daemon rejects the parameter.
-		summaries, err = c.cli.ImageList(ctx, dockerimage.ListOptions{All: true})
+		list, err = c.cli.ImageList(ctx, dockerclient.ImageListOptions{All: true})
 		if err != nil {
 			return resolvedDaemonImage{}, false, err
 		}
 	}
 
 	targetNorm := normalizeDockerRef(target)
-	for _, summary := range summaries {
+	for _, summary := range list.Items {
 		matchedRef := matchSummaryRef(summary, target, targetNorm)
 		if matchedRef == "" {
 			continue
