@@ -47,9 +47,9 @@ var (
 	cli = kingpin.New("trufflehog", "TruffleHog is a tool for finding credentials. Run without a command for interactive mode.")
 	cmd string
 	// https://github.com/trufflesecurity/trufflehog/blob/main/CONTRIBUTING.md#logging-in-trufflehog
-	logLevel            = cli.Flag("log-level", `Logging verbosity on a scale of 0 (info) to 5 (trace). Can be disabled with "-1".`).Default("0").Int()
-	debug               = cli.Flag("debug", "Run in debug mode.").Hidden().Bool()
-	trace               = cli.Flag("trace", "Run in trace mode.").Hidden().Bool()
+	logLevel            = cli.Flag("log-level", `Logging verbosity on a scale of 0 (info) to 5 (debug). Can be disabled with "-1".`).Default("0").Int()
+	debug               = cli.Flag("debug", "Run in debug mode (same as --log-level=5).").Hidden().Bool()
+	trace               = cli.Flag("trace", "Deprecated: use --debug.").Hidden().Bool() // TODO: remove; deprecated alias for --debug.
 	profile             = cli.Flag("profile", "Enables profiling and sets a pprof and fgprof server on :18066.").Bool()
 	localDev            = cli.Flag("local-dev", "Hidden feature to disable overseer for local dev.").Hidden().Bool()
 	jsonOut             = cli.Flag("json", "Output in JSON format.").Short('j').Bool()
@@ -60,8 +60,13 @@ var (
 	noVerification      = cli.Flag("no-verification", "Don't verify the results.").Bool()
 	onlyVerified        = cli.Flag("only-verified", "Only output verified results.").Hidden().Bool()
 	results             = cli.Flag("results", "Specifies which type(s) of results to output: verified (confirmed valid by API), unknown (verification failed due to error), unverified (detected but not verified), filtered_unverified (unverified but would have been filtered out). Defaults to verified,unverified,unknown.").String()
-	noColor             = cli.Flag("no-color", "Disable colorized output").Bool()
-	noColour            = cli.Flag("no-colour", "Alias for --no-color").Hidden().Bool()
+
+	// The default cache size is 5000 entries, which is a balance between memory usage and the need for effective deduplication.
+	// Since the cache entries are md5 hashes so each entry would be 16 bytes, so in total this would be aorund 80KB of memory usage.
+	dedupeCacheSize = cli.Flag("deduplication-cache-size", "Max size of the results deduplication cache, setting to 0 disables").Default("5000").Int()
+
+	noColor  = cli.Flag("no-color", "Disable colorized output").Bool()
+	noColour = cli.Flag("no-colour", "Alias for --no-color").Hidden().Bool()
 
 	allowVerificationOverlap   = cli.Flag("allow-verification-overlap", "Allow verification of similar credentials across detectors").Bool()
 	filterUnverified           = cli.Flag("filter-unverified", "Only output first unverified result per chunk per detector if there are more than one results.").Bool()
@@ -74,8 +79,8 @@ var (
 	// rules = cli.Flag("rules", "Path to file with custom rules.").String()
 	printAvgDetectorTime = cli.Flag("print-avg-detector-time", "Print the average time spent on each detector.").Bool()
 	noUpdate             = cli.Flag("no-update", "Don't check for updates.").Bool()
-	fail                 = cli.Flag("fail", "Exit with code 183 if results are found.").Bool()
-	failOnScanErrors     = cli.Flag("fail-on-scan-errors", "Exit with non-zero error code if an error occurs during the scan.").Bool()
+	fail                 = cli.Flag("fail", "Exit with code 183 if results are found. Scan errors still exit 0 unless --fail-on-scan-errors is also set.").Bool()
+	failOnScanErrors     = cli.Flag("fail-on-scan-errors", "Exit with code 1 if any error occurs during the scan (e.g. a commit or file could not be read).").Bool()
 	verifiers            = cli.Flag("verifier", "Set custom verification endpoints.").StringMap()
 	customVerifiersOnly  = cli.Flag("custom-verifiers-only", "Only use custom verification endpoints.").Bool()
 	detectorTimeout      = cli.Flag("detector-timeout", "Maximum time to spend scanning chunks per detector (e.g., 30s).").Duration()
@@ -121,7 +126,7 @@ var (
 	githubIncludeForks          = githubScan.Flag("include-forks", "Include forks in scan.").Bool()
 	githubIncludeMembers        = githubScan.Flag("include-members", "Include organization member repositories in scan.").Bool()
 	githubIncludeRepos          = githubScan.Flag("include-repos", `Repositories to include in an org scan. This can also be a glob pattern. You can repeat this flag. Must use Github repo full name. Example: "trufflesecurity/trufflehog", "trufflesecurity/t*"`).Strings()
-	githubIncludeWikis          = githubScan.Flag("include-wikis", "Include repository wikisin scan.").Bool()
+	githubIncludeWikis          = githubScan.Flag("include-wikis", "Include repository wikis in scan.").Bool()
 	githubExcludeRepos          = githubScan.Flag("exclude-repos", `Repositories to exclude in an org scan. This can also be a glob pattern. You can repeat this flag. Must use Github repo full name. Example: "trufflesecurity/driftwood", "trufflesecurity/d*"`).Strings()
 	githubScanIncludePaths      = githubScan.Flag("include-paths", "Path to file with newline separated regexes for files to include in scan.").Short('i').String()
 	githubScanExcludePaths      = githubScan.Flag("exclude-paths", "Path to file with newline separated regexes for files to exclude in scan.").Short('x').String()
@@ -129,6 +134,7 @@ var (
 	githubScanPRComments        = githubScan.Flag("pr-comments", "Include pull request descriptions and comments in scan.").Bool()
 	githubScanGistComments      = githubScan.Flag("gist-comments", "Include gist comments in scan.").Bool()
 	githubCommentsTimeframeDays = githubScan.Flag("comments-timeframe", "Number of days in the past to review when scanning issue, PR, and gist comments.").Uint32()
+	githubUseGraphQL            = githubScan.Flag("use-graphql", "Use the GitHub GraphQL API to scan issue and PR comments. Faster on large repositories. Needs a token and --issue-comments or --pr-comments.").Bool()
 	githubAuthInUrl             = githubScan.Flag("auth-in-url", "Embed authentication credentials in repository URLs instead of using secure HTTP headers").Bool()
 	githubClonePath             = githubScan.Flag("clone-path", "Custom path where the repository should be cloned (default: temp dir).").String()
 	githubNoCleanup             = githubScan.Flag("no-cleanup", "Do not delete cloned repositories after scanning (can only be used with --clone-path). Each clone is kept in its own directory, so ensure sufficient disk space: usage grows with every repository scanned and every run.").Bool()
@@ -205,8 +211,10 @@ var (
 	syslogTLSKey   = syslogScan.Flag("key", "Path to TLS key.").String()
 	syslogFormat   = syslogScan.Flag("format", "Log format. Can be rfc3164 or rfc5424").Required().String()
 
-	circleCiScan      = cli.Command("circleci", "Scan CircleCI")
-	circleCiScanToken = circleCiScan.Flag("token", "CircleCI token. Can also be provided with environment variable").Envar("CIRCLECI_TOKEN").Required().String()
+	circleCiScan           = cli.Command("circleci", "Scan CircleCI")
+	circleCiScanToken      = circleCiScan.Flag("token", "CircleCI token. Can also be provided with environment variable").Envar("CIRCLECI_TOKEN").Required().String()
+	circleCiAllOrgProjects = circleCiScan.Flag("all-org-projects", "Scan every project in your CircleCI orgs, not only the projects you follow.").Bool()
+	circleCiAllHistory     = circleCiScan.Flag("all-history", "Scan all run history, not only the last 90 days.").Bool()
 
 	dockerScan              = cli.Command("docker", "Scan Docker Image")
 	dockerScanImages        = dockerScan.Flag("image", "Docker image to scan. Use the file:// prefix to point to a local tarball, the docker:// prefix to point to the docker daemon, otherwise an image registry is assumed.").Strings()
@@ -372,10 +380,8 @@ func init() {
 
 	// Configure logging.
 	switch {
-	case *trace:
+	case *debug, *trace:
 		log.SetLevel(5)
-	case *debug:
-		log.SetLevel(2)
 	default:
 		l := int8(*logLevel)
 		if l < -1 || l > 5 {
@@ -458,6 +464,10 @@ func run(state overseer.State, logSync func() error) {
 
 	logger := ctx.Logger()
 	logFatal := logFatalFunc(logger, logSync)
+
+	if *trace {
+		logger.Info("--trace is deprecated and now does the same as --debug (log level 5). Use --debug instead.")
+	}
 
 	killSignal := make(chan os.Signal, 1)
 	signal.Notify(killSignal, syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT)
@@ -546,7 +556,7 @@ func run(state overseer.State, logSync func() error) {
 	feature.UseSimplifiedGitlabEnumeration.Store(true)
 	feature.GitlabProjectsPerPage.Store(100)
 
-	// OSS Default using github graphql api for issues, pr's and comments
+	// OSS Default GitHub GraphQL API off, turn on with --use-graphql
 	feature.UseGithubGraphQLAPI.Store(false)
 
 	// OSS Default Use HTML Decoder on
@@ -587,8 +597,16 @@ func run(state overseer.State, logSync func() error) {
 	feature.MSTeamsWebhookV2DetectorEnabled.Store(true)
 	feature.SolarwindsDetectorEnabled.Store(true)
 	feature.ResendDetectorEnabled.Store(true)
+	feature.ComposioDetectorEnabled.Store(true)
 	feature.WeightsAndBiasesV2DetectorEnabled.Store(true)
 	feature.HumioAPITokenDetectorEnabled.Store(true)
+	feature.KongKonnectDetectorEnabled.Store(true)
+	feature.SonarQubeDetectorEnabled.Store(true)
+	feature.InfisicalDetectorEnabled.Store(true)
+	feature.ServalDetectorEnabled.Store(true)
+	feature.BasetenDetectorEnabled.Store(true)
+	feature.GitBookDetectorEnabled.Store(true)
+	feature.LoopsDetectorEnabled.Store(true)
 
 	conf := &config.Config{}
 	if *configFilename != "" {
@@ -668,6 +686,7 @@ func run(state overseer.State, logSync func() error) {
 		ShouldScanEntireChunk:    *scanEntireChunk,
 		MaxDecodeDepth:           *maxDecodeDepth,
 		VerificationCacheMetrics: &verificationCacheMetrics,
+		DedupeCacheSize:          *dedupeCacheSize,
 	}
 
 	if !*noVerificationCache {
@@ -943,6 +962,15 @@ func runSingleScan(ctx context.Context, cmd string, cfg engine.Config) (metrics,
 			return scanMetrics, err
 		}
 
+		if *githubUseGraphQL {
+			// GitHub's GraphQL API rejects unauthenticated requests
+			if *githubScanToken == "" {
+				ctx.Logger().Info("--use-graphql needs a token, scanning comments with the REST API")
+			} else {
+				feature.UseGithubGraphQLAPI.Store(true)
+			}
+		}
+
 		cfg := sources.GithubConfig{
 			Endpoint:                   *githubScanEndpoint,
 			Token:                      *githubScanToken,
@@ -1074,7 +1102,12 @@ func runSingleScan(ctx context.Context, cmd string, cfg engine.Config) (metrics,
 			refs = []sources.JobProgressRef{ref}
 		}
 	case circleCiScan.FullCommand():
-		if ref, err := eng.ScanCircleCI(ctx, *circleCiScanToken); err != nil {
+		cfg := sources.CircleCIConfig{
+			Token:          *circleCiScanToken,
+			AllOrgProjects: *circleCiAllOrgProjects,
+			AllHistory:     *circleCiAllHistory,
+		}
+		if ref, err := eng.ScanCircleCI(ctx, cfg); err != nil {
 			return scanMetrics, fmt.Errorf("failed to scan CircleCI: %v", err)
 		} else {
 			refs = []sources.JobProgressRef{ref}

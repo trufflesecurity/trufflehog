@@ -43,7 +43,6 @@ func TestAPKHandler(t *testing.T) {
 			if err != nil {
 				t.Errorf("error creating reusable reader: %s", err)
 			}
-			defer func() { _ = newReader.Close() }()
 
 			archiveChan := handler.HandleFile(context.Background(), newReader)
 

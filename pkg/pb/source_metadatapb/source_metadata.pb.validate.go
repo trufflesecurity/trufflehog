@@ -68,6 +68,8 @@ func (m *AWSSecretsManager) validate(all bool) error {
 		errors = append(errors, err)
 	}
 
+	// no validation rules for UpsertError
+
 	if len(errors) > 0 {
 		return AWSSecretsManagerMultiError(errors)
 	}
@@ -3203,6 +3205,10 @@ func (m *SharePoint) validate(all bool) error {
 	// no validation rules for Docid
 
 	// no validation rules for Email
+
+	// no validation rules for Version
+
+	// no validation rules for CommentNumber
 
 	if len(errors) > 0 {
 		return SharePointMultiError(errors)

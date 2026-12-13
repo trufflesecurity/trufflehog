@@ -56,6 +56,7 @@ enum SourceType {
   SOURCE_TYPE_SLACK_CONTINUOUS = 41;
   SOURCE_TYPE_JSON_ENUMERATOR = 42;
   SOURCE_TYPE_AWS_SECRETS_MANAGER = 43;
+  SOURCE_TYPE_GENERIC = 44;
 }
 
 message LocalSource {
@@ -71,6 +72,8 @@ message LocalSource {
   bool verify = 4;
   google.protobuf.Any connection = 5;
   string scan_period = 6;
+  // debug turns on debug logging for this source only. Other sources keep the global log level.
+  bool debug = 7;
 }
 
 // https://www.jfrog.com/confluence/display/JFROG/Artifactory+REST+API#ArtifactoryRESTAPI-RetrieveFolderorRepositoryArchive
@@ -126,6 +129,10 @@ message CircleCI {
   oneof credential {
     string token = 2;
   }
+  // Scan every project in the token user's orgs, not only followed projects.
+  bool all_org_projects = 3;
+  // Scan all run history, not only the last 90 days.
+  bool all_history = 4;
 }
 
 message TravisCI {
@@ -441,6 +448,8 @@ message Gerrit {
   repeated string projects = 4;
   bool skip_binaries = 5;
   bool skip_archives = 6;
+  // Gerrit API request timeout in seconds. Unset or 0 uses the default (20s).
+  int32 api_timeout_seconds = 7 [(validate.rules).int32 = {gte: 0, lte: 3600}];
 }
 
 message Jenkins {

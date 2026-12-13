@@ -25,11 +25,11 @@ const (
 // Connector abstracts over the authenticated ways to interact with GitHub: cloning and API operations.
 type Connector interface {
 	// APIClient returns a configured GitHub client that can be used for GitHub API operations.
-	APIClient() *github.Client
+	APIClient(ctx context.Context) *github.Client
 	// APIClientForRepo returns a GitHub API client scoped to the repository URL when needed.
-	APIClientForRepo(repoURL string) (*github.Client, error)
+	APIClientForRepo(ctx context.Context, repoURL string) (*github.Client, error)
 	// GraphQLClient returns a client that can be used for GraphQL operations.
-	GraphQLClient() *githubv4.Client
+	GraphQLClient(ctx context.Context) *githubv4.Client
 	// GraphQLClientForRepo returns a GitHub GraphQL client scoped to the repository URL when needed.
 	GraphQLClientForRepo(ctx context.Context, repoURL string) (*githubv4.Client, error)
 	// Clone clones a repository using the configured authentication information.
@@ -117,7 +117,7 @@ func newConnector(ctx context.Context, source *Source) (Connector, error) {
 	switch cred := source.conn.GetCredential().(type) {
 	case *sourcespb.GitHub_GithubApp:
 		log.RedactGlobally(cred.GithubApp.GetPrivateKey())
-		return NewAppConnector(apiEndpoint, cred.GithubApp, source.conn.GetScanAllInstallations())
+		return NewAppConnector(ctx, apiEndpoint, cred.GithubApp, source.conn.GetScanAllInstallations())
 	case *sourcespb.GitHub_BasicAuth:
 		log.RedactGlobally(cred.BasicAuth.GetPassword())
 		return NewBasicAuthConnector(ctx, apiEndpoint, source.conn.GetClonePath(), cred.BasicAuth)
