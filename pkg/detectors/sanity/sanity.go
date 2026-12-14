@@ -34,11 +34,6 @@ func (s Scanner) Description() string {
 	return "Sanity is the modern CMS that transforms content into a competitive advantage. Customize, collaborate, and scale your digital experiences seamlessly."
 }
 
-// FromData will find and optionally verify Meraki API Key secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Sanity auth tokens in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	// uniqueMatches will hold unique match values and ensure we only process unique matches found in the data string

@@ -33,11 +33,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"luno"}
 }
 
-// FromData will find and optionally verify Luno secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every Luno API key in the input with every key ID.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

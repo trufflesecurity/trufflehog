@@ -87,11 +87,6 @@ var ghKnownNonSensitivePrefixes = []string{
 	"ghcr.io/",                                 // GitHub Container Registry
 }
 
-// FromData will find and optionally verify GitHub secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds GitHub tokens in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

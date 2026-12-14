@@ -50,11 +50,6 @@ func (s Scanner) Description() string {
 	return "Clientary is a one software app to manage Clients, Invoices, Projects, Proposals, Estimates, Hours, Payments, Contractors and Staff. Clientary keys can be used to access and manage invoices and other resources."
 }
 
-// FromData will find and optionally verify RoninApp secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Clientary secrets in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	var candidates []detectors.Candidate

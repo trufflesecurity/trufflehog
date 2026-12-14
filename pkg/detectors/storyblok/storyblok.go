@@ -39,11 +39,6 @@ func (s Scanner) Description() string {
 	return "Storyblok is a headless CMS that allows developers to build flexible and powerful content management solutions. Storyblok tokens can be used to access and modify content within a Storyblok space."
 }
 
-// FromData will find and optionally verify Storyblok secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Storyblok secrets in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	var candidates []detectors.Candidate

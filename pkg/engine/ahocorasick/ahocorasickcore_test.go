@@ -24,10 +24,6 @@ const TestDetectorType = -1
 type testDetectorV1 struct {
 }
 
-func (testDetectorV1) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return make([]detectors.Result, 0), nil
-}
-
 func (testDetectorV1) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	return nil, nil
 }
@@ -47,10 +43,6 @@ func (testDetectorV1) Version() int { return 1 }
 func (testDetectorV1) Description() string { return "" }
 
 type testDetectorV2 struct {
-}
-
-func (testDetectorV2) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return make([]detectors.Result, 0), nil
 }
 
 func (testDetectorV2) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
@@ -74,10 +66,6 @@ func (testDetectorV2) Version() int { return 2 }
 func (testDetectorV2) Description() string { return "" }
 
 type testDetectorV3 struct {
-}
-
-func (testDetectorV3) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return make([]detectors.Result, 0), nil
 }
 
 func (testDetectorV3) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
@@ -106,10 +94,6 @@ var _ detectors.StartOffsetProvider = (*testDetectorV4)(nil)
 
 type testDetectorV4 struct{}
 
-func (testDetectorV4) FromData(context.Context, bool, []byte) ([]detectors.Result, error) {
-	return make([]detectors.Result, 0), nil
-}
-
 func (testDetectorV4) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	return nil, nil
 }
@@ -136,10 +120,6 @@ var _ detectors.StartOffsetProvider = (*testDetectorV5)(nil)
 
 type testDetectorV5 struct{}
 
-func (testDetectorV5) FromData(context.Context, bool, []byte) ([]detectors.Result, error) {
-	return make([]detectors.Result, 0), nil
-}
-
 func (testDetectorV5) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	return nil, nil
 }
@@ -165,10 +145,6 @@ var _ detectors.Detector = (*testDetectorV6)(nil)
 var _ detectors.StartOffsetProvider = (*testDetectorV6)(nil)
 
 type testDetectorV6 struct{}
-
-func (testDetectorV6) FromData(context.Context, bool, []byte) ([]detectors.Result, error) {
-	return make([]detectors.Result, 0), nil
-}
 
 func (testDetectorV6) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	return nil, nil
@@ -501,10 +477,6 @@ func TestFindDetectorMatches(t *testing.T) {
 // keywordDetector matches on one caller-chosen keyword.
 type keywordDetector struct{ keyword string }
 
-func (keywordDetector) FromData(context.Context, bool, []byte) ([]detectors.Result, error) {
-	return nil, nil
-}
-
 func (keywordDetector) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	return nil, nil
 }
@@ -762,10 +734,6 @@ func BenchmarkLowerBuf(b *testing.B) {
 
 // testDetectorSharedKeyword lets one chunk match several detector types.
 type testDetectorSharedKeyword struct{ typ detector_typepb.DetectorType }
-
-func (testDetectorSharedKeyword) FromData(context.Context, bool, []byte) ([]detectors.Result, error) {
-	return nil, nil
-}
 
 func (testDetectorSharedKeyword) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	return nil, nil

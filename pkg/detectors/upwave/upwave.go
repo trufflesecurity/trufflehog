@@ -31,11 +31,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"upwave"}
 }
 
-// FromData will find and optionally verify Upwave secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Upwave secrets in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	var candidates []detectors.Candidate

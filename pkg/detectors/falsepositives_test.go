@@ -13,10 +13,6 @@ import (
 type fakeDetector struct{}
 type customFalsePositiveChecker struct{ fakeDetector }
 
-func (d fakeDetector) FromData(ctx context.Context, verify bool, data []byte) ([]Result, error) {
-	return nil, nil
-}
-
 func (fakeDetector) Detect(context.Context, DetectInput) ([]Candidate, error) {
 	return nil, nil
 }

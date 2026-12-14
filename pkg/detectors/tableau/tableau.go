@@ -54,10 +54,6 @@ func (s Scanner) getClient() *http.Client {
 	return s.VerificationClient(cmp.Or(s.client, defaultClient))
 }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every Tableau token name in the input with every token secret and endpoint.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

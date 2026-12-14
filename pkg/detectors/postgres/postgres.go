@@ -117,10 +117,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"postgres"}
 }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Postgres connection URIs in the input. The candidate carries the parsed connection parameters for Verify.
 func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	var candidates []detectors.Candidate

@@ -38,11 +38,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"gb_api_"}
 }
 
-// FromData will find and optionally verify GitBook personal API tokens in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds unique GitBook API tokens in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	tokens := make(map[string]struct{})

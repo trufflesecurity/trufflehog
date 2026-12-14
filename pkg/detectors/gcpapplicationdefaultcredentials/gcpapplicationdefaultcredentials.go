@@ -56,11 +56,6 @@ const startOffset = maxGCPADCKeySize
 // StartOffset returns the start offset for the secret this detector finds.
 func (Scanner) StartOffset() int64 { return startOffset }
 
-// FromData will find and optionally verify Gcpapplicationdefaultcredentials secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds GCP application default credentials JSON objects in the input. The re-marshalled credentials travel
 // to Verify in the verification context.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {

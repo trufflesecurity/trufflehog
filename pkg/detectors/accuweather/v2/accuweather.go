@@ -23,11 +23,6 @@ var (
 	keyPat = regexp.MustCompile(detectors.PrefixRegex([]string{"accuweather"}) + `\b([a-zA-Z0-9]{32})\b`)
 )
 
-// FromData will find and optionally verify Accuweather secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Accuweather API keys in the input. Verify is v1's.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)

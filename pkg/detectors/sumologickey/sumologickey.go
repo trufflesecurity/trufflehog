@@ -51,11 +51,6 @@ func (s Scanner) Keywords() []string {
 // given.
 func (Scanner) CloudEndpoint() string { return "https://api.sumologic.com" }
 
-// FromData will find and optionally verify SumoLogicKey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds SumoLogic access keys in the input. Each candidate carries the access IDs and regional endpoints found
 // in the input, for Verify.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {

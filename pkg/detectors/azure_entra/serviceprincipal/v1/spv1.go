@@ -45,11 +45,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"azure", "az", "entra", "msal", "login.microsoftonline.com", ".onmicrosoft.com"}
 }
 
-// FromData will find and optionally verify Azure secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds client secrets in the input, with one candidate per client and tenant ID they could pair with.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

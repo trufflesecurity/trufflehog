@@ -64,11 +64,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"netsuite"}
 }
 
-// FromData will find and optionally verify Netsuite secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Netsuite consumer key and secret pairs that have at least one token key, token secret and account ID
 // to verify with.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {

@@ -43,11 +43,6 @@ func (s Scanner) Description() string {
 	return "Caflou is a business management software used for managing projects, tasks, and finances. Caflou API keys can be used to access and modify this data."
 }
 
-// FromData will find and optionally verify Caflou secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Caflou keys in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)

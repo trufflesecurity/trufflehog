@@ -104,11 +104,6 @@ func (s Scanner) Description() string {
 		"Box only confirms a client ID and secret by issuing a token for an enterprise or user ID, so these credentials verify only when such an ID appears nearby."
 }
 
-// FromData will find and optionally verify Box secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every Box client ID in the input with every client secret. The ranked subject IDs nearby go to
 // Verify in the candidate's verification context.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {

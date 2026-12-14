@@ -58,11 +58,6 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 	return detector_typepb.DetectorType_GoDaddy
 }
 
-// FromData will find and optionally verify GoDaddy API Key and secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every GoDaddy OTE key in the input with every secret. The secret is not a secret part, so it travels
 // to Verify in the verification context.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {

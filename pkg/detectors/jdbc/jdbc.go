@@ -62,11 +62,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"jdbc"}
 }
 
-// FromData will find and optionally verify Jdbc secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds JDBC connection strings in the input.
 func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	logCtx := logContext.AddLogger(ctx)

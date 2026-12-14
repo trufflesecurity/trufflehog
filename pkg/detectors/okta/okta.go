@@ -48,11 +48,6 @@ func (s Scanner) Keywords() []string {
 	return []string{".okta"}
 }
 
-// FromData will find and optionally verify Okta secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every SSWS token with every Okta domain, and every OAuth client ID and secret with every domain.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	var candidates []detectors.Candidate

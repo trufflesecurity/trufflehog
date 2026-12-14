@@ -55,10 +55,6 @@ func (s Scanner) getClient() *http.Client {
 	return s.VerificationClient(cmp.Or(s.client, defaultClient))
 }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every Confluence Data Center PAT in the input with every URL not cached as unreachable. A token with
 // no such URL is reported on its own.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {

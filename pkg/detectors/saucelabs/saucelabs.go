@@ -60,11 +60,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"saucelabs"}
 }
 
-// FromData will find and optionally verify SauceLabs secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // baseURLsKey is the VerificationContext key holding the newline-joined region hosts Verify tries, in order.
 const baseURLsKey = "base_urls"
 

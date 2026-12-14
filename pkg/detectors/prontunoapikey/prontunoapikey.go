@@ -47,11 +47,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"pno_sk_"}
 }
 
-// FromData will find and optionally verify Prontuno API keys in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Prontuno API keys whose checksum is valid.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

@@ -52,16 +52,6 @@ var _ detectors.Versioner = (*fakeDetectorV1)(nil)
 var _ detectors.Detector = (*fakeDetectorV2)(nil)
 var _ detectors.Versioner = (*fakeDetectorV2)(nil)
 
-func (f fakeDetectorV1) FromData(_ aCtx.Context, _ bool, _ []byte) ([]detectors.Result, error) {
-	return []detectors.Result{
-		{
-			DetectorType: detector_typepb.DetectorType(-1),
-			Verified:     true,
-			Raw:          []byte("fake secret v1"),
-		},
-	}, nil
-}
-
 func (f fakeDetectorV1) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	return []detectors.Candidate{
 		{
@@ -80,16 +70,6 @@ func (f fakeDetectorV1) Type() detector_typepb.DetectorType { return detector_ty
 func (f fakeDetectorV1) Version() int                       { return 1 }
 
 func (f fakeDetectorV1) Description() string { return "fake detector v1" }
-
-func (f fakeDetectorV2) FromData(_ aCtx.Context, _ bool, _ []byte) ([]detectors.Result, error) {
-	return []detectors.Result{
-		{
-			DetectorType: detector_typepb.DetectorType(-1),
-			Verified:     true,
-			Raw:          []byte("fake secret v2"),
-		},
-	}, nil
-}
 
 func (f fakeDetectorV2) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	return []detectors.Candidate{
@@ -1518,10 +1498,6 @@ type customCleaner struct {
 var _ detectors.CustomResultsCleaner = (*customCleaner)(nil)
 var _ detectors.Detector = (*customCleaner)(nil)
 
-func (c customCleaner) FromData(aCtx.Context, bool, []byte) ([]detectors.Result, error) {
-	return []detectors.Result{}, nil
-}
-
 func (customCleaner) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	return nil, nil
 }
@@ -1915,19 +1891,6 @@ type passthroughDetector struct {
 	secret       string
 }
 
-func (p passthroughDetector) FromData(_ aCtx.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	raw := data
-	if p.secret != "" {
-		raw = []byte(p.secret)
-	}
-	return []detectors.Result{
-		{
-			Raw:      raw,
-			Verified: verify,
-		},
-	}, nil
-}
-
 func (p passthroughDetector) Detect(_ aCtx.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	raw := input.Data
 	if p.secret != "" {
@@ -1948,10 +1911,6 @@ func (p passthroughDetector) Description() string                { return "fake 
 // and still releases chunk wait groups.
 type panicDetector struct{ passthroughDetector }
 
-func (panicDetector) FromData(aCtx.Context, bool, []byte) ([]detectors.Result, error) {
-	panic("panicDetector always panics")
-}
-
 func (panicDetector) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	panic("panicDetector always panics")
 }
@@ -1961,16 +1920,6 @@ func (panicDetector) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Ca
 type fixedVerdictDetector struct {
 	verified        bool
 	verificationErr error
-}
-
-func (d fixedVerdictDetector) FromData(_ aCtx.Context, _ bool, data []byte) ([]detectors.Result, error) {
-	result := detectors.Result{
-		DetectorType: detector_typepb.DetectorType(-1),
-		Raw:          data,
-		Verified:     d.verified,
-	}
-	result.SetVerificationError(d.verificationErr)
-	return []detectors.Result{result}, nil
 }
 
 func (d fixedVerdictDetector) Detect(_ aCtx.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
@@ -2154,11 +2103,6 @@ const slowDetectorType = detector_typepb.DetectorType(-1001)
 // detectorExecutionDuration records for each detector run.
 type slowDetector struct {
 	delay time.Duration
-}
-
-func (d slowDetector) FromData(_ aCtx.Context, _ bool, _ []byte) ([]detectors.Result, error) {
-	time.Sleep(d.delay)
-	return nil, nil
 }
 
 func (d slowDetector) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Candidate, error) {

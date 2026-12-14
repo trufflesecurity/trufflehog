@@ -29,10 +29,6 @@ func (f *fakeDetectVerifier) Verify(_ context.Context, c Candidate) (Verificatio
 	return f.verify(c)
 }
 
-func (f *fakeDetectVerifier) FromData(ctx context.Context, verify bool, data []byte) ([]Result, error) {
-	return FromData(ctx, f, verify, data)
-}
-
 func (f *fakeDetectVerifier) Keywords() []string { return nil }
 func (f *fakeDetectVerifier) Type() detector_typepb.DetectorType {
 	return detector_typepb.DetectorType(0)

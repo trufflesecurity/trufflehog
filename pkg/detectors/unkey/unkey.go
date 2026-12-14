@@ -49,11 +49,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"unkeyv1"}
 }
 
-// FromData finds Unkey root keys and optionally verifies them.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Unkey root keys with a valid checksum in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	uniqueMatches := make(map[string]struct{})

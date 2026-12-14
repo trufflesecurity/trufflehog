@@ -63,11 +63,6 @@ func findEndpoints(data string) []string {
 	return endpoints
 }
 
-// FromData will find and optionally verify SonarQube secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds SonarQube tokens in the input. Each candidate carries the hosts found in the input, for Verify.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	data := input.Data

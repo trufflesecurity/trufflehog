@@ -48,11 +48,6 @@ func (s Scanner) Description() string {
 	return "Azure OpenAI provides various AI models and services. The API keys can be used to access and interact with these models and services."
 }
 
-// FromData will find and optionally verify OpenAI secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds unique Azure OpenAI keys in the input, with one candidate per service URL found alongside them. A key
 // with no URL gets one candidate without one.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {

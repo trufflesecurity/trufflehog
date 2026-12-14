@@ -45,11 +45,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"algolia", "docsearch"}
 }
 
-// FromData will find and optionally verify AlgoliaAdminKey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every Algolia application ID in the input with every admin key.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

@@ -100,12 +100,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"ak_"}
 }
 
-// FromData finds Composio API keys in a given set of bytes and, when asked,
-// verifies each one against the Composio API.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Composio API keys in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

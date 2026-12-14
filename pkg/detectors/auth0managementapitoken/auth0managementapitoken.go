@@ -38,11 +38,6 @@ const maxSecretSize = 5000
 
 func (Scanner) MaxSecretSize() int64 { return maxSecretSize }
 
-// FromData will find and optionally verify Auth0ManagementApiToken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every management API token in the input with every Auth0 domain.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

@@ -115,11 +115,6 @@ func (s scanner) getAWSBuilableClient() config.HTTPClient {
 	return s.verificationClient
 }
 
-// FromData will find and optionally verify AWS secrets in a given set of bytes.
-func (s scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every AWS access key ID in the input with every secret access key.
 func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	logger := logContext.AddLogger(ctx).Logger().WithName("aws")

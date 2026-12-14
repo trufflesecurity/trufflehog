@@ -3,7 +3,7 @@ package detectors
 import "context"
 
 // FromData finds secrets in data with d.Detect and, if verify is true, checks each one with d.Verify. An error from
-// Verify becomes the result's verification error. It returns what a detector's FromData method used to.
+// Verify becomes the result's verification error. It is how callers get Results from bytes.
 func FromData(ctx context.Context, d Detector, verify bool, data []byte) ([]Result, error) {
 	candidates, err := d.Detect(ctx, DetectInputFromBytes(data))
 	if err != nil {

@@ -45,14 +45,6 @@ func (s Scanner) getClient() *http.Client {
 	return defaultClient
 }
 
-func (s Scanner) FromData(
-	ctx context.Context,
-	verify bool,
-	data []byte,
-) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every AppSync API key in the input with every AppSync endpoint.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

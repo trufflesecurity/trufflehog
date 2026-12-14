@@ -122,7 +122,7 @@ type Config struct {
 	// VerifierEndpoints entry: auth only ever applies to configured
 	// endpoints. Detectors receive it through VerifierAuthCustomizer and
 	// attach the token inside their own HTTP client, so verification still
-	// runs through each detector's FromData.
+	// runs through each detector's Verify.
 	VerifierAuth map[config.DetectorID]*verifierauth.Config
 
 	// Verify determines whether the scanner will verify candidate secrets.

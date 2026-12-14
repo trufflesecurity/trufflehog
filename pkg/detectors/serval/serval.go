@@ -61,14 +61,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"svl_secret_"}
 }
 
-// FromData will find and optionally verify Serval API keys in a given set of bytes.
-//
-// It doesn't use detectors.FromData because a secret belongs to exactly one client ID: once a pair verifies, the
-// secret's remaining pairs are neither verified nor reported, which only spends rate limit.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Serval API key secrets in the input and pairs each with every client ID found.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

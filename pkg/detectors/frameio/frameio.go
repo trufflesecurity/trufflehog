@@ -31,11 +31,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"fio-u-"}
 }
 
-// FromData will find and optionally verify Frameio secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Frameio keys in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)

@@ -127,11 +127,6 @@ func (c *CustomRegexWebhook) verifyClient(i int) *http.Client {
 
 var httpClient = common.SaneHttpClient()
 
-// FromData finds and optionally verifies secrets in data.
-func (c *CustomRegexWebhook) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, c, verify, data)
-}
-
 // webhookPayloadKey is the VerificationContext key holding the JSON body Verify POSTs to the webhook.
 const webhookPayloadKey = "webhook_payload"
 

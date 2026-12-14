@@ -42,11 +42,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"pat-na1-", "pat-eu1-"}
 }
 
-// FromData will find and optionally verify HubSpotApiKey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds unique HubSpot private app tokens in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	uniqueMatches := make(map[string]struct{})

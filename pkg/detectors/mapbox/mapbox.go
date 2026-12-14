@@ -31,11 +31,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"mapbox"}
 }
 
-// FromData will find and optionally verify MapBox secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every MapBox token in the input with the twelfth token ID, if there is one.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

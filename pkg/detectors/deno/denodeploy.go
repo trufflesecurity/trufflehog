@@ -36,11 +36,6 @@ type userResponse struct {
 	Login string `json:"login"`
 }
 
-// FromData will find and optionally verify DenoDeploy secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Deno Deploy tokens in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	tokenMatches := tokenPat.FindAllStringSubmatch(string(input.Data), -1)

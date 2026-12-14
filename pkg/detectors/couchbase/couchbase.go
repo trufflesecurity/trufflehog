@@ -42,11 +42,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"couchbase://", "couchbases://"}
 }
 
-// FromData will find and optionally verify Couchbase secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds every Couchbase connection string, username and password combination in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	data := input.Data

@@ -29,11 +29,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"amqp"}
 }
 
-// FromData will find and optionally verify RabbitMQ secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds RabbitMQ connection URLs in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

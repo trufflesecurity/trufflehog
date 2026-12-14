@@ -25,16 +25,11 @@ import (
 
 // Detector defines an interface for scanning for and verifying secrets.
 type Detector interface {
-	// FromData will scan bytes for results and optionally verify them.
-	//
-	// FromData can be called concurrently from multiple goroutines.
-	// Any modification to the receiver or to global variables will need to use some kind of synchronization.
-	FromData(ctx context.Context, verify bool, data []byte) ([]Result, error)
-
 	// Detect finds candidate secrets in the input. It must not do network or other I/O: anything that needs a remote
 	// service belongs in Verify. Use detectors.FromData to get Results from bytes.
 	//
 	// Detect can be called concurrently from multiple goroutines.
+	// Any modification to the receiver or to global variables will need to use some kind of synchronization.
 	Detect(ctx context.Context, input DetectInput) ([]Candidate, error)
 
 	// Verify checks one candidate that Detect returned. A failure to reach a verdict goes in the result's

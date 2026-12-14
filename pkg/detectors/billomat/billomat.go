@@ -46,11 +46,6 @@ func (s Scanner) Description() string {
 	return "Billomat is an online invoicing software. Billomat API keys can be used to access and manage invoices, clients, and other related data."
 }
 
-// FromData will find and optionally verify Billomat secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every Billomat API key in the input with every account ID.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

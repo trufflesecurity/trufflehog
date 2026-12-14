@@ -54,11 +54,6 @@ const maxPrivateKeySize = 4096
 // ProvideMaxSecretSize returns the maximum size of a secret that this detector can find.
 func (s Scanner) MaxSecretSize() int64 { return maxPrivateKeySize }
 
-// FromData will find and optionally verify Privatekey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds private keys in the input. It parses each key, cracking its passphrase if it is encrypted, and reads
 // its metadata. A key that is encrypted but cannot be cracked is kept, and Verify reports why it could not be cracked.
 func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {

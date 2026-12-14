@@ -29,11 +29,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"gsk_"}
 }
 
-// FromData will find and optionally verify Groq secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds unique Groq API keys in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	uniqueMatches := make(map[string]struct{})

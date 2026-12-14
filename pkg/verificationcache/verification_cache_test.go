@@ -24,39 +24,6 @@ type testDetector struct {
 	fromDataErr error
 }
 
-func (t *testDetector) FromData(_ context.Context, verify bool, _ []byte) ([]detectors.Result, error) {
-	t.fromDataCallCount = t.fromDataCallCount + 1
-	var results []detectors.Result
-	for _, r := range t.results {
-		copy := detectors.Result{
-			Redacted:     r.Redacted,
-			Raw:          r.Raw,
-			RawV2:        r.RawV2,
-			DetectorType: r.DetectorType,
-			SecretParts:  r.SecretParts,
-		}
-		if v := r.GetPrimarySecretValue(); v != "" {
-			copy.SetPrimarySecretValue(v)
-		}
-		if verify {
-			copy.CopyVerificationInfo(&r)
-		}
-		results = append(results, copy)
-	}
-
-	// The metric timing resolution is 1 ms, so the detector needs to artificially slow down so that it can actually be
-	// monitored.
-	time.Sleep(2 * time.Millisecond)
-
-	// Failing after the sleep keeps the elapsed time observable, which is what the error-path timing
-	// test needs to assert.
-	if t.fromDataErr != nil {
-		return nil, t.fromDataErr
-	}
-
-	return results, nil
-}
-
 // Detect stands in for FromData's detection: it counts as one detector run, and returns a candidate per declared
 // result, carrying the result's index so Verify can find its declared verdict.
 func (t *testDetector) Detect(_ context.Context, _ detectors.DetectInput) ([]detectors.Candidate, error) {

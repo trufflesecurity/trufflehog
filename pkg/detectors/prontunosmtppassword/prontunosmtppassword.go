@@ -58,11 +58,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"pno_sp_"}
 }
 
-// FromData will find and optionally verify Prontuno SMTP passwords in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every Prontuno SMTP password whose checksum is valid with every SMTP username in the input. A password
 // found without a username is still reported, and can't be verified.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {

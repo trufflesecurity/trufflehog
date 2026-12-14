@@ -33,11 +33,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"salesmate"}
 }
 
-// FromData will find and optionally verify Salesmate secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every Salesmate session token in the input with every domain.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

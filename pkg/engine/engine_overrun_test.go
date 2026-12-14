@@ -38,11 +38,6 @@ type slowOverrunDetector struct{}
 var _ detectors.Detector = (*slowOverrunDetector)(nil)
 var _ detectors.Versioner = (*slowOverrunDetector)(nil)
 
-func (f slowOverrunDetector) FromData(_ aCtx.Context, _ bool, _ []byte) ([]detectors.Result, error) {
-	time.Sleep(2 * time.Second)
-	return nil, nil
-}
-
 func (f slowOverrunDetector) Detect(_ aCtx.Context, _ detectors.DetectInput) ([]detectors.Candidate, error) {
 	time.Sleep(2 * time.Second)
 	return nil, nil
@@ -67,10 +62,6 @@ type fastNoOverrunDetector struct{}
 
 var _ detectors.Detector = (*fastNoOverrunDetector)(nil)
 var _ detectors.Versioner = (*fastNoOverrunDetector)(nil)
-
-func (f fastNoOverrunDetector) FromData(_ aCtx.Context, _ bool, _ []byte) ([]detectors.Result, error) {
-	return nil, nil
-}
 
 func (fastNoOverrunDetector) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	return nil, nil

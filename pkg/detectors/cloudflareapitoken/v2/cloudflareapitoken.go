@@ -36,11 +36,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"cfut_", "cfat_"}
 }
 
-// FromData will find and optionally verify CloudflareApiToken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Cloudflare API tokens in the input, pairing account tokens with each nearby account ID.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

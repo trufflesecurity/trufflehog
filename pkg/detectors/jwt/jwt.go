@@ -72,11 +72,6 @@ var jwtOptions = []jwt.ParserOption{
 	jwt.WithLeeway(time.Minute),
 }
 
-// FromData will find and optionally verify JWT secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds JWTs in the input that aren't HMAC-signed and have a well-formed signature.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	jwtParser := jwt.NewParser(jwtOptions...)

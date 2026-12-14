@@ -39,11 +39,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"s-s4t2ud-", "s-s4t2af-"}
 }
 
-// FromData will find and optionally verify Intra42 secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every Intra42 client secret in the input with every client ID.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

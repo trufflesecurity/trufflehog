@@ -60,10 +60,6 @@ func (s Scanner) Keywords() []string {
 	return []string{".documents.azure.com", ".table.cosmos.azure.com"}
 }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every unique Cosmos DB key in the input with every unique account URL.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

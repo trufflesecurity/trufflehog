@@ -37,11 +37,6 @@ func (s Scanner) Description() string {
 	return "Box is a service offering various service for secure collaboration, content management, and workflow. Box token can be used to access and interact with this data."
 }
 
-// FromData will find and optionally verify Box secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Box access tokens in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	uniqueMatches := make(map[string]struct{})

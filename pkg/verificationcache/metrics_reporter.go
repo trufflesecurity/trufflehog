@@ -15,7 +15,7 @@ type MetricsReporter interface {
 	AddCredentialVerificationsSaved(count int)
 
 	// AddFromDataVerifyTimeSpent records wall time spent verifying credentials remotely, either in a call to
-	// detector.FromData with verify=true or, for detectors that implement detectors.ResultVerifier, in the
+	// detectors.FromData with verify=true or, for detectors that implement detectors.ResultVerifier, in the
 	// per-result verification of cache misses.
 	AddFromDataVerifyTimeSpent(wallTime time.Duration)
 
@@ -28,7 +28,7 @@ type MetricsReporter interface {
 
 	// AddResultCacheHitsWasted records "wasted" result cache hits. A "wasted" result cache hit is a result cache hit
 	// that does not elide a remote verification request because there are other secret findings in the relevant chunk
-	// that are not cached. When this happens, the detector's FromData method must be called anyway, so the cache hit
+	// that are not cached. When this happens, detectors.FromData must be called with verify=true anyway, so the cache hit
 	// doesn't save any remote requests.
 	AddResultCacheHitsWasted(count int)
 }

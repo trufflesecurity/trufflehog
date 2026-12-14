@@ -30,11 +30,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"BBFF-"}
 }
 
-// FromData will find and optionally verify Ubidots secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Ubidots secrets in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	var candidates []detectors.Candidate

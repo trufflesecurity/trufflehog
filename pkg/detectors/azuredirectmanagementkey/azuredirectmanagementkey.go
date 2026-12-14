@@ -47,11 +47,6 @@ func (s Scanner) Keywords() []string {
 	return []string{".management.azure-api.net"}
 }
 
-// FromData will find and optionally verify Azure Management API keys in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every unique management URL in the input with every unique key.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

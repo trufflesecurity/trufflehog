@@ -33,11 +33,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"dnscheck"}
 }
 
-// FromData will find and optionally verify Dnscheck secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every DNSCheck key in the input with every ID.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

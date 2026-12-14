@@ -81,11 +81,6 @@ func (s scanner) Keywords() []string {
 	return []string{"ASIA"}
 }
 
-// FromData will find and optionally verify AWS secrets in a given set of bytes.
-func (s scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds AWS session credentials: an access key ID, a secret access key, and a session token that fits it.
 func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	logger := logContext.AddLogger(ctx).Logger().WithName("awssessionkey")

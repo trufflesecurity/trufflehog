@@ -41,11 +41,6 @@ func (s Scanner) Description() string {
 			The Storyblok Management API allows you to create, edit, update, and delete content using a common interface`
 }
 
-// FromData will find and optionally verify Storyblok secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Storyblok secrets in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	var candidates []detectors.Candidate

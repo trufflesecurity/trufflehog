@@ -67,11 +67,6 @@ var (
 	}
 )
 
-// FromData will find and optionally verify Docker secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds Docker auth configs in the input and returns one candidate per registry with credentials.
 func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	logCtx := logContext.AddLogger(ctx)

@@ -59,11 +59,6 @@ func (Scanner) MaxSecretSize() int64 { return 2048 }
 
 func (Scanner) StartOffset() int64 { return 4096 }
 
-// FromData will find and optionally verify Azure RefreshToken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds refresh tokens in the input, with one candidate per client and tenant ID they could pair with. When no
 // client or tenant ID is found, the candidates use the default one.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {

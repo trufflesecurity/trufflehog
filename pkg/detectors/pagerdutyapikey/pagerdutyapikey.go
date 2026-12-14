@@ -34,11 +34,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"pagerduty", "pager_duty", "pd_", "pd-"}
 }
 
-// FromData will find and optionally verify PagerDutyApiKey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds candidate secrets in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	var candidates []detectors.Candidate

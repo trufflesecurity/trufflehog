@@ -45,11 +45,6 @@ func (s Scanner) Keywords() []string {
 	return keywords
 }
 
-// FromData will find and optionally verify Jira Data Center PAT secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every Jira Data Center PAT in the input with every found or configured URL. A token with no URL is
 // reported on its own.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {

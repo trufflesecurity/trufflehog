@@ -36,11 +36,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"cfk_"}
 }
 
-// FromData will find and optionally verify CloudflareGlobalApiKey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every Cloudflare global API key in the input with every email.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

@@ -51,11 +51,6 @@ func (s Scanner) Description() string {
 	return "Square is a financial services and mobile payment company. Square credentials can be used to access and manage payment processing and other financial services."
 }
 
-// FromData will find and optionally verify SquareApp secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every SquareApp ID in the input with every secret from the same environment.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

@@ -40,11 +40,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"mongodb"}
 }
 
-// FromData will find and optionally verify MongoDB secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds MongoDB connection strings with non-placeholder passwords in the input.
 func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	logger := logContext.AddLogger(ctx).Logger().WithName("mongodb")

@@ -54,11 +54,6 @@ func (s Scanner) Description() string {
 	return "This detector identifies URLs with embedded credentials, which can be used to access web resources without explicit user interaction."
 }
 
-// FromData will find and optionally verify URI secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds URIs with credentials in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

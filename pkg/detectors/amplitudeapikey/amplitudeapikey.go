@@ -35,11 +35,6 @@ func (s Scanner) Keywords() []string {
 	return []string{"amplitude"}
 }
 
-// FromData will find and optionally verify AmplitudeApiKey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect pairs every AmplitudeApiKey key in the input with every secret.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

@@ -47,11 +47,6 @@ func (s Scanner) getClient() *http.Client {
 	return defaultClient
 }
 
-// FromData scans for pganalyze API tokens and optionally verifies them.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return detectors.FromData(ctx, s, verify, data)
-}
-
 // Detect finds candidate secrets in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	var candidates []detectors.Candidate
