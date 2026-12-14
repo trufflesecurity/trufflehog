@@ -43,6 +43,14 @@ const (
 	// groups mean fewer git processes to start; each one still only holds state for
 	// its own group, which is what keeps memory flat however long the history is.
 	logGroupSize = 5000
+
+	// parallelLogGroupSize is the default group size when several `git log` run at
+	// once. Smaller than logGroupSize so even a short history is split across them.
+	parallelLogGroupSize = 1000
+
+	// parallelLogBuffer is how many diffs one group can hold while it waits for
+	// the groups before it to be handed on.
+	parallelLogBuffer = 1 << 14
 )
 
 // contentWriter defines a common interface for writing, reading, and managing diff content.
@@ -141,10 +149,13 @@ type Parser struct {
 
 	useCustomContentWriter bool
 	lowMemoryScan          bool
+	// logWorkers is how many `git log` may run at once. Above 1 it turns on the
+	// grouped scan in repoPathParallel.
+	logWorkers int
 
-	// groupSize is how many commits go to each `git log` in the lower-memory scan.
-	// Zero means logGroupSize. Only the tests set it, so they can put a group
-	// boundary wherever they need one.
+	// groupSize is how many commits go to each `git log` in the lower-memory and
+	// parallel scans. Zero means logGroupSize. UseParallelLog sets it, and the tests
+	// set it so they can put a group boundary wherever they need one.
 	groupSize int
 }
 
@@ -211,6 +222,19 @@ func UseCustomContentWriter() Option {
 func UseLowMemoryScan() Option {
 	return func(parser *Parser) {
 		parser.lowMemoryScan = true
+	}
+}
+
+// UseParallelLog runs up to workers `git log` at once, each over its own group
+// of groupSize commits, and hands their diffs on in the order one `git log`
+// would. A groupSize of zero or less means parallelLogGroupSize.
+func UseParallelLog(workers, groupSize int) Option {
+	return func(parser *Parser) {
+		parser.logWorkers = workers
+		if groupSize <= 0 {
+			groupSize = parallelLogGroupSize
+		}
+		parser.groupSize = groupSize
 	}
 }
 
@@ -287,6 +311,9 @@ func (c *Parser) RepoPath(
 ) (chan *Diff, error) {
 	args := c.prepGitArgs(source, head, base, excludedGlobs, isBare)
 
+	if c.logWorkers > 1 {
+		return c.repoPathParallel(ctx, args)
+	}
 	if c.lowMemoryScan {
 		return c.repoPathLowMemory(ctx, args)
 	}
@@ -321,27 +348,7 @@ func (c *Parser) repoPathLowMemory(ctx context.Context, args gitArgs) (chan *Dif
 				return
 			}
 
-			// `git log` over an explicit list, not `git show`. The two print the
-			// same thing for ordinary commits, but only log applies --diff-filter
-			// to whole commits, so this is what keeps the set of scanned commits
-			// the same as the single-command form.
-			logCmd := exec.CommandContext(ctx,
-				"git",
-				slices.Concat(
-					args.global, []string{"log"}, args.show,
-					[]string{
-						// Keep the commits in the order rev-list gave them. Plain
-						// --no-walk would re-sort each group by commit date, which
-						// scrambles the order across groups.
-						"--no-walk=unsorted",
-						// Hashes come in on stdin, so the group size is ours to pick.
-						"--stdin",
-					},
-					args.paths,
-				)...,
-			)
-			logCmd.Env = args.env
-			logCmd.Stdin = strings.NewReader(strings.Join(group, "\n") + "\n")
+			logCmd := c.groupLogCmd(ctx, args, group)
 
 			diffGroup, err := c.executeCommand(ctx, logCmd, false)
 			if err != nil {
@@ -375,6 +382,94 @@ func (c *Parser) repoPathLowMemory(ctx context.Context, args gitArgs) (chan *Dif
 	}()
 
 	return diffChan, nil
+}
+
+// repoPathParallel runs one `git log` per group of commits, up to c.logWorkers
+// at a time. Diffs still come out in rev-list order, each commit whole, because
+// the scan finds commit boundaries by watching the hash change and --max-depth
+// must stop at the same commit as a single `git log`.
+func (c *Parser) repoPathParallel(ctx context.Context, args gitArgs) (chan *Diff, error) {
+	commitGroups, err := c.enumerateCommits(ctx, args)
+	if err != nil {
+		return nil, err
+	}
+
+	// One channel per group, queued in rev-list order. A group is queued before its
+	// git starts, so the one being handed on plus the queue is at most c.logWorkers.
+	groups := make(chan chan *Diff, c.logWorkers-1)
+	go func() {
+		defer common.RecoverWithExit(ctx)
+		defer close(groups)
+
+		for group := range commitGroups {
+			buffered := make(chan *Diff, parallelLogBuffer)
+			if err := common.CancellableWrite(ctx, groups, buffered); err != nil {
+				close(buffered)
+				return
+			}
+
+			diffs, err := c.executeCommand(ctx, c.groupLogCmd(ctx, args, group), false)
+			if err != nil {
+				close(buffered)
+				ctx.Logger().Error(err, "Error executing git log for commit group.")
+				return
+			}
+			go func() {
+				defer common.RecoverWithExit(ctx)
+				defer close(buffered)
+				// Keep reading after a cancel. The parser blocks on a full channel,
+				// and it has to get to the end to reap its git process.
+				for d := range diffs {
+					select {
+					case buffered <- d:
+					case <-ctx.Done():
+					}
+				}
+			}()
+		}
+	}()
+
+	diffChan := make(chan *Diff, 64)
+	go func() {
+		defer common.RecoverWithExit(ctx)
+		defer close(diffChan)
+
+		for diffs := range groups {
+			for d := range diffs {
+				if err := common.CancellableWrite(ctx, diffChan, d); err != nil {
+					return
+				}
+			}
+		}
+	}()
+
+	return diffChan, nil
+}
+
+// groupLogCmd builds the `git log` for one group of commits from enumerateCommits.
+func (c *Parser) groupLogCmd(ctx context.Context, args gitArgs, group []string) *exec.Cmd {
+	// `git log` over an explicit list, not `git show`. The two print the
+	// same thing for ordinary commits, but only log applies --diff-filter
+	// to whole commits, so this is what keeps the set of scanned commits
+	// the same as the single-command form.
+	logCmd := exec.CommandContext(ctx,
+		"git",
+		slices.Concat(
+			args.global, []string{"log"}, args.show,
+			[]string{
+				// Keep the commits in the order rev-list gave them. Plain
+				// --no-walk would re-sort each group by commit date, which
+				// scrambles the order across groups.
+				"--no-walk=unsorted",
+				// Hashes come in on stdin, so the group size is ours to pick.
+				"--stdin",
+			},
+			args.paths,
+		)...,
+	)
+	logCmd.Env = args.env
+	logCmd.Stdin = strings.NewReader(strings.Join(group, "\n") + "\n")
+	return logCmd
 }
 
 // enumerateCommits asks git for the hashes of the commits we mean to scan, and
