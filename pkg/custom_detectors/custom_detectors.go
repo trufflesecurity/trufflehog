@@ -1,7 +1,6 @@
 package custom_detectors
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,8 +11,6 @@ import (
 	"regexp" //nolint:depguard // used instead of github.com/wasilibs/go-re2 due to differences in utf-8 handling
 	"slices"
 	"strings"
-
-	"golang.org/x/sync/errgroup"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
@@ -130,8 +127,18 @@ func (c *CustomRegexWebhook) verifyClient(i int) *http.Client {
 
 var httpClient = common.SaneHttpClient()
 
-func (c *CustomRegexWebhook) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// FromData finds and optionally verifies secrets in data.
+func (c *CustomRegexWebhook) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, c, verify, data)
+}
+
+// webhookPayloadKey is the VerificationContext key holding the JSON body Verify POSTs to the webhook.
+const webhookPayloadKey = "webhook_payload"
+
+// Detect returns a candidate for each permutation of the named regex matches that passes the configured filters. Each
+// candidate carries the webhook payload for Verify.
+func (c *CustomRegexWebhook) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 	regexMatches := make(map[string][][]string, len(c.GetRegex()))
 
 	// Compile exclude regexes targeting the capture group
@@ -178,11 +185,7 @@ func (c *CustomRegexWebhook) FromData(ctx context.Context, verify bool, data []b
 	// ]
 	matches := permutateMatches(regexMatches)
 
-	g := new(errgroup.Group)
-
-	// Create result object and test for verification.
-	resultsCh := make(chan detectors.Result, maxTotalMatches)
-
+	var candidates []detectors.Candidate
 MatchLoop:
 	for _, match := range matches {
 		for key, values := range match {
@@ -241,62 +244,50 @@ MatchLoop:
 
 		}
 
-		g.Go(func() error {
-			return c.createResults(ctx, match, verify, resultsCh)
-		})
-	}
-
-	// Ignore any errors and collect as many of the results as we can.
-	_ = g.Wait()
-	close(resultsCh)
-
-	for result := range resultsCh {
-		if result.ExtraData != nil {
-			result.ExtraData["name"] = c.GetName()
+		if common.IsDone(ctx) {
+			return candidates, ctx.Err()
 		}
-
-		results = append(results, result)
+		candidate, err := c.candidateFromMatch(match)
+		if err != nil {
+			// This should never happen, but if it does, skip the match to
+			// not disrupt the others.
+			continue
+		}
+		candidates = append(candidates, candidate)
 	}
 
-	return results, nil
+	return candidates, nil
 }
 
-func (c *CustomRegexWebhook) IsFalsePositive(_ detectors.Result) (bool, string) {
-	return false, ""
-}
-
-// custom max size for custom detector
-func (c *CustomRegexWebhook) MaxSecretSize() int64 {
-	return 1000
-}
-
-func (c *CustomRegexWebhook) createResults(ctx context.Context, match map[string][]string, verify bool, results chan<- detectors.Result) error {
-	if common.IsDone(ctx) {
-		// TODO: Log we're possibly leaving out results.
-		return ctx.Err()
+// candidateFromMatch builds the candidate for one permutation of regex matches, keyed by regex name.
+func (c *CustomRegexWebhook) candidateFromMatch(match map[string][]string) (detectors.Candidate, error) {
+	jsonBody, err := json.Marshal(map[string]map[string][]string{
+		c.GetName(): match,
+	})
+	if err != nil {
+		return detectors.Candidate{}, err
 	}
 
-	result := detectors.Result{
+	candidate := detectors.Candidate{
 		DetectorType: detector_typepb.DetectorType_CustomRegex,
 		DetectorName: c.GetName(),
-		ExtraData:    map[string]string{},
+		ExtraData:    map[string]string{"name": c.GetName()},
 		// Each entry is named after a regex in the user's config.
-		SecretParts: make(map[string]string, len(match)),
+		SecretParts:         make(map[string]string, len(match)),
+		VerificationContext: map[string]string{webhookPayloadKey: string(jsonBody)},
 	}
 
-	var raw string
-	secrets := make([]string, 0, len(match))
-	for _, key := range slices.Sorted(maps.Keys(match)) {
+	// Raw is the secrets joined in regex name order.
+	keys := slices.Sorted(maps.Keys(match))
+	candidate.RawSpec = detectors.RawSpec{Keys: keys}
+	for _, key := range keys {
 		values := match[key]
 		// values[0] contains the entire regex match.
 		secret := values[0]
-		fullMatch := values[0]
 		if len(values) > 1 {
 			secret = values[1]
 		}
-		raw += secret
-		secrets = append(secrets, secret)
-		result.SecretParts[key] = secret
+		candidate.SecretParts[key] = secret
 
 		// We set the full regex match as the primary secret value.
 		// Reasoning:
@@ -312,31 +303,25 @@ func (c *CustomRegexWebhook) createResults(ctx context.Context, match map[string
 		// In this case, the primary secret value stores the full string `secret = ABC123`,
 		// allowing the engine to pinpoint the exact location and avoid matching redundant occurrences of `ABC123` in the data.
 		if c.PrimaryRegexName == key {
-			result.SetPrimarySecretValue(fullMatch)
+			candidate.PrimarySecret = values[0]
 		}
 	}
+	return candidate, nil
+}
 
-	result.Raw = []byte(raw)
+// errPayloadMismatch means a candidate's webhook payload does not name its secrets, so it was not built by Detect for
+// that candidate.
+var errPayloadMismatch = errors.New("webhook payload does not match the candidate's secrets")
 
-	if !verify {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case results <- result:
-			return nil
-		}
-	}
-	// Verify via webhook.
-	jsonBody, err := json.Marshal(map[string]map[string][]string{
-		c.GetName(): match,
-	})
-	if err != nil {
-		// This should never happen, but if it does, return nil to not
-		// disrupt other verification.
-		return nil
+// Verify POSTs the candidate's webhook payload to each configured verifier until one gives a definitive answer.
+func (c *CustomRegexWebhook) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	jsonBody := candidate.VerificationContext[webhookPayloadKey]
+	if !c.payloadMatches(jsonBody, candidate.SecretParts) {
+		return detectors.VerificationResult{}, errPayloadMismatch
 	}
 
 	var (
+		verification   = detectors.VerificationResult{ExtraData: map[string]string{}}
 		definitive     bool
 		rangesInEffect bool
 		// requestErr is the most recent verifier request that got no
@@ -348,9 +333,9 @@ func (c *CustomRegexWebhook) createResults(ctx context.Context, match map[string
 	// Try each config until we get a definitive answer.
 	for i, verifyConfig := range c.GetVerify() {
 		if common.IsDone(ctx) {
-			return ctx.Err()
+			return detectors.VerificationResult{}, ctx.Err()
 		}
-		req, err := http.NewRequestWithContext(ctx, "POST", verifyConfig.GetEndpoint(), bytes.NewReader(jsonBody))
+		req, err := http.NewRequestWithContext(ctx, "POST", verifyConfig.GetEndpoint(), strings.NewReader(jsonBody))
 		if err != nil {
 			continue
 		}
@@ -380,9 +365,9 @@ func (c *CustomRegexWebhook) createResults(ctx context.Context, match map[string
 		if len(successRanges) == 0 && len(rotatedRanges) == 0 {
 			// Backward compat: no ranges configured, use legacy behavior.
 			if resp.StatusCode == http.StatusOK {
-				result.Verified = true
+				verification.Verified = true
 				definitive = true
-				storeResponseBody(resp, result.ExtraData)
+				storeResponseBody(resp, verification.ExtraData)
 				break
 			}
 			// Legacy non-200 is a meaningful response (verifier said "no");
@@ -396,9 +381,9 @@ func (c *CustomRegexWebhook) createResults(ctx context.Context, match map[string
 		bothConfigured := len(successRanges) > 0 && len(rotatedRanges) > 0
 
 		if StatusCodeMatchesRanges(resp.StatusCode, successRanges) {
-			result.Verified = true
+			verification.Verified = true
 			definitive = true
-			storeResponseBody(resp, result.ExtraData)
+			storeResponseBody(resp, verification.ExtraData)
 			break
 		}
 
@@ -415,8 +400,8 @@ func (c *CustomRegexWebhook) createResults(ctx context.Context, match map[string
 			//   rotatedRanges only -> non-match means live
 			definitive = true
 			if len(rotatedRanges) > 0 {
-				result.Verified = true
-				storeResponseBody(resp, result.ExtraData)
+				verification.Verified = true
+				storeResponseBody(resp, verification.ExtraData)
 			}
 			break
 		}
@@ -432,18 +417,48 @@ func (c *CustomRegexWebhook) createResults(ctx context.Context, match map[string
 	if !definitive {
 		switch {
 		case requestErr != nil:
-			result.SetVerificationError(requestErr, secrets...)
+			verification.VerificationError = requestErr
 		case rangesInEffect:
-			result.SetVerificationError(errors.New("verification response status code did not match any configured successRanges or rotatedRanges"))
+			verification.VerificationError = errors.New("verification response status code did not match any configured successRanges or rotatedRanges")
 		}
 	}
 
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case results <- result:
-		return nil
+	return verification, nil
+}
+
+// payloadMatches reports whether jsonBody is this detector's webhook payload and names each of secretParts.
+func (c *CustomRegexWebhook) payloadMatches(jsonBody string, secretParts map[string]string) bool {
+	var payload map[string]map[string][]string
+	if err := json.Unmarshal([]byte(jsonBody), &payload); err != nil {
+		return false
 	}
+	match, ok := payload[c.GetName()]
+	if !ok || len(match) != len(secretParts) {
+		return false
+	}
+	for key, secret := range secretParts {
+		values := match[key]
+		if len(values) == 0 {
+			return false
+		}
+		want := values[0]
+		if len(values) > 1 {
+			want = values[1]
+		}
+		if want != secret {
+			return false
+		}
+	}
+	return true
+}
+
+func (c *CustomRegexWebhook) IsFalsePositive(_ detectors.Result) (bool, string) {
+	return false, ""
+}
+
+// custom max size for custom detector
+func (c *CustomRegexWebhook) MaxSecretSize() int64 {
+	return 1000
 }
 
 const maxResponseLen = 200
