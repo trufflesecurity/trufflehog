@@ -36,8 +36,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify PlaidKey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	// find all the matching keys and ids in the data and make a unique maps for both.
 	uniqueSecrets, uniqueIds, uniqueTokens := make(map[string]struct{}), make(map[string]struct{}), make(map[string]struct{})
@@ -72,10 +78,10 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	for secret := range uniqueSecrets {
 		for id := range uniqueIds {
 			for token := range uniqueTokens {
-				s1 := detectors.Result{
+				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_PlaidKey,
-					Raw:          []byte(secret),
-					RawV2:        []byte(fmt.Sprintf(`%s:%s:%s`, secret, id, token)),
+					RawSpec:      detectors.RawSpec{Keys: []string{"secret"}},
+					RawV2Spec:    &detectors.RawSpec{Keys: []string{"secret", "id", "token"}, Delimiter: ":"},
 					SecretParts: map[string]string{
 						"secret": secret,
 						"id":     id,
@@ -83,22 +89,31 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 					},
 				}
 
-				if verify {
-					environment := "sandbox"
-					if strings.Contains(token, "production") {
-						environment = "production"
-					}
-					isVerified, _, verificationErr := verifyMatch(ctx, client, id, secret, token, environment)
-					s1.Verified = isVerified
-					s1.ExtraData = map[string]string{"environment": fmt.Sprintf("https://%s.plaid.com", environment)}
-					s1.SetVerificationError(verificationErr, id, secret)
-				}
-				results = append(results, s1)
+				candidates = append(candidates, s1)
 			}
 		}
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	id := candidate.SecretParts["id"]
+	secret := candidate.SecretParts["secret"]
+	token := candidate.SecretParts["token"]
+
+	environment := "sandbox"
+	if strings.Contains(token, "production") {
+		environment = "production"
+	}
+	isVerified, _, verificationErr := verifyMatch(ctx, client, id, secret, token, environment)
+	s1.Verified = isVerified
+	s1.ExtraData = map[string]string{"environment": fmt.Sprintf("https://%s.plaid.com", environment)}
+	s1.VerificationError = verificationErr
+
+	return s1, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, id string, secret string, token string, env string) (bool, map[string]string, error) {

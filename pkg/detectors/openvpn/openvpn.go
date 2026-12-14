@@ -36,8 +36,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Openvpn secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	domainMatches := domainPat.FindAllStringSubmatch(dataStr, -1)
 	clientIdMatches := clientIDPat.FindAllStringSubmatch(dataStr, -1)
@@ -50,58 +56,69 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			for _, domainMatch := range domainMatches {
 				domainRes := strings.TrimSpace(domainMatch[1])
 
-				s1 := detectors.Result{
+				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_OpenVpn,
-					Raw:          []byte(clientSecretRes),
+					RawSpec:      detectors.RawSpec{Keys: []string{"client_secret"}},
 					SecretParts: map[string]string{
 						"client_id":     clientIDRes,
 						"client_secret": clientSecretRes,
 					},
-					RawV2: []byte(clientIDRes + clientSecretRes),
+					RawV2Spec: &detectors.RawSpec{Keys: []string{"client_id", "client_secret"}},
+					VerificationContext: map[string]string{
+						"domainRes": domainRes,
+					},
 				}
 
-				if verify {
-					client := s.client
-					if client == nil {
-						client = defaultClient
-					}
-
-					payload := strings.NewReader("grant_type=client_credentials")
-					// OpenVPN API is in beta, We'll have to update the API endpoint once
-					// Docs: https://openvpn.net/cloud-docs/developer/creating-api-credentials.html
-					req, err := http.NewRequestWithContext(ctx, "POST", domainRes+"/api/beta/oauth/token", payload)
-					if err != nil {
-						continue
-					}
-
-					data := fmt.Sprintf("%s:%s", clientIDRes, clientSecretRes)
-					sEnc := b64.StdEncoding.EncodeToString([]byte(data))
-
-					req.Header.Add("Authorization", fmt.Sprintf("Basic %s", sEnc))
-					req.Header.Add("content-type", "application/x-www-form-urlencoded")
-					res, err := client.Do(req)
-					if err == nil {
-						defer func() { _ = res.Body.Close() }()
-						if res.StatusCode >= 200 && res.StatusCode < 300 {
-							s1.Verified = true
-						} else if res.StatusCode == 401 {
-							// The secret is determinately not verified (nothing to do)
-						} else {
-							err = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
-							s1.SetVerificationError(err, clientSecretRes)
-						}
-					} else {
-						s1.SetVerificationError(err, clientSecretRes)
-					}
-				}
-
-				results = append(results, s1)
+				candidates = append(candidates, s1)
 			}
 		}
 
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	clientIDRes := candidate.SecretParts["client_id"]
+	clientSecretRes := candidate.SecretParts["client_secret"]
+	domainRes := candidate.VerificationContext["domainRes"]
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	payload := strings.NewReader("grant_type=client_credentials")
+	// OpenVPN API is in beta, We'll have to update the API endpoint once
+	// Docs: https://openvpn.net/cloud-docs/developer/creating-api-credentials.html
+	req, err := http.NewRequestWithContext(ctx, "POST", domainRes+"/api/beta/oauth/token", payload)
+	if err != nil {
+		return s1, err
+	}
+
+	data := fmt.Sprintf("%s:%s", clientIDRes, clientSecretRes)
+	sEnc := b64.StdEncoding.EncodeToString([]byte(data))
+
+	req.Header.Add("Authorization", fmt.Sprintf("Basic %s", sEnc))
+	req.Header.Add("content-type", "application/x-www-form-urlencoded")
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			s1.Verified = true
+		} else if res.StatusCode == 401 {
+			// The secret is determinately not verified (nothing to do)
+		} else {
+			err = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
+			s1.VerificationError = err
+		}
+	} else {
+		s1.VerificationError = err
+	}
+
+	return s1, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

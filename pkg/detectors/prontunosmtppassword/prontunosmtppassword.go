@@ -59,8 +59,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Prontuno SMTP passwords in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Prontuno SMTP password whose checksum is valid with every SMTP username in the input. A password
+// found without a username is still reported, and can't be verified.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	passwords := make(map[string]struct{})
 	for _, match := range passwordPat.FindAllStringSubmatch(dataStr, -1) {
@@ -80,43 +86,40 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		usernames[match[1]] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for password := range passwords {
 		// Logging in needs the username, so a password found without one is
 		// still reported, unverified.
 		if len(usernames) == 0 {
-			results = append(results, detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_ProntunoSmtpPassword,
-				Raw:          []byte(password),
 				SecretParts:  map[string]string{"password": password},
+				RawSpec:      detectors.RawSpec{Keys: []string{"password"}},
 			})
 			continue
 		}
 
 		for username := range usernames {
-			r := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_ProntunoSmtpPassword,
-				Raw:          []byte(password),
-				RawV2:        []byte(username + ":" + password),
 				SecretParts:  map[string]string{"username": username, "password": password},
-			}
-
-			if verify {
-				isVerified, vErr := verifyLogin(ctx, cmp.Or(s.addr, defaultAddr), s.tlsConfig, username, password)
-				r.Verified = isVerified
-				r.SetVerificationError(vErr, password)
-			}
-
-			results = append(results, r)
-
-			// A password belongs to exactly one username, so once a pair
-			// verifies, the remaining usernames can only fail.
-			if r.Verified {
-				break
-			}
+				RawSpec:      detectors.RawSpec{Keys: []string{"password"}},
+				RawV2Spec:    &detectors.RawSpec{Keys: []string{"username", "password"}, Delimiter: ":"},
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify logs in with the candidate's username and password. A candidate without a username can't be verified.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	username := candidate.SecretParts["username"]
+	if username == "" {
+		return detectors.VerificationResult{}, nil
+	}
+	isVerified, vErr := verifyLogin(ctx, cmp.Or(s.addr, defaultAddr), s.tlsConfig, username, candidate.SecretParts["password"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: vErr}, nil
 }
 
 // passwordChecksum mirrors Prontuno's issuer: CRC32 (IEEE) of everything

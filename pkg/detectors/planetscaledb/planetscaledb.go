@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	regexp "github.com/wasilibs/go-re2"
-	"strings"
 
 	"github.com/go-sql-driver/mysql"
 
@@ -31,8 +30,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Planetscaledb secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	usernameMatches := usernamePat.FindAllStringSubmatch(dataStr, -1)
 	passwordMatches := passwordPat.FindAllStringSubmatch(dataStr, -1)
@@ -41,9 +46,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	for _, username := range usernameMatches {
 		for _, password := range passwordMatches {
 			for _, host := range hostMatches {
-				s1 := detectors.Result{
+				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_PlanetScaleDb,
-					Raw:          []byte(strings.Join([]string{host, username[0], password[0]}, "\t")),
+					RawSpec:      detectors.RawSpec{Keys: []string{"host", "username", "password"}, Delimiter: "\t"},
 					SecretParts: map[string]string{
 						"host":     host,
 						"username": username[0],
@@ -51,35 +56,43 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 					},
 				}
 
-				if verify {
-					cfg := mysql.Config{
-						User:                 username[0],
-						Passwd:               password[0],
-						Net:                  "tcp",
-						Addr:                 host,
-						TLSConfig:            "true", // assuming SSL is required
-						AllowNativePasswords: true,
-					}
-					db, err := sql.Open("mysql", cfg.FormatDSN())
-					if err != nil {
-						s1.SetVerificationError(err, password[0])
-					} else {
-						err = db.PingContext(ctx)
-						if err == nil {
-							s1.Verified = true
-						} else {
-							s1.SetVerificationError(err, password[0])
-						}
-						_ = db.Close()
-					}
-				}
-
-				results = append(results, s1)
+				candidates = append(candidates, s1)
 			}
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	host := candidate.SecretParts["host"]
+	username := candidate.SecretParts["username"]
+	password := candidate.SecretParts["password"]
+
+	cfg := mysql.Config{
+		User:                 username,
+		Passwd:               password,
+		Net:                  "tcp",
+		Addr:                 host,
+		TLSConfig:            "true", // assuming SSL is required
+		AllowNativePasswords: true,
+	}
+	db, err := sql.Open("mysql", cfg.FormatDSN())
+	if err != nil {
+		s1.VerificationError = err
+	} else {
+		err = db.PingContext(ctx)
+		if err == nil {
+			s1.Verified = true
+		} else {
+			s1.VerificationError = err
+		}
+		_ = db.Close()
+	}
+
+	return s1, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

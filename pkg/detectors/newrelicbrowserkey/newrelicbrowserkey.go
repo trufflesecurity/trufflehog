@@ -47,34 +47,46 @@ func (s Scanner) Description() string {
 	return "A New Relic Browser API key is used to authenticate and enable browser monitoring, allowing New Relic to collect performance data, page views, and user interactions from web applications to track and optimize front-end performance."
 }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: s.Type(),
-			Raw:          []byte(resMatch),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			Redacted:     resMatch[:8] + "...",
 			SecretParts:  map[string]string{"key": resMatch},
 		}
 
-		if verify {
-			isVerified, extraData, verificationErr := s.verify(ctx, resMatch)
-			s1.Verified = isVerified
-			s1.ExtraData = extraData
-			if _, ok := extraData["region"]; ok {
-				s1.SecretParts["region"] = extraData["region"]
-			}
-			s1.SetVerificationError(verificationErr)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	resMatch := candidate.SecretParts["key"]
+
+	isVerified, extraData, verificationErr := s.verify(ctx, resMatch)
+	s1.Verified = isVerified
+	s1.ExtraData = extraData
+	if _, ok := extraData["region"]; ok {
+		s1.SecretParts = map[string]string{"region": extraData["region"]}
+	}
+	s1.VerificationError = verificationErr
+
+	return s1, nil
 }
 
 // verify checks if the key is valid by making a request to New Relic's Browser API endpoint.

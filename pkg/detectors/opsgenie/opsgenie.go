@@ -44,8 +44,14 @@ func (s Scanner) Description() string {
 }
 
 // FromData will find and optionally verify Opsgenie secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	keyMatches := make(map[string]struct{})
 	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
@@ -61,30 +67,36 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for key := range keyMatches {
-		r := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Opsgenie,
-			Raw:          []byte(key),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": key},
 		}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			isVerified, extraData, vErr := verifyMatch(ctx, client, key)
-			if isVerified {
-				r.Verified = isVerified
-				r.ExtraData = extraData
-			}
-			r.SetVerificationError(vErr, key)
-		}
-
-		results = append(results, r)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	key := candidate.SecretParts["key"]
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, extraData, vErr := verifyMatch(ctx, client, key)
+	if isVerified {
+		s1.Verified = isVerified
+		s1.ExtraData = extraData
+	}
+	s1.VerificationError = vErr
+
+	return s1, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, key string) (bool, map[string]string, error) {

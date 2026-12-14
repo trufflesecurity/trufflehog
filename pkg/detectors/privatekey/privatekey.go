@@ -55,8 +55,15 @@ const maxPrivateKeySize = 4096
 func (s Scanner) MaxSecretSize() int64 { return maxPrivateKeySize }
 
 // FromData will find and optionally verify Privatekey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds private keys in the input. It parses each key, cracking its passphrase if it is encrypted, and reads
+// its metadata. A key that is encrypted but cannot be cracked is kept, and Verify reports why it could not be cracked.
+func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllString(dataStr, -1)
 	for _, match := range matches {
@@ -65,16 +72,17 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			continue
 		}
 
-		s1 := detectors.Result{
-			DetectorType: detector_typepb.DetectorType_PrivateKey,
-			Raw:          []byte(token),
-			Redacted:     token[0:64],
-			ExtraData:    make(map[string]string),
-			SecretParts:  map[string]string{"token": token},
+		s1 := detectors.Candidate{
+			DetectorType:        detector_typepb.DetectorType_PrivateKey,
+			RawSpec:             detectors.RawSpec{Keys: []string{"token"}},
+			Redacted:            token[0:64],
+			ExtraData:           make(map[string]string),
+			SecretParts:         map[string]string{"token": token},
+			VerificationContext: make(map[string]string),
 		}
 
 		// set not normalized match as primary secret value so it is used to calculate line of code
-		s1.SetPrimarySecretValue(match)
+		s1.PrimarySecret = match
 
 		var passphrase string
 		parsedKey, err := ssh.ParseRawPrivateKey([]byte(token))
@@ -104,12 +112,14 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				// represents a real exposure (offline-crackable, weak/legacy
 				// KDFs, passphrase often reused or committed nearby), so
 				// surface it as an unverified finding instead of dropping it
-				// silently.
+				// silently. Verify reports the crack error.
 				addKeyMetadata(s1.ExtraData, []byte(token), nil)
-				s1.SetVerificationError(err, token)
-				results = append(results, s1)
+				s1.VerificationContext["crack_error"] = lastError(err).Error()
+				candidates = append(candidates, s1)
 				continue
 			}
+			s1.VerificationContext["encrypted"] = "true"
+			s1.VerificationContext["passphrase"] = passphrase
 			if passphrase != "" {
 				s1.ExtraData["cracked_encryption_passphrase"] = "true"
 			}
@@ -122,79 +132,109 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		if err != nil {
 			continue
 		}
+		s1.VerificationContext["fingerprint"] = fingerprint
 
 		addKeyMetadata(s1.ExtraData, []byte(token), parsedKey)
 
-		if verify {
-			var (
-				wg                 sync.WaitGroup
-				extraData          = newExtraData()
-				verificationErrors = NewVerificationErrors(3)
-			)
-
-			// Look up certificate information.
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				data, err := lookupFingerprintCertificateUrls(ctx, fingerprint, s.IncludeExpired)
-				if err == nil {
-					if data != nil {
-						extraData.Add("certificate_urls", strings.Join(data.CertificateURLs, ", "))
-					}
-				} else {
-					verificationErrors.Add(err)
-				}
-			}()
-
-			// Test SSH key against github.com
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				username, err := VerifyGitHubUser(ctx, parsedKey)
-				if err != nil && !errors.Is(err, errPermissionDenied) {
-					verificationErrors.Add(err)
-				}
-				if username != nil {
-					isFalsePositive, _ := detectors.IsKnownFalsePositive(*username, falsePositiveGHUsernames, false)
-					if !isFalsePositive {
-						extraData.Add("github_user", *username)
-					}
-				}
-			}()
-
-			// Test SSH key against gitlab.com
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				user, err := VerifyGitLabUser(ctx, parsedKey)
-				if err != nil && !errors.Is(err, errPermissionDenied) {
-					verificationErrors.Add(err)
-				}
-				if user != nil {
-					extraData.Add("gitlab_user", *user)
-				}
-			}()
-
-			wg.Wait()
-			if len(extraData.data) > 0 {
-				s1.Verified = true
-				for k, v := range extraData.data {
-					s1.ExtraData[k] = v
-				}
-			}
-			// An unverified key keeps what was read from the key itself.
-			if len(s1.ExtraData) == 0 {
-				s1.ExtraData = nil
-			}
-			if len(verificationErrors.Errors) > 0 {
-				s1.SetVerificationError(fmt.Errorf("verification failures: %s", strings.Join(verificationErrors.Errors, ", ")), token)
-			}
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// lastError returns the last error in err's chain, which is the part of the error a Result keeps.
+func lastError(err error) error {
+	for {
+		unwrapped := errors.Unwrap(err)
+		if unwrapped == nil {
+			return err
+		}
+		err = unwrapped
+	}
+}
+
+// Verify looks up certificates for the key's fingerprint and tests it against GitHub and GitLab.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	if crackErr, ok := candidate.VerificationContext["crack_error"]; ok {
+		s1.VerificationError = errors.New(crackErr)
+		return s1, nil
+	}
+
+	token := []byte(candidate.SecretParts["token"])
+	fingerprint := candidate.VerificationContext["fingerprint"]
+	var (
+		parsedKey any
+		err       error
+	)
+	if candidate.VerificationContext["encrypted"] == "true" {
+		parsedKey, err = ssh.ParseRawPrivateKeyWithPassphrase(token, []byte(candidate.VerificationContext["passphrase"]))
+	} else {
+		parsedKey, err = ssh.ParseRawPrivateKey(token)
+	}
+	if err != nil {
+		return s1, err
+	}
+
+	var (
+		wg                 sync.WaitGroup
+		extraData          = newExtraData()
+		verificationErrors = NewVerificationErrors(3)
+	)
+
+	// Look up certificate information.
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		data, err := lookupFingerprintCertificateUrls(ctx, fingerprint, s.IncludeExpired)
+		if err == nil {
+			if data != nil {
+				extraData.Add("certificate_urls", strings.Join(data.CertificateURLs, ", "))
+			}
+		} else {
+			verificationErrors.Add(err)
+		}
+	}()
+
+	// Test SSH key against github.com
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		username, err := VerifyGitHubUser(ctx, parsedKey)
+		if err != nil && !errors.Is(err, errPermissionDenied) {
+			verificationErrors.Add(err)
+		}
+		if username != nil {
+			isFalsePositive, _ := detectors.IsKnownFalsePositive(*username, falsePositiveGHUsernames, false)
+			if !isFalsePositive {
+				extraData.Add("github_user", *username)
+			}
+		}
+	}()
+
+	// Test SSH key against gitlab.com
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		user, err := VerifyGitLabUser(ctx, parsedKey)
+		if err != nil && !errors.Is(err, errPermissionDenied) {
+			verificationErrors.Add(err)
+		}
+		if user != nil {
+			extraData.Add("gitlab_user", *user)
+		}
+	}()
+
+	wg.Wait()
+	if len(extraData.data) > 0 {
+		s1.Verified = true
+		s1.ExtraData = extraData.data
+	}
+	if len(verificationErrors.Errors) > 0 {
+		s1.VerificationError = fmt.Errorf("verification failures: %s", strings.Join(verificationErrors.Errors, ", "))
+	}
+
+	return s1, nil
 }
 
 func (s Scanner) IsFalsePositive(_ detectors.Result) (bool, string) {

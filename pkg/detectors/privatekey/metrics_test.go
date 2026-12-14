@@ -706,7 +706,9 @@ QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo=
 
 	before := crackSampleCount(t, "unknown", "unknown")
 	beforeAttempts := crackAttemptTotal(t)
-	results, err := Scanner{}.FromData(ctx, false, failedKey)
+	// Verify does no I/O for a key it couldn't crack; it only reports the
+	// crack error, which is why this verifies.
+	results, err := Scanner{}.FromData(ctx, true, failedKey)
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	assert.Equal(t, "true", results[0].ExtraData["encrypted"])

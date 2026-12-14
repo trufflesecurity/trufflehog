@@ -350,38 +350,38 @@ func TestProntunoSmtpPassword_Verification(t *testing.T) {
 	}
 }
 
-func TestProntunoSmtpPassword_StopsAfterVerifiedPair(t *testing.T) {
+func TestProntunoSmtpPassword_VerifiesEveryPair(t *testing.T) {
 	srv := newSMTPServer(t, "535 5.7.8 Authentication failed", true)
 
-	input := "MAIL_PASSWORD=" + validPassword + "\n" +
-		"pno_smtp_01aaaaaaaaaaaaaaaaaaaaaaaa\n" +
-		"pno_smtp_01bbbbbbbbbbbbbbbbbbbbbbbb\n" +
-		"pno_smtp_01cccccccccccccccccccccccc\n" +
-		"pno_smtp_01dddddddddddddddddddddddd\n" +
-		validUsername + "\n"
+	otherUsernames := []string{
+		"pno_smtp_01aaaaaaaaaaaaaaaaaaaaaaaa",
+		"pno_smtp_01bbbbbbbbbbbbbbbbbbbbbbbb",
+		"pno_smtp_01cccccccccccccccccccccccc",
+		"pno_smtp_01dddddddddddddddddddddddd",
+	}
+	input := "MAIL_PASSWORD=" + validPassword + "\n"
+	for _, username := range append(otherUsernames, validUsername) {
+		input += username + "\n"
+	}
 
-	// Usernames come out of a map in random order, so repeat to make a
-	// missing early exit show up as a verified result that is not last.
+	// Every username is paired with the password and verified, including the
+	// ones after the pair that verifies.
 	d := Scanner{addr: srv.addr, tlsConfig: srv.tlsConfig}
-	for i := 0; i < 10; i++ {
-		srv.logins.Store(0)
-		results, err := d.FromData(context.Background(), true, []byte(input))
-		if err != nil {
-			t.Fatalf("FromData: %v", err)
-		}
-		if got := srv.logins.Load(); got != int32(len(results)) {
-			t.Fatalf("logins = %d, want one per result (%d)", got, len(results))
-		}
-		last := results[len(results)-1]
-		if !last.Verified || last.SecretParts["username"] != validUsername {
-			t.Fatalf("last result = verified %v for %q, want the verified pair for %q",
-				last.Verified, last.SecretParts["username"], validUsername)
-		}
-		for _, r := range results[:len(results)-1] {
-			if r.Verified || r.VerificationError() != nil {
-				t.Fatalf("pair for %q: verified %v, error %v; want determinately invalid",
-					r.SecretParts["username"], r.Verified, r.VerificationError())
-			}
+	results, err := d.FromData(context.Background(), true, []byte(input))
+	if err != nil {
+		t.Fatalf("FromData: %v", err)
+	}
+	if len(results) != len(otherUsernames)+1 {
+		t.Fatalf("results = %d, want one per username (%d)", len(results), len(otherUsernames)+1)
+	}
+	if got := srv.logins.Load(); got != int32(len(results)) {
+		t.Fatalf("logins = %d, want one per result (%d)", got, len(results))
+	}
+	for _, r := range results {
+		wantVerified := r.SecretParts["username"] == validUsername
+		if r.Verified != wantVerified || r.VerificationError() != nil {
+			t.Fatalf("pair for %q: verified %v, error %v; want verified %v and no error",
+				r.SecretParts["username"], r.Verified, r.VerificationError(), wantVerified)
 		}
 	}
 }

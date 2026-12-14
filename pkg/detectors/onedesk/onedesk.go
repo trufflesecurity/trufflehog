@@ -36,8 +36,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Onedesk secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	pwordMatches := pwordPat.FindAllStringSubmatch(dataStr, -1)
 
@@ -50,22 +56,32 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, pwordMatch := range pwordMatches {
 			resPword := strings.TrimSpace(pwordMatch[1])
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Onedesk,
-				Raw:          []byte(emailMatch),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts:  map[string]string{"key": emailMatch},
+				VerificationContext: map[string]string{
+					"resPword": resPword,
+				},
 			}
 
-			if verify {
-				isVerified, verificationErr := verifyMatch(ctx, client, emailMatch, resPword)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, emailMatch, resPword)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	emailMatch := candidate.SecretParts["key"]
+	resPword := candidate.VerificationContext["resPword"]
+
+	isVerified, verificationErr := verifyMatch(ctx, client, emailMatch, resPword)
+	s1.Verified = isVerified
+	s1.VerificationError = verificationErr
+
+	return s1, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, emailMatch string, resPword string) (bool, error) {
