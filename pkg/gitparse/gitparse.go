@@ -70,6 +70,9 @@ type Diff struct {
 	PathB     string
 	LineStart int
 	IsBinary  bool
+	// BlobHash is the full object name of the file after the change, taken from
+	// the diff's index line. It is empty when git printed a short or all-zero one.
+	BlobHash string
 
 	Commit *Commit
 
@@ -499,6 +502,8 @@ func (c *Parser) prepGitArgs(source string, head string, base string, excludedGl
 			"--pretty=fuller",
 			// https://git-scm.com/docs/git-show#Documentation/git-show.txt---notesref
 			"--notes",
+			// Print full blob names on the index line, so binary files can be read by name.
+			"--full-index",
 		},
 		paths: []string{},
 	}
@@ -760,7 +765,7 @@ func (c *Parser) FromReader(ctx context.Context, stdOut io.Reader, diffChan chan
 			// NoOp
 		case isIndexLine(latestState, line):
 			latestState = IndexLine
-			// NoOp
+			currentDiff.BlobHash = blobHashFromIndexLine(line)
 		case isBinaryLine(latestState, line):
 			latestState = BinaryFileLine
 
@@ -1072,6 +1077,34 @@ func isIndexLine(latestState ParseState, line []byte) bool {
 		return true
 	}
 	return false
+}
+
+// blobHashFromIndexLine returns the new blob name from a line like
+// "index 1a2b..3c4d 100644". It returns "" unless the name is full length
+// (SHA-1 or SHA-256) and not all zeros, which git prints for a deleted file.
+func blobHashFromIndexLine(line []byte) string {
+	fields := bytes.Fields(line[len("index "):])
+	if len(fields) == 0 {
+		return ""
+	}
+	_, after, ok := bytes.Cut(fields[0], []byte(".."))
+	if !ok || (len(after) != 40 && len(after) != 64) {
+		return ""
+	}
+	allZero := true
+	for _, c := range after {
+		switch {
+		case c == '0':
+		case ('1' <= c && c <= '9') || ('a' <= c && c <= 'f'):
+			allZero = false
+		default:
+			return ""
+		}
+	}
+	if allZero {
+		return ""
+	}
+	return string(after)
 }
 
 // Binary files /dev/null and b/plugin.sig differ
