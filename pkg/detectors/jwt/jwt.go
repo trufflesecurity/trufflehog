@@ -16,7 +16,6 @@ import (
 	regexp "github.com/wasilibs/go-re2"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/feature"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
@@ -75,21 +74,7 @@ var jwtOptions = []jwt.ParserOption{
 
 // FromData will find and optionally verify JWT secrets in a given set of bytes.
 func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	results, err := detectors.FromData(ctx, s, verify, data)
-	if err != nil || !verify || !feature.DropUnverifiedJWTResults.Load() {
-		return results, err
-	}
-
-	// Remove unverified results from jwt detector output when the "drop-unverified-jwt-results" feature flag is enabled.
-	// Verify can't drop a candidate, so this filters what FromData built.
-	var kept []detectors.Result
-	for _, r := range results {
-		if !r.Verified && r.VerificationError() == nil {
-			continue
-		}
-		kept = append(kept, r)
-	}
-	return kept, nil
+	return detectors.FromData(ctx, s, verify, data)
 }
 
 // Detect finds JWTs in the input that aren't HMAC-signed and have a well-formed signature.

@@ -29,6 +29,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/verifierauth"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/engine/defaults"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/feature"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/giturl"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/output"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
@@ -1038,6 +1039,27 @@ type chunkSecretKey struct {
 	detectorKey ahocorasick.DetectorKey
 }
 
+// dropUnverifiedJWTResults removes JWT results that were checked and found invalid, when the
+// "drop-unverified-jwt-results" feature flag is on. Results with a verification error are kept, since their status is
+// unknown. Other detectors' results, and results that weren't verified, pass through.
+func dropUnverifiedJWTResults(
+	detectorType detector_typepb.DetectorType,
+	verify bool,
+	results []detectors.Result,
+) []detectors.Result {
+	if detectorType != detector_typepb.DetectorType_JWT || !verify || !feature.DropUnverifiedJWTResults.Load() {
+		return results
+	}
+	kept := results[:0]
+	for _, r := range results {
+		if !r.Verified && r.VerificationError() == nil {
+			continue
+		}
+		kept = append(kept, r)
+	}
+	return kept
+}
+
 func likelyDuplicate(ctx context.Context, val chunkSecretKey, dupes map[chunkSecretKey]struct{}) bool {
 	const similarityThreshold = 0.9
 
@@ -1299,6 +1321,8 @@ func (e *Engine) detectChunk(ctx context.Context, data detectableChunk) {
 			chunksDropped.WithLabelValues("detect", "detector_error", sourceTypeStr).Inc()
 			continue
 		}
+
+		results = dropUnverifiedJWTResults(data.detector.Type(), data.verify, results)
 
 		if len(results) > 0 {
 			resultsProduced.WithLabelValues(detectorNameStr).Add(float64(len(results)))
