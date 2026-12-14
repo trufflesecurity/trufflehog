@@ -112,7 +112,7 @@ func TestBitbucketDataCenter_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
 			require.NoError(t, err)
 
 			actual := make(map[string]struct{})
@@ -245,7 +245,7 @@ func TestBitbucketDataCenterPAT_FromData(t *testing.T) {
 				defer cancel()
 			}
 
-			results, err := d.FromData(ctx, tt.verify, []byte(tt.data))
+			results, err := detectors.FromData(ctx, d, tt.verify, []byte(tt.data))
 			require.NoError(t, err)
 			require.Len(t, results, tt.wantResults)
 
@@ -371,7 +371,7 @@ func TestBitbucketDataCenterPAT_FromData_WithoutConfiguredEndpoint(t *testing.T)
 				defer cancel()
 			}
 
-			results, err := d.FromData(ctx, tt.verify, []byte(tt.data))
+			results, err := detectors.FromData(ctx, d, tt.verify, []byte(tt.data))
 			require.NoError(t, err)
 			require.Len(t, results, tt.wantResults)
 

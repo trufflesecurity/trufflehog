@@ -70,7 +70,7 @@ func TestRazorPay_FromChunk(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := Scanner{}
-			got, err := s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)
+			got, err := detectors.FromData(tt.args.ctx, s, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("RazorPay.FromData() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -99,7 +99,7 @@ func BenchmarkFromData(benchmark *testing.B) {
 		benchmark.Run(name, func(b *testing.B) {
 			b.ResetTimer()
 			for n := 0; n < b.N; n++ {
-				_, err := s.FromData(ctx, false, data)
+				_, err := detectors.FromData(ctx, s, false, data)
 				if err != nil {
 					b.Fatal(err)
 				}

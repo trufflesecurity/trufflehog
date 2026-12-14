@@ -89,7 +89,7 @@ func TestSumoLogicKey_FromChunk(t *testing.T) {
 			s.UseCloudEndpoint(true)
 			s.SetCloudEndpoint(s.CloudEndpoint())
 			s.UseFoundEndpoints(true)
-			got, err := s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)
+			got, err := detectors.FromData(tt.args.ctx, s, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("SumoLogicKey.FromData() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -114,7 +114,7 @@ func BenchmarkFromData(benchmark *testing.B) {
 		benchmark.Run(name, func(b *testing.B) {
 			b.ResetTimer()
 			for n := 0; n < b.N; n++ {
-				_, err := s.FromData(ctx, false, data)
+				_, err := detectors.FromData(ctx, s, false, data)
 				if err != nil {
 					b.Fatal(err)
 				}

@@ -79,7 +79,7 @@ func TestAWS_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
 			require.NoError(t, err)
 
 			if len(results) != len(test.want) {
@@ -148,7 +148,7 @@ func TestAWS_CanaryTokenFiltering(t *testing.T) {
 		// First, let's test basic canary detection without verification
 		s := New()
 
-		results, err := s.FromData(context.Background(), false, testData) // verify = false
+		results, err := detectors.FromData(context.Background(), s, false, testData) // verify = false
 		require.NoError(t, err)
 		require.Len(t, results, 1)
 
@@ -167,7 +167,7 @@ func TestAWS_CanaryTokenFiltering(t *testing.T) {
 		// Configure scanner with allow list that excludes the canary account
 		s := New(WithAllowedAccounts([]string{"123456789012", "999888777666"}))
 
-		results, err := s.FromData(context.Background(), true, testData)
+		results, err := detectors.FromData(context.Background(), s, true, testData)
 		require.NoError(t, err)
 		require.Len(t, results, 1)
 
@@ -184,7 +184,7 @@ func TestAWS_CanaryTokenFiltering(t *testing.T) {
 		// Configure scanner with deny list that includes the canary account
 		s := New(WithDeniedAccounts([]string{"171436882533", "123456789012"}))
 
-		results, err := s.FromData(context.Background(), true, testData)
+		results, err := detectors.FromData(context.Background(), s, true, testData)
 		require.NoError(t, err)
 		require.Len(t, results, 1)
 
@@ -204,7 +204,7 @@ func TestAWS_CanaryTokenFiltering(t *testing.T) {
 			WithDeniedAccounts([]string{"171436882533"}),
 		)
 
-		results, err := s.FromData(context.Background(), true, testData)
+		results, err := detectors.FromData(context.Background(), s, true, testData)
 		require.NoError(t, err)
 		require.Len(t, results, 1)
 

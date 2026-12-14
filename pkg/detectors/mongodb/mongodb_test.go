@@ -2,6 +2,7 @@ package mongodb
 
 import (
 	"context"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -53,7 +54,7 @@ func TestMongoDB_ExtraData(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := Scanner{}
-			results, err := s.FromData(context.Background(), false, []byte(tt.data))
+			results, err := detectors.FromData(context.Background(), s, false, []byte(tt.data))
 			require.NoError(t, err)
 			require.NotEmpty(t, results, "expected at least one result")
 
@@ -249,7 +250,7 @@ func TestMongoDB_Pattern(t *testing.T) {
 			}
 			s := Scanner{}
 
-			results, err := s.FromData(context.Background(), false, []byte(test.data))
+			results, err := detectors.FromData(context.Background(), s, false, []byte(test.data))
 			if err != nil {
 				t.Errorf("MongoDB.FromData() error = %v", err)
 				return

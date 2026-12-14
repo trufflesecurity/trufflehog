@@ -93,7 +93,7 @@ func TestAzureOpenAI_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
 			require.NoError(t, err)
 
 			if len(results) != len(test.want) {
@@ -191,7 +191,7 @@ func TestAzureOpenAI_VerifyOwnURL(t *testing.T) {
 		return rec.Result(), nil
 	})}
 
-	results, err := Scanner{client: client}.FromData(context.Background(), true, []byte(input))
+	results, err := detectors.FromData(context.Background(), Scanner{client: client}, true, []byte(input))
 	require.NoError(t, err)
 	require.Len(t, results, 3)
 
@@ -219,7 +219,7 @@ func TestAzureOpenAI_VerifyWithoutURL(t *testing.T) {
 		t.Fatal("unexpected request")
 		return nil, nil
 	})}
-	results, err := Scanner{client: client}.FromData(context.Background(), true, []byte(`AZURE_OPENAI_KEY=3397348fcdcb4a5fbeb6cceb5a6a284f .openai.azure.com`))
+	results, err := detectors.FromData(context.Background(), Scanner{client: client}, true, []byte(`AZURE_OPENAI_KEY=3397348fcdcb4a5fbeb6cceb5a6a284f .openai.azure.com`))
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	assert.False(t, results[0].Verified)

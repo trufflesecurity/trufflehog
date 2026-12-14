@@ -3,6 +3,7 @@ package v1
 import (
 	"context"
 	"fmt"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -155,7 +156,7 @@ func TestFromData_Candidates(t *testing.T) {
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			results, err := Scanner{}.FromData(context.Background(), false, []byte(tc.input))
+			results, err := detectors.FromData(context.Background(), Scanner{}, false, []byte(tc.input))
 			require.NoError(t, err)
 
 			got := make([]string, 0, len(results))

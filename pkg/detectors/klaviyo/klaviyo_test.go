@@ -36,7 +36,7 @@ func (s *KlaviyoPatternSuite) TestLegacyHexFormat() {
 	input := fmt.Sprintf("klaviyo token = '%s'", key)
 	s.Require().NotEmpty(s.core.FindDetectorMatches([]byte(input)), "keyword prefilter should fire")
 
-	results, err := s.d.FromData(context.Background(), false, []byte(input))
+	results, err := detectors.FromData(context.Background(), s.d, false, []byte(input))
 	s.Require().NoError(err)
 	s.Require().Len(results, 1)
 	s.Equal(key, string(results[0].Raw))
@@ -49,7 +49,7 @@ func (s *KlaviyoPatternSuite) TestNewPrefixedFormat() {
 	input := fmt.Sprintf("klaviyo token = '%s'", key)
 	s.Require().NotEmpty(s.core.FindDetectorMatches([]byte(input)), "keyword prefilter should fire")
 
-	results, err := s.d.FromData(context.Background(), false, []byte(input))
+	results, err := detectors.FromData(context.Background(), s.d, false, []byte(input))
 	s.Require().NoError(err)
 	s.Require().Len(results, 1)
 	s.Equal(key, string(results[0].Raw))
@@ -57,7 +57,7 @@ func (s *KlaviyoPatternSuite) TestNewPrefixedFormat() {
 
 // Punctuation in the body should never read as a key.
 func (s *KlaviyoPatternSuite) TestPunctuationBodyRejected() {
-	results, err := s.d.FromData(context.Background(), false, []byte("klaviyo = 'pk_1234567890abcdefghijklmnopqrstu-_='"))
+	results, err := detectors.FromData(context.Background(), s.d, false, []byte("klaviyo = 'pk_1234567890abcdefghijklmnopqrstu-_='"))
 	s.Require().NoError(err)
 	s.Empty(results)
 }
@@ -65,21 +65,21 @@ func (s *KlaviyoPatternSuite) TestPunctuationBodyRejected() {
 // Legacy bodies are lowercase hex (vendor-confirmed), so uppercase is a false
 // positive.
 func (s *KlaviyoPatternSuite) TestUppercaseHexRejected() {
-	results, err := s.d.FromData(context.Background(), false, []byte("klaviyo = 'pk_A1B2C3D4E5F60718293A4B5C6D7E8F9012'"))
+	results, err := detectors.FromData(context.Background(), s.d, false, []byte("klaviyo = 'pk_A1B2C3D4E5F60718293A4B5C6D7E8F9012'"))
 	s.Require().NoError(err)
 	s.Empty(results)
 }
 
 // Guards the legacy {34} length.
 func (s *KlaviyoPatternSuite) TestLegacyTooShortRejected() {
-	results, err := s.d.FromData(context.Background(), false, []byte("klaviyo = 'pk_a1b2c3d4e5f60718293a4b5c6d7e8f901'")) // 33 hex
+	results, err := detectors.FromData(context.Background(), s.d, false, []byte("klaviyo = 'pk_a1b2c3d4e5f60718293a4b5c6d7e8f901'")) // 33 hex
 	s.Require().NoError(err)
 	s.Empty(results)
 }
 
 // Guards the new-format {34} tail and trailing \b.
 func (s *KlaviyoPatternSuite) TestNewFormatTailTooLongRejected() {
-	results, err := s.d.FromData(context.Background(), false, []byte("klaviyo = 'pk_AbCdEf_f0e1d2c3b4a5968778695a4b3c2d1e0f001'")) // 35 hex tail
+	results, err := detectors.FromData(context.Background(), s.d, false, []byte("klaviyo = 'pk_AbCdEf_f0e1d2c3b4a5968778695a4b3c2d1e0f001'")) // 35 hex tail
 	s.Require().NoError(err)
 	s.Empty(results)
 }

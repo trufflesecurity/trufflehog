@@ -37,7 +37,7 @@ func TestDetect_CrossProduct(t *testing.T) {
 	data := "tenant_id: " + tenantA + "\nclient_id: " + clientA + "\nclient_secret: " + secretA + "\n" +
 		"tenant_id: " + tenantB + "\nclient_id: " + clientB + "\nclient_secret: " + secretB + "\n"
 
-	results, err := Scanner{}.FromData(context.Background(), false, []byte(data))
+	results, err := detectors.FromData(context.Background(), Scanner{}, false, []byte(data))
 	require.NoError(t, err)
 
 	got := make([]string, 0, len(results))

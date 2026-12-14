@@ -128,7 +128,7 @@ func TestBraintrust_FromData(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := tt.s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)
+			got, err := detectors.FromData(tt.args.ctx, tt.s, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("Braintrust.FromData() error = %v, wantErr %v", err, tt.wantErr)
 			}
@@ -168,7 +168,7 @@ func BenchmarkBraintrust_FromData(b *testing.B) {
 		b.Run(name, func(b *testing.B) {
 			b.ResetTimer()
 			for n := 0; n < b.N; n++ {
-				_, err := s.FromData(ctx, false, data)
+				_, err := detectors.FromData(ctx, s, false, data)
 				if err != nil {
 					b.Fatal(err)
 				}

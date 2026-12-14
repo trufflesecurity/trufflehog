@@ -46,7 +46,7 @@ func TestSlackWebHook_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -122,7 +122,7 @@ func TestSlackWebhook_InvalidTokenVerification(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := Scanner{client: common.ConstantResponseHttpClient(tt.statusCode, tt.body)}
-			got, err := s.FromData(context.Background(), true, []byte(validPattern))
+			got, err := detectors.FromData(context.Background(), s, true, []byte(validPattern))
 			if err != nil {
 				t.Fatalf("FromData error: %v", err)
 			}

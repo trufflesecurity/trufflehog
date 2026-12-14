@@ -85,7 +85,7 @@ func TestUnkey_Verify(t *testing.T) {
 // flags. Every root key contains "key_", which is on that wordlist.
 func TestUnkey_RealKeysAreNotFalsePositives(t *testing.T) {
 	d := Scanner{}
-	results, err := d.FromData(context.Background(), false, []byte(fixtureKey))
+	results, err := detectors.FromData(context.Background(), d, false, []byte(fixtureKey))
 	if err != nil || len(results) != 1 {
 		t.Fatalf("FromData = %d results, err %v", len(results), err)
 	}

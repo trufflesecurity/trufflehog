@@ -45,7 +45,7 @@ func TestAWS_FromChunk_InvalidValidReuseIDSequence(t *testing.T) {
 
 	ignoreOpts := []cmp.Option{cmpopts.IgnoreFields(detectors.Result{}, "RawV2", "Raw", "verificationError"), cmpopts.IgnoreUnexported(detectors.Result{})}
 
-	got, err := d.FromData(ctx, true, []byte(fmt.Sprintf("aws %s %s", id, inactiveSecret)))
+	got, err := detectors.FromData(ctx, d, true, []byte(fmt.Sprintf("aws %s %s", id, inactiveSecret)))
 	if assert.NoError(t, err) {
 		want := []detectors.Result{
 			{
@@ -63,7 +63,7 @@ func TestAWS_FromChunk_InvalidValidReuseIDSequence(t *testing.T) {
 		}
 	}
 
-	got, err = d.FromData(ctx, true, []byte(fmt.Sprintf("aws %s %s", id, secret)))
+	got, err = detectors.FromData(ctx, d, true, []byte(fmt.Sprintf("aws %s %s", id, secret)))
 	if assert.NoError(t, err) {
 		want := []detectors.Result{
 			{
@@ -406,7 +406,7 @@ func TestAWS_FromChunk(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := tt.s
-			got, err := s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)
+			got, err := detectors.FromData(tt.args.ctx, s, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("AWS.FromData() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -449,7 +449,7 @@ func BenchmarkFromData(benchmark *testing.B) {
 		benchmark.Run(name, func(b *testing.B) {
 			b.ResetTimer()
 			for n := 0; n < b.N; n++ {
-				_, err := s.FromData(ctx, false, data)
+				_, err := detectors.FromData(ctx, s, false, data)
 				if err != nil {
 					b.Fatal(err)
 				}

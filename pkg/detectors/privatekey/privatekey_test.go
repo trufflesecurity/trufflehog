@@ -62,7 +62,7 @@ func TestPrivatekey_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -120,7 +120,7 @@ func TestPrivatekey_EncryptedKeyReported(t *testing.T) {
 	// The key is reported either way. The crack error is a verification
 	// error, so it is only set when verifying.
 	for _, verify := range []bool{false, true} {
-		results, err := d.FromData(context.Background(), verify, []byte(input))
+		results, err := detectors.FromData(context.Background(), d, verify, []byte(input))
 		if err != nil {
 			t.Fatalf("verify=%v: FromData error = %v", verify, err)
 		}

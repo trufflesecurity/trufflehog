@@ -2,6 +2,7 @@ package voiceflow
 
 import (
 	"context"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"testing"
 )
 
@@ -112,7 +113,7 @@ VERSION_ID = '646bc'`,
 		t.Run(test.name, func(t *testing.T) {
 			s := Scanner{}
 
-			results, err := s.FromData(context.Background(), false, []byte(test.data))
+			results, err := detectors.FromData(context.Background(), s, false, []byte(test.data))
 			if err != nil {
 				t.Errorf("Voiceflow.FromData() error = %v", err)
 				return

@@ -43,7 +43,7 @@ typeform_token2 = 'tfp_943af478d3ff3d4d760020c11af102b79c440513'`,
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return

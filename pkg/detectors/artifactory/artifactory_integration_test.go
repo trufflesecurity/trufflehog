@@ -69,7 +69,7 @@ func TestArtifactory_FromChunk(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.s.UseFoundEndpoints(true)
 
-			got, err := tt.s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)
+			got, err := detectors.FromData(tt.args.ctx, tt.s, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("Artifactory.FromData() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -112,7 +112,7 @@ func TestArtifactory_FromChunk_WithCustomEndpoint(t *testing.T) {
 	}
 	data := []byte(fmt.Sprintf("You can find a artifactory secret %s ", mockSecret))
 
-	got, err := s.FromData(ctx, true, data)
+	got, err := detectors.FromData(ctx, s, true, data)
 
 	require.NoError(t, err, "unexpected error from FromData")
 	require.Greaterf(t, len(got), 0, "Expected Alteast 1 result")
@@ -130,7 +130,7 @@ func BenchmarkFromData(benchmark *testing.B) {
 		benchmark.Run(name, func(b *testing.B) {
 			b.ResetTimer()
 			for n := 0; n < b.N; n++ {
-				_, err := s.FromData(ctx, false, data)
+				_, err := detectors.FromData(ctx, s, false, data)
 				if err != nil {
 					b.Fatal(err)
 				}

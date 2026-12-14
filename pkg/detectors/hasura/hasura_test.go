@@ -2,6 +2,7 @@ package hasura
 
 import (
 	"context"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -98,7 +99,7 @@ func TestHasura_Pattern(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			// Run the detector with verification turned off for pattern testing.
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Fatalf("FromData() returned an unexpected error: %v", err)
 			}

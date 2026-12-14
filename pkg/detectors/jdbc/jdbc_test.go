@@ -116,7 +116,7 @@ func TestJdbc_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -199,7 +199,7 @@ func TestJdbc_ExtraData(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := Scanner{}
-			results, err := s.FromData(context.Background(), false, []byte(tt.data))
+			results, err := detectors.FromData(context.Background(), s, false, []byte(tt.data))
 			require.NoError(t, err)
 			require.NotEmpty(t, results, "expected at least one result")
 
@@ -215,7 +215,7 @@ func TestJdbc_ExtraData_UnsupportedSubprotocol(t *testing.T) {
 	// For unsupported subprotocols (e.g., sqlite), ExtraData should be nil
 	// because we can't parse connection info, but the result should still be returned.
 	s := Scanner{}
-	results, err := s.FromData(context.Background(), false, []byte(`jdbc:sqlite:/data/test.db`))
+	results, err := detectors.FromData(context.Background(), s, false, []byte(`jdbc:sqlite:/data/test.db`))
 	require.NoError(t, err)
 	require.NotEmpty(t, results, "expected at least one result")
 	assert.Nil(t, results[0].ExtraData, "expected nil ExtraData for unsupported subprotocol")
@@ -251,7 +251,7 @@ func TestJdbc_FromDataWithIgnorePattern(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := New(WithIgnorePattern(tt.ignorePatterns))
-			got, err := s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)
+			got, err := detectors.FromData(tt.args.ctx, s, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("Jdbc.FromDataWithConfig() error = %v, wantErr %v", err, tt.wantErr)
 				return

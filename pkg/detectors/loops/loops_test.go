@@ -67,7 +67,7 @@ func TestLoops_Pattern(t *testing.T) {
 				t.Fatalf("keywords '%v' not matched by: %s", d.Keywords(), test.input)
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Fatalf("FromData: %v", err)
 			}
@@ -123,7 +123,7 @@ func TestLoops_Verification(t *testing.T) {
 					}, nil
 				},
 			}}}
-			results, err := s.FromData(context.Background(), true, []byte(apiKey))
+			results, err := detectors.FromData(context.Background(), s, true, []byte(apiKey))
 			if err != nil {
 				t.Fatalf("FromData: %v", err)
 			}

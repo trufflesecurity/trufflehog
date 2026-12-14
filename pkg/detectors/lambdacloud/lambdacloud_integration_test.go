@@ -4,6 +4,7 @@ package lambdacloud
 
 import (
 	"context"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"os"
 	"testing"
 	"time"
@@ -31,7 +32,7 @@ func TestLambdaCloud_FromChunk(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
 			s := Scanner{}
-			results, err := s.FromData(ctx, true, []byte("LAMBDA_API_KEY="+secrets.MustGetField(t, tt.field)))
+			results, err := detectors.FromData(ctx, s, true, []byte("LAMBDA_API_KEY="+secrets.MustGetField(t, tt.field)))
 			if err != nil || len(results) != 1 {
 				t.Fatal("expected one Lambda Cloud credential")
 			}

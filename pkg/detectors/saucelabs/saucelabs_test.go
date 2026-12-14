@@ -54,7 +54,7 @@ func TestSauceLabs_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -120,7 +120,7 @@ func TestSauceLabs_BaseURL(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			data := fmt.Sprintf("saucelabs_username: john.smith\nsaucelabs_key: %s\nurl: %s\n", validKey, test.baseURL)
-			results, err := Scanner{}.FromData(context.Background(), false, []byte(data))
+			results, err := detectors.FromData(context.Background(), Scanner{}, false, []byte(data))
 			if err != nil {
 				t.Fatalf("error = %v", err)
 			}
@@ -218,7 +218,7 @@ func TestSauceLabs_FromData_ProxyForbidden(t *testing.T) {
 	s := Scanner{client: common.ConstantResponseHttpClient(403, "<html><body>403 Forbidden</body></html>")}
 	data := fmt.Sprintf("saucelabs_username: john.smith\nsaucelabs_key: %s\n", validKey)
 
-	results, err := s.FromData(context.Background(), true, []byte(data))
+	results, err := detectors.FromData(context.Background(), s, true, []byte(data))
 	if err != nil {
 		t.Fatalf("error = %v", err)
 	}
@@ -318,7 +318,7 @@ func TestSauceLabs_FromData_Regions(t *testing.T) {
 			transport := &regionTransport{user: "john.smith", responses: test.responses}
 			s := Scanner{client: &http.Client{Transport: transport}}
 
-			results, err := s.FromData(context.Background(), true, []byte(test.data))
+			results, err := detectors.FromData(context.Background(), s, true, []byte(test.data))
 			if err != nil {
 				t.Fatalf("error = %v", err)
 			}

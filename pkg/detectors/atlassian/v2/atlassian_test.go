@@ -56,7 +56,7 @@ func TestAtlassian_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
 			require.NoError(t, err)
 
 			if len(results) != len(test.want) {
@@ -114,7 +114,7 @@ func TestAtlassian_SecretParts_KeyAndOrgId(t *testing.T) {
 		[INFO] Response received: 200 OK
 		`, key, orgId)
 
-		results, err := d.FromData(context.Background(), true, []byte(input))
+		results, err := detectors.FromData(context.Background(), d, true, []byte(input))
 		require.NoError(t, err)
 		require.Len(t, results, 1, "mismatch in result count: expected %d, got %d", 1, len(results))
 		result := results[0]
@@ -152,7 +152,7 @@ func TestAtlassian_SecretParts_KeyOnly(t *testing.T) {
 		[INFO] Response received: 200 OK
 		`, key)
 
-		results, err := d.FromData(context.Background(), true, []byte(input))
+		results, err := detectors.FromData(context.Background(), d, true, []byte(input))
 		require.NoError(t, err)
 		require.Len(t, results, 1, "mismatch in result count: expected %d, got %d", 1, len(results))
 		result := results[0]

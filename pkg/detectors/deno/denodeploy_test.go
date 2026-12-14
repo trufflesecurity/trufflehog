@@ -2,6 +2,7 @@ package denodeploy
 
 import (
 	"context"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"testing"
 )
 
@@ -67,7 +68,7 @@ export DENO_DEPLOY_TOKEN="ddp_QLbDfRlMKpXSf3oCz20Hp8wVVxThDwlwhFbV""`,
 		t.Run(test.name, func(t *testing.T) {
 			s := Scanner{}
 
-			results, err := s.FromData(context.Background(), false, []byte(test.data))
+			results, err := detectors.FromData(context.Background(), s, false, []byte(test.data))
 			if err != nil {
 				t.Errorf("DenoDeploy.FromData() error = %v", err)
 				return

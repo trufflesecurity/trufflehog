@@ -144,7 +144,7 @@ func TestHashiCorpVaultAuth_FromChunk(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.s.UseCloudEndpoint(true)
 			tt.s.UseFoundEndpoints(true)
-			got, err := tt.s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)
+			got, err := detectors.FromData(tt.args.ctx, tt.s, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("HashiCorpVaultAuth.FromData() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -182,7 +182,7 @@ func TestHashiCorpVaultAuth_WithCustomEndpoint(t *testing.T) {
 	s.SetConfiguredEndpoints(vaultUrl)
 	data := fmt.Appendf(nil, "hashicorp config:\nrole_id: %s\nsecret_id: %s", roleId, secretId)
 
-	results, err := s.FromData(context.Background(), true, data)
+	results, err := detectors.FromData(context.Background(), s, true, data)
 	if err != nil {
 		t.Fatalf("unexpected error from FromData: %v", err)
 	}
@@ -216,7 +216,7 @@ func BenchmarkFromData(benchmark *testing.B) {
 		benchmark.Run(name, func(b *testing.B) {
 			b.ResetTimer()
 			for n := 0; n < b.N; n++ {
-				_, err := s.FromData(ctx, false, data)
+				_, err := detectors.FromData(ctx, s, false, data)
 				if err != nil {
 					b.Fatal(err)
 				}

@@ -2,6 +2,7 @@ package coinbase
 
 import (
 	"context"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"testing"
 )
 
@@ -104,7 +105,7 @@ func TestCoinbase_Pattern(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			s := Scanner{}
 
-			results, err := s.FromData(context.Background(), false, []byte(test.data))
+			results, err := detectors.FromData(context.Background(), s, false, []byte(test.data))
 			if err != nil {
 				t.Errorf("Coinbase.FromData() error = %v", err)
 				return
