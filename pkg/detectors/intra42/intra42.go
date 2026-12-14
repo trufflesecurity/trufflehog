@@ -40,12 +40,18 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Intra42 secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Intra42 client secret in the input with every client ID.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(idMatches))
 	for _, match := range matches {
 		if len(match) != 2 {
 			continue
@@ -58,23 +64,22 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			}
 			resIdMatch := strings.TrimSpace(idMatch[1])
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Intra42,
-				Raw:          []byte(resMatch),
 				SecretParts:  map[string]string{"key": resMatch},
-			}
-
-			if verify {
-				client := s.getClient()
-				isVerified, verificationErr := verifyIntra42(ctx, client, resMatch, resIdMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resMatch)
-			}
-
-			results = append(results, s1)
+				// The client ID is not a secret part, so Verify reads it from here.
+				VerificationContext: map[string]string{"id": resIdMatch},
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+			})
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks an Intra42 client secret and ID against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyIntra42(ctx, s.getClient(), candidate.SecretParts["key"], candidate.VerificationContext["id"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func (s Scanner) getClient() *http.Client {

@@ -39,33 +39,34 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify GitBook personal API tokens in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
+// Detect finds unique GitBook API tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	tokens := make(map[string]struct{})
-	for _, match := range apiTokenPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, match := range apiTokenPat.FindAllStringSubmatch(string(input.Data), -1) {
 		tokens[match[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(tokens))
 	for token := range tokens {
-		r := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_GitBook,
-			Raw:          []byte(token),
 			SecretParts:  map[string]string{"key": token},
-		}
-
-		if verify {
-			client := cmp.Or(s.client, defaultClient)
-			endpoint := cmp.Or(s.endpoint, defaultEndpoint)
-			isVerified, vErr := verifyToken(ctx, client, endpoint, token)
-			r.Verified = isVerified
-			r.SetVerificationError(vErr, token)
-		}
-
-		results = append(results, r)
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+		})
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a GitBook API token against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := cmp.Or(s.client, defaultClient)
+	endpoint := cmp.Or(s.endpoint, defaultEndpoint)
+	isVerified, err := verifyToken(ctx, client, endpoint, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 // verifyToken reads the profile of the token's owner.

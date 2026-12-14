@@ -45,8 +45,13 @@ func (s Scanner) getClient() *http.Client {
 }
 
 // FromData will find and optionally verify Hasura secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Hasura admin secret in the input with every Hasura cloud domain.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var uniqueKeyMatches, uniqueDomainMatches = make(map[string]struct{}), make(map[string]struct{})
 
@@ -58,36 +63,28 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueDomainMatches[match[1]] = struct{}{}
 	}
 
-	// Logic: For each key, try to verify against each found domain.
-	// Stop and record a verified finding on the first successful match.
+	candidates := make([]detectors.Candidate, 0, len(uniqueKeyMatches)*len(uniqueDomainMatches))
 	for key := range uniqueKeyMatches {
 		for domain := range uniqueDomainMatches {
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Hasura,
-				Raw:          []byte(key),
 				SecretParts: map[string]string{
 					"domain": domain,
 					"key":    key,
 				},
-				RawV2: fmt.Appendf([]byte(""), "%s:%s", domain, key),
-			}
-
-			if verify {
-				isVerified, extraData, verificationErr := s.verifyHasura(ctx, s.getClient(), domain, key)
-				s1.Verified = isVerified
-				s1.ExtraData = extraData
-				s1.SetVerificationError(verificationErr, key)
-			}
-
-			results = append(results, s1)
-			// If we successfully verified this key with a domain, we don't need to check it against other domains.
-			if s1.Verified {
-				break
-			}
+				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"domain", "key"}, Delimiter: ":"},
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Hasura admin secret against its domain.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, extraData, verificationErr := s.verifyHasura(ctx, s.getClient(), candidate.SecretParts["domain"], candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData, VerificationError: verificationErr}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

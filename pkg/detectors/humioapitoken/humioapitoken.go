@@ -62,56 +62,62 @@ func (s Scanner) Description() string {
 	return "Humio/CrowdStrike Falcon LogScale is a log management platform. API tokens grant read/write access to a specific LogScale repository via the REST and GraphQL APIs."
 }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
+// Detect finds Humio/LogScale API tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	tokenMatches := make(map[string]struct{})
-	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, match := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		t := strings.TrimSpace(match[1])
 		tokenMatches[t] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(tokenMatches))
 	for token := range tokenMatches {
-		r := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_HumioAPIToken,
-			Raw:          []byte(token),
 			SecretParts:  map[string]string{"key": token},
 			ExtraData:    map[string]string{"token_type": humioTokenType(token)},
-		}
-
-		if verify {
-			client := s.VerificationClient(cmp.Or(s.client, defaultClient))
-
-			// Verification only targets known SaaS regions (US via
-			// CloudEndpoint, EU via additionalCloudEndpoints) plus any
-			// endpoints explicitly configured by the operator (e.g.
-			// self-hosted instances). URLs discovered in scanned data are
-			// not used — arbitrary hosts can return 403 for non-auth
-			// reasons (WAF, CDN), causing false verification.
-			//
-			// Only non-nil errors overwrite lastErr so that a clean 401
-			// from the wrong region doesn't erase a transient failure
-			// (500, timeout) from a region that might be authoritative.
-			var lastErr error
-			for _, baseURL := range s.Endpoints(additionalCloudEndpoints...) {
-				isVerified, vErr := verifyAPIToken(ctx, client, baseURL, token)
-				r.Verified = isVerified
-				if vErr != nil {
-					lastErr = vErr
-				}
-				if isVerified {
-					lastErr = nil
-					r.ExtraData["endpoint"] = baseURL
-					break
-				}
-			}
-			r.SetVerificationError(lastErr, token)
-		}
-
-		results = append(results, r)
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+		})
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Humio/LogScale API token against the known SaaS regions and any configured endpoints.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	token := candidate.SecretParts["key"]
+	client := s.VerificationClient(cmp.Or(s.client, defaultClient))
+
+	// Verification only targets known SaaS regions (US via
+	// CloudEndpoint, EU via additionalCloudEndpoints) plus any
+	// endpoints explicitly configured by the operator (e.g.
+	// self-hosted instances). URLs discovered in scanned data are
+	// not used — arbitrary hosts can return 403 for non-auth
+	// reasons (WAF, CDN), causing false verification.
+	//
+	// Only non-nil errors overwrite lastErr so that a clean 401
+	// from the wrong region doesn't erase a transient failure
+	// (500, timeout) from a region that might be authoritative.
+	var verification detectors.VerificationResult
+	var lastErr error
+	for _, baseURL := range s.Endpoints(additionalCloudEndpoints...) {
+		isVerified, vErr := verifyAPIToken(ctx, client, baseURL, token)
+		verification.Verified = isVerified
+		if vErr != nil {
+			lastErr = vErr
+		}
+		if isVerified {
+			lastErr = nil
+			verification.ExtraData = map[string]string{"endpoint": baseURL}
+			break
+		}
+	}
+	verification.VerificationError = lastErr
+	return verification, nil
 }
 
 // humioTokenType classifies the token based on prefix length: 24-char

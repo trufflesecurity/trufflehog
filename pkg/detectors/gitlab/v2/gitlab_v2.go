@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"maps"
 	"net/http"
 	"strings"
 
@@ -51,10 +50,15 @@ func (s Scanner) Description() string {
 }
 
 // FromData will find and optionally verify Gitlab secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
-	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
+// Detect pairs every GitLab token in the input with every configured endpoint.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)
+
+	var candidates []detectors.Candidate
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
@@ -63,10 +67,8 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		}
 
 		for _, endpoint := range s.Endpoints() {
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Gitlab,
-				Raw:          []byte(resMatch),
-				RawV2:        []byte(resMatch + endpoint),
 				ExtraData: map[string]string{
 					"rotation_guide": "https://howtorotate.com/docs/tutorials/gitlab/",
 					"version":        fmt.Sprintf("%d", s.Version()),
@@ -75,26 +77,16 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 					"key":  resMatch,
 					"host": endpoint,
 				},
-			}
-
-			if verify {
-
-				isVerified, extraData, verificationErr := v1.VerifyGitlab(ctx, s.getClient(), endpoint, resMatch)
-				s1.Verified = isVerified
-				maps.Copy(s1.ExtraData, extraData)
-
-				s1.SetVerificationError(verificationErr, resMatch)
-
-				// for verified keys break out of the endpoint loop to continue to next secret
-				if s1.Verified {
-					results = append(results, s1)
-					break
-				}
-			}
-
-			results = append(results, s1)
+				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "host"}},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a GitLab token against its endpoint.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, extraData, err := v1.VerifyGitlab(ctx, s.getClient(), candidate.SecretParts["host"], candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData, VerificationError: err}, nil
 }

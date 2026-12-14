@@ -47,31 +47,31 @@ func (s Scanner) Description() string {
 	return "Google Gemini API provides access to Google's latest generative AI models for building applications that understand and generate text, images, audio, and code with high performance and low latency."
 }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
-	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
+// Detect finds Google Gemini API keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)
+
+	candidates := make([]detectors.Candidate, 0, len(matches))
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
-
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: s.Type(),
-			Raw:          []byte(resMatch),
 			SecretParts:  map[string]string{"key": resMatch},
 			Redacted:     resMatch[:8] + "...",
-		}
-
-		if verify {
-			isVerified, extraData, verificationErr := s.verify(ctx, resMatch)
-			s1.Verified = isVerified
-			s1.ExtraData = extraData
-			s1.SetVerificationError(verificationErr)
-		}
-
-		results = append(results, s1)
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+		})
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Google Gemini API key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, extraData, err := s.verify(ctx, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData, VerificationError: err}, nil
 }
 
 func (s Scanner) verify(ctx context.Context, key string) (bool, map[string]string, error) {

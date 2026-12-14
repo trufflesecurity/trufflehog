@@ -43,39 +43,43 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Gengo secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Gengo key in the input with every secret.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	secretMatches := secretPat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(secretMatches))
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
 		for _, secretMatch := range secretMatches {
 			resSecretMatch := strings.TrimSpace(secretMatch[1])
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Gengo,
-				Raw:          []byte(resSecretMatch),
 				SecretParts: map[string]string{
 					"key":    resMatch,
 					"secret": resSecretMatch,
 				},
-				RawV2: []byte(resMatch + resSecretMatch),
-			}
-
-			if verify {
-				isVerified, verificationErr := verifyMatch(ctx, client, resSecretMatch, resMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resSecretMatch, resMatch)
-			}
-
-			results = append(results, s1)
+				RawSpec:   detectors.RawSpec{Keys: []string{"secret"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "secret"}},
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Gengo key and secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, verificationErr := verifyMatch(ctx, client, candidate.SecretParts["secret"], candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, resSecretMatch string, resMatch string) (bool, error) {

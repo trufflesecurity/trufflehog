@@ -58,9 +58,14 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 }
 
 // FromData will find and optionally verify GoDaddy API Key and secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every unique GoDaddy key in the input with every unique secret.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	// convert the data to string
-	dataStr := string(data)
+	dataStr := string(input.Data)
 
 	// find all the matching keys and secret in data and make a unique maps of both keys and secret.
 	uniqueKeys, uniqueSecrets := make(map[string]struct{}), make(map[string]struct{})
@@ -73,29 +78,30 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueSecrets[foundSecret[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueKeys)*len(uniqueSecrets))
 	for key := range uniqueKeys {
 		for secret := range uniqueSecrets {
-			result := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_GoDaddy,
-				Raw:          []byte(key),
 				SecretParts:  map[string]string{"key": key},
 				ExtraData:    make(map[string]string),
-			}
-
-			if verify {
-				isVerified, verificationErr := v1.VerifyGoDaddySecret(ctx, s.getClient(), prod, v1.MakeAuthHeaderValue(key, secret))
-
-				result.Verified = isVerified
-				result.SetVerificationError(verificationErr, secret)
-
-				// add the env name in extradata to let user know which env this secret belong to.
-				result.ExtraData["Environment"] = "Prod"
-			}
-
-			results = append(results, result)
+				// The secret is not a secret part, so Verify reads it from here.
+				VerificationContext: map[string]string{"secret": secret},
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
-
+// Verify checks a GoDaddy key and secret against the prod environment.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	authHeader := v1.MakeAuthHeaderValue(candidate.SecretParts["key"], candidate.VerificationContext["secret"])
+	isVerified, err := v1.VerifyGoDaddySecret(ctx, s.getClient(), prod, authHeader)
+	return detectors.VerificationResult{
+		Verified:          isVerified,
+		VerificationError: err,
+		// add the env name in extradata to let user know which env this secret belong to.
+		ExtraData: map[string]string{"Environment": "Prod"},
+	}, nil
 }

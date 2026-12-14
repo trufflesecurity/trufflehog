@@ -46,8 +46,13 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify GitLab OAuth secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every GitLab OAuth client ID in the input with every client secret and every endpoint.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	uniqueIdMatches := make(map[string]struct{})
 	for _, match := range clientIdPat.FindAllStringSubmatch(dataStr, -1) {
@@ -59,42 +64,33 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueSecretMatches[match[1]] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for clientId := range uniqueIdMatches {
-	secretLoop:
 		for clientSecret := range uniqueSecretMatches {
 			for _, endpoint := range s.Endpoints() {
-				s1 := detectors.Result{
+				candidates = append(candidates, detectors.Candidate{
 					DetectorType: s.Type(),
-					Raw:          []byte(clientSecret),
-					RawV2:        []byte(clientId + clientSecret + endpoint),
 					SecretParts: map[string]string{
 						"client_id":     clientId,
 						"client_secret": clientSecret,
 						"endpoint":      endpoint,
 					},
-				}
-
-				if verify {
-					isVerified, verificationErr := verifyMatch(
-						ctx, s.getClient(), endpoint, clientId, clientSecret,
-					)
-					s1.Verified = isVerified
-					s1.SetVerificationError(verificationErr)
-
-					if s1.Verified {
-						// A client_id is bound to a single secret; skip remaining
-						// endpoints and secrets for this client_id.
-						results = append(results, s1)
-						break secretLoop
-					}
-				}
-
-				results = append(results, s1)
+					RawSpec:   detectors.RawSpec{Keys: []string{"client_secret"}},
+					RawV2Spec: &detectors.RawSpec{Keys: []string{"client_id", "client_secret", "endpoint"}},
+				})
 			}
 		}
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify checks a client ID and secret against the candidate's endpoint.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, verificationErr := verifyMatch(
+		ctx, s.getClient(), candidate.SecretParts["endpoint"], candidate.SecretParts["client_id"], candidate.SecretParts["client_secret"],
+	)
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, endpoint string, clientId string, clientSecret string) (bool, error) {

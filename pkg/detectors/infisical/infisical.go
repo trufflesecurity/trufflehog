@@ -3,6 +3,7 @@ package infisical
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -58,52 +59,62 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Infisical service tokens in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
-	// Map each full token to the three-part form sent for verification.
-	uniqueMatches := make(map[string]string)
-	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
-		uniqueMatches[match[1]] = match[2]
+// Detect finds Infisical service tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	uniqueMatches := make(map[string]struct{})
+	for _, match := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
+		uniqueMatches[match[1]] = struct{}{}
 	}
 
-	for resMatch, authToken := range uniqueMatches {
-		s1 := detectors.Result{
+	candidates := make([]detectors.Candidate, 0, len(uniqueMatches))
+	for resMatch := range uniqueMatches {
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Infisical,
-			Raw:          []byte(resMatch),
 			SecretParts:  map[string]string{"key": resMatch},
-		}
-
-		if verify {
-			client := s.VerificationClient(cmp.Or(s.client, defaultClient))
-
-			// Verification targets the Infisical Cloud regions (US and EU)
-			// plus any operator-configured endpoints, such as self-hosted
-			// instances. URLs in the scanned data are never used.
-			//
-			// Only non-nil errors overwrite lastErr so that a clean 404 from
-			// the wrong region doesn't erase a transient failure (429, 5xx,
-			// timeout) from a region that might be authoritative.
-			var lastErr error
-			for _, baseURL := range s.Endpoints(additionalCloudEndpoints...) {
-				isVerified, vErr := verifyServiceToken(ctx, client, baseURL, authToken)
-				s1.Verified = isVerified
-				if vErr != nil {
-					lastErr = vErr
-				}
-				if isVerified {
-					lastErr = nil
-					s1.ExtraData = map[string]string{"endpoint": baseURL}
-					break
-				}
-			}
-			s1.SetVerificationError(lastErr, resMatch)
-		}
-
-		results = append(results, s1)
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+		})
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks an Infisical service token against the cloud regions and any configured endpoints.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	// The three-part form (st.<id>.<secret>) is what authenticates to the API.
+	match := keyPat.FindStringSubmatch(candidate.SecretParts["key"])
+	if match == nil {
+		return detectors.VerificationResult{}, errors.New("not an Infisical service token")
+	}
+	authToken := match[2]
+	client := s.VerificationClient(cmp.Or(s.client, defaultClient))
+
+	// Verification targets the Infisical Cloud regions (US and EU)
+	// plus any operator-configured endpoints, such as self-hosted
+	// instances. URLs in the scanned data are never used.
+	//
+	// Only non-nil errors overwrite lastErr so that a clean 404 from
+	// the wrong region doesn't erase a transient failure (429, 5xx,
+	// timeout) from a region that might be authoritative.
+	var verification detectors.VerificationResult
+	var lastErr error
+	for _, baseURL := range s.Endpoints(additionalCloudEndpoints...) {
+		isVerified, vErr := verifyServiceToken(ctx, client, baseURL, authToken)
+		verification.Verified = isVerified
+		if vErr != nil {
+			lastErr = vErr
+		}
+		if isVerified {
+			lastErr = nil
+			verification.ExtraData = map[string]string{"endpoint": baseURL}
+			break
+		}
+	}
+	verification.VerificationError = lastErr
+	return verification, nil
 }
 
 // verifyServiceToken checks a three-part service token against one Infisical
