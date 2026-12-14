@@ -47,11 +47,38 @@ func TestAzureDevopsPersonalAccessToken_Pattern(t *testing.T) {
 			},
 		},
 		{
+			name: "valid pattern - 84 character token",
+			input: `
+					azure:
+						azure_key: w3ma91es9wAtI5M4QCZd5LxQ3h3ArTG81CZKyipkvuGSfsaR3aWcJQQJ99ztAb7Tc9u6YwD6o1hfAZDOy6JR
+						azure_org_id: WOkQXnjSxCyioEJRa8R6J39cN4Xfyy8CWl1BZksHYsevxVBFzG
+					`,
+			want: []string{"w3ma91es9wAtI5M4QCZd5LxQ3h3ArTG81CZKyipkvuGSfsaR3aWcJQQJ99ztAb7Tc9u6YwD6o1hfAZDOy6JRWOkQXnjSxCyioEJRa8R6J39cN4Xfyy8CWl1BZksHYsevxVBFzG"},
+		},
+		{
+			name: "valid pattern - 84 character token far from keyword",
+			input: `
+					AZURE_DEVOPS_ORG=trufflesecurity-test
+					PERSONAL_ACCESS_TOKEN_FOR_PIPELINE_DEPLOYMENTS=sEH5Ak31MSGQyzUZG1j7BYznOLMtssXKsscrv5LXnPN0wJAn108AJQQJ99UyfQlVxE5jR02YVRbgAZDOdp1X
+					`,
+			want: []string{"sEH5Ak31MSGQyzUZG1j7BYznOLMtssXKsscrv5LXnPN0wJAn108AJQQJ99UyfQlVxE5jR02YVRbgAZDOdp1Xtrufflesecurity-test"},
+		},
+		{
 			name: "invalid pattern",
 			input: `
 					azure:
 						azure_key: uie5tff7m5H5lqnqjhaltetqli90a08p6dhv9rn59uo30jgzw8un
 						azure_org_id: LOKi
+					`,
+			want: nil,
+		},
+		{
+			name: "invalid pattern - 84 character token with wrong signature",
+			input: `
+					azure:
+						azure_key: w3ma91es9wAtI5M4QCZd5LxQ3h3ArTG81CZKyipkvuGSfsaR3aWcJQQJ98ztAb7Tc9u6YwD6o1hfAZDOy6JR
+						azure_key_2: w3ma91es9wAtI5M4QCZd5LxQ3h3ArTG81CZKyipkvuGSfsaR3aWcJQQJ99ztAb7Tc9u6YwD6o1hfAZDXy6JR
+						azure_org_id: WOkQXnjSxCyioEJRa8R6J39cN4Xfyy8CWl1BZksHYsevxVBFzG
 					`,
 			want: nil,
 		},
