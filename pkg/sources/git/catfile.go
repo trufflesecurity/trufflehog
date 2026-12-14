@@ -2,6 +2,7 @@ package git
 
 import (
 	"bufio"
+	stdcontext "context"
 	"errors"
 	"fmt"
 	"io"
@@ -19,6 +20,10 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/sources"
 )
 
+// binaryFileTimeout limits each binary file, from asking git for it to reading
+// the last byte, like the old per-file git cat-file. Tests shorten it.
+var binaryFileTimeout = 60 * time.Second
+
 // errBlobUnavailable means the blob reader could not hand over a blob. Nothing
 // has been reported for the file yet, so the caller can read it another way.
 var errBlobUnavailable = errors.New("blob not available from git cat-file --batch")
@@ -35,11 +40,16 @@ type blobReader struct {
 	cancel context.CancelFunc
 	stdin  io.WriteCloser
 	stdout *bufio.Reader
-	stderr lockedBuffer
+	stderr *lockedBuffer
+	// served counts the blobs the current git has handed over in full.
+	served int
 
-	// broken is set once the pipe may be out of step with our requests, or git
-	// would not start. After that every request fails and callers fall back.
+	// broken is set once the pipe may be out of step with our requests. The
+	// next request stops that git and starts a new one.
 	broken bool
+	// failed is set when git would not start, or broke before handing over a
+	// single blob. After that every request fails and callers fall back.
+	failed bool
 }
 
 // lockedBuffer collects git's stderr. exec writes to it from its own goroutine
@@ -71,7 +81,8 @@ func (b *blobReader) start() error {
 	// git gets its own context so close can stop it without ending the scan.
 	ctx, cancel := context.WithCancel(b.ctx)
 	cmd := exec.CommandContext(ctx, "git", "-C", b.gitDir, "cat-file", "--batch")
-	cmd.Stderr = &b.stderr
+	stderr := &lockedBuffer{}
+	cmd.Stderr = stderr
 	cmd.WaitDelay = 5 * time.Second
 
 	stdin, err := cmd.StdinPipe()
@@ -90,6 +101,8 @@ func (b *blobReader) start() error {
 	}
 	b.cmd = cmd
 	b.cancel = cancel
+	b.stderr = stderr
+	b.served = 0
 	b.stdin = stdin
 	b.stdout = bufio.NewReaderSize(stdout, 64*1024)
 	return nil
@@ -114,17 +127,35 @@ func (c *blobContent) Read(p []byte) (int, error) {
 	return c.r.Read(p)
 }
 
-// open asks for one blob and returns a reader over exactly its content. The
-// caller must pass that reader to finish before the next open.
-func (b *blobReader) open(hash string) (*blobContent, error) {
-	if b.broken {
+// ready makes sure a git is running and in step with us, starting a new one
+// if the last one broke. It returns the function that stops that git.
+func (b *blobReader) ready() (context.CancelFunc, error) {
+	if b.failed {
 		return nil, errBlobUnavailable
+	}
+	if b.broken {
+		_ = b.close()
+		b.broken = false
+		if b.served == 0 {
+			// This git never worked, so a new one is unlikely to either.
+			b.failed = true
+			return nil, errBlobUnavailable
+		}
 	}
 	if b.cmd == nil {
 		if err := b.start(); err != nil {
-			b.broken = true
+			b.failed = true
 			return nil, fmt.Errorf("%w: starting git: %w", errBlobUnavailable, err)
 		}
+	}
+	return b.cancel, nil
+}
+
+// open asks for one blob and returns a reader over exactly its content. The
+// caller must pass that reader to finish before the next open.
+func (b *blobReader) open(hash string) (*blobContent, error) {
+	if _, err := b.ready(); err != nil {
+		return nil, err
 	}
 	if _, err := io.WriteString(b.stdin, hash+"\n"); err != nil {
 		b.broken = true
@@ -176,6 +207,7 @@ func (b *blobReader) finish(content *blobContent) error {
 		b.broken = true
 		return fmt.Errorf("git cat-file --batch: no newline after content: %w", err)
 	}
+	b.served++
 	return nil
 }
 
@@ -193,7 +225,9 @@ func (b *blobReader) close() error {
 	}
 	stop := time.AfterFunc(5*time.Second, b.cancel)
 	defer stop.Stop()
-	return b.cmd.Wait()
+	err := b.cmd.Wait()
+	b.cmd = nil
+	return err
 }
 
 // handleBinaryBlob does what HandleBinary does, but reads the file by blob name
@@ -218,9 +252,17 @@ func handleBinaryBlob(
 		return nil
 	}
 
-	// Same limit HandleBinary puts on each file.
-	const fileTimeout = 60 * time.Second
-	handlers.SetArchiveMaxTimeout(fileTimeout)
+	handlers.SetArchiveMaxTimeout(binaryFileTimeout)
+	handleCtx, cancel := context.WithTimeoutCause(fileCtx, binaryFileTimeout, errors.New("binary file timeout"))
+	defer cancel()
+
+	// When the deadline passes, stop git. That ends any read still waiting on
+	// it, and the next file starts a new git.
+	stopGit, err := blobs.ready()
+	if err != nil {
+		return err
+	}
+	defer stdcontext.AfterFunc(handleCtx, stopGit)()
 
 	content, err := blobs.open(blobHash)
 	if err != nil {
@@ -229,9 +271,6 @@ func handleBinaryBlob(
 	defer func() {
 		err = errors.Join(err, blobs.finish(content))
 	}()
-
-	handleCtx, cancel := context.WithTimeoutCause(fileCtx, fileTimeout, errors.New("binary file timeout"))
-	defer cancel()
 
 	return handlers.HandleFile(handleCtx, content, chunkSkel, reporter, handlers.WithSkipArchives(skipArchives))
 }

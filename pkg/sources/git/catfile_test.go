@@ -2,6 +2,7 @@ package git
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -111,12 +113,12 @@ func TestBlobReaderNotARepo(t *testing.T) {
 	_, err := b.open(strings.Repeat("1", 40))
 	assert.ErrorIs(t, err, errBlobUnavailable)
 
-	// Once git has failed, later requests fail at once instead of retrying.
+	// git broke before handing over a single blob, so the reader gives up
+	// instead of starting a new git for every request.
 	_, err = b.open(strings.Repeat("2", 40))
 	assert.ErrorIs(t, err, errBlobUnavailable)
-	assert.True(t, b.broken)
-
-	assert.Error(t, b.close(), "git exits with an error outside a repository")
+	assert.True(t, b.failed)
+	assert.NoError(t, b.close())
 }
 
 func TestBlobReaderCloseWithoutStart(t *testing.T) {
@@ -242,4 +244,96 @@ func TestBlobReaderLateRead(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, b.finish(next))
 	assert.Equal(t, text, got)
+}
+
+func TestBlobReaderRestartsAfterBreak(t *testing.T) {
+	repo := newCatFileTestRepo(t)
+	text := []byte("hello\n")
+	textHash := runGitForTest(t, repo, text, "hash-object", "-w", "--stdin")
+
+	b := newBlobReader(context.Background(), filepath.Join(repo, ".git"))
+	defer func() { assert.NoError(t, b.close()) }()
+
+	read := func() []byte {
+		content, err := b.open(textHash)
+		require.NoError(t, err)
+		got, err := io.ReadAll(content)
+		require.NoError(t, err)
+		require.NoError(t, b.finish(content))
+		return got
+	}
+	assert.Equal(t, text, read())
+
+	// As when a read failed partway through a blob.
+	first := b.cmd
+	b.broken = true
+	assert.Equal(t, text, read())
+	assert.NotSame(t, first, b.cmd, "a new git serves the request")
+}
+
+type failingReporter struct{}
+
+func (failingReporter) ChunkOk(context.Context, sources.Chunk) error { return errors.New("stop") }
+func (failingReporter) ChunkErr(context.Context, error) error        { return nil }
+
+type collectingReporter struct{ data []byte }
+
+func (c *collectingReporter) ChunkOk(_ context.Context, chunk sources.Chunk) error {
+	c.data = append(c.data, chunk.Data...)
+	return nil
+}
+func (*collectingReporter) ChunkErr(context.Context, error) error { return nil }
+
+// TestHandleBinaryBlobEarlyReturn makes HandleFile return while its handler is
+// still reading a large blob, then reads a small one. The small one must come
+// back whole, through the same git.
+func TestHandleBinaryBlobEarlyReturn(t *testing.T) {
+	repo := newCatFileTestRepo(t)
+	var big bytes.Buffer
+	for i := 0; big.Len() < 8<<20; i++ {
+		fmt.Fprintf(&big, "line %d of the big file\n", i)
+	}
+	bigHash := runGitForTest(t, repo, big.Bytes(), "hash-object", "-w", "--stdin")
+	small := []byte("small file content\nsecond line\n")
+	smallHash := runGitForTest(t, repo, small, "hash-object", "-w", "--stdin")
+
+	ctx := context.Background()
+	b := newBlobReader(ctx, filepath.Join(repo, ".git"))
+	defer func() { assert.NoError(t, b.close()) }()
+
+	for i := 0; i < 10; i++ {
+		err := handleBinaryBlob(ctx, b, failingReporter{}, &sources.Chunk{}, plumbing.ZeroHash, bigHash, "big.dat", false)
+		require.Error(t, err)
+		require.NotErrorIs(t, err, errBlobUnavailable)
+
+		got := &collectingReporter{}
+		err = handleBinaryBlob(ctx, b, got, &sources.Chunk{}, plumbing.ZeroHash, smallHash, "small.dat", false)
+		require.NoError(t, err, "round %d", i)
+		require.Equal(t, small, got.data, "round %d", i)
+	}
+}
+
+// TestHandleBinaryBlobStalledGit uses a git that never answers. The file must
+// give up at the deadline instead of waiting forever.
+func TestHandleBinaryBlobStalledGit(t *testing.T) {
+	bin := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(bin, "git"), []byte("#!/bin/sh\nexec sleep 600\n"), 0o755))
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	defer func(old time.Duration) { binaryFileTimeout = old }(binaryFileTimeout)
+	binaryFileTimeout = time.Second
+
+	ctx := context.Background()
+	b := newBlobReader(ctx, t.TempDir())
+	done := make(chan error, 1)
+	go func() {
+		done <- handleBinaryBlob(ctx, b, &collectingReporter{}, &sources.Chunk{}, plumbing.ZeroHash, strings.Repeat("1", 40), "x.bin", false)
+	}()
+	select {
+	case err := <-done:
+		assert.ErrorIs(t, err, errBlobUnavailable)
+	case <-time.After(20 * time.Second):
+		t.Fatal("still waiting on git long after the deadline")
+	}
+	// git was killed at the deadline, so close reports that.
+	assert.Error(t, b.close())
 }
