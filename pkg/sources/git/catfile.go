@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
@@ -31,13 +32,33 @@ type blobReader struct {
 	gitDir string
 
 	cmd    *exec.Cmd
+	cancel context.CancelFunc
 	stdin  io.WriteCloser
 	stdout *bufio.Reader
-	stderr strings.Builder
+	stderr lockedBuffer
 
 	// broken is set once the pipe may be out of step with our requests, or git
 	// would not start. After that every request fails and callers fall back.
 	broken bool
+}
+
+// lockedBuffer collects git's stderr. exec writes to it from its own goroutine
+// while open may read it, so both take a lock.
+type lockedBuffer struct {
+	mu  sync.Mutex
+	buf strings.Builder
+}
+
+func (l *lockedBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.buf.Write(p)
+}
+
+func (l *lockedBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.buf.String()
 }
 
 // newBlobReader returns a reader for the repository at gitDir. git starts on the
@@ -47,30 +68,55 @@ func newBlobReader(ctx context.Context, gitDir string) *blobReader {
 }
 
 func (b *blobReader) start() error {
-	cmd := exec.CommandContext(b.ctx, "git", "-C", b.gitDir, "cat-file", "--batch")
+	// git gets its own context so close can stop it without ending the scan.
+	ctx, cancel := context.WithCancel(b.ctx)
+	cmd := exec.CommandContext(ctx, "git", "-C", b.gitDir, "cat-file", "--batch")
 	cmd.Stderr = &b.stderr
 	cmd.WaitDelay = 5 * time.Second
 
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
+		cancel()
 		return err
 	}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
+		cancel()
 		return err
 	}
 	if err := cmd.Start(); err != nil {
+		cancel()
 		return err
 	}
 	b.cmd = cmd
+	b.cancel = cancel
 	b.stdin = stdin
 	b.stdout = bufio.NewReaderSize(stdout, 64*1024)
 	return nil
 }
 
+// blobContent reads one blob's content from the shared pipe. The file handlers
+// can keep reading after HandleFile returns early, so reads take a lock and fail
+// once finish has closed the reader. Otherwise a late read could take bytes that
+// belong to the next blob.
+type blobContent struct {
+	mu     sync.Mutex
+	r      *io.LimitedReader
+	closed bool
+}
+
+func (c *blobContent) Read(p []byte) (int, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.closed {
+		return 0, io.ErrClosedPipe
+	}
+	return c.r.Read(p)
+}
+
 // open asks for one blob and returns a reader over exactly its content. The
 // caller must pass that reader to finish before the next open.
-func (b *blobReader) open(hash string) (*io.LimitedReader, error) {
+func (b *blobReader) open(hash string) (*blobContent, error) {
 	if b.broken {
 		return nil, errBlobUnavailable
 	}
@@ -106,7 +152,7 @@ func (b *blobReader) open(hash string) (*io.LimitedReader, error) {
 		return nil, fmt.Errorf("%w: unexpected reply %q", errBlobUnavailable, header)
 	}
 
-	content := &io.LimitedReader{R: b.stdout, N: size}
+	content := &blobContent{r: &io.LimitedReader{R: b.stdout, N: size}}
 	if fields[1] != "blob" {
 		_ = b.finish(content)
 		return nil, fmt.Errorf("%w: %s is a %s", errBlobUnavailable, hash, fields[1])
@@ -114,10 +160,15 @@ func (b *blobReader) open(hash string) (*io.LimitedReader, error) {
 	return content, nil
 }
 
-// finish reads whatever the caller left of the content, and the newline after
-// it, so the next reply starts where open expects it.
-func (b *blobReader) finish(content *io.LimitedReader) error {
-	if _, err := io.Copy(io.Discard, content); err != nil {
+// finish closes content, waiting for any read still in progress, then reads
+// whatever is left of it and the newline after it, so the next reply starts
+// where open expects it.
+func (b *blobReader) finish(content *blobContent) error {
+	content.mu.Lock()
+	content.closed = true
+	content.mu.Unlock()
+
+	if _, err := io.Copy(io.Discard, content.r); err != nil {
 		b.broken = true
 		return err
 	}
@@ -128,12 +179,20 @@ func (b *blobReader) finish(content *io.LimitedReader) error {
 	return nil
 }
 
-// close stops git, if it was started.
+// close stops git, if it was started. git exits when it sees stdin close,
+// unless it is stuck writing a reply nobody will read, so it is stopped at once
+// when the pipe is out of step, and after a short wait otherwise.
 func (b *blobReader) close() error {
 	if b.cmd == nil {
 		return nil
 	}
+	defer b.cancel()
 	_ = b.stdin.Close()
+	if b.broken {
+		b.cancel()
+	}
+	stop := time.AfterFunc(5*time.Second, b.cancel)
+	defer stop.Stop()
 	return b.cmd.Wait()
 }
 

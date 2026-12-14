@@ -2,12 +2,14 @@ package git
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -168,4 +170,76 @@ func TestScanCommitsBinaryFiles(t *testing.T) {
 	for i, commit := range commits {
 		assert.Equal(t, versions[i], got[commit], "data.bin in commit %d", i)
 	}
+}
+
+// writeBigBlob stores a blob larger than the pipe and read buffers, so git is
+// still writing it when nobody reads.
+func writeBigBlob(t *testing.T, repo string) string {
+	t.Helper()
+	content := bytes.Repeat([]byte("0123456789abcdef"), 1<<17) // 2 MiB
+	return runGitForTest(t, repo, content, "hash-object", "-w", "--stdin")
+}
+
+func TestBlobReaderCloseMidBlob(t *testing.T) {
+	for _, broken := range []bool{true, false} {
+		t.Run(fmt.Sprintf("broken=%v", broken), func(t *testing.T) {
+			repo := newCatFileTestRepo(t)
+			big := writeBigBlob(t, repo)
+
+			b := newBlobReader(context.Background(), filepath.Join(repo, ".git"))
+			_, err := b.open(big)
+			require.NoError(t, err)
+			// Leave the content unread, as when the pipe falls out of step.
+			b.broken = broken
+
+			done := make(chan struct{})
+			go func() {
+				_ = b.close()
+				close(done)
+			}()
+			select {
+			case <-done:
+			case <-time.After(20 * time.Second):
+				t.Fatal("close hung with a reply left unread")
+			}
+		})
+	}
+}
+
+func TestBlobReaderLateRead(t *testing.T) {
+	repo := newCatFileTestRepo(t)
+	big := writeBigBlob(t, repo)
+	text := []byte("next blob\n")
+	textHash := runGitForTest(t, repo, text, "hash-object", "-w", "--stdin")
+
+	b := newBlobReader(context.Background(), filepath.Join(repo, ".git"))
+	defer func() { assert.NoError(t, b.close()) }()
+
+	content, err := b.open(big)
+	require.NoError(t, err)
+
+	// A handler that keeps reading after HandleFile has returned.
+	started := make(chan struct{})
+	stopped := make(chan error, 1)
+	go func() {
+		buf := make([]byte, 512)
+		close(started)
+		for {
+			if _, err := content.Read(buf); err != nil {
+				stopped <- err
+				return
+			}
+		}
+	}()
+	<-started
+
+	require.NoError(t, b.finish(content))
+	assert.ErrorIs(t, <-stopped, io.ErrClosedPipe, "reads after finish must fail")
+
+	next, err := b.open(textHash)
+	require.NoError(t, err)
+	got, err := io.ReadAll(next)
+	require.NoError(t, err)
+	require.NoError(t, b.finish(next))
+	assert.Equal(t, text, got)
 }
