@@ -33,52 +33,63 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Sourcegraphcody secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Sourcegraphcody secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_SourcegraphCody,
-			Raw:          []byte(resMatch),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": resMatch},
 		}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-			req, err := http.NewRequestWithContext(ctx, "GET", "https://cody-gateway.sourcegraph.com/v1/limits", nil)
-			req.Header.Add("Authorization", "Bearer "+resMatch)
-			if err != nil {
-				continue
-			}
-			res, err := client.Do(req)
-			if err == nil {
-				defer func() { _ = res.Body.Close() }()
-				if res.StatusCode >= 200 && res.StatusCode < 300 {
-					s1.Verified = true
-				} else if res.StatusCode == 403 || res.StatusCode == 401 {
-					// 403 when the gateway is not configured to accept the token,
-					// 401 when the token is invalid.
-					// The secret is determinately not verified (nothing to do)
-				} else {
-					err = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
-					s1.SetVerificationError(err, resMatch)
-				}
-			} else {
-				s1.SetVerificationError(err, resMatch)
-			}
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Sourcegraphcody candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://cody-gateway.sourcegraph.com/v1/limits", nil)
+	req.Header.Add("Authorization", "Bearer "+resMatch)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			verification.Verified = true
+		} else if res.StatusCode == 403 || res.StatusCode == 401 {
+			// 403 when the gateway is not configured to accept the token,
+			// 401 when the token is invalid.
+			// The secret is determinately not verified (nothing to do)
+		} else {
+			err = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
+			verification.VerificationError = err
+		}
+	} else {
+		verification.VerificationError = err
+	}
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

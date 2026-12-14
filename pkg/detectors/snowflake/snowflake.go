@@ -90,7 +90,13 @@ func meetsSnowflakePasswordRequirements(password string) bool {
 }
 
 // FromData will find and optionally verify Snowflake secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Snowflake account, username and password combinations in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	data := input.Data
 	dataStr := string(data)
 
 	// Find all unique account identifiers
@@ -113,6 +119,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		return nil, nil
 	}
 
+	var candidates []detectors.Candidate
 	for resAccountMatch := range uniqueAccountMatches {
 		for _, resUsernameMatch := range usernameMatches {
 			for _, resPasswordMatch := range passwordMatches {
@@ -121,9 +128,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 					continue
 				}
 
-				s1 := detectors.Result{
+				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_Snowflake,
-					Raw:          []byte(resPasswordMatch),
+					RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 					SecretParts:  map[string]string{"key": resPasswordMatch},
 					ExtraData: map[string]string{
 						"account":  resAccountMatch,
@@ -131,19 +138,17 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 					},
 				}
 
-				if !verify {
-					results = append(results, s1)
-					continue
-				}
-
-				verified, err := verifyMatch(ctx, resAccountMatch, resUsernameMatch, resPasswordMatch)
-				s1.SetVerificationError(err, resPasswordMatch)
-				s1.Verified = verified
-				results = append(results, s1)
+				candidates = append(candidates, s1)
 			}
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Snowflake credential by logging in.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	verified, err := verifyMatch(ctx, candidate.ExtraData["account"], candidate.ExtraData["username"], candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: verified, VerificationError: err}, nil
 }
 
 // verifyMatch attempts to verify a Snowflake credential by making a login request.

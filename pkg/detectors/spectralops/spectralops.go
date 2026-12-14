@@ -43,13 +43,15 @@ func (s Scanner) getClient() *http.Client {
 }
 
 // FromData scans for SpectralOps API tokens and optionally verifies them
-func (s Scanner) FromData(
-	ctx context.Context,
-	verify bool,
-	data []byte,
-) (results []detectors.Result, err error) {
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
-	dataStr := string(data)
+// Detect finds SpectralOps tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	uniqueTokens := make(map[string]struct{})
 	for _, match := range spectralTokenPat.FindAllStringSubmatch(dataStr, -1) {
@@ -57,28 +59,32 @@ func (s Scanner) FromData(
 	}
 
 	for token := range uniqueTokens {
-		result := detectors.Result{
+		result := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_SpectralOps,
-			Raw:          []byte(token),
+			RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
 			SecretParts: map[string]string{
 				"token": token,
 			},
 		}
 
-		if verify {
-			verified, verificationErr := verifySpectralToken(
-				ctx,
-				s.getClient(),
-				token,
-			)
-			result.SetVerificationError(verificationErr, token)
-			result.Verified = verified
-		}
-
-		results = append(results, result)
+		candidates = append(candidates, result)
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify checks one of the SpectralOps tokens against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	token := candidate.SecretParts["token"]
+	var verification detectors.VerificationResult
+	verified, verificationErr := verifySpectralToken(
+		ctx,
+		s.getClient(),
+		token,
+	)
+	verification.VerificationError = verificationErr
+	verification.Verified = verified
+	return verification, nil
 }
 
 func verifySpectralToken(

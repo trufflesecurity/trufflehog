@@ -32,8 +32,15 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Smartsheets secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Smartsheets secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	var uniqueKeys = make(map[string]struct{})
 
@@ -42,22 +49,26 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for key := range uniqueKeys {
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Smartsheets,
-			Raw:          []byte(key),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": key},
 		}
 
-		if verify {
-			isVerified, verificationErr := verifySmartSheetsToken(ctx, client, key)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Smartsheets candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	key := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	isVerified, verificationErr := verifySmartSheetsToken(ctx, client, key)
+	verification.Verified = isVerified
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

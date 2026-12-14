@@ -54,8 +54,13 @@ func (s Scanner) Description() string {
 }
 
 // FromData will find and optionally verify Salesforceoauth2 refresh token in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect combines every Salesforce refresh token in the input with every consumer key and secret.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	uniqueTokenMatches, uniqueKeyMatches, uniqueSecretMatches := make(map[string]struct{}), make(map[string]struct{}), make(map[string]struct{})
 	for _, match := range refreshTokenPat.FindAllStringSubmatch(dataStr, -1) {
@@ -70,34 +75,30 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueSecretMatches[match[1]] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for refreshToken := range uniqueTokenMatches {
 		for key := range uniqueKeyMatches {
 			for secret := range uniqueSecretMatches {
-				s1 := detectors.Result{
+				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_SalesforceRefreshToken,
-					Raw:          []byte(refreshToken),
-					RawV2:        fmt.Appendf([]byte{}, "%s:%s:%s", refreshToken, key, secret),
 					SecretParts: map[string]string{
 						"refresh_token":   refreshToken,
 						"consumer_key":    key,
 						"consumer_secret": secret,
 					},
-				}
-
-				if verify {
-					isVerified, verificationErr := s.verifyMatch(ctx, s.getClient(), refreshToken, key, secret)
-					s1.Verified = isVerified
-					if verificationErr != nil {
-						s1.SetVerificationError(verificationErr, secret)
-					}
-				}
-
-				results = append(results, s1)
+					RawSpec:   detectors.RawSpec{Keys: []string{"refresh_token"}},
+					RawV2Spec: &detectors.RawSpec{Keys: []string{"refresh_token", "consumer_key", "consumer_secret"}, Delimiter: ":"},
+				})
 			}
 		}
 	}
+	return candidates, nil
+}
 
-	return
+// Verify checks a Salesforce refresh token with its consumer key and secret.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := s.verifyMatch(ctx, s.getClient(), candidate.SecretParts["refresh_token"], candidate.SecretParts["consumer_key"], candidate.SecretParts["consumer_secret"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 // verifyMatch attempts to validate a Salesforce Refresh Token.

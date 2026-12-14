@@ -30,14 +30,20 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify RabbitMQ secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds RabbitMQ connection URLs in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var uniqueMatches = make(map[string]string)
 	for _, matches := range keyPat.FindAllStringSubmatch(dataStr, -1) {
 		uniqueMatches[matches[0]] = matches[1]
 	}
 
+	var candidates []detectors.Candidate
 	for urlMatch, password := range uniqueMatches {
 		// Skip common test hosts.
 		if strings.Contains(urlMatch, "127.0.0.1") ||
@@ -59,32 +65,21 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			continue
 		}
 
-		r := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_RabbitMQ,
-			Raw:          []byte(urlMatch),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": urlMatch},
 			Redacted:     strings.TrimSpace(strings.ReplaceAll(parsedURL.String(), password, "********")),
-		}
-
-		if verify {
-			isVerified, verificationErr := s.verify(urlMatch)
-			r.Verified = isVerified
-			if verificationErr != nil {
-				r.SetVerificationError(verificationErr, urlMatch)
-			}
-		}
-
-		if !r.Verified {
-			// Skip unverified findings where the password starts with a `$` - it's almost certainly a variable.
-			if strings.HasPrefix(password, "$") {
-				continue
-			}
-		}
-
-		results = append(results, r)
+		})
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a RabbitMQ connection URL by connecting to it.
+func (s Scanner) Verify(_ context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, verificationErr := s.verify(candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func (s Scanner) verify(url string) (bool, error) {

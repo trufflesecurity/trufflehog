@@ -59,8 +59,13 @@ func (s Scanner) Description() string {
 }
 
 // FromData will find and optionally verify Salesforceoauth2 secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect combines every Salesforce instance in the input with every consumer key and secret.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	uniqueInstanceMatches, uniqueKeyMatches, uniqueSecretMatches := make(map[string]struct{}), make(map[string]struct{}), make(map[string]struct{})
 	for _, match := range instancePat.FindAllStringSubmatch(dataStr, -1) {
@@ -80,44 +85,44 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		return nil, nil
 	}
 
-domainLoop:
+	var candidates []detectors.Candidate
 	for domain := range uniqueInstanceMatches {
 		if invalidHosts.Exists(domain) {
-			continue domainLoop
+			continue
 		}
 
 		for key := range uniqueKeyMatches {
 			for secret := range uniqueSecretMatches {
-				s1 := detectors.Result{
+				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_SalesforceOauth2,
-					Raw:          []byte(secret),
-					RawV2:        fmt.Appendf([]byte{}, "%s:%s:%s", domain, key, secret),
 					SecretParts: map[string]string{
 						"domain":        domain,
 						"client_id":     key,
 						"client_secret": secret,
 					},
-				}
-
-				if verify {
-					isVerified, verificationErr := s.verifyMatch(ctx, s.getClient(), domain, key, secret)
-					s1.Verified = isVerified
-					if verificationErr != nil {
-						if errors.Is(verificationErr, errNoHost) {
-							invalidHosts.Set(domain, struct{}{})
-							continue domainLoop
-						}
-
-						s1.SetVerificationError(verificationErr, secret)
-					}
-				}
-
-				results = append(results, s1)
+					RawSpec:   detectors.RawSpec{Keys: []string{"client_secret"}},
+					RawV2Spec: &detectors.RawSpec{Keys: []string{"domain", "client_id", "client_secret"}, Delimiter: ":"},
+				})
 			}
 		}
 	}
+	return candidates, nil
+}
 
-	return
+// Verify checks a Salesforce client credentials pair against its instance. A host that does not resolve is
+// remembered, and later candidates for it are left unverified without a request.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	domain := candidate.SecretParts["domain"]
+	if invalidHosts.Exists(domain) {
+		return detectors.VerificationResult{}, nil
+	}
+
+	isVerified, err := s.verifyMatch(ctx, s.getClient(), domain, candidate.SecretParts["client_id"], candidate.SecretParts["client_secret"])
+	if errors.Is(err, errNoHost) {
+		invalidHosts.Set(domain, struct{}{})
+		return detectors.VerificationResult{}, nil
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 // verifyMatch attempts to validate a Salesforce Client Credentials pair.

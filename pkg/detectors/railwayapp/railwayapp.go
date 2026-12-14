@@ -55,8 +55,14 @@ func (s Scanner) Description() string {
 }
 
 // FromData will find and optionally verify SaladCloud API Key secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Railway API tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+	var candidates []detectors.Candidate
 
 	// uniqueMatches will hold unique match values and ensure we only process unique matches found in the data string
 	var uniqueMatches = make(map[string]bool)
@@ -70,26 +76,27 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for match := range uniqueMatches {
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_RailwayApp,
-			Raw:          []byte(match),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": match},
 			ExtraData: map[string]string{
 				"rotation_guide": "https://howtorotate.com/docs/tutorials/railwayapp/",
 			},
 		}
 
-		if verify {
-			client := s.getClient()
-			isVerified, verificationErr := verifyRailwayApp(ctx, client, match)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Railway API token.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	match := candidate.SecretParts["key"]
+	client := s.getClient()
+	isVerified, verificationErr := verifyRailwayApp(ctx, client, match)
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

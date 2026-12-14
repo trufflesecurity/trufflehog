@@ -52,8 +52,13 @@ func (s Scanner) Description() string {
 }
 
 // FromData will find and optionally verify SquareApp secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every SquareApp ID in the input with every secret from the same environment.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var uniqueIDMatches, uniqueSecretMatches = make(map[string]struct{}), make(map[string]struct{})
 
@@ -65,6 +70,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueSecretMatches[match] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for id := range uniqueIDMatches {
 		for secret := range uniqueSecretMatches {
 			// if both are not from same env, continue
@@ -72,42 +78,41 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				continue
 			}
 
-			result := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_SquareApp,
-				Raw:          []byte(id),
-				SecretParts:  map[string]string{"key": id},
-				Redacted:     id,
-				ExtraData:    map[string]string{},
-			}
-
-			var isVerified bool
-			var verificationErr error
-
-			// verify against sandbox endpoint
-			if verify && isSandbox(id) {
-				isVerified, verificationErr = verifySquareApp(ctx, client, sandboxEndpoint, id, secret)
-				result.ExtraData["Env"] = "Sandbox"
-			}
-
-			// verify against prod endpoint
-			if verify && !isSandbox(id) {
-				isVerified, verificationErr = verifySquareApp(ctx, client, prodEndpoint, id, secret)
-				result.ExtraData["Env"] = "Production"
-			}
-
-			result.Verified = isVerified
-			result.SetVerificationError(verificationErr)
-
-			results = append(results, result)
-
-			// once a secret is verified with id, remove it from the list
-			if isVerified {
-				delete(uniqueSecretMatches, secret)
-			}
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_SquareApp,
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:         map[string]string{"key": id},
+				Redacted:            id,
+				ExtraData:           map[string]string{},
+				VerificationContext: map[string]string{"secret": secret},
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a SquareApp ID and secret against the sandbox or production endpoint.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	id, secret := candidate.SecretParts["key"], candidate.VerificationContext["secret"]
+
+	// verify against sandbox endpoint
+	if isSandbox(id) {
+		isVerified, verificationErr := verifySquareApp(ctx, client, sandboxEndpoint, id, secret)
+		return detectors.VerificationResult{
+			Verified:          isVerified,
+			VerificationError: verificationErr,
+			ExtraData:         map[string]string{"Env": "Sandbox"},
+		}, nil
+	}
+
+	// verify against prod endpoint
+	isVerified, verificationErr := verifySquareApp(ctx, client, prodEndpoint, id, secret)
+	return detectors.VerificationResult{
+		Verified:          isVerified,
+		VerificationError: verificationErr,
+		ExtraData:         map[string]string{"Env": "Production"},
+	}, nil
 }
 
 func verifySquareApp(ctx context.Context, client *http.Client, endpoint, id, secret string) (bool, error) {

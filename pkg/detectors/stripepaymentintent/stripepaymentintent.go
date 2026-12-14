@@ -46,7 +46,12 @@ func (s Scanner) getClient() *http.Client {
 
 // FromData will find and optionally verify Stripe Payment Intent secrets in a given set of bytes.
 func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	dataStr := string(data)
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Stripe Payment Intent client secret in the input with every secret and publishable key.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	// Stripe client secrets can't be verified on their own, they must be paired with a secret or publishable key.
 	// Secret keys are preferred for verification, but in some real-world cases only publishable keys are present.
@@ -57,58 +62,59 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]dete
 	secretKeys := extractMatches(secretKeyPat, dataStr)
 	publishableKeys := extractMatches(publishableKeyPat, dataStr)
 
-	results := make([]detectors.Result, 0, len(clientSecrets)*(len(secretKeys)+len(publishableKeys)))
+	candidates := make([]detectors.Candidate, 0, len(clientSecrets)*(len(secretKeys)+len(publishableKeys)))
 
 	// Process each client secret against all keys
 	for clientSecret := range clientSecrets {
 		for key := range secretKeys {
-			result := detectors.Result{
+			result := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_StripePaymentIntent,
-				Raw:          []byte(clientSecret),
+				RawSpec:      detectors.RawSpec{Keys: []string{"client_secret"}},
 				SecretParts: map[string]string{
 					"client_secret": clientSecret,
 					"key":           key,
 				},
-				RawV2: []byte(clientSecret + key),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"client_secret", "key"}},
 				ExtraData: map[string]string{
 					"key_type": "secret",
 				},
 			}
 
-			if verify {
-				verified, err := verifyPaymentIntentWithSecretKey(ctx, s.getClient(), clientSecret, key)
-				result.Verified = verified
-				result.SetVerificationError(err)
-			}
-
-			results = append(results, result)
+			candidates = append(candidates, result)
 		}
 
 		for key := range publishableKeys {
-			result := detectors.Result{
+			result := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_StripePaymentIntent,
-				Raw:          []byte(clientSecret),
+				RawSpec:      detectors.RawSpec{Keys: []string{"client_secret"}},
 				SecretParts: map[string]string{
 					"client_secret": clientSecret,
 					"key":           key,
 				},
-				RawV2: []byte(clientSecret + key),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"client_secret", "key"}},
 				ExtraData: map[string]string{
 					"key_type": "publishable",
 				},
 			}
 
-			if verify {
-				verified, err := verifyPaymentIntentWithPublishableKey(ctx, s.getClient(), clientSecret, key)
-				result.Verified = verified
-				result.SetVerificationError(err)
-			}
-
-			results = append(results, result)
+			candidates = append(candidates, result)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a client secret with the secret or publishable key it was paired with.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	clientSecret, key := candidate.SecretParts["client_secret"], candidate.SecretParts["key"]
+	var verified bool
+	var err error
+	if candidate.ExtraData["key_type"] == "publishable" {
+		verified, err = verifyPaymentIntentWithPublishableKey(ctx, s.getClient(), clientSecret, key)
+	} else {
+		verified, err = verifyPaymentIntentWithSecretKey(ctx, s.getClient(), clientSecret, key)
+	}
+	return detectors.VerificationResult{Verified: verified, VerificationError: err}, nil
 }
 
 // Helper function to extract matches into a map for uniqueness

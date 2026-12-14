@@ -36,41 +36,52 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Recharge Payment secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Recharge Payment secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+	var candidates []detectors.Candidate
 
 	for _, tokenPat := range tokenPats {
 		tokens := tokenPat.FindAllString(dataStr, -1)
 
 		for _, token := range tokens {
-			result := detectors.Result{
+			result := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_RechargePayments,
-				Raw:          []byte(token),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts:  map[string]string{"key": token},
 			}
-			if verify {
-				client := common.SaneHttpClient()
-				req, err := http.NewRequestWithContext(ctx, "GET", verifyURL, nil)
-				if err != nil {
-					continue
-				}
-				req.Header.Add("Content-Type", "application/json")
-				req.Header.Add("X-Recharge-Access-Token", token)
-				res, err := client.Do(req)
-				if err == nil {
-					_ = res.Body.Close() // The request body is unused.
 
-					if res.StatusCode == http.StatusOK {
-						result.Verified = true
-					}
-				}
-			}
-
-			results = append(results, result)
+			candidates = append(candidates, result)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Recharge Payment secret.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	token := candidate.SecretParts["key"]
+	var verified bool
+	client := common.SaneHttpClient()
+	req, err := http.NewRequestWithContext(ctx, "GET", verifyURL, nil)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	req.Header.Add("Content-Type", "application/json")
+	req.Header.Add("X-Recharge-Access-Token", token)
+	res, err := client.Do(req)
+	if err == nil {
+		_ = res.Body.Close() // The request body is unused.
+
+		if res.StatusCode == http.StatusOK {
+			verified = true
+		}
+	}
+	return detectors.VerificationResult{Verified: verified}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

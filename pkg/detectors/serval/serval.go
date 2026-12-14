@@ -62,8 +62,16 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Serval API keys in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+//
+// It doesn't use detectors.FromData because a secret belongs to exactly one client ID: once a pair verifies, the
+// secret's remaining pairs are neither verified nor reported, which only spends rate limit.
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Serval API key secrets in the input and pairs each with every client ID found.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	secrets := make(map[string]string)
 	for _, match := range secretPat.FindAllStringSubmatch(dataStr, -1) {
@@ -83,13 +91,14 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		ids[strings.ToLower(match[1])] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for secret, tag := range secrets {
 		// Verification needs the client ID, so a secret found without one
 		// is still reported, unverified.
 		if len(ids) == 0 {
-			results = append(results, detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Serval,
-				Raw:          []byte(secret),
+				RawSpec:      detectors.RawSpec{Keys: []string{"client_secret"}},
 				SecretParts:  map[string]string{"client_secret": secret},
 				ExtraData:    map[string]string{"key_type": keyTypes[tag]},
 			})
@@ -97,43 +106,42 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		}
 
 		for id := range ids {
-			r := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_Serval,
-				Raw:          []byte(secret),
-				RawV2:        []byte(id + ":" + secret),
-				SecretParts:  map[string]string{"client_id": id, "client_secret": secret},
-				ExtraData:    map[string]string{"key_type": keyTypes[tag]},
-			}
-
-			// Only public API keys can exchange credentials at the public
-			// token endpoint. It rejects worker keys with the same 401 as a
-			// wrong secret, so verifying them would report live keys as
-			// invalid.
-			if verify && tag == "pk" {
-				client := cmp.Or(s.client, defaultClient)
-				endpoints := s.endpoints
-				if len(endpoints) == 0 {
-					endpoints = regionEndpoints
-				}
-				isVerified, endpoint, vErr := verifyInRegions(ctx, client, endpoints, id, secret)
-				r.Verified = isVerified
-				if isVerified {
-					r.ExtraData["endpoint"] = endpoint
-				}
-				r.SetVerificationError(vErr, secret)
-			}
-
-			results = append(results, r)
-
-			// A secret belongs to exactly one client ID, so once a pair
-			// verifies, trying the remaining IDs only spends rate limit.
-			if r.Verified {
-				break
-			}
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_Serval,
+				RawSpec:             detectors.RawSpec{Keys: []string{"client_secret"}},
+				RawV2Spec:           &detectors.RawSpec{Keys: []string{"client_id", "client_secret"}, Delimiter: ":"},
+				SecretParts:         map[string]string{"client_id": id, "client_secret": secret},
+				ExtraData:           map[string]string{"key_type": keyTypes[tag]},
+				VerificationContext: map[string]string{"tag": tag},
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Serval client ID / secret pair in every region.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	id, secret := candidate.SecretParts["client_id"], candidate.SecretParts["client_secret"]
+	// Only public API keys can exchange credentials at the public
+	// token endpoint. It rejects worker keys with the same 401 as a
+	// wrong secret, so verifying them would report live keys as
+	// invalid.
+	if id == "" || candidate.VerificationContext["tag"] != "pk" {
+		return detectors.VerificationResult{}, nil
+	}
+
+	client := cmp.Or(s.client, defaultClient)
+	endpoints := s.endpoints
+	if len(endpoints) == 0 {
+		endpoints = regionEndpoints
+	}
+	isVerified, endpoint, vErr := verifyInRegions(ctx, client, endpoints, id, secret)
+	verification := detectors.VerificationResult{Verified: isVerified, VerificationError: vErr}
+	if isVerified {
+		verification.ExtraData = map[string]string{"endpoint": endpoint}
+	}
+	return verification, nil
 }
 
 // secretChecksum mirrors Serval's issuer: CRC32 (IEEE) of "<tag>_<random>",

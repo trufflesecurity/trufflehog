@@ -34,46 +34,53 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Salesmate secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Salesmate session token in the input with every domain.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idmatches := domainPat.FindAllStringSubmatch(dataStr, -1)
 
+	var candidates []detectors.Candidate
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 		for _, idmatch := range idmatches {
 			resIdMatch := strings.TrimSpace(idmatch[1])
-			s1 := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_Salesmate,
-				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
-			}
-
-			if verify {
-				url := fmt.Sprintf("https://%s.salesmate.io/apis/v3/companies/1?trackingRecentSearch=true", resIdMatch)
-				req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
-				if err != nil {
-					continue
-				}
-
-				req.Header.Add("Content-Type", "application/json")
-				req.Header.Add("sessionToken", resMatch)
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					}
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_Salesmate,
+				SecretParts:         map[string]string{"key": resMatch},
+				VerificationContext: map[string]string{"domain": resIdMatch},
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+			})
 		}
 
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Salesmate session token against its domain.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	url := fmt.Sprintf("https://%s.salesmate.io/apis/v3/companies/1?trackingRecentSearch=true", candidate.VerificationContext["domain"])
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+
+	req.Header.Add("Content-Type", "application/json")
+	req.Header.Add("sessionToken", candidate.SecretParts["key"])
+	var verified bool
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			verified = true
+		}
+	}
+	return detectors.VerificationResult{Verified: verified}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

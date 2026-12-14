@@ -39,12 +39,18 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Salesforce secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Salesforce instance URL in the input with every access token.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	instanceMatches := instancePat.FindAllStringSubmatch(dataStr, -1)
 	tokenMatches := accessTokenPat.FindAllStringSubmatch(dataStr, -1)
 
+	var candidates []detectors.Candidate
 	for _, instance := range instanceMatches {
 
 		instanceMatch := strings.TrimSpace(instance[0])
@@ -53,55 +59,52 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 			tokenMatch := strings.TrimSpace(token[0])
 
-			s1 := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_Salesforce,
-				Raw:          []byte(tokenMatch),
-				SecretParts:  map[string]string{"key": tokenMatch},
-			}
-
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-
-				req, err := http.NewRequestWithContext(ctx, "GET", instanceMatch+"/services/data/v"+currentVersion+"/query?q=SELECT+name+from+Account", nil)
-				if err != nil {
-					continue
-				}
-				req.Header.Set("Authorization", "Bearer "+tokenMatch)
-
-				res, err := client.Do(req)
-
-				if err != nil {
-					// End execution, append Detector Result if request fails to prevent panic on response body checks
-					s1.SetVerificationError(err, tokenMatch)
-					results = append(results, s1)
-					continue
-				}
-
-				verifiedBodyResponse, err := common.ResponseContainsSubstring(res.Body, "records")
-
-				defer func() { _ = res.Body.Close() }()
-				if res.StatusCode >= 200 && res.StatusCode < 300 && verifiedBodyResponse {
-					s1.Verified = true
-				} else if res.StatusCode >= 200 && res.StatusCode < 300 && !verifiedBodyResponse {
-					s1.Verified = false
-				} else if res.StatusCode == 401 {
-					s1.Verified = false
-				} else {
-					err = fmt.Errorf("request to %v returned status %d with error %+v", res.Request.URL, res.StatusCode, err)
-					s1.SetVerificationError(err, tokenMatch)
-				}
-
-			}
-
-			results = append(results, s1)
-
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_Salesforce,
+				SecretParts:         map[string]string{"key": tokenMatch},
+				VerificationContext: map[string]string{"instance": instanceMatch},
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Salesforce access token against its instance.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	tokenMatch := candidate.SecretParts["key"]
+	instanceMatch := candidate.VerificationContext["instance"]
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	req, err := http.NewRequestWithContext(ctx, "GET", instanceMatch+"/services/data/v"+currentVersion+"/query?q=SELECT+name+from+Account", nil)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	req.Header.Set("Authorization", "Bearer "+tokenMatch)
+
+	res, err := client.Do(req)
+
+	if err != nil {
+		// End execution, append Detector Result if request fails to prevent panic on response body checks
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+
+	verifiedBodyResponse, err := common.ResponseContainsSubstring(res.Body, "records")
+
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode >= 200 && res.StatusCode < 300 && verifiedBodyResponse {
+		return detectors.VerificationResult{Verified: true}, nil
+	} else if res.StatusCode >= 200 && res.StatusCode < 300 && !verifiedBodyResponse {
+		return detectors.VerificationResult{}, nil
+	} else if res.StatusCode == 401 {
+		return detectors.VerificationResult{}, nil
+	}
+	err = fmt.Errorf("request to %v returned status %d with error %+v", res.Request.URL, res.StatusCode, err)
+	return detectors.VerificationResult{VerificationError: err}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

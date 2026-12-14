@@ -35,8 +35,15 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Shopify secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Shopify secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	keyMatches := keyPat.FindAllString(dataStr, -1)
 	domainMatches := domainPat.FindAllString(dataStr, -1)
@@ -47,10 +54,10 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, domainMatch := range domainMatches {
 			domainRes := strings.TrimSpace(domainMatch)
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Shopify,
 				Redacted:     domainRes,
-				Raw:          []byte(key + domainRes),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key", "store_url"}},
 				SecretParts: map[string]string{
 					"key":       key,
 					"store_url": domainRes,
@@ -58,43 +65,48 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			}
 
 			// set key as the primary secret for engine to find the line number
-			s1.SetPrimarySecretValue(key)
+			s1.PrimarySecret = key
 
-			if verify {
-				req, err := http.NewRequestWithContext(ctx, "GET", "https://"+domainRes+"/admin/oauth/access_scopes.json", nil)
-				if err != nil {
-					continue
-				}
-				req.Header.Add("X-Shopify-Access-Token", key)
-				res, err := client.Do(req)
-				if err == nil {
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						shopifyTokenAccessScopes := shopifyTokenAccessScopes{}
-						err := json.NewDecoder(res.Body).Decode(&shopifyTokenAccessScopes)
-						if err == nil {
-							var handleArray []string
-							for _, handle := range shopifyTokenAccessScopes.AccessScopes {
-								handleArray = append(handleArray, handle.Handle)
-
-							}
-							s1.Verified = true
-							s1.ExtraData = map[string]string{
-								"access_scopes": strings.Join(handleArray, ","),
-							}
-						}
-						_ = res.Body.Close()
-					}
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 
 		}
 
 	}
 
-	return results, nil
+	return candidates, nil
 
+}
+
+// Verify checks a Shopify candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	domainRes := candidate.SecretParts["store_url"]
+	key := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://"+domainRes+"/admin/oauth/access_scopes.json", nil)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	req.Header.Add("X-Shopify-Access-Token", key)
+	res, err := client.Do(req)
+	if err == nil {
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			shopifyTokenAccessScopes := shopifyTokenAccessScopes{}
+			err := json.NewDecoder(res.Body).Decode(&shopifyTokenAccessScopes)
+			if err == nil {
+				var handleArray []string
+				for _, handle := range shopifyTokenAccessScopes.AccessScopes {
+					handleArray = append(handleArray, handle.Handle)
+
+				}
+				verification.Verified = true
+				verification.ExtraData = map[string]string{
+					"access_scopes": strings.Join(handleArray, ","),
+				}
+			}
+			_ = res.Body.Close()
+		}
+	}
+	return verification, nil
 }
 
 func (s Scanner) IsFalsePositive(_ detectors.Result) (bool, string) {

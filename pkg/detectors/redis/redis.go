@@ -32,8 +32,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify URI secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Redis connection URLs in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+	var candidates []detectors.Candidate
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	azureMatches := azureRedisPat.FindAllStringSubmatch(dataStr, -1)
@@ -58,29 +64,19 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 		redact := strings.TrimSpace(strings.ReplaceAll(urlMatch, password, "*******"))
 
-		s := detectors.Result{
+		s := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Redis,
-			Raw:          []byte(urlMatch),
+			RawBytes:     []byte(urlMatch),
 			SecretParts: map[string]string{
 				"host":     parsedURL.Host,
 				"password": password,
 			},
-			Redacted:  redact,
-			ExtraData: extraDataFromURL(parsedURL),
+			Redacted:            redact,
+			ExtraData:           extraDataFromURL(parsedURL),
+			VerificationContext: map[string]string{"url": urlMatch},
 		}
 
-		if verify {
-			s.Verified = verifyRedis(ctx, parsedURL)
-		}
-
-		if !s.Verified {
-			// Skip unverified findings where the password starts with a `$` - it's almost certainly a variable.
-			if strings.HasPrefix(password, "$") {
-				continue
-			}
-		}
-
-		results = append(results, s)
+		candidates = append(candidates, s)
 	}
 
 	for _, match := range matches {
@@ -102,32 +98,31 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 		redact := strings.TrimSpace(strings.ReplaceAll(urlMatch, password, "*******"))
 
-		s := detectors.Result{
+		s := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Redis,
-			Raw:          []byte(urlMatch),
+			RawBytes:     []byte(urlMatch),
 			SecretParts: map[string]string{
 				"host":     parsedURL.Host,
 				"password": password,
 			},
-			Redacted:  redact,
-			ExtraData: extraDataFromURL(parsedURL),
+			Redacted:            redact,
+			ExtraData:           extraDataFromURL(parsedURL),
+			VerificationContext: map[string]string{"url": urlMatch},
 		}
 
-		if verify {
-			s.Verified = verifyRedis(ctx, parsedURL)
-		}
-
-		if !s.Verified {
-			// Skip unverified findings where the password starts with a `$` - it's almost certainly a variable.
-			if strings.HasPrefix(password, "$") {
-				continue
-			}
-		}
-
-		results = append(results, s)
+		candidates = append(candidates, s)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Redis connection URL by connecting to it.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	parsedURL, err := url.Parse(candidate.VerificationContext["url"])
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	return detectors.VerificationResult{Verified: verifyRedis(ctx, parsedURL)}, nil
 }
 
 func extraDataFromURL(u *url.URL) map[string]string {

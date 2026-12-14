@@ -35,10 +35,15 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify SpotifyKey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	ctx = context.WithValue(ctx, oauth2.HTTPClient, common.SaneHttpClient())
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
-	dataStr := string(data)
+// Detect finds SpotifyKey secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	matches := secretPat.FindAllStringSubmatch(dataStr, -1)
 	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
@@ -47,32 +52,39 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		resMatch := strings.TrimSpace(match[1])
 		for _, idMatch := range idMatches {
 			idresMatch := strings.TrimSpace(idMatch[1])
-			s1 := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_SpotifyKey,
-				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
+			s1 := detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_SpotifyKey,
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:         map[string]string{"key": resMatch},
+				VerificationContext: map[string]string{"idresMatch": idresMatch},
 			}
 
-			if verify {
-				config := &clientcredentials.Config{
-					ClientID:     idresMatch,
-					ClientSecret: resMatch,
-					TokenURL:     "https://accounts.spotify.com/api/token",
-				}
-				token, err := config.Token(ctx)
-				if err == nil {
-					if token.Type() == "Bearer" {
-						s1.Verified = true
-					}
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a SpotifyKey candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	idresMatch := candidate.VerificationContext["idresMatch"]
+	resMatch := candidate.SecretParts["key"]
+	ctx = context.WithValue(ctx, oauth2.HTTPClient, common.SaneHttpClient())
+	var verification detectors.VerificationResult
+	config := &clientcredentials.Config{
+		ClientID:     idresMatch,
+		ClientSecret: resMatch,
+		TokenURL:     "https://accounts.spotify.com/api/token",
+	}
+	token, err := config.Token(ctx)
+	if err == nil {
+		if token.Type() == "Bearer" {
+			verification.Verified = true
+		}
+	}
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

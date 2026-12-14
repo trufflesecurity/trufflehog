@@ -37,8 +37,13 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify SatismeterWritekey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect combines every SatisMeter project ID in the input with every token and write key.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	uniqueProjectMatches, uniqueWriteKeyMatches, uniqueTokenMatches := make(map[string]struct{}), make(map[string]struct{}), make(map[string]struct{})
 
@@ -54,6 +59,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueTokenMatches[strings.TrimSpace(match[1])] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for projectID := range uniqueProjectMatches {
 		for token := range uniqueTokenMatches {
 			for writeKey := range uniqueWriteKeyMatches {
@@ -62,28 +68,26 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 					continue
 				}
 
-				s1 := detectors.Result{
+				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_SatismeterWritekey,
-					Raw:          []byte(projectID),
 					SecretParts: map[string]string{
 						"project_id": projectID,
 						"write_key":  writeKey,
 					},
-					RawV2: []byte(projectID + writeKey),
-				}
-
-				if verify {
-					isVerified, verificationErr := verifySatisMeterWriteKey(ctx, client, projectID, writeKey, token)
-					s1.Verified = isVerified
-					s1.SetVerificationError(verificationErr, writeKey)
-				}
-
-				results = append(results, s1)
+					VerificationContext: map[string]string{"token": token},
+					RawSpec:             detectors.RawSpec{Keys: []string{"project_id"}},
+					RawV2Spec:           &detectors.RawSpec{Keys: []string{"project_id", "write_key"}},
+				})
 			}
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a SatisMeter write key, using the token found with it, against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifySatisMeterWriteKey(ctx, client, candidate.SecretParts["project_id"], candidate.SecretParts["write_key"], candidate.VerificationContext["token"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

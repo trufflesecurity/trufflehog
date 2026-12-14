@@ -75,7 +75,8 @@ func TestRedisIntegration_Pattern(t *testing.T) {
 		{
 			name:  "valid pattern - with keyword redis",
 			input: fmt.Sprintf("%s token - '%s'\n%s token - '%s'\n", keyword, validKey, keyword, validAzureRedis),
-			want:  []string{"rediss://:" + password + "@" + validDomain},
+			// validKey's password starts with "$", which used to be dropped unless it verified. It is now reported.
+			want: []string{"rediss://:" + password + "@" + validDomain, validKey},
 		},
 		{
 			name:  "invalid pattern",

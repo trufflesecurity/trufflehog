@@ -36,8 +36,15 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify SentryToken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds SentryToken secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	// find all unique auth tokens
 	var uniqueAuthTokens = make(map[string]struct{})
@@ -47,26 +54,30 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for authToken := range uniqueAuthTokens {
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_SentryToken,
-			Raw:          []byte(authToken),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": authToken},
 		}
 
-		if verify {
-			if s.client == nil {
-				s.client = common.SaneHttpClient()
-			}
-			extraData, isVerified, verificationErr := v1.VerifyToken(ctx, s.client, authToken)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr, authToken)
-			s1.ExtraData = extraData
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a SentryToken candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	authToken := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	if s.client == nil {
+		s.client = common.SaneHttpClient()
+	}
+	extraData, isVerified, verificationErr := v1.VerifyToken(ctx, s.client, authToken)
+	verification.Verified = isVerified
+	verification.VerificationError = verificationErr
+	verification.ExtraData = extraData
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

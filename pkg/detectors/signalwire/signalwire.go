@@ -36,8 +36,15 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Signalwire secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Signalwire secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
@@ -52,36 +59,43 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			for _, urlMatch := range urlMatches {
 				resURL := strings.TrimSpace(urlMatch[1])
 
-				s1 := detectors.Result{
-					DetectorType: detector_typepb.DetectorType_Signalwire,
-					Raw:          []byte(resMatch),
-					SecretParts:  map[string]string{"key": resMatch},
+				s1 := detectors.Candidate{
+					DetectorType:        detector_typepb.DetectorType_Signalwire,
+					RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+					SecretParts:         map[string]string{"key": resMatch},
+					VerificationContext: map[string]string{"resID": resID, "resURL": resURL},
 				}
 
-				if verify {
-					data := fmt.Sprintf("%s:%s", resID, resMatch)
-					sEnc := b64.StdEncoding.EncodeToString([]byte(data))
-					req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://%s/api/laml/2010-04-01/Accounts", resURL), nil)
-					if err != nil {
-						continue
-					}
-					req.Header.Add("Content-Type", "application/json")
-					req.Header.Add("Authorization", fmt.Sprintf("Basic %s", sEnc))
-					res, err := client.Do(req)
-					if err == nil {
-						defer func() { _ = res.Body.Close() }()
-						if res.StatusCode >= 200 && res.StatusCode < 300 {
-							s1.Verified = true
-						}
-					}
-				}
-
-				results = append(results, s1)
+				candidates = append(candidates, s1)
 			}
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Signalwire candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resID := candidate.VerificationContext["resID"]
+	resMatch := candidate.SecretParts["key"]
+	resURL := candidate.VerificationContext["resURL"]
+	var verification detectors.VerificationResult
+	data := fmt.Sprintf("%s:%s", resID, resMatch)
+	sEnc := b64.StdEncoding.EncodeToString([]byte(data))
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://%s/api/laml/2010-04-01/Accounts", resURL), nil)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	req.Header.Add("Content-Type", "application/json")
+	req.Header.Add("Authorization", fmt.Sprintf("Basic %s", sEnc))
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			verification.Verified = true
+		}
+	}
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

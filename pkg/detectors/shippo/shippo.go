@@ -43,13 +43,15 @@ func (s Scanner) getClient() *http.Client {
 }
 
 // FromData scans for Shippo live API tokens and optionally verifies them
-func (s Scanner) FromData(
-	ctx context.Context,
-	verify bool,
-	data []byte,
-) (results []detectors.Result, err error) {
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
-	dataStr := string(data)
+// Detect finds Shippo live API tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	uniqueTokens := make(map[string]struct{})
 	for _, match := range shippoLiveTokenPat.FindAllStringSubmatch(dataStr, -1) {
@@ -57,29 +59,33 @@ func (s Scanner) FromData(
 	}
 
 	for token := range uniqueTokens {
-		result := detectors.Result{
+		result := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Shippo,
-			Raw:          []byte(token),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			Redacted:     token[:12] + "...",
 			SecretParts: map[string]string{
 				"key": token,
 			},
 		}
 
-		if verify {
-			verified, verificationErr := verifyShippoToken(
-				ctx,
-				s.getClient(),
-				token,
-			)
-			result.SetVerificationError(verificationErr, token)
-			result.Verified = verified
-		}
-
-		results = append(results, result)
+		candidates = append(candidates, result)
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify checks one of the Shippo live API tokens against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	token := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	verified, verificationErr := verifyShippoToken(
+		ctx,
+		s.getClient(),
+		token,
+	)
+	verification.VerificationError = verificationErr
+	verification.Verified = verified
+	return verification, nil
 }
 
 func verifyShippoToken(

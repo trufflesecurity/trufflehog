@@ -35,8 +35,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify RazorPay secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds RazorPay secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+	var candidates []detectors.Candidate
 
 	keyMatches := keyPat.FindAllString(dataStr, -1)
 
@@ -45,29 +51,31 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 		for _, secret := range secMatches {
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_RazorPay,
-				Raw:          []byte(key),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"key":    key,
 					"secret": secret,
 				},
-				RawV2:    []byte(key + secret),
-				Redacted: key,
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "secret"}},
+				Redacted:  key,
 			}
 
-			if verify {
-				isVerified, verificationErr := verifyMatch(ctx, client, key, secret)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, key, secret)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a RazorPay secret.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	key := candidate.SecretParts["key"]
+	secret := candidate.SecretParts["secret"]
+	isVerified, verificationErr := verifyMatch(ctx, client, key, secret)
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, key, secret string) (bool, error) {
