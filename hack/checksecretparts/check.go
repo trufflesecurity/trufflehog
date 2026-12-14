@@ -11,8 +11,8 @@ import (
 	"strings"
 )
 
-// Finding describes a single detectors.Result{} construction in a package that
-// never references the SecretParts field.
+// Finding describes a single detectors.Candidate{} or detectors.Result{}
+// construction that doesn't set the SecretParts field.
 type Finding struct {
 	// Position is the source location of the offending composite literal.
 	Position token.Position
@@ -21,7 +21,8 @@ type Finding struct {
 }
 
 // CheckPackageDir runs the SecretParts check on a single directory. It returns
-// one Finding per detectors.Result{} construction site in the directory.
+// one Finding per detectors.Candidate{} or detectors.Result{} construction site
+// in the directory.
 func CheckPackageDir(dir string) ([]Finding, error) {
 	fset := token.NewFileSet()
 	entries, err := os.ReadDir(dir)
@@ -77,9 +78,10 @@ func checkFiles(fset *token.FileSet, dir string, files []*ast.File) []Finding {
 }
 
 // findResultConstructions returns positions of composite literals with the
-// type detectors.Result (selector expression with identifier "detectors" and
-// selector "Result"). It covers both bare literals and pointer literals
-// (&detectors.Result{}).
+// type detectors.Candidate or detectors.Result (selector expression with
+// identifier "detectors" and selector "Candidate" or "Result"). It covers both
+// bare literals and pointer literals (&detectors.Result{}). Detectors build
+// Candidates; Results remain for code that still builds them directly.
 func findResultConstructions(fset *token.FileSet, f *ast.File) []token.Position {
 	var positions []token.Position
 	ast.Inspect(f, func(n ast.Node) bool {
@@ -121,7 +123,7 @@ func isDetectorsResultType(expr ast.Expr) bool {
 	if !ok {
 		return false
 	}
-	return pkg.Name == "detectors" && sel.Sel.Name == "Result"
+	return pkg.Name == "detectors" && (sel.Sel.Name == "Candidate" || sel.Sel.Name == "Result")
 }
 
 func hasSecretPartsKey(lit *ast.CompositeLit) bool {
