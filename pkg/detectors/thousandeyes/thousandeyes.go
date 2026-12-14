@@ -34,8 +34,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify ThousandEyes secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds ThousandEyes secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	emailMatches := email.FindAllStringSubmatch(dataStr, -1)
@@ -47,32 +53,38 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 			userPatMatch := strings.TrimSpace(emailMatch[1])
 
-			s1 := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_ThousandEyes,
-				Raw:          []byte(tokenPatMatch),
-				SecretParts:  map[string]string{"key": tokenPatMatch},
+			s1 := detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_ThousandEyes,
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:         map[string]string{"key": tokenPatMatch},
+				VerificationContext: map[string]string{"userPatMatch": userPatMatch},
 			}
 
-			if verify {
-				req, err := http.NewRequestWithContext(ctx, "GET", "https://api.thousandeyes.com/v6/endpoint-data/user-sessions/web.json", nil)
-				if err != nil {
-					continue
-				}
-				req.SetBasicAuth(userPatMatch, tokenPatMatch)
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					}
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks whether a ThousandEyes candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	tokenPatMatch := candidate.SecretParts["key"]
+	userPatMatch := candidate.VerificationContext["userPatMatch"]
+	var verification detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.thousandeyes.com/v6/endpoint-data/user-sessions/web.json", nil)
+	if err != nil {
+		return verification, err
+	}
+	req.SetBasicAuth(userPatMatch, tokenPatMatch)
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			verification.Verified = true
+		}
+	}
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

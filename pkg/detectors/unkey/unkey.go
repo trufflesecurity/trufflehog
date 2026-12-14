@@ -50,9 +50,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData finds Unkey root keys and optionally verifies them.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Unkey root keys with a valid checksum in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	uniqueMatches := make(map[string]struct{})
-	for _, match := range keyPat.FindAllStringSubmatch(string(data), -1) {
+	for _, match := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		key := match[1]
 		if !validChecksum(key) {
 			continue
@@ -60,31 +65,30 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueMatches[key] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for key := range uniqueMatches {
-		result := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Unkey,
-			Raw:          []byte(key),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": key},
 			ExtraData: map[string]string{
 				"rotation_guide": "https://www.unkey.com/docs/security/root-keys",
 			},
-		}
-
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			verified, verificationErr := verifyMatch(ctx, client, defaultBaseURL, key)
-			result.Verified = verified
-			result.SetVerificationError(verificationErr, key)
-		}
-
-		results = append(results, result)
+		})
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks an Unkey root key against the Unkey API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	verified, verificationErr := verifyMatch(ctx, client, defaultBaseURL, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: verified, VerificationError: verificationErr}, nil
 }
 
 // IsFalsePositive always returns false. The checksum already rejects random

@@ -38,8 +38,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Zoho CRM secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Zoho CRM secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 	uniqueMatches := make(map[string]struct{})
 
 	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
@@ -47,27 +53,31 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for match := range uniqueMatches {
-		result := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_ZohoCRM,
-			Raw:          []byte(match),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": match},
 		}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			isVerified, verificationErr := verifyMatch(ctx, client, match)
-			result.Verified = isVerified
-			result.SetVerificationError(verificationErr, match)
-		}
-
-		results = append(results, result)
+		candidates = append(candidates, s1)
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify checks whether a Zoho CRM candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	match := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, verificationErr := verifyMatch(ctx, client, match)
+	verification.Verified = isVerified
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 // Verifies the Zoho CRM API access token by making a GET request to the Zoho CRM API.

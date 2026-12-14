@@ -49,8 +49,14 @@ func (s Scanner) getClient() *http.Client {
 }
 
 // FromData will find and optionally verify User secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds User secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	var uniqueTokens, uniqueURLs = make(map[string]struct{}), make(map[string]struct{})
 
@@ -78,33 +84,39 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			}
 
 			endpointURL := url.URL{Scheme: "https", Host: hostname}
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_User,
-				Raw:          []byte(token),
-				RawV2:        []byte(token + ":" + endpointURL.String()),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec:    &detectors.RawSpec{Keys: []string{"key", "endpoint"}, Delimiter: ":"},
 				SecretParts: map[string]string{
 					"key":      token,
 					"endpoint": endpointURL.String(),
 				},
+				VerificationContext: map[string]string{"hostname": hostname},
 			}
 
-			if verify {
-				isVerified, verificationErr := verifyUserToken(ctx, s.getClient(), hostname, token)
-				s1.Verified = isVerified
-				if verificationErr != nil {
-					if errors.Is(verificationErr, errNoHost) {
-						invalidHosts.Set(hostname, struct{}{})
-						continue
-					}
-					s1.SetVerificationError(verificationErr, token)
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks whether a User candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	token := candidate.SecretParts["key"]
+	hostname := candidate.VerificationContext["hostname"]
+	var verification detectors.VerificationResult
+	isVerified, verificationErr := verifyUserToken(ctx, s.getClient(), hostname, token)
+	verification.Verified = isVerified
+	if verificationErr != nil {
+		if errors.Is(verificationErr, errNoHost) {
+			invalidHosts.Set(hostname, struct{}{})
+			return verification, nil
+		}
+		verification.VerificationError = verificationErr
+	}
+	return verification, nil
 }
 
 func verifyUserToken(ctx context.Context, client *http.Client, hostname, token string) (bool, error) {

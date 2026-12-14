@@ -36,8 +36,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Websitepulse secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Websitepulse secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idmatches := idPat.FindAllStringSubmatch(dataStr, -1)
@@ -47,23 +53,30 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 		for _, idmatch := range idmatches {
 			resIdMatch := strings.TrimSpace(idmatch[1])
-			s1 := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_Websitepulse,
-				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
-			}
-			if verify {
-				isVerified, verificationErr := verifyMatch(ctx, client, resIdMatch, resMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resIdMatch, resMatch)
+			s1 := detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_Websitepulse,
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:         map[string]string{"key": resMatch},
+				VerificationContext: map[string]string{"resIdMatch": resIdMatch},
 			}
 
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks whether a Websitepulse candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	resIdMatch := candidate.VerificationContext["resIdMatch"]
+	var verification detectors.VerificationResult
+	isVerified, verificationErr := verifyMatch(ctx, client, resIdMatch, resMatch)
+	verification.Verified = isVerified
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, resIdMatch string, resMatch string) (bool, error) {

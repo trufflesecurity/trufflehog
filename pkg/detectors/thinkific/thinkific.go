@@ -35,8 +35,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Thinkific secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Thinkific secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	domainMatches := domainPat.FindAllStringSubmatch(dataStr, -1)
@@ -45,23 +51,29 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		resMatch := strings.TrimSpace(match[1])
 		for _, domainMatch := range domainMatches {
 			resDomainMatch := strings.TrimSpace(domainMatch[1])
-			s1 := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_Thinkific,
-				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
+			s1 := detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_Thinkific,
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:         map[string]string{"key": resMatch},
+				VerificationContext: map[string]string{"resDomainMatch": resDomainMatch},
 			}
 
-			if verify {
-				isVerified, verificationErr := verifyMatch(ctx, client, resDomainMatch, resMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resDomainMatch, resMatch)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks whether a Thinkific candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	resDomainMatch := candidate.VerificationContext["resDomainMatch"]
+	var verification detectors.VerificationResult
+	isVerified, verificationErr := verifyMatch(ctx, client, resDomainMatch, resMatch)
+	verification.Verified = isVerified
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, resDomainMatch string, resMatch string) (bool, error) {

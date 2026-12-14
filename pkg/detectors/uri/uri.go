@@ -55,9 +55,13 @@ func (s Scanner) Description() string {
 }
 
 // FromData will find and optionally verify URI secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	logger := logContext.AddLogger(ctx).Logger().WithName("uri")
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds URIs with credentials in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	uriMatches := make(map[string]string)
 	for _, matches := range keyPat.FindAllStringSubmatch(dataStr, -1) {
@@ -81,6 +85,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uriMatches[uriMatch] = password
 	}
 
+	var candidates []detectors.Candidate
 	for uri, password := range uriMatches {
 		parsedURL, err := url.Parse(uri)
 		if err != nil {
@@ -99,54 +104,53 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		rawUrl.Path = ""
 		rawUrlWithoutPath := rawUrl.String()
 
-		r := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_URI,
-			Raw:          []byte(rawUrlWithoutPath),
-			RawV2:        []byte(rawUrlWithPath),
+			RawBytes:     []byte(rawUrlWithoutPath),
+			RawV2Bytes:   []byte(rawUrlWithPath),
 			SecretParts: map[string]string{
 				"host":     parsedURL.Host,
 				"username": parsedURL.User.Username(),
 				"password": password,
 			},
-			Redacted: detectors.RedactURL(*parsedURL),
-		}
-
-		if verify {
-			hostname := parsedURL.Hostname()
-			if hostNotFoundCache.Exists(hostname) {
-				// An earlier candidate already proved this host does not resolve, so the lookup is skipped.
-				// The finding is still reported: dropping it here means the reported secrets depend both on
-				// whether verification was requested and on the order candidates happened to be processed,
-				// since the first candidate for the host was reported and later ones were not.
-				logger.V(3).Info("Skipping uri verification: no such host", "host", hostname)
-				r.SetVerificationError(errNoSuchHost, password)
-			} else {
-				if s.client == nil {
-					s.client = defaultClient
-				}
-				isVerified, vErr := verifyURL(ctx, s.client, parsedURL)
-				r.Verified = isVerified
-				if vErr != nil {
-					var dnsErr *net.DNSError
-					if errors.As(vErr, &dnsErr) && dnsErr.IsNotFound {
-						hostNotFoundCache.Set(hostname, struct{}{})
-					}
-					r.SetVerificationError(vErr, password)
-				}
-			}
-		}
-
-		if !r.Verified {
-			// Skip unverified findings where the password starts with a `$` - it's almost certainly a variable.
-			if strings.HasPrefix(password, "$") {
-				continue
-			}
-		}
-
-		results = append(results, r)
+			Redacted:            detectors.RedactURL(*parsedURL),
+			VerificationContext: map[string]string{"uri": uri},
+		})
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks whether the credentials in a URI are accepted by its host.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	logger := logContext.AddLogger(ctx).Logger().WithName("uri")
+	parsedURL, err := url.Parse(candidate.VerificationContext["uri"])
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+
+	hostname := parsedURL.Hostname()
+	if hostNotFoundCache.Exists(hostname) {
+		// An earlier candidate already proved this host does not resolve, so the lookup is skipped.
+		// The finding is still reported: dropping it here means the reported secrets depend both on
+		// whether verification was requested and on the order candidates happened to be processed,
+		// since the first candidate for the host was reported and later ones were not.
+		logger.V(3).Info("Skipping uri verification: no such host", "host", hostname)
+		return detectors.VerificationResult{VerificationError: errNoSuchHost}, nil
+	}
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	isVerified, vErr := verifyURL(ctx, client, parsedURL)
+	if vErr != nil {
+		var dnsErr *net.DNSError
+		if errors.As(vErr, &dnsErr) && dnsErr.IsNotFound {
+			hostNotFoundCache.Set(hostname, struct{}{})
+		}
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: vErr}, nil
 }
 
 func (s Scanner) IsFalsePositive(_ detectors.Result) (bool, string) {

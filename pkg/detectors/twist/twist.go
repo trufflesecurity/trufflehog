@@ -32,8 +32,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Twist secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Twist secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := accessToken.FindAllStringSubmatch(dataStr, -1)
 
@@ -45,29 +51,35 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			setAuth = fmt.Sprintf("oauth2:%s", strings.TrimSpace(match[1]))
 		}
 
-		s1 := detectors.Result{
-			DetectorType: detector_typepb.DetectorType_Twist,
-			Raw:          []byte(resMatch),
-			SecretParts:  map[string]string{"key": resMatch},
+		s1 := detectors.Candidate{
+			DetectorType:        detector_typepb.DetectorType_Twist,
+			RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+			SecretParts:         map[string]string{"key": resMatch},
+			VerificationContext: map[string]string{"setAuth": setAuth},
 		}
 
-		if verify {
-			req, err := http.NewRequestWithContext(ctx, "GET", "https://api.twist.com/api/v3/users/get_session_user", nil)
-			if err != nil {
-				continue
-			}
-			req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", setAuth))
-			res, err := client.Do(req)
-			if err == nil {
-				defer func() { _ = res.Body.Close() }()
-				if res.StatusCode >= 200 && res.StatusCode < 300 {
-					s1.Verified = true
-				}
-			}
-		}
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks whether a Twist candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	setAuth := candidate.VerificationContext["setAuth"]
+	var verification detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.twist.com/api/v3/users/get_session_user", nil)
+	if err != nil {
+		return verification, err
+	}
+	req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", setAuth))
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			verification.Verified = true
+		}
+	}
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

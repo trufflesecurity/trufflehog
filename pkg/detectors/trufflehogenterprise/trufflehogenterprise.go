@@ -36,8 +36,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify TruffleHog Enterprise secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds TruffleHog Enterprise secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	keyMatches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	secretMatches := secretPat.FindAllStringSubmatch(dataStr, -1)
@@ -52,44 +58,51 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 				resHostnameMatch := strings.TrimSpace(hostnameMatch[0])
 
-				s1 := detectors.Result{
-					DetectorType: detector_typepb.DetectorType_TrufflehogEnterprise,
-					Raw:          []byte(resKeyMatch),
-					SecretParts:  map[string]string{"key": resKeyMatch},
+				s1 := detectors.Candidate{
+					DetectorType:        detector_typepb.DetectorType_TrufflehogEnterprise,
+					RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+					SecretParts:         map[string]string{"key": resKeyMatch},
+					VerificationContext: map[string]string{"resSecretMatch": resSecretMatch, "resHostnameMatch": resHostnameMatch},
 				}
 
-				if verify {
-					endpoint := fmt.Sprintf("https://%s/api/v1/sources", resHostnameMatch)
-					req, err := http.NewRequestWithContext(ctx, "GET", endpoint, nil)
-					if err != nil {
-						continue
-					}
-
-					req.Header.Add("Accept", "application/vnd.trufflehogenterprise+json; version=3")
-					req.Header.Add("X-Thog-Secret", resSecretMatch)
-					req.Header.Add("X-Thog-Key", resKeyMatch)
-
-					res, err := client.Do(req)
-					if err == nil {
-						verifiedBodyResponse, err := common.ResponseContainsSubstring(res.Body, "data")
-						if err != nil {
-							return nil, err
-						}
-
-						defer func() { _ = res.Body.Close() }()
-
-						if res.StatusCode >= 200 && res.StatusCode < 300 && verifiedBodyResponse {
-							s1.Verified = true
-						}
-					}
-				}
-
-				results = append(results, s1)
+				candidates = append(candidates, s1)
 			}
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks whether a TruffleHog Enterprise candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resKeyMatch := candidate.SecretParts["key"]
+	resSecretMatch := candidate.VerificationContext["resSecretMatch"]
+	resHostnameMatch := candidate.VerificationContext["resHostnameMatch"]
+	var verification detectors.VerificationResult
+	endpoint := fmt.Sprintf("https://%s/api/v1/sources", resHostnameMatch)
+	req, err := http.NewRequestWithContext(ctx, "GET", endpoint, nil)
+	if err != nil {
+		return verification, err
+	}
+
+	req.Header.Add("Accept", "application/vnd.trufflehogenterprise+json; version=3")
+	req.Header.Add("X-Thog-Secret", resSecretMatch)
+	req.Header.Add("X-Thog-Key", resKeyMatch)
+
+	res, err := client.Do(req)
+	if err == nil {
+		verifiedBodyResponse, err := common.ResponseContainsSubstring(res.Body, "data")
+		if err != nil {
+			return verification, err
+		}
+
+		defer func() { _ = res.Body.Close() }()
+
+		if res.StatusCode >= 200 && res.StatusCode < 300 && verifiedBodyResponse {
+			verification.Verified = true
+		}
+	}
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

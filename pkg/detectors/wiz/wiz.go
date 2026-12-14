@@ -37,8 +37,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Wiz secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Wiz secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	idMatches := make(map[string]struct{})
 	for _, match := range idPat.FindAllStringSubmatch(dataStr, -1) {
@@ -52,38 +58,38 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	for idMatch := range idMatches {
 		for secretMatch := range secretMatches {
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Wiz,
-				Raw:          []byte(idMatch),
+				RawSpec:      detectors.RawSpec{Keys: []string{"id"}},
 				SecretParts: map[string]string{
 					"id":     idMatch,
 					"secret": secretMatch,
 				},
-				RawV2: []byte(idMatch + secretMatch),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"id", "secret"}},
 			}
 
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-
-				isVerified, extraData, verificationErr := verifyMatch(ctx, client, idMatch, secretMatch)
-				s1.Verified = isVerified
-				s1.ExtraData = extraData
-				s1.SetVerificationError(verificationErr, idMatch, secretMatch)
-			}
-
-			results = append(results, s1)
-
-			// If we've found a verified match with this ID, we don't need to look for anymore. So move on to the next ID.
-			if s1.Verified {
-				break
-			}
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify checks whether a Wiz candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	idMatch := candidate.SecretParts["id"]
+	secretMatch := candidate.SecretParts["secret"]
+	var verification detectors.VerificationResult
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, extraData, verificationErr := verifyMatch(ctx, client, idMatch, secretMatch)
+	verification.Verified = isVerified
+	verification.ExtraData = extraData
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, clientID, clientSecret string) (bool, map[string]string, error) {

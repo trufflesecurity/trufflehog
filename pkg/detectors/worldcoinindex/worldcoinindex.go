@@ -33,48 +33,58 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify WorldCoinIndex secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds WorldCoinIndex secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_WorldCoinIndex,
-			Raw:          []byte(resMatch),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": resMatch},
 		}
 
-		if verify {
-			req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://www.worldcoinindex.com/apiservice/ticker?key=%s&label=ethbtc-ltcbtc&fiat=btc", resMatch), nil)
-			if err != nil {
-				continue
-			}
-			res, err := client.Do(req)
-			if err == nil {
-				bodyBytes, err := io.ReadAll(res.Body)
-				if err == nil {
-					bodyString := string(bodyBytes)
-					validResponse := strings.Contains(bodyString, `"Markets"`)
+		candidates = append(candidates, s1)
+	}
 
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						if validResponse {
-							s1.Verified = true
-						} else {
-							s1.Verified = false
-						}
-					}
+	return candidates, nil
+}
+
+// Verify checks whether a WorldCoinIndex candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://www.worldcoinindex.com/apiservice/ticker?key=%s&label=ethbtc-ltcbtc&fiat=btc", resMatch), nil)
+	if err != nil {
+		return verification, err
+	}
+	res, err := client.Do(req)
+	if err == nil {
+		bodyBytes, err := io.ReadAll(res.Body)
+		if err == nil {
+			bodyString := string(bodyBytes)
+			validResponse := strings.Contains(bodyString, `"Markets"`)
+
+			defer func() { _ = res.Body.Close() }()
+			if res.StatusCode >= 200 && res.StatusCode < 300 {
+				if validResponse {
+					verification.Verified = true
+				} else {
+					verification.Verified = false
 				}
 			}
 		}
-
-		results = append(results, s1)
 	}
-
-	return results, nil
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {
