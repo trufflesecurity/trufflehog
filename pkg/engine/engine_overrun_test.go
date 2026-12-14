@@ -43,6 +43,15 @@ func (f slowOverrunDetector) FromData(_ aCtx.Context, _ bool, _ []byte) ([]detec
 	return nil, nil
 }
 
+func (f slowOverrunDetector) Detect(_ aCtx.Context, _ detectors.DetectInput) ([]detectors.Candidate, error) {
+	time.Sleep(2 * time.Second)
+	return nil, nil
+}
+
+func (f slowOverrunDetector) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, nil
+}
+
 func (f slowOverrunDetector) Keywords() []string { return []string{slowOverrunKeyword} }
 
 func (f slowOverrunDetector) Type() detector_typepb.DetectorType {
@@ -61,6 +70,14 @@ var _ detectors.Versioner = (*fastNoOverrunDetector)(nil)
 
 func (f fastNoOverrunDetector) FromData(_ aCtx.Context, _ bool, _ []byte) ([]detectors.Result, error) {
 	return nil, nil
+}
+
+func (fastNoOverrunDetector) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
+	return nil, nil
+}
+
+func (fastNoOverrunDetector) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, nil
 }
 
 func (f fastNoOverrunDetector) Keywords() []string { return []string{fastNoOverrunKeyword} }

@@ -31,6 +31,18 @@ type Detector interface {
 	// Any modification to the receiver or to global variables will need to use some kind of synchronization.
 	FromData(ctx context.Context, verify bool, data []byte) ([]Result, error)
 
+	// Detect finds candidate secrets in the input. It must not do network or other I/O: anything that needs a remote
+	// service belongs in Verify. Use detectors.FromData to get Results from bytes.
+	//
+	// Detect can be called concurrently from multiple goroutines.
+	Detect(ctx context.Context, input DetectInput) ([]Candidate, error)
+
+	// Verify checks one candidate that Detect returned. A failure to reach a verdict goes in the result's
+	// VerificationError; a returned error is treated the same way.
+	//
+	// Verify can be called concurrently from multiple goroutines.
+	Verify(ctx context.Context, candidate Candidate) (VerificationResult, error)
+
 	// Keywords are used for efficiently pre-filtering chunks using substring operations.
 	// Use unique identifiers that are part of the secret if you can, or the provider name.
 	//

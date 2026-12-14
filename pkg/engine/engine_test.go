@@ -62,6 +62,19 @@ func (f fakeDetectorV1) FromData(_ aCtx.Context, _ bool, _ []byte) ([]detectors.
 	}, nil
 }
 
+func (f fakeDetectorV1) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
+	return []detectors.Candidate{
+		{
+			DetectorType: detector_typepb.DetectorType(-1),
+			RawBytes:     []byte("fake secret v1"),
+		},
+	}, nil
+}
+
+func (f fakeDetectorV1) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{Verified: true}, nil
+}
+
 func (f fakeDetectorV1) Keywords() []string                 { return []string{fakeDetectorKeyword} }
 func (f fakeDetectorV1) Type() detector_typepb.DetectorType { return detector_typepb.DetectorType(-1) }
 func (f fakeDetectorV1) Version() int                       { return 1 }
@@ -76,6 +89,19 @@ func (f fakeDetectorV2) FromData(_ aCtx.Context, _ bool, _ []byte) ([]detectors.
 			Raw:          []byte("fake secret v2"),
 		},
 	}, nil
+}
+
+func (f fakeDetectorV2) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
+	return []detectors.Candidate{
+		{
+			DetectorType: detector_typepb.DetectorType(-1),
+			RawBytes:     []byte("fake secret v2"),
+		},
+	}, nil
+}
+
+func (f fakeDetectorV2) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{Verified: true}, nil
 }
 
 func (f fakeDetectorV2) Keywords() []string                 { return []string{fakeDetectorKeyword} }
@@ -1496,6 +1522,14 @@ func (c customCleaner) FromData(aCtx.Context, bool, []byte) ([]detectors.Result,
 	return []detectors.Result{}, nil
 }
 
+func (customCleaner) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
+	return nil, nil
+}
+
+func (customCleaner) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, nil
+}
+
 func (c customCleaner) Keywords() []string                 { return []string{} }
 func (c customCleaner) Type() detector_typepb.DetectorType { return detector_typepb.DetectorType(-1) }
 
@@ -1894,6 +1928,18 @@ func (p passthroughDetector) FromData(_ aCtx.Context, verify bool, data []byte) 
 	}, nil
 }
 
+func (p passthroughDetector) Detect(_ aCtx.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	raw := input.Data
+	if p.secret != "" {
+		raw = []byte(p.secret)
+	}
+	return []detectors.Candidate{{RawBytes: raw}}, nil
+}
+
+func (p passthroughDetector) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{Verified: true}, nil
+}
+
 func (p passthroughDetector) Keywords() []string                 { return p.keywords }
 func (p passthroughDetector) Type() detector_typepb.DetectorType { return p.detectorType }
 func (p passthroughDetector) Description() string                { return "fake detector for testing" }
@@ -1903,6 +1949,10 @@ func (p passthroughDetector) Description() string                { return "fake 
 type panicDetector struct{ passthroughDetector }
 
 func (panicDetector) FromData(aCtx.Context, bool, []byte) ([]detectors.Result, error) {
+	panic("panicDetector always panics")
+}
+
+func (panicDetector) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	panic("panicDetector always panics")
 }
 
@@ -1921,6 +1971,15 @@ func (d fixedVerdictDetector) FromData(_ aCtx.Context, _ bool, data []byte) ([]d
 	}
 	result.SetVerificationError(d.verificationErr)
 	return []detectors.Result{result}, nil
+}
+
+func (d fixedVerdictDetector) Detect(_ aCtx.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	raw := input.Data
+	return []detectors.Candidate{{DetectorType: detector_typepb.DetectorType(-1), RawBytes: raw}}, nil
+}
+
+func (d fixedVerdictDetector) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{Verified: d.verified, VerificationError: d.verificationErr}, nil
 }
 
 func (d fixedVerdictDetector) Keywords() []string { return []string{"keyword"} }
@@ -2098,6 +2157,15 @@ type slowDetector struct {
 func (d slowDetector) FromData(_ aCtx.Context, _ bool, _ []byte) ([]detectors.Result, error) {
 	time.Sleep(d.delay)
 	return nil, nil
+}
+
+func (d slowDetector) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
+	time.Sleep(d.delay)
+	return nil, nil
+}
+
+func (d slowDetector) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, nil
 }
 func (d slowDetector) Keywords() []string                 { return []string{"keyword"} }
 func (d slowDetector) Type() detector_typepb.DetectorType { return slowDetectorType }

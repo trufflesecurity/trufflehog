@@ -28,6 +28,14 @@ func (testDetectorV1) FromData(ctx context.Context, verify bool, data []byte) ([
 	return make([]detectors.Result, 0), nil
 }
 
+func (testDetectorV1) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
+	return nil, nil
+}
+
+func (testDetectorV1) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, nil
+}
+
 func (testDetectorV1) Keywords() []string { return []string{"a", "b"} }
 
 func (testDetectorV1) Type() detector_typepb.DetectorType {
@@ -43,6 +51,14 @@ type testDetectorV2 struct {
 
 func (testDetectorV2) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
 	return make([]detectors.Result, 0), nil
+}
+
+func (testDetectorV2) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
+	return nil, nil
+}
+
+func (testDetectorV2) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, nil
 }
 
 func (testDetectorV2) Keywords() []string {
@@ -62,6 +78,14 @@ type testDetectorV3 struct {
 
 func (testDetectorV3) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
 	return make([]detectors.Result, 0), nil
+}
+
+func (testDetectorV3) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
+	return nil, nil
+}
+
+func (testDetectorV3) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, nil
 }
 
 func (testDetectorV3) Keywords() []string {
@@ -86,6 +110,14 @@ func (testDetectorV4) FromData(context.Context, bool, []byte) ([]detectors.Resul
 	return make([]detectors.Result, 0), nil
 }
 
+func (testDetectorV4) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
+	return nil, nil
+}
+
+func (testDetectorV4) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, nil
+}
+
 func (testDetectorV4) Keywords() []string { return []string{"password"} }
 
 func (testDetectorV4) Type() detector_typepb.DetectorType { return TestDetectorType }
@@ -108,6 +140,14 @@ func (testDetectorV5) FromData(context.Context, bool, []byte) ([]detectors.Resul
 	return make([]detectors.Result, 0), nil
 }
 
+func (testDetectorV5) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
+	return nil, nil
+}
+
+func (testDetectorV5) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, nil
+}
+
 func (testDetectorV5) Keywords() []string { return []string{"password"} }
 
 func (testDetectorV5) Type() detector_typepb.DetectorType { return TestDetectorType }
@@ -128,6 +168,14 @@ type testDetectorV6 struct{}
 
 func (testDetectorV6) FromData(context.Context, bool, []byte) ([]detectors.Result, error) {
 	return make([]detectors.Result, 0), nil
+}
+
+func (testDetectorV6) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
+	return nil, nil
+}
+
+func (testDetectorV6) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, nil
 }
 
 func (testDetectorV6) Keywords() []string { return []string{"password"} }
@@ -456,6 +504,14 @@ type keywordDetector struct{ keyword string }
 func (keywordDetector) FromData(context.Context, bool, []byte) ([]detectors.Result, error) {
 	return nil, nil
 }
+
+func (keywordDetector) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
+	return nil, nil
+}
+
+func (keywordDetector) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, nil
+}
 func (k keywordDetector) Keywords() []string { return []string{k.keyword} }
 func (keywordDetector) Type() detector_typepb.DetectorType {
 	return detector_typepb.DetectorType_Generic
@@ -709,6 +765,14 @@ type testDetectorSharedKeyword struct{ typ detector_typepb.DetectorType }
 
 func (testDetectorSharedKeyword) FromData(context.Context, bool, []byte) ([]detectors.Result, error) {
 	return nil, nil
+}
+
+func (testDetectorSharedKeyword) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
+	return nil, nil
+}
+
+func (testDetectorSharedKeyword) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, nil
 }
 func (testDetectorSharedKeyword) Keywords() []string                   { return []string{"shared"} }
 func (d testDetectorSharedKeyword) Type() detector_typepb.DetectorType { return d.typ }

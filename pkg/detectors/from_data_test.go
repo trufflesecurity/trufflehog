@@ -7,6 +7,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 type fakeDetectVerifier struct {
@@ -26,6 +28,16 @@ func (f *fakeDetectVerifier) Verify(_ context.Context, c Candidate) (Verificatio
 	f.verified = append(f.verified, c.SecretParts["key"])
 	return f.verify(c)
 }
+
+func (f *fakeDetectVerifier) FromData(ctx context.Context, verify bool, data []byte) ([]Result, error) {
+	return FromData(ctx, f, verify, data)
+}
+
+func (f *fakeDetectVerifier) Keywords() []string { return nil }
+func (f *fakeDetectVerifier) Type() detector_typepb.DetectorType {
+	return detector_typepb.DetectorType(0)
+}
+func (f *fakeDetectVerifier) Description() string { return "" }
 
 func keyCandidate(key string) Candidate {
 	return Candidate{SecretParts: map[string]string{"key": key}, RawSpec: RawSpec{Keys: []string{"key"}}}
