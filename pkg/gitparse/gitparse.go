@@ -38,11 +38,6 @@ const (
 	defaultWaitDelay = 5 * time.Second
 
 	// logGroupSize is the number of commits per `git log` in the lower-memory scan mode.
-	//
-	// The hashes are fed in on stdin rather than as arguments, so a group is not
-	// limited by how long a command line may be and we can use full hashes. Bigger
-	// groups mean fewer git processes to start; each one still only holds state for
-	// its own group, which is what keeps memory flat however long the history is.
 	logGroupSize = 5000
 )
 
@@ -389,10 +384,13 @@ func (c *Parser) useLowMemoryScan() bool {
 // commitGroupSize returns the group size to use for lowMemoryScan, the number
 // of commits requested from git at a time.
 func (c *Parser) commitGroupSize() int {
-	if c.groupSize <= 0 {
-		return logGroupSize
+	if c.groupSize > 0 {
+		return c.groupSize
 	}
-	return c.groupSize
+	if size := feature.GitLowMemoryScanGroupSize.Load(); size > 0 {
+		return int(size)
+	}
+	return logGroupSize
 }
 
 func (c *Parser) enumerateCommits(ctx context.Context, args gitArgs) (chan []string, error) {
