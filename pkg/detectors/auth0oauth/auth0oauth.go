@@ -41,8 +41,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Auth0oauth secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every client ID in the input with every client secret and every Auth0 domain. The domain is not a
+// secret part, so it travels in the verification context.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 	uniqueDomainMatches := make(map[string]struct{})
 	uniqueClientIDs := make(map[string]struct{})
 	uniqueSecrets := make(map[string]struct{})
@@ -56,40 +62,37 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueSecrets[strings.TrimSpace(m[1])] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for clientIdRes := range uniqueClientIDs {
 		for clientSecretRes := range uniqueSecrets {
 			for domainRes := range uniqueDomainMatches {
-				s1 := detectors.Result{
+				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_Auth0oauth,
 					Redacted:     clientIdRes,
-					Raw:          []byte(clientSecretRes),
+					RawSpec:      detectors.RawSpec{Keys: []string{"client_secret"}},
 					SecretParts: map[string]string{
 						"client_id":     clientIdRes,
 						"client_secret": clientSecretRes,
 					},
-					RawV2: []byte(clientIdRes + clientSecretRes),
-				}
-
-				if verify {
-
-					client := s.client
-					if client == nil {
-						client = defaultClient
-					}
-
-					isVerified, err := verifyTuple(ctx, client, domainRes, clientIdRes, clientSecretRes)
-					if err != nil {
-						s1.SetVerificationError(err, clientIdRes)
-					}
-					s1.Verified = isVerified
-				}
-
-				results = append(results, s1)
+					RawV2Spec:           &detectors.RawSpec{Keys: []string{"client_id", "client_secret"}},
+					VerificationContext: map[string]string{"domain": domainRes},
+				})
 			}
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a client ID / client secret pair against the candidate's domain.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, err := verifyTuple(ctx, client, candidate.VerificationContext["domain"], candidate.SecretParts["client_id"], candidate.SecretParts["client_secret"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyTuple(ctx context.Context, client *http.Client, domainRes, clientId, clientSecret string) (bool, error) {

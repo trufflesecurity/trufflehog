@@ -39,48 +39,50 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Anthropic secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
-	keys := keyPat.FindAllStringSubmatch(dataStr, -1)
+// Detect finds Anthropic keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	keys := keyPat.FindAllStringSubmatch(string(input.Data), -1)
 
+	candidates := make([]detectors.Candidate, 0, len(keys))
 	for _, key := range keys {
 		keyMatch := strings.TrimSpace(key[1])
-
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Anthropic,
-			Raw:          []byte(keyMatch),
 			ExtraData:    make(map[string]string),
 			SecretParts:  map[string]string{"key": keyMatch},
-		}
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+		})
+	}
+	return candidates, nil
+}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			var (
-				isVerified      bool
-				verificationErr error
-			)
-
-			if isAdminKey(keyMatch) {
-				s1.ExtraData["Type"] = "Admin Key"
-				isVerified, verificationErr = verifyAnthropicKey(ctx, client, adminKeyEndpoint, keyMatch)
-			} else {
-				s1.ExtraData["Type"] = "API Key"
-				isVerified, verificationErr = verifyAnthropicKey(ctx, client, apiKeyEndpoint, keyMatch)
-			}
-
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr, keyMatch)
-		}
-
-		results = append(results, s1)
+// Verify checks an Anthropic admin or API key against the matching endpoint.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
 	}
 
-	return results, nil
+	keyMatch := candidate.SecretParts["key"]
+	var (
+		isVerified      bool
+		verificationErr error
+		extraData       = make(map[string]string)
+	)
+
+	if isAdminKey(keyMatch) {
+		extraData["Type"] = "Admin Key"
+		isVerified, verificationErr = verifyAnthropicKey(ctx, client, adminKeyEndpoint, keyMatch)
+	} else {
+		extraData["Type"] = "API Key"
+		isVerified, verificationErr = verifyAnthropicKey(ctx, client, apiKeyEndpoint, keyMatch)
+	}
+
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr, ExtraData: extraData}, nil
 }
 
 /*

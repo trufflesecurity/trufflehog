@@ -50,43 +50,48 @@ func (s Scanner) Description() string {
 }
 
 // FromData will find and optionally verify Atlassian secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Atlassian API tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	uniqueMatches := make(map[string]struct{})
 	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
 		uniqueMatches[match[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueMatches))
 	for match := range uniqueMatches {
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Atlassian,
-			Raw:          []byte(match),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			ExtraData: map[string]string{
 				"rotation_guide": "https://howtorotate.com/docs/tutorials/atlassian/",
 				"version":        fmt.Sprintf("%d", s.Version()),
 			},
 			SecretParts: map[string]string{"key": match},
-		}
-
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			isVerified, orgResponse, verificationErr := verifyMatch(ctx, client, match)
-			s1.Verified = isVerified
-			if orgResponse != nil {
-				s1.ExtraData["Organization"] = orgResponse.Data[0].Attributes.Name
-			}
-			s1.SetVerificationError(verificationErr, match)
-		}
-
-		results = append(results, s1)
+		})
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify checks an Atlassian API token and records the organization it belongs to.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, orgResponse, verificationErr := verifyMatch(ctx, client, candidate.SecretParts["key"])
+	verification := detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}
+	if orgResponse != nil {
+		verification.ExtraData = map[string]string{"Organization": orgResponse.Data[0].Attributes.Name}
+	}
+	return verification, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, token string) (bool, *OrgRes, error) {

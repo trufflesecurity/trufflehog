@@ -49,9 +49,13 @@ func (s Scanner) FromData(
 	ctx context.Context,
 	verify bool,
 	data []byte,
-) (results []detectors.Result, err error) {
+) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
-	dataStr := string(data)
+// Detect pairs every AppSync API key in the input with every AppSync endpoint.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	keys := make(map[string]struct{})
 	endpoints := make(map[string]struct{})
@@ -65,13 +69,13 @@ func (s Scanner) FromData(
 		endpoints[normalizedEndpoint] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for key := range keys {
 		for endpoint := range endpoints {
-
-			result := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AWSAppSync,
-				Raw:          []byte(key),
-				RawV2:        []byte(fmt.Sprintf("%s:%s", endpoint, key)),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec:    &detectors.RawSpec{Keys: []string{"endpoint", "key"}, Delimiter: ":"},
 				SecretParts: map[string]string{
 					"key":      key,
 					"endpoint": endpoint,
@@ -79,25 +83,22 @@ func (s Scanner) FromData(
 				ExtraData: map[string]string{
 					"base_url": endpoint,
 				},
-			}
-
-			if verify {
-				verified, verificationErr := verifyAppSyncKey(
-					ctx,
-					s.getClient(),
-					endpoint,
-					key,
-				)
-
-				result.SetVerificationError(verificationErr, key)
-				result.Verified = verified
-			}
-
-			results = append(results, result)
+			})
 		}
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify checks an AppSync API key against its endpoint.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	verified, verificationErr := verifyAppSyncKey(
+		ctx,
+		s.getClient(),
+		candidate.SecretParts["endpoint"],
+		candidate.SecretParts["key"],
+	)
+	return detectors.VerificationResult{Verified: verified, VerificationError: verificationErr}, nil
 }
 
 func verifyAppSyncKey(

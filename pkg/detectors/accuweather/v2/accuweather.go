@@ -24,7 +24,12 @@ var (
 )
 
 // FromData will find and optionally verify Accuweather secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	matches := keyPat.FindAllStringSubmatch(string(data), -1)
-	return s.ProcessMatches(ctx, matches, verify)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Accuweather API keys in the input. Verify is v1's.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)
+	return v1.CandidatesFromMatches(matches), nil
 }

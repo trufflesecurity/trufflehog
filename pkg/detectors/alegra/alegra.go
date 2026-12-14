@@ -35,8 +35,15 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Alegra secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Alegra secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	var candidates []detectors.Candidate
 
 	keyMatches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
@@ -55,32 +62,34 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	for token := range uniqueTokens {
 		for id := range uniqueIDs {
-			s1 := detectors.Result{
+			candidate := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Alegra,
-				Raw:          []byte(token),
+				RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
 				SecretParts: map[string]string{
 					"token": token,
 					"id":    id,
 				},
-				RawV2: []byte(token + ":" + id),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"token", "id"}, Delimiter: ":"},
 			}
 
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-
-				isVerified, verificationErr := verifyCredentials(ctx, client, id, token)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, token)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, candidate)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a candidate against the Alegra API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	token := candidate.SecretParts["token"]
+	id := candidate.SecretParts["id"]
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, verificationErr := verifyCredentials(ctx, client, id, token)
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func verifyCredentials(ctx context.Context, client *http.Client, username, token string) (bool, error) {

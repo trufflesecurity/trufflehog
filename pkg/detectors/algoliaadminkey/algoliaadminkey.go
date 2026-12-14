@@ -46,9 +46,13 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify AlgoliaAdminKey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	logger := logContext.AddLogger(ctx).Logger().WithName("algoliaadminkey")
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Algolia application ID in the input with every admin key.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	// Deduplicate matches.
 	idMatches := make(map[string]struct{})
@@ -66,50 +70,47 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		}
 	}
 
-	// Test matches.
+	var candidates []detectors.Candidate
 	for key := range keyMatches {
 		for id := range idMatches {
-			r := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AlgoliaAdminKey,
-				Raw:          []byte(key),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"id":  id,
 					"key": key,
 				},
-				RawV2: []byte(id + ":" + key),
-			}
-
-			if verify {
-				if invalidHosts.Exists(id) {
-					// An earlier candidate already proved this host does not resolve, so the lookup is
-					// skipped. The finding is still reported: dropping it here would make the reported
-					// secrets depend on whether verification was requested, and on the order in which
-					// candidates happened to be processed.
-					logger.V(3).Info("Skipping application id: no such host", "host", id)
-					r.SetVerificationError(errNoHost, key)
-				} else {
-					// Verify if the key is a valid Algolia Admin Key.
-					isVerified, extraData, verificationErr := verifyMatch(ctx, id, key)
-					r.Verified = isVerified
-					r.ExtraData = extraData
-					if verificationErr != nil {
-						var dnsErr *net.DNSError
-						if errors.As(verificationErr, &dnsErr) && dnsErr.IsNotFound {
-							invalidHosts.Set(id, struct{}{})
-						}
-
-						r.SetVerificationError(verificationErr, key)
-					}
-				}
-			}
-
-			results = append(results, r)
-			if r.Verified {
-				break
-			}
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"id", "key"}, Delimiter: ":"},
+			})
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks an application ID / admin key pair.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	logger := logContext.AddLogger(ctx).Logger().WithName("algoliaadminkey")
+	id := candidate.SecretParts["id"]
+	key := candidate.SecretParts["key"]
+
+	if invalidHosts.Exists(id) {
+		// An earlier candidate already proved this host does not resolve, so the lookup is
+		// skipped. The finding is still reported: dropping it here would make the reported
+		// secrets depend on whether verification was requested, and on the order in which
+		// candidates happened to be processed.
+		logger.V(3).Info("Skipping application id: no such host", "host", id)
+		return detectors.VerificationResult{VerificationError: errNoHost}, nil
+	}
+
+	// Verify if the key is a valid Algolia Admin Key.
+	isVerified, extraData, verificationErr := verifyMatch(ctx, id, key)
+	if verificationErr != nil {
+		var dnsErr *net.DNSError
+		if errors.As(verificationErr, &dnsErr) && dnsErr.IsNotFound {
+			invalidHosts.Set(id, struct{}{})
+		}
+	}
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData, VerificationError: verificationErr}, nil
 }
 
 // https://www.algolia.com/doc/guides/security/api-keys/#access-control-list-acl

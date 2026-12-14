@@ -46,26 +46,35 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Azure secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds client secrets in the input, with one candidate per client and tenant ID they could pair with.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	clientSecrets := findSecretMatches(dataStr)
 	if len(clientSecrets) == 0 {
-		return
+		return nil, nil
 	}
-	clientIds := azure_entra.FindClientIdOffsets(dataStr)
+	clientIds := azure_entra.FindClientIdMatches(dataStr)
 	if len(clientIds) == 0 {
-		return
+		return nil, nil
 	}
-	tenantIds := azure_entra.FindTenantIdOffsets(dataStr)
+	tenantIds := azure_entra.FindTenantIdMatches(dataStr)
 
+	// The handling logic is identical for both versions.
+	return v2.DetectCandidates(clientSecrets, clientIds, tenantIds), nil
+}
+
+// Verify checks the client secret with the candidate's client and tenant ID.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	client := s.client
 	if client == nil {
 		client = defaultClient
 	}
-	// The handling logic is identical for both versions.
-	results = append(results, v2.ProcessData(ctx, dataStr, clientSecrets, clientIds, tenantIds, verify, client)...)
-	return results, nil
+	return v2.VerifyCandidate(ctx, client, candidate)
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

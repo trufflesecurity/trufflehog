@@ -3,9 +3,12 @@ package v2
 import (
 	"context"
 	"errors"
-	regexp "github.com/wasilibs/go-re2"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
+
+	regexp "github.com/wasilibs/go-re2"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	logContext "github.com/trufflesecurity/trufflehog/v3/pkg/context"
@@ -51,179 +54,115 @@ func (s Scanner) Description() string {
 }
 
 // FromData will find and optionally verify Azure secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds client secrets in the input, with one candidate per client and tenant ID they could pair with.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	clientSecrets := findSecretMatches(dataStr)
 	if len(clientSecrets) == 0 {
-		return results, nil
+		return nil, nil
 	}
-	clientIds := azure_entra.FindClientIdOffsets(dataStr)
-	tenantIds := azure_entra.FindTenantIdOffsets(dataStr)
+	clientIds := azure_entra.FindClientIdMatches(dataStr)
+	tenantIds := azure_entra.FindTenantIdMatches(dataStr)
 
+	return DetectCandidates(clientSecrets, clientIds, tenantIds), nil
+}
+
+// Verify checks the client secret with the candidate's client and tenant ID.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	client := s.client
 	if client == nil {
 		client = defaultClient
 	}
-
-	results = append(results, ProcessData(ctx, dataStr, clientSecrets, clientIds, tenantIds, verify, client)...)
-	return results, nil
+	return VerifyCandidate(ctx, client, candidate)
 }
 
-// ProcessData verifies each secret against the client and tenant IDs found in |data|.
-// |clientIds| and |tenantIds| map each candidate to the offsets it was found at, so the
-// candidates closest to a secret are tried (and reported) first.
-func ProcessData(ctx context.Context, data string, clientSecrets map[string]struct{}, clientIds, tenantIds map[string][]int, verify bool, client *http.Client) (results []detectors.Result) {
-	logCtx := logContext.AddLogger(ctx)
-	invalidClientsForTenant := make(map[string]map[string]struct{})
-	// Tenants whose lookup failed. Not retried again in this call, so one flaky tenant
-	// costs one request instead of one per secret and client.
-	unknownTenants := make(map[string]struct{})
+// DetectCandidates returns one candidate per client secret, client ID and tenant ID, skipping pairs where the client
+// ID is the tenant ID. A secret with no such pair gets one candidate with no client or tenant.
+func DetectCandidates(clientSecrets, clientIds, tenantIds map[string]struct{}) []detectors.Candidate {
+	secrets := slices.Sorted(maps.Keys(clientSecrets))
+	clients := slices.Sorted(maps.Keys(clientIds))
+	tenants := slices.Sorted(maps.Keys(tenantIds))
 
-	for clientSecret := range clientSecrets {
-		var (
-			r *detectors.Result
-			// The first client/tenant pair that recognised the app but rejected the secret.
-			knownClientId, knownTenantId string
-		)
-
-		// Candidates nearest to the secret are the most likely to belong to it.
-		secretPos := strings.Index(data, clientSecret)
-		clientOrder := azure_entra.NearestFirst(clientIds, secretPos)
-		tenantOrder := azure_entra.NearestFirst(tenantIds, secretPos)
-
-	ClientLoop:
-		for _, clientId := range clientOrder {
-			// Skip candidates removed earlier (e.g., a tenant that was also read as a client).
-			if _, ok := clientIds[clientId]; !ok {
-				continue
-			}
-			for _, tenantId := range tenantOrder {
-				if _, ok := tenantIds[tenantId]; !ok {
+	var candidates []detectors.Candidate
+	for _, clientSecret := range secrets {
+		paired := false
+		for _, clientId := range clients {
+			for _, tenantId := range tenants {
+				if clientId == tenantId {
 					continue
 				}
-
-				if _, unknown := unknownTenants[tenantId]; unknown {
-					continue
-				}
-
-				// Skip known invalid tenants.
-				invalidClients := invalidClientsForTenant[tenantId]
-				if invalidClients == nil {
-					invalidClients = map[string]struct{}{}
-					invalidClientsForTenant[tenantId] = invalidClients
-				}
-				if _, ok := invalidClients[clientId]; ok {
-					continue
-				}
-
-				if verify {
-					exists, err := azure_entra.TenantExists(logCtx, client, tenantId)
-					if err != nil {
-						// Unknown, not "missing". Skip it for now but keep it as a candidate.
-						// If no pair is recognised, the fallback still picks the nearest tenant.
-						unknownTenants[tenantId] = struct{}{}
-						continue
-					}
-					if !exists {
-						// Tenant doesn't exist
-						delete(tenantIds, tenantId)
-						continue
-					}
-					// Tenant exists, ensure this isn't attempted as a clientId.
-					delete(clientIds, tenantId)
-
-					isVerified, extraData, verificationErr := serviceprincipal.VerifyCredentials(ctx, client, tenantId, clientId, clientSecret)
-					// Handle errors.
-					if verificationErr != nil {
-						switch {
-						case errors.Is(verificationErr, serviceprincipal.ErrConditionalAccessPolicy):
-							// Do nothing.
-						case errors.Is(verificationErr, serviceprincipal.ErrSecretInvalid):
-							// The app exists in this tenant, only the secret is wrong (e.g.,
-							// rotated). Remember the pair so the fallback matches the live result.
-							if knownClientId == "" {
-								knownClientId, knownTenantId = clientId, tenantId
-							}
-							continue ClientLoop
-						case errors.Is(verificationErr, serviceprincipal.ErrSecretExpired):
-							r = createResult(tenantId, clientId, clientSecret, false, nil, nil)
-							break ClientLoop
-						case errors.Is(verificationErr, serviceprincipal.ErrTenantNotFound):
-							// Tenant doesn't exist. This shouldn't happen with the check above.
-							delete(tenantIds, tenantId)
-							continue
-						case errors.Is(verificationErr, serviceprincipal.ErrClientNotFoundInTenant):
-							// Tenant is valid but the ClientID doesn't exist.
-							invalidClients[clientId] = struct{}{}
-							continue
-						}
-					}
-
-					// The result is verified or there's only one associated client and tenant.
-					if isVerified || (len(clientIds) == 1 && len(tenantIds) == 1) {
-						r = createResult(tenantId, clientId, clientSecret, isVerified, extraData, verificationErr)
-						break ClientLoop
-					}
-				}
+				candidates = append(candidates, createCandidate(tenantId, clientId, clientSecret))
+				paired = true
 			}
 		}
-
-		if r == nil {
-			// Nothing verified. Use the pair Azure recognised, if any. Otherwise report
-			// the nearest tenant, then the nearest client that isn't ruled out for it.
-			// This keeps the result the same whether the secret is live or rotated.
-			clientId, tenantId := knownClientId, knownTenantId
-			if clientId == "" {
-				clientId, tenantId = nearestPair(clientIds, tenantIds, invalidClientsForTenant, secretPos)
-			}
-			r = createResult(tenantId, clientId, clientSecret, false, nil, nil)
+		if !paired {
+			candidates = append(candidates, createCandidate("", "", clientSecret))
 		}
-
-		results = append(results, *r)
 	}
-	return results
+	return candidates
 }
 
-// nearestPair picks the tenant nearest to |pos|, then the nearest client that isn't
-// ruled out for that tenant and isn't the tenant itself.
-func nearestPair(clientIds, tenantIds map[string][]int, invalidClientsForTenant map[string]map[string]struct{}, pos int) (clientId, tenantId string) {
-	if remaining := azure_entra.NearestFirst(tenantIds, pos); len(remaining) > 0 {
-		tenantId = remaining[0]
+// VerifyCandidate checks a candidate from DetectCandidates with its own client and tenant ID. A candidate without
+// both can't be verified.
+func VerifyCandidate(ctx context.Context, client *http.Client, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	clientSecret := candidate.SecretParts["key"]
+	clientId := candidate.VerificationContext["client_id"]
+	tenantId := candidate.VerificationContext["tenant_id"]
+	if clientId == "" || tenantId == "" {
+		return detectors.VerificationResult{}, nil
 	}
-	for _, candidate := range azure_entra.NearestFirst(clientIds, pos) {
-		if _, ruledOut := invalidClientsForTenant[tenantId][candidate]; ruledOut || candidate == tenantId {
-			continue
-		}
-		return candidate, tenantId
+
+	exists, err := azure_entra.TenantExists(logContext.AddLogger(ctx), client, tenantId)
+	if err != nil {
+		return detectors.VerificationResult{}, err
 	}
-	return "", tenantId
+	if !exists {
+		return detectors.VerificationResult{}, nil
+	}
+
+	isVerified, extraData, err := serviceprincipal.VerifyCredentials(ctx, client, tenantId, clientId, clientSecret)
+	switch {
+	case err == nil:
+		return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData}, nil
+	case errors.Is(err, serviceprincipal.ErrSecretInvalid),
+		errors.Is(err, serviceprincipal.ErrSecretExpired),
+		errors.Is(err, serviceprincipal.ErrTenantNotFound),
+		errors.Is(err, serviceprincipal.ErrClientNotFoundInTenant):
+		// Azure says this secret doesn't work with this client and tenant.
+		return detectors.VerificationResult{}, nil
+	default:
+		return detectors.VerificationResult{}, err
+	}
 }
 
-func createResult(tenantId string, clientId string, clientSecret string, verified bool, extraData map[string]string, err error) *detectors.Result {
-	r := &detectors.Result{
+// createCandidate returns the candidate for a client secret and the client and tenant it pairs with, if any.
+func createCandidate(tenantId string, clientId string, clientSecret string) detectors.Candidate {
+	c := detectors.Candidate{
 		DetectorType: detector_typepb.DetectorType_Azure,
-		Raw:          []byte(clientSecret),
+		RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 		SecretParts:  map[string]string{"key": clientSecret},
-		ExtraData:    extraData,
-		Verified:     verified,
 		Redacted:     clientSecret[:5] + "...",
 	}
-	r.SetVerificationError(err, clientSecret)
 
 	// Tenant ID is required for verification, but it may not always be present.
 	// e.g., ACR or Azure SQL use client id+secret without tenant.
 	if clientId != "" && tenantId != "" {
+		c.VerificationContext = map[string]string{"client_id": clientId, "tenant_id": tenantId}
+
 		var sb strings.Builder
 		sb.WriteString(`{`)
 		sb.WriteString(`"clientSecret":"` + clientSecret + `"`)
 		sb.WriteString(`,"clientId":"` + clientId + `"`)
 		sb.WriteString(`,"tenantId":"` + tenantId + `"`)
 		sb.WriteString(`}`)
-		r.RawV2 = []byte(sb.String())
+		c.RawV2Bytes = []byte(sb.String())
 	}
-
-	return r
+	return c
 }
 
 func findSecretMatches(data string) map[string]struct{} {

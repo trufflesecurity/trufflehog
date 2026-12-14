@@ -46,8 +46,13 @@ func (s Scanner) getClient() *http.Client {
 }
 
 // FromData will find and optionally verify Anypoint secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Anypoint client ID in the input with every client secret.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var uniqueIDs, uniqueSecrets = make(map[string]struct{}), make(map[string]struct{})
 
@@ -59,6 +64,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueSecrets[matches[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueIDs)*len(uniqueSecrets))
 	for id := range uniqueIDs {
 		for secret := range uniqueSecrets {
 			if id == secret {
@@ -66,35 +72,24 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				continue
 			}
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AnypointOAuth2,
-				Raw:          []byte(secret),
-				RawV2:        []byte(fmt.Sprintf("%s:%s", id, secret)),
 				SecretParts: map[string]string{
 					"client_id":     id,
 					"client_secret": secret,
 				},
-			}
-
-			if verify {
-				client := s.getClient()
-				isVerified, verificationErr := verifyMatch(ctx, client, id, secret)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr)
-			}
-
-			results = append(results, s1)
-
-			if s1.Verified {
-				// Anypoint client IDs and secrets are mapped one-to-one, so if a pair
-				// is verified, we can remove that secret from the uniqueSecrets map.
-				delete(uniqueSecrets, secret)
-				break
-			}
+				RawSpec:   detectors.RawSpec{Keys: []string{"client_secret"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"client_id", "client_secret"}, Delimiter: ":"},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return
+// Verify checks an Anypoint client ID and secret pair.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyMatch(ctx, s.getClient(), candidate.SecretParts["client_id"], candidate.SecretParts["client_secret"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, id, secret string) (bool, error) {

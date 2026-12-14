@@ -34,37 +34,38 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Apacta secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
+// Detect finds Apacta keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	var uniqueKeys = make(map[string]struct{})
 
-	for _, matches := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, matches := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		uniqueKeys[matches[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueKeys))
 	for key := range uniqueKeys {
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Apacta,
-			Raw:          []byte(key),
 			SecretParts:  map[string]string{"key": key},
-		}
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+		})
+	}
+	return candidates, nil
+}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			isVerified, verificationErr := verifyApactaKey(ctx, client, key)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr)
-		}
-
-		results = append(results, s1)
+// Verify checks a Apacta key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
 	}
 
-	return results, nil
+	isVerified, err := verifyApactaKey(ctx, client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyApactaKey(ctx context.Context, client *http.Client, key string) (bool, error) {

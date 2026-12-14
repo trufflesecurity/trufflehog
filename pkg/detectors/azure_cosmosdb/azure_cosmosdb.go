@@ -60,8 +60,13 @@ func (s Scanner) Keywords() []string {
 	return []string{".documents.azure.com", ".table.cosmos.azure.com"}
 }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every unique Cosmos DB key in the input with every unique account URL.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var uniqueKeyMatches, uniqueAccountMatches = make(map[string]struct{}), make(map[string]struct{})
 
@@ -73,64 +78,68 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueAccountMatches[match[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueKeyMatches)*len(uniqueAccountMatches))
 	for key := range uniqueKeyMatches {
 		for accountUrl := range uniqueAccountMatches {
-			s1 := detectors.Result{
+			c := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AzureCosmosDBKeyIdentifiable,
-				Raw:          []byte(key),
 				SecretParts: map[string]string{
 					"key":         key,
 					"account_url": accountUrl,
 				},
-				RawV2:     []byte("key: " + key + " account_url: " + accountUrl), // key: <key> account_url: <account_url>
-				ExtraData: map[string]string{},
+				RawSpec:    detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Bytes: []byte("key: " + key + " account_url: " + accountUrl), // key: <key> account_url: <account_url>
+				ExtraData:  map[string]string{},
 			}
 
 			// The database type follows from the account URL alone, so it is recorded for every
 			// finding rather than only for the ones that reach a verification request.
 			if strings.Contains(accountUrl, ".documents.azure.com") {
-				s1.ExtraData["DB Type"] = "Document"
+				c.ExtraData["DB Type"] = "Document"
 			} else if strings.Contains(accountUrl, ".table.cosmos.azure.com") {
-				s1.ExtraData["DB Type"] = "Table"
+				c.ExtraData["DB Type"] = "Table"
 			}
 
-			if verify {
-				if invalidHosts.Exists(accountUrl) {
-					// An earlier candidate already proved this host does not resolve, so the lookup is
-					// skipped. The finding is still reported: dropping it here would make the reported
-					// secrets depend on whether verification was requested, and on the order in which
-					// candidates happened to be processed.
-					s1.SetVerificationError(errNoHost)
-				} else {
-					var verified bool
-					var verificationErr error
-
-					client := s.getClient()
-
-					// perform verification based on db type
-					if strings.Contains(accountUrl, ".documents.azure.com") {
-						verified, verificationErr = verifyCosmosDocumentDB(client, accountUrl, key)
-					} else if strings.Contains(accountUrl, ".table.cosmos.azure.com") {
-						verified, verificationErr = verifyCosmosTableDB(client, accountUrl, key)
-					}
-
-					s1.Verified = verified
-					if verificationErr != nil {
-						var dnsErr *net.DNSError
-						if errors.As(verificationErr, &dnsErr) && dnsErr.IsNotFound {
-							invalidHosts.Set(accountUrl, struct{}{})
-						}
-
-						s1.SetVerificationError(verificationErr)
-					}
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, c)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Cosmos DB key against its account URL.
+func (s Scanner) Verify(_ context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	key := candidate.SecretParts["key"]
+	accountUrl := candidate.SecretParts["account_url"]
+
+	if invalidHosts.Exists(accountUrl) {
+		// An earlier candidate already proved this host does not resolve, so the lookup is
+		// skipped. The finding is still reported: dropping it here would make the reported
+		// secrets depend on whether verification was requested, and on the order in which
+		// candidates happened to be processed.
+		return detectors.VerificationResult{VerificationError: errNoHost}, nil
+	}
+
+	var verified bool
+	var verificationErr error
+
+	client := s.getClient()
+
+	// perform verification based on db type
+	if strings.Contains(accountUrl, ".documents.azure.com") {
+		verified, verificationErr = verifyCosmosDocumentDB(client, accountUrl, key)
+	} else if strings.Contains(accountUrl, ".table.cosmos.azure.com") {
+		verified, verificationErr = verifyCosmosTableDB(client, accountUrl, key)
+	}
+
+	if verificationErr != nil {
+		var dnsErr *net.DNSError
+		if errors.As(verificationErr, &dnsErr) && dnsErr.IsNotFound {
+			invalidHosts.Set(accountUrl, struct{}{})
+		}
+	}
+
+	return detectors.VerificationResult{Verified: verified, VerificationError: verificationErr}, nil
 }
 
 // documentation: https://learn.microsoft.com/en-us/rest/api/cosmos-db/list-databases

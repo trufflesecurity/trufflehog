@@ -36,8 +36,13 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Anypoint secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Anypoint key in the input with every organization.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var uniqueKeys, uniquePats = make(map[string]struct{}), make(map[string]struct{})
 
@@ -49,6 +54,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniquePats[matches[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueKeys)*len(uniquePats))
 	for key := range uniqueKeys {
 		for org := range uniquePats {
 			// regex for both key and org are same, so to avoid same string processing
@@ -56,32 +62,29 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				continue
 			}
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Anypoint,
-				Raw:          []byte(key),
 				SecretParts: map[string]string{
 					"key":          key,
 					"organization": org,
 				},
-				RawV2: []byte(key + org),
-			}
-
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-
-				isVerified, verificationErr := verifyAnypointSecret(ctx, client, key, org)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr)
-			}
-
-			results = append(results, s1)
+				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "organization"}},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Anypoint key and organization pair against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, err := verifyAnypointSecret(ctx, client, candidate.SecretParts["key"], candidate.SecretParts["organization"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyAnypointSecret(ctx context.Context, client *http.Client, key string, org string) (bool, error) {

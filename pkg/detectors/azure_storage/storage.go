@@ -58,8 +58,13 @@ func (s Scanner) Description() string {
 	return "Azure Storage is a Microsoft-managed cloud service that provides storage that is highly available, secure, durable, scalable, and redundant. Azure Storage Account keys can be used to access and manage data within storage accounts."
 }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every unique storage account name in the input with every unique account key.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	// Deduplicate results.
 	names := make(map[string]struct{})
@@ -76,7 +81,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		names[name] = struct{}{}
 	}
 	if len(names) == 0 {
-		return results, nil
+		return nil, nil
 	}
 
 	keys := make(map[string]struct{})
@@ -88,17 +93,17 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		keys[key] = struct{}{}
 	}
 	if len(keys) == 0 {
-		return results, nil
+		return nil, nil
 	}
 
 	// Check results.
+	candidates := make([]detectors.Candidate, 0, len(names)*len(keys))
 	for name := range names {
-		var s1 detectors.Result
 		for key := range keys {
-			s1 = detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: s.Type(),
-				Raw:          []byte(key),
-				RawV2:        []byte(fmt.Sprintf(`{"accountName":"%s","accountKey":"%s"}`, name, key)),
+				RawSpec:      detectors.RawSpec{Keys: []string{"account_key"}},
+				RawV2Bytes:   []byte(fmt.Sprintf(`{"accountName":"%s","accountKey":"%s"}`, name, key)),
 				SecretParts: map[string]string{
 					"account_name": name,
 					"account_key":  key,
@@ -106,27 +111,23 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				ExtraData: map[string]string{
 					"Account_name": name,
 				},
-			}
-
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-
-				isVerified, verificationErr := s.verifyMatch(ctx, client, name, key, s1.ExtraData)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, key)
-			}
-
-			results = append(results, s1)
-			if s1.Verified {
-				break
-			}
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a storage account name and key pair.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	extraData := map[string]string{}
+	isVerified, verificationErr := s.verifyMatch(ctx, client, candidate.SecretParts["account_name"], candidate.SecretParts["account_key"], extraData)
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr, ExtraData: extraData}, nil
 }
 
 type storageResponse struct {

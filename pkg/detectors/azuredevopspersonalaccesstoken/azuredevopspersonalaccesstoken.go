@@ -35,59 +35,65 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify AzureDevopsPersonalAccessToken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every personal access token in the input with every organization.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	orgMatches := orgPat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(orgMatches))
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 		for _, orgMatch := range orgMatches {
 			resOrgMatch := strings.TrimSpace(orgMatch[1])
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AzureDevopsPersonalAccessToken,
-				Raw:          []byte(resMatch),
 				SecretParts: map[string]string{
 					"key":          resMatch,
 					"organization": resOrgMatch,
 				},
-				RawV2: []byte(resMatch + resOrgMatch),
-			}
-
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-				req, err := http.NewRequestWithContext(ctx, "GET", "https://dev.azure.com/"+resOrgMatch+"/_apis/projects", nil)
-				if err != nil {
-					continue
-				}
-				req.SetBasicAuth("", resMatch)
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					hasVerifiedRes, _ := common.ResponseContainsSubstring(res.Body, "lastUpdateTime")
-					if res.StatusCode >= 200 && res.StatusCode < 300 && hasVerifiedRes {
-						s1.Verified = true
-					} else if res.StatusCode == 401 {
-						// The secret is determinately not verified (nothing to do)
-					} else {
-						err = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
-						s1.SetVerificationError(err, resMatch)
-					}
-				} else {
-					s1.SetVerificationError(err, resMatch)
-				}
-			}
-
-			results = append(results, s1)
+				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "organization"}},
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a personal access token against its organization.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	resOrgMatch := candidate.SecretParts["organization"]
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://dev.azure.com/"+resOrgMatch+"/_apis/projects", nil)
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+	req.SetBasicAuth("", resMatch)
+	res, err := client.Do(req)
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+	defer func() { _ = res.Body.Close() }()
+	hasVerifiedRes, _ := common.ResponseContainsSubstring(res.Body, "lastUpdateTime")
+	if res.StatusCode >= 200 && res.StatusCode < 300 && hasVerifiedRes {
+		return detectors.VerificationResult{Verified: true}, nil
+	} else if res.StatusCode == 401 {
+		// The secret is determinately not verified (nothing to do)
+		return detectors.VerificationResult{}, nil
+	}
+	return detectors.VerificationResult{VerificationError: fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

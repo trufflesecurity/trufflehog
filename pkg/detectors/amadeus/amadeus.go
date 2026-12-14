@@ -37,8 +37,13 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Amadeus secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Amadeus key in the input with every secret.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var uniqueKeys, uniqueSecrets = make(map[string]struct{}), make(map[string]struct{})
 
@@ -50,34 +55,32 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueSecrets[matches[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueKeys)*len(uniqueSecrets))
 	for key := range uniqueKeys {
 		for secret := range uniqueSecrets {
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Amadeus,
-				Raw:          []byte(key),
 				SecretParts: map[string]string{
 					"key":    key,
 					"secret": secret,
 				},
-				RawV2: []byte(key + secret),
-			}
-
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-
-				isVerified, verificationErr := verifyAdobeIOSecret(ctx, client, key, secret)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr)
-			}
-
-			results = append(results, s1)
+				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "secret"}},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Amadeus key and secret pair against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, err := verifyAdobeIOSecret(ctx, client, candidate.SecretParts["key"], candidate.SecretParts["secret"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyAdobeIOSecret(ctx context.Context, client *http.Client, key string, secret string) (bool, error) {

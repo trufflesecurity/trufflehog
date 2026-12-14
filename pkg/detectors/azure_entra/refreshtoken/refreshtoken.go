@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -58,12 +60,18 @@ func (Scanner) MaxSecretSize() int64 { return 2048 }
 func (Scanner) StartOffset() int64 { return 4096 }
 
 // FromData will find and optionally verify Azure RefreshToken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds refresh tokens in the input, with one candidate per client and tenant ID they could pair with. When no
+// client or tenant ID is found, the candidates use the default one.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	tokenMatches := findTokenMatches(dataStr)
 	if len(tokenMatches) == 0 {
-		return
+		return nil, nil
 	}
 	clientMatches := azure_entra.FindClientIdMatches(dataStr)
 	if len(clientMatches) == 0 {
@@ -73,101 +81,53 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	if len(tenantMatches) == 0 {
 		tenantMatches[defaultTenantId] = struct{}{}
 	}
+	tokens := slices.Sorted(maps.Keys(tokenMatches))
+	clientIds := slices.Sorted(maps.Keys(clientMatches))
+	tenantIds := slices.Sorted(maps.Keys(tenantMatches))
 
-	return s.processMatches(ctx, tokenMatches, clientMatches, tenantMatches, verify), err
+	candidates := make([]detectors.Candidate, 0, len(tokens)*len(clientIds)*len(tenantIds))
+	for _, token := range tokens {
+		for _, clientId := range clientIds {
+			for _, tenantId := range tenantIds {
+				candidates = append(candidates, createCandidate(token, clientId, tenantId))
+			}
+		}
+	}
+	return candidates, nil
 }
 
-func (s Scanner) processMatches(ctx context.Context, refreshTokens, clientIds, tenantIds map[string]struct{}, verify bool) (results []detectors.Result) {
-	logCtx := logContext.AddLogger(ctx)
-	invalidClientsForTenant := make(map[string]map[string]struct{})
-	validTenants := make(map[string]struct{})
+// Verify checks the refresh token with the candidate's client and tenant ID.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	token := candidate.SecretParts["key"]
+	clientId := candidate.VerificationContext["client_id"]
+	tenantId := candidate.VerificationContext["tenant_id"]
 
-	for token := range refreshTokens {
-		var (
-			r        *detectors.Result
-			clientId string
-			tenantId string
-		)
-
-	ClientLoop:
-		for cId := range clientIds {
-			clientId = cId
-			for tId := range tenantIds {
-				tenantId = tId
-
-				// Skip known invalid tenants.
-				invalidClients := invalidClientsForTenant[tenantId]
-				if invalidClients == nil {
-					invalidClients = map[string]struct{}{}
-					invalidClientsForTenant[tenantId] = invalidClients
-				}
-				if _, ok := invalidClients[clientId]; ok {
-					continue
-				}
-
-				if verify {
-					client := s.client
-					if client == nil {
-						client = defaultClient
-					}
-
-					if _, ok := validTenants[tenantId]; !ok {
-						if exists, err := azure_entra.TenantExists(logCtx, client, tenantId); err == nil && exists {
-							validTenants[tenantId] = struct{}{}
-						} else {
-							delete(tenantIds, tenantId)
-							continue
-						}
-					}
-
-					isVerified, extraData, verificationErr := verifyMatch(ctx, client, token, clientId, tenantId)
-					// Handle errors.
-					if verificationErr != nil {
-						if errors.Is(verificationErr, ErrTenantNotFound) {
-							// Tenant doesn't exist. This shouldn't happen with the check above.
-							delete(tenantIds, tenantId)
-							continue
-					} else if errors.Is(verificationErr, ErrClientNotFoundInTenant) {
-						// Tenant is valid but the ClientID doesn't exist.
-						invalidClients[clientId] = struct{}{}
-						continue
-					} else if errors.Is(verificationErr, ErrTokenExpired) {
-						// Token has expired; break to the r==nil block which applies
-						// confidence-adjusted clientId/tenantId before creating the result.
-						break ClientLoop
-					} else if errors.Is(verificationErr, ErrTokenRevoked) {
-						// Token was explicitly revoked; same as above.
-						break ClientLoop
-					} else {
-						// Received an unexpected/unhandled error type.
-						r = createResult(token, clientId, tenantId, isVerified, extraData, verificationErr)
-						break ClientLoop
-					}
-					}
-
-					// The result is verified or there's only one associated client and tenant.
-					if isVerified {
-						r = createResult(token, clientId, tenantId, isVerified, extraData, verificationErr)
-						break ClientLoop
-					}
-				}
-			}
-		}
-
-		if r == nil {
-			// Only include the clientId and tenantId if we're confident which one it is.
-			if len(clientIds) != 1 || clientId == defaultClientId {
-				clientId = ""
-			}
-			if len(tenantIds) != 1 || tenantId == defaultTenantId {
-				tenantId = ""
-			}
-			r = createResult(token, clientId, tenantId, false, nil, nil)
-		}
-
-		results = append(results, *r)
+	client := s.client
+	if client == nil {
+		client = defaultClient
 	}
-	return results
+
+	exists, err := azure_entra.TenantExists(logContext.AddLogger(ctx), client, tenantId)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	if !exists {
+		return detectors.VerificationResult{}, nil
+	}
+
+	isVerified, extraData, err := verifyMatch(ctx, client, token, clientId, tenantId)
+	switch {
+	case err == nil:
+		return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData}, nil
+	case errors.Is(err, ErrTenantNotFound),
+		errors.Is(err, ErrClientNotFoundInTenant),
+		errors.Is(err, ErrTokenExpired),
+		errors.Is(err, ErrTokenRevoked):
+		// Azure says this token doesn't work with this client and tenant.
+		return detectors.VerificationResult{}, nil
+	default:
+		return detectors.VerificationResult{}, err
+	}
 }
 
 const defaultTenantId = "common"
@@ -306,27 +266,27 @@ func findTokenMatches(data string) map[string]struct{} {
 	return uniqueMatches
 }
 
-func createResult(refreshToken, clientId, tenantId string, verified bool, extraData map[string]string, err error) *detectors.Result {
-	r := &detectors.Result{
-		DetectorType: detector_typepb.DetectorType_AzureRefreshToken,
-		Raw:          []byte(refreshToken),
-		SecretParts:  map[string]string{"key": refreshToken},
-		ExtraData:    extraData,
-		Verified:     verified,
+// createCandidate returns the candidate for a refresh token and the client and tenant it pairs with. RawV2 names the
+// client and tenant only if neither is a default, as only then were both found alongside the token.
+func createCandidate(refreshToken, clientId, tenantId string) detectors.Candidate {
+	c := detectors.Candidate{
+		DetectorType:        detector_typepb.DetectorType_AzureRefreshToken,
+		RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+		SecretParts:         map[string]string{"key": refreshToken},
+		VerificationContext: map[string]string{"client_id": clientId, "tenant_id": tenantId},
 	}
-	r.SetVerificationError(err, refreshToken)
 
-	if clientId != "" && tenantId != "" {
+	if clientId != defaultClientId && tenantId != defaultTenantId {
 		var sb strings.Builder
 		sb.WriteString(`{`)
 		sb.WriteString(`"refreshToken":"` + refreshToken + `"`)
 		sb.WriteString(`,"clientId":"` + clientId + `"`)
 		sb.WriteString(`,"tenantId":"` + tenantId + `"`)
 		sb.WriteString(`}`)
-		r.RawV2 = []byte(sb.String())
+		c.RawV2Bytes = []byte(sb.String())
 	}
 
-	return r
+	return c
 }
 
 // endregion

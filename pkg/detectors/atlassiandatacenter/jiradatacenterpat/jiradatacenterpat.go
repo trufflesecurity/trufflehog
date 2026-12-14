@@ -46,8 +46,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Jira Data Center PAT secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Jira Data Center PAT in the input with every found or configured URL. A token with no URL is
+// reported on its own.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	tokens := make(map[string]struct{})
 	for _, match := range patPat.FindAllStringSubmatch(dataStr, -1) {
@@ -58,11 +64,12 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	endpoints := atlassiandatacenter.FindEndpoints(dataStr, urlPat, s.Endpoints)
 
+	var candidates []detectors.Candidate
 	for token := range tokens {
 		if len(endpoints) == 0 {
-			results = append(results, detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_JiraDataCenterPAT,
-				Raw:          []byte(token),
+				RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
 				SecretParts:  map[string]string{"token": token},
 				Redacted:     token[:3] + "..." + token[len(token)-3:],
 				ExtraData:    map[string]string{"message": "No Jira Data Center URL was found or configured. To verify this token, set the Jira instance base URL as a custom endpoint."},
@@ -71,33 +78,30 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		}
 
 		for _, endpoint := range endpoints {
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_JiraDataCenterPAT,
-				Raw:          []byte(token),
+				RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
 				SecretParts: map[string]string{
 					"token": token,
 					"url":   endpoint,
 				},
-				RawV2:    []byte(token + ":" + endpoint),
-				Redacted: token[:3] + "..." + token[len(token)-3:],
-			}
-
-			if verify {
-				isVerified, extraData, verificationErr := verifyPAT(ctx, s.getClient(), endpoint, token)
-				s1.Verified = isVerified
-				s1.ExtraData = extraData
-				s1.SetVerificationError(verificationErr, token)
-			}
-
-			results = append(results, s1)
-
-			if s1.Verified {
-				break
-			}
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"token", "url"}, Delimiter: ":"},
+				Redacted:  token[:3] + "..." + token[len(token)-3:],
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a PAT against its URL. A token-only candidate has no URL and is left unverified.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	endpoint, ok := candidate.SecretParts["url"]
+	if !ok {
+		return detectors.VerificationResult{}, nil
+	}
+	isVerified, extraData, verificationErr := verifyPAT(ctx, s.getClient(), endpoint, candidate.SecretParts["token"])
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData, VerificationError: verificationErr}, nil
 }
 
 // verifyPAT checks whether the token is valid by calling the /rest/api/2/myself endpoint,

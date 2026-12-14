@@ -5,12 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
-	"strings"
+	"slices"
 
 	regexp "github.com/wasilibs/go-re2"
 
-	"github.com/trufflesecurity/trufflehog/v3/pkg/cache/simple"
 	logContext "github.com/trufflesecurity/trufflehog/v3/pkg/context"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
@@ -32,8 +32,6 @@ var (
 	// https://github.com/openai/openai-python#microsoft-azure-openai
 	azureUrlPat = regexp.MustCompile(`(?i)([a-z0-9-]+\.openai\.azure\.com)`)
 	azureKeyPat = regexp.MustCompile(detectors.PrefixRegex([]string{"api[_.-]?key", "openai[_.-]?key"}) + `\b(?-i:([a-f0-9]{32}))\b`)
-
-	invalidServices = simple.NewCache[struct{}]()
 )
 
 // Keywords are used for efficiently pre-filtering chunks.
@@ -51,64 +49,71 @@ func (s Scanner) Description() string {
 }
 
 // FromData will find and optionally verify OpenAI secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds unique Azure OpenAI keys in the input, with one candidate per service URL found alongside them. A key
+// with no URL gets one candidate without one.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	// De-duplicate results.
-	tokens := make(map[string]struct{})
+	tokenSet := make(map[string]struct{})
 	for _, match := range azureKeyPat.FindAllStringSubmatch(dataStr, -1) {
-		tokens[match[1]] = struct{}{}
+		tokenSet[match[1]] = struct{}{}
 	}
-	if len(tokens) == 0 {
-		return
+	if len(tokenSet) == 0 {
+		return nil, nil
 	}
-	urls := make(map[string]struct{})
+	urlSet := make(map[string]struct{})
 	for _, match := range azureUrlPat.FindAllStringSubmatch(dataStr, -1) {
-		u := match[1]
-		if invalidServices.Exists(u) {
+		urlSet[match[1]] = struct{}{}
+	}
+	tokens := slices.Sorted(maps.Keys(tokenSet))
+	urls := slices.Sorted(maps.Keys(urlSet))
+
+	candidates := make([]detectors.Candidate, 0, len(tokens)*max(len(urls), 1))
+	for _, token := range tokens {
+		if len(urls) == 0 {
+			candidates = append(candidates, s.createCandidate(token, ""))
 			continue
 		}
-		urls[u] = struct{}{}
+		for _, url := range urls {
+			candidates = append(candidates, s.createCandidate(token, url))
+		}
+	}
+	return candidates, nil
+}
+
+func (s Scanner) createCandidate(token, url string) detectors.Candidate {
+	c := detectors.Candidate{
+		DetectorType: s.Type(),
+		Redacted:     token[:3] + "..." + token[25:],
+		SecretParts:  map[string]string{"key": token},
+		RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+	}
+	if url != "" {
+		c.VerificationContext = map[string]string{"url": url}
+		c.RawV2Bytes = []byte(token + ":" + url)
+	}
+	return c
+}
+
+// Verify checks the key against the candidate's service URL. A candidate without a URL can't be verified.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	url := candidate.VerificationContext["url"]
+	if url == "" {
+		return detectors.VerificationResult{}, nil
 	}
 
-	// Process results.
-	logCtx := logContext.AddLogger(ctx)
-	for token := range tokens {
-		s1 := detectors.Result{
-			DetectorType: s.Type(),
-			Redacted:     token[:3] + "..." + token[25:],
-			Raw:          []byte(token),
-			SecretParts:  map[string]string{"key": token},
-		}
-
-		for url := range urls {
-			if verify {
-				client := s.client
-				if client == nil {
-					client = common.SaneHttpClient()
-				}
-
-				isVerified, extraData, verificationErr := verifyAzureToken(logCtx, client, url, token)
-				if isVerified || len(urls) == 1 {
-					s1.RawV2 = []byte(token + ":" + url)
-					s1.Verified = isVerified
-					s1.ExtraData = extraData
-					s1.SetVerificationError(verificationErr, token)
-					break
-				}
-
-				// Instance doesn't exist.
-				// Verification issue: lookup azsdk-east-us.openai.azure.com: no such host
-				if verificationErr != nil && strings.Contains(verificationErr.Error(), "no such host") {
-					delete(urls, url)
-					invalidServices.Set(url, struct{}{})
-				}
-			}
-		}
-
-		results = append(results, s1)
+	client := s.client
+	if client == nil {
+		client = common.SaneHttpClient()
 	}
-	return
+
+	isVerified, extraData, err := verifyAzureToken(logContext.AddLogger(ctx), client, url, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData}, err
 }
 
 func verifyAzureToken(ctx logContext.Context, client *http.Client, baseUrl, token string) (bool, map[string]string, error) {

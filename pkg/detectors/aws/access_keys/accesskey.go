@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -115,9 +116,14 @@ func (s scanner) getAWSBuilableClient() config.HTTPClient {
 }
 
 // FromData will find and optionally verify AWS secrets in a given set of bytes.
-func (s scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+func (s scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every AWS access key ID in the input with every secret access key.
+func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	logger := logContext.AddLogger(ctx).Logger().WithName("aws")
-	dataStr := string(data)
+	dataStr := string(input.Data)
 	dataStr = aws.UrlEncodedReplacer.Replace(dataStr)
 
 	// Filter & deduplicate matches.
@@ -129,8 +135,10 @@ func (s scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	for _, matches := range aws.SecretPat.FindAllStringSubmatch(dataStr, -1) {
 		secretMatches[matches[1]] = struct{}{}
 	}
+	retryOn403 := strconv.FormatBool(len(secretMatches) > 1)
 
 	// Process matches.
+	var candidates []detectors.Candidate
 	for idMatch := range idMatches {
 		if detectors.StringShannonEntropy(idMatch) < aws.RequiredIdEntropy {
 			continue
@@ -145,18 +153,20 @@ func (s scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			if detectors.StringShannonEntropy(secretMatch) < aws.RequiredSecretEntropy {
 				continue
 			}
-
-			s1 := detectors.Result{
+			c := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AWS,
-				Raw:          []byte(idMatch),
+				RawSpec:      detectors.RawSpec{Keys: []string{"access_key_id"}},
 				Redacted:     idMatch,
-				RawV2:        []byte(idMatch + ":" + secretMatch),
+				RawV2Spec:    &detectors.RawSpec{Keys: []string{"access_key_id", "secret_access_key"}, Delimiter: ":"},
 				ExtraData: map[string]string{
 					"resource_type": aws.ResourceTypes[idMatch[:4]],
 				},
 				SecretParts: map[string]string{
 					"access_key_id":     idMatch,
 					"secret_access_key": secretMatch,
+				},
+				VerificationContext: map[string]string{
+					"retry_on_403": retryOn403,
 				},
 			}
 
@@ -166,81 +176,71 @@ func (s scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			if err != nil {
 				logger.V(3).Info("Failed to decode AWS Account ID", "err", err)
 			} else {
-				s1.ExtraData["account"] = accountID
+				c.ExtraData["account"] = accountID
+				c.VerificationContext["account"] = accountID
 
 				// Check if this is a canary token
 				if _, ok := thinkstCanaryList[accountID]; ok {
 					isCanary = true
-					s1.ExtraData["message"] = thinkstMessage
+					c.ExtraData["message"] = thinkstMessage
 				}
 				if _, ok := thinkstKnockoffsCanaryList[accountID]; ok {
 					isCanary = true
-					s1.ExtraData["message"] = thinkstKnockoffsMessage
+					c.ExtraData["message"] = thinkstKnockoffsMessage
 				}
 
 				if isCanary {
-					s1.ExtraData["is_canary"] = "true"
+					c.ExtraData["is_canary"] = "true"
+					c.VerificationContext["is_canary"] = "true"
 				}
 			}
 
-			if verify {
-				// Check account filtering before verification for ALL secrets (including canaries)
-				if accountID != "" {
-					if s.ShouldSkipAccount(accountID) {
-						var skipReason string
-						if s.IsInDenyList(accountID) {
-							skipReason = aws.VerificationErrAccountIDInDenyList
-						} else {
-							skipReason = aws.VerificationErrAccountIDNotInAllowList
-						}
-						s1.SetVerificationError(fmt.Errorf("%s", skipReason), secretMatch)
-						results = append(results, s1)
-						continue
-					}
-				}
-
-				// Perform verification based on token type
-				if isCanary {
-					// Canary verification logic
-					verified, arn, err := s.verifyCanary(ctx, idMatch, secretMatch)
-					s1.Verified = verified
-					if arn != "" {
-						s1.ExtraData["arn"] = arn
-					}
-					s1.SetVerificationError(err, secretMatch)
-				} else {
-					// Normal verification logic
-					isVerified, extraData, verificationErr := s.verifyMatch(ctx, idMatch, secretMatch, len(secretMatches) > 1)
-					s1.Verified = isVerified
-
-					// Log if the calculated ID does not match the ID value from verification.
-					// Should only be edge cases at most.
-					if accountID != "" && extraData["account"] != "" && extraData["account"] != s1.ExtraData["account"] {
-						logger.V(2).Info("Calculated account ID does not match actual account ID", "calculated", accountID, "actual", extraData["account"])
-					}
-
-					// Append the extraData to the existing ExtraData map.
-					for k, v := range extraData {
-						s1.ExtraData[k] = v
-					}
-					s1.SetVerificationError(verificationErr, secretMatch)
-				}
-			}
-
-			if !s1.Verified && aws.FalsePositiveSecretPat.MatchString(secretMatch) {
-				// Unverified results that look like hashes are probably not secrets
-				continue
-			}
-
-			results = append(results, s1)
-			// If we've found a verified match with this ID, we don't need to look for any more. So move on to the next ID.
-			if s1.Verified {
-				delete(secretMatches, secretMatch)
-				break
-			}
+			candidates = append(candidates, c)
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks an access key ID / secret access key pair, using the canary check for known canary accounts.
+func (s scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	idMatch := candidate.SecretParts["access_key_id"]
+	secretMatch := candidate.SecretParts["secret_access_key"]
+	accountID := candidate.VerificationContext["account"]
+
+	// Check account filtering before verification for ALL secrets (including canaries)
+	if accountID != "" {
+		if s.ShouldSkipAccount(accountID) {
+			var skipReason string
+			if s.IsInDenyList(accountID) {
+				skipReason = aws.VerificationErrAccountIDInDenyList
+			} else {
+				skipReason = aws.VerificationErrAccountIDNotInAllowList
+			}
+			return detectors.VerificationResult{VerificationError: fmt.Errorf("%s", skipReason)}, nil
+		}
+	}
+
+	// Perform verification based on token type
+	if candidate.VerificationContext["is_canary"] == "true" {
+		// Canary verification logic
+		verified, arn, err := s.verifyCanary(ctx, idMatch, secretMatch)
+		result := detectors.VerificationResult{Verified: verified, VerificationError: err}
+		if arn != "" {
+			result.ExtraData = map[string]string{"arn": arn}
+		}
+		return result, nil
+	}
+
+	// Normal verification logic
+	isVerified, extraData, verificationErr := s.verifyMatch(ctx, idMatch, secretMatch, candidate.VerificationContext["retry_on_403"] == "true")
+
+	// Log if the calculated ID does not match the ID value from verification.
+	// Should only be edge cases at most.
+	if accountID != "" && extraData["account"] != "" && extraData["account"] != accountID {
+		logContext.AddLogger(ctx).Logger().WithName("aws").V(2).Info("Calculated account ID does not match actual account ID", "calculated", accountID, "actual", extraData["account"])
+	}
+
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr, ExtraData: extraData}, nil
 }
 
 func (s scanner) ShouldCleanResultsIrrespectiveOfConfiguration() bool {

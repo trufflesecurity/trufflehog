@@ -50,9 +50,13 @@ func (s Scanner) Description() string {
 }
 
 // FromData will find and optionally verify Azurecontainerregistry secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	logger := logContext.AddLogger(ctx).Logger().WithName("azurecr")
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every unique registry name in the input with every unique password.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	// Deduplicate matches.
 	registryMatches := make(map[string]struct{})
@@ -73,56 +77,52 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		passwordMatches[p] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(registryMatches)*len(passwordMatches))
 	for username := range registryMatches {
 		for password := range passwordMatches {
-			r := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AzureContainerRegistry,
-				Raw:          []byte(password),
+				RawSpec:      detectors.RawSpec{Keys: []string{"password"}},
 				SecretParts: map[string]string{
 					"username": username,
 					"password": password,
 				},
-				RawV2:    []byte(`{"username":"` + username + `","password":"` + password + `"}`),
-				Redacted: username,
-			}
-
-			if verify {
-				if invalidHosts.Exists(username) {
-					// An earlier candidate already proved this host does not resolve, so the lookup is
-					// skipped. The finding is still reported: dropping it here would make the reported
-					// secrets depend on whether verification was requested, and on the order in which
-					// candidates happened to be processed.
-					logger.V(3).Info("Skipping verification: no such host", "username", username)
-					r.SetVerificationError(errNoSuchHost, password)
-				} else {
-					client := s.client
-					if client == nil {
-						client = defaultClient
-					}
-
-					isVerified, verificationErr := verifyMatch(ctx, client, username, password)
-					if isVerified {
-						delete(passwordMatches, password)
-						r.Verified = true
-					}
-					if verificationErr != nil {
-						var dnsErr *net.DNSError
-						if errors.As(verificationErr, &dnsErr) && dnsErr.IsNotFound {
-							invalidHosts.Set(username, struct{}{})
-						}
-						r.SetVerificationError(verificationErr, password)
-					}
-				}
-			}
-
-			results = append(results, r)
-			if r.Verified {
-				break
-			}
+				RawV2Bytes: []byte(`{"username":"` + username + `","password":"` + password + `"}`),
+				Redacted:   username,
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a registry name and password pair.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	logger := logContext.AddLogger(ctx).Logger().WithName("azurecr")
+	username := candidate.SecretParts["username"]
+
+	if invalidHosts.Exists(username) {
+		// An earlier candidate already proved this host does not resolve, so the lookup is
+		// skipped. The finding is still reported: dropping it here would make the reported
+		// secrets depend on whether verification was requested, and on the order in which
+		// candidates happened to be processed.
+		logger.V(3).Info("Skipping verification: no such host", "username", username)
+		return detectors.VerificationResult{VerificationError: errNoSuchHost}, nil
+	}
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, verificationErr := verifyMatch(ctx, client, username, candidate.SecretParts["password"])
+	if verificationErr != nil {
+		var dnsErr *net.DNSError
+		if errors.As(verificationErr, &dnsErr) && dnsErr.IsNotFound {
+			invalidHosts.Set(username, struct{}{})
+		}
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func (s Scanner) IsFalsePositive(_ detectors.Result) (bool, string) {

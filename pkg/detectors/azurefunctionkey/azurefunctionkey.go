@@ -34,55 +34,58 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify azure secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every function key in the input with every function URL.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	urlMatches := azureUrlPat.FindAllStringSubmatch(dataStr, -1)
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(urlMatches))
 	for _, match := range matches {
 		resTrim := strings.Split(strings.TrimSpace(match[0]), " ")
 		resMatch := resTrim[len(resTrim)-1]
 		for _, urlMatch := range urlMatches {
 			resUrl := strings.TrimSpace(urlMatch[0])
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AzureFunctionKey,
-				Raw:          []byte(resMatch),
 				SecretParts: map[string]string{
 					"key": resMatch,
 					"url": resUrl,
 				},
-				RawV2: []byte(resMatch + resUrl),
-			}
-
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-				req, err := http.NewRequestWithContext(ctx, "GET", resUrl+"?code="+resMatch, nil)
-				if err != nil {
-					continue
-				}
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					} else if res.StatusCode == 401 {
-						// The secret is determinately not verified (nothing to do)
-					} else {
-						err = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
-						s1.SetVerificationError(err, resMatch)
-					}
-				} else {
-					s1.SetVerificationError(err, resMatch)
-				}
-			}
-
-			results = append(results, s1)
+				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "url"}},
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a function key against its function URL.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	req, err := http.NewRequestWithContext(ctx, "GET", candidate.SecretParts["url"]+"?code="+candidate.SecretParts["key"], nil)
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+	res, err := client.Do(req)
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode >= 200 && res.StatusCode < 300 {
+		return detectors.VerificationResult{Verified: true}, nil
+	} else if res.StatusCode == 401 {
+		// The secret is determinately not verified (nothing to do)
+		return detectors.VerificationResult{}, nil
+	}
+	return detectors.VerificationResult{VerificationError: fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

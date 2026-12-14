@@ -45,8 +45,15 @@ func (s Scanner) getClient() *http.Client {
 }
 
 // FromData will find and optionally verify Agora secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Agora secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	var candidates []detectors.Candidate
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	secretMatches := secretPat.FindAllStringSubmatch(dataStr, -1)
@@ -64,28 +71,30 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				continue
 			}
 
-			s1 := detectors.Result{
+			candidate := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Agora,
-				Raw:          []byte(resMatch),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"key":    resMatch,
 					"secret": resSecret,
 				},
-				RawV2: []byte(resMatch + resSecret),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "secret"}},
 			}
 
-			if verify {
-				client := s.getClient()
-				isVerified, verificationErr := verifyAgora(ctx, client, resMatch, resSecret)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resMatch)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, candidate)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a candidate against the Agora API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	resSecret := candidate.SecretParts["secret"]
+	client := s.getClient()
+	isVerified, verificationErr := verifyAgora(ctx, client, resMatch, resSecret)
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func verifyAgora(ctx context.Context, client *http.Client, resMatch, resSecret string) (bool, error) {

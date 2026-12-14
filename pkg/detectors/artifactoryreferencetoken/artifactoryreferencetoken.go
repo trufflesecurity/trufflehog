@@ -50,8 +50,13 @@ func (s Scanner) getClient() *http.Client {
 }
 
 // FromData will find and optionally verify Artifactory Reference tokens in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every reference token in the input with every found or configured host.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var uniqueTokens, uniqueUrls = make(map[string]struct{}), make(map[string]struct{})
 
@@ -71,40 +76,37 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueUrls[endpoint] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for token := range uniqueTokens {
 		for url := range uniqueUrls {
-			if invalidHosts.Exists(url) {
-				continue
-			}
-
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_ArtifactoryReferenceToken,
-				Raw:          []byte(token),
-				RawV2:        []byte(token + url),
 				SecretParts: map[string]string{
 					"domain": url,
 					"token":  token,
 				},
-			}
-
-			if verify {
-				isVerified, verificationErr := verifyToken(ctx, s.getClient(), url, token)
-				s1.Verified = isVerified
-				if verificationErr != nil {
-					if errors.Is(verificationErr, errNoHost) {
-						invalidHosts.Set(url, struct{}{})
-						continue
-					}
-
-					s1.SetVerificationError(verificationErr, token)
-				}
-			}
-
-			results = append(results, s1)
+				RawSpec:   detectors.RawSpec{Keys: []string{"token"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"token", "domain"}},
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a reference token against its host. A host already known not to resolve is reported as a
+// verification error instead of being looked up again.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	url := candidate.SecretParts["domain"]
+	if invalidHosts.Exists(url) {
+		return detectors.VerificationResult{VerificationError: errNoHost}, nil
+	}
+
+	isVerified, verificationErr := verifyToken(ctx, s.getClient(), url, candidate.SecretParts["token"])
+	if errors.Is(verificationErr, errNoHost) {
+		invalidHosts.Set(url, struct{}{})
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func verifyToken(ctx context.Context, client *http.Client, host, token string) (bool, error) {
