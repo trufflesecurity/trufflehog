@@ -341,6 +341,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/getgist"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/getresponse"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/getsandbox"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/gitbook"
 	githubv1 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/github/v1"
 	githubv2 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/github/v2"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/github_oauth2"
@@ -465,6 +466,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/loginradius"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/logzio"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/lokalisetoken"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/loops"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/loyverse"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/lunchmoney"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/luno"
@@ -837,6 +839,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/ubidots"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/uclassify"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/unifyid"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/unkey"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/unplugg"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/unsplash"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/upcdatabase"
@@ -1265,6 +1268,7 @@ func buildDetectorList() []detectors.Detector {
 		&getgist.Scanner{},
 		&getresponse.Scanner{},
 		&getsandbox.Scanner{},
+		&gitbook.Scanner{},
 		&github_oauth2.Scanner{},
 		&githubapp.Scanner{},
 		&githubv1.Scanner{},
@@ -1393,6 +1397,7 @@ func buildDetectorList() []detectors.Detector {
 		&loginradius.Scanner{},
 		&logzio.Scanner{},
 		&lokalisetoken.Scanner{},
+		&loops.Scanner{},
 		&loyverse.Scanner{},
 		&lunchmoney.Scanner{},
 		&luno.Scanner{},
@@ -1776,6 +1781,7 @@ func buildDetectorList() []detectors.Detector {
 		&ubidots.Scanner{},
 		&uclassify.Scanner{},
 		&unifyid.Scanner{},
+		&unkey.Scanner{},
 		&unplugg.Scanner{},
 		&unsplash.Scanner{},
 		&upcdatabase.Scanner{},
@@ -1942,6 +1948,10 @@ func buildDetectorList() []detectors.Detector {
 			return !feature.ProntunoSmtpPasswordDetectorEnabled.Load()
 		case *basetenv1.Scanner, *basetenv2.Scanner:
 			return !feature.BasetenDetectorEnabled.Load()
+		case *gitbook.Scanner:
+			return !feature.GitBookDetectorEnabled.Load()
+		case *loops.Scanner:
+			return !feature.LoopsDetectorEnabled.Load()
 		default:
 			return false
 		}

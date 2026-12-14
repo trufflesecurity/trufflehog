@@ -62,6 +62,7 @@ func (h *defaultHandler) HandleFile(ctx logContext.Context, input fileReader) ch
 
 	go func() {
 		defer close(dataOrErrChan)
+		defer func() { _ = input.Close() }()
 
 		start := time.Now()
 		err := h.handleNonArchiveContent(ctx, newMimeTypeReaderFromFileReader(input), dataOrErrChan)
@@ -130,7 +131,14 @@ func (h *defaultHandler) handleNonArchiveContent(
 	// Track the current line number (1-indexed) across chunks.
 	// This allows accurate line number reporting for secrets found in later chunks.
 	currentLine := int64(1)
-	for chunkResult := range h.chunkReader(ctx, reader) {
+	chunks := h.chunkReader(ctx, reader)
+	// The chunk reader reads on its own goroutine. On an early return, wait for
+	// it to stop, so the caller can close the reader once this returns.
+	defer func() {
+		for range chunks {
+		}
+	}()
+	for chunkResult := range chunks {
 		dataOrErr := DataOrErr{}
 		if err := chunkResult.Error(); err != nil {
 			h.metrics.incErrors()

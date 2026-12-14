@@ -50,11 +50,11 @@ func NewBasicAuthConnector(ctx context.Context, apiEndpoint, clonePath string, c
 	}, nil
 }
 
-func (c *basicAuthConnector) APIClient() *github.Client {
+func (c *basicAuthConnector) APIClient(_ context.Context) *github.Client {
 	return c.apiClient
 }
 
-func (c *basicAuthConnector) APIClientForRepo(_ string) (*github.Client, error) {
+func (c *basicAuthConnector) APIClientForRepo(_ context.Context, _ string) (*github.Client, error) {
 	return c.apiClient, nil
 }
 
@@ -62,7 +62,7 @@ func (c *basicAuthConnector) Clone(ctx context.Context, repoURL string, args ...
 	return git.CloneRepoUsingToken(ctx, c.password, repoURL, c.clonePath, c.username, true, args...)
 }
 
-func (c *basicAuthConnector) GraphQLClient() *githubv4.Client {
+func (c *basicAuthConnector) GraphQLClient(_ context.Context) *githubv4.Client {
 	return c.graphqlClient
 }
 

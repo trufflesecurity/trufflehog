@@ -163,7 +163,9 @@ func (v *VerificationCache) FromData(
 }
 
 // verifyCacheMisses serves the results whose verification status is already cached and
-// remotely verifies only the misses.
+// remotely verifies only the misses. Once ctx is done, misses are no longer sent to the verifier:
+// they are marked VerificationSkipped with ctx's error and left out of the cache, so a later scan
+// verifies them instead of replaying an error the provider never returned.
 func (v *VerificationCache) verifyCacheMisses(
 	ctx context.Context,
 	detector detectors.ResultVerifier,
@@ -179,12 +181,21 @@ func (v *VerificationCache) verifyCacheMisses(
 			v.metrics.AddFromDataVerifyTimeSpent(timeSpentVerifying)
 		}
 	}()
-	verifyResult := func(i int) {
+	// verifyResult reports whether the verifier ran. Detectors verify one result after another under a
+	// single deadline, so once it passes every later call would fail at once without reaching the
+	// provider. Those results keep the error they would have got, but are marked skipped and not timed.
+	verifyResult := func(i int) bool {
+		if err := ctx.Err(); err != nil {
+			results[i].SetVerificationError(err)
+			results[i].VerificationSkipped = true
+			return false
+		}
 		verifyStart := time.Now()
 		detector.VerifyResult(ctx, &results[i])
 		elapsed := time.Since(verifyStart)
 		v.recordDetectorVerifyTime(detectorType, elapsed)
 		timeSpentVerifying += elapsed
+		return true
 	}
 
 	for i := range results {
@@ -205,7 +216,9 @@ func (v *VerificationCache) verifyCacheMisses(
 			continue
 		}
 		v.metrics.AddResultCacheMisses(1)
-		verifyResult(i)
+		if !verifyResult(i) {
+			continue
+		}
 		copyForCaching := results[i]
 		// Do not persist raw secret values in a long-lived cache
 		copyForCaching.ClearSecrets()

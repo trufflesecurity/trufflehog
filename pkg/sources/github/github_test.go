@@ -69,7 +69,7 @@ func initTestSource(src *sourcespb.GitHub) *Source {
 	if err := s.Init(context.Background(), "test - github", 0, 1337, false, conn, 1); err != nil {
 		panic(err)
 	}
-	gock.InterceptClient(s.connector.APIClient().Client())
+	gock.InterceptClient(s.connector.APIClient(context.Background()).Client())
 	if appConnector, ok := s.connector.(*appConnector); ok {
 		gock.InterceptClient(appConnector.InstallationClient().Client())
 	}
@@ -391,7 +391,7 @@ func TestAppConnector_EnterpriseBaseURL(t *testing.T) {
 	require.True(t, ok, "connector should be an appConnector")
 
 	// Get the HTTP client's transport, which should be a ghinstallation.Transport
-	transport := appConn.APIClient().Client().Transport
+	transport := appConn.APIClient(context.Background()).Client().Transport
 
 	// Use reflection to access the Transport's BaseURL field
 	transportVal := reflect.ValueOf(transport).Elem()
@@ -3098,7 +3098,7 @@ func TestEnumerateWithToken_DebugLogging(t *testing.T) {
 		if debug {
 			logtest.CheckInitLine(t, logs.All())
 		}
-		gock.InterceptClient(s.connector.APIClient().Client())
+		gock.InterceptClient(s.connector.APIClient(ctx).Client())
 
 		assert.NoError(t, s.enumerateWithToken(ctx, false, noopReporter()))
 		assert.True(t, gock.IsDone())

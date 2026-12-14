@@ -1081,6 +1081,9 @@ enum DetectorType {
   Composio = 1077;
   Serval = 1078;
   Baseten = 1079;
-  ProntunoApiKey = 1080;
-  ProntunoSmtpPassword = 1081;
+  GitBook = 1080;
+  Loops = 1081;
+  Unkey = 1082;
+  ProntunoApiKey = 1083;
+  ProntunoSmtpPassword = 1084;
 }

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-errors/errors"
@@ -38,6 +39,16 @@ type Source struct {
 	sources.Progress
 	sources.CommonSourceUnitUnmarshaller
 	maxSymlinkDepth int
+
+	// pendingScans holds, for each root path, the scans started in walk order
+	// that are not yet part of the resume point. See startScan and finishScan.
+	pendingMu    sync.Mutex
+	pendingScans map[string][]pendingScan
+}
+
+type pendingScan struct {
+	path string
+	done bool
 }
 
 // Ensure the Source satisfies the interfaces at compile time
@@ -237,10 +248,6 @@ func (s *Source) scanSymlink(
 		return nil
 	}
 
-	// Use a single resumption key for the entire scan rooted at rootPath.
-	// Resume checks are handled by the calling scanDir function.
-	resumptionKey := rootPath
-
 	if !fileInfo.Mode().Type().IsRegular() {
 		ctx.Logger().V(4).Info("skipping file", "path", resolvedPath, "reason", "not a regular file")
 		return nil
@@ -248,8 +255,52 @@ func (s *Source) scanSymlink(
 	if err := s.scanFile(ctx, chunksChan, resolvedPath); err != nil {
 		ctx.Logger().Error(err, "error scanning file", "path", resolvedPath)
 	}
-	s.SetEncodedResumeInfoFor(resumptionKey, cleanPath)
 	return nil
+}
+
+// startScan records that the scan of path has started. It must be called in
+// walk order, which is the sorted order resumption relies on.
+func (s *Source) startScan(rootPath, path string) {
+	s.pendingMu.Lock()
+	defer s.pendingMu.Unlock()
+	if s.pendingScans == nil {
+		s.pendingScans = make(map[string][]pendingScan)
+	}
+	s.pendingScans[rootPath] = append(s.pendingScans[rootPath], pendingScan{path: path})
+}
+
+// finishScan marks path as done and moves the resume point forward, but only
+// past scans that are all done. Files are scanned by worker pools and can
+// finish out of order. Saving the last file that finished could skip an
+// earlier file that was still being scanned when the scanner restarted.
+func (s *Source) finishScan(rootPath, path string) {
+	s.pendingMu.Lock()
+	defer s.pendingMu.Unlock()
+
+	scans := s.pendingScans[rootPath]
+	for i := range scans {
+		if scans[i].path == path {
+			scans[i].done = true
+			break
+		}
+	}
+
+	resumePoint := ""
+	for len(scans) > 0 && scans[0].done {
+		resumePoint = scans[0].path
+		scans = scans[1:]
+	}
+
+	if len(scans) == 0 {
+		delete(s.pendingScans, rootPath)
+	} else {
+		s.pendingScans[rootPath] = scans
+	}
+
+	// Saved while holding the lock, so two finishes can't save out of order.
+	if resumePoint != "" {
+		s.SetEncodedResumeInfoFor(rootPath, resumePoint)
+	}
 }
 
 // comparePathsForResume orders two cleaned paths the way a depth-first walk over
@@ -286,10 +337,18 @@ func (s *Source) scanDir(
 	}
 
 	// Use a single resumption key for the entire scan rooted at rootPath.
-	// The value stored is the full path of the last successfully scanned file.
+	// The value stored is the full path of the last entry such that it and
+	// every entry before it in walk order are done.
 	// This avoids accumulating separate entries for each subdirectory visited.
-	resumptionKey := rootPath
-	resumeAfter := s.GetEncodedResumeInfoFor(resumptionKey)
+	//
+	// A depth above 0 means we are inside a symlink target, which can be
+	// outside the root. Its paths can't be compared with the resume point, so
+	// resumption is off there. The symlink entry in the root is tracked instead.
+	trackResume := depth == 0
+	resumeAfter := ""
+	if trackResume {
+		resumeAfter = s.GetEncodedResumeInfoFor(rootPath)
+	}
 
 	// Only consider resumption if the resume point is within this directory's subtree.
 	// Since os.ReadDir returns entries sorted by filename:
@@ -369,8 +428,14 @@ func (s *Source) scanDir(
 		}
 
 		if entry.Type()&os.ModeSymlink != 0 {
+			if trackResume {
+				s.startScan(rootPath, entryPath)
+			}
 			if err := s.scanSymlink(ctx, chunksChan, rootPath, depth, entryPath); err != nil {
 				ctx.Logger().Error(err, "error scanning symlink", "path", entryPath)
+			}
+			if trackResume {
+				s.finishScan(rootPath, entryPath)
 			}
 		} else if entry.IsDir() {
 			if err := s.scanDir(ctx, chunksChan, rootPath, depth, entryPath); err != nil {
@@ -381,11 +446,16 @@ func (s *Source) scanDir(
 				ctx.Logger().V(4).Info("skipping file", "path", entryPath, "reason", "not a regular file")
 				continue
 			}
+			if trackResume {
+				s.startScan(rootPath, entryPath)
+			}
 			workerPool.Go(func() error {
 				if err := s.scanFile(ctx, chunksChan, entryPath); err != nil {
 					ctx.Logger().Error(err, "error scanning file", "path", entryPath)
 				}
-				s.SetEncodedResumeInfoFor(resumptionKey, entryPath)
+				if trackResume {
+					s.finishScan(rootPath, entryPath)
+				}
 				return nil
 			})
 		}

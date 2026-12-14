@@ -63,6 +63,8 @@ var (
 	ProntunoApiKeyDetectorEnabled            atomic.Bool
 	ProntunoSmtpPasswordDetectorEnabled      atomic.Bool
 	BasetenDetectorEnabled                   atomic.Bool
+	GitBookDetectorEnabled                   atomic.Bool
+	LoopsDetectorEnabled                     atomic.Bool
 )
 
 type AtomicString struct {

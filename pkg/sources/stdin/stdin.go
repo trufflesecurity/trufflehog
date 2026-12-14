@@ -81,12 +81,12 @@ func (s *Source) Chunks(ctx context.Context, chunksChan chan *sources.Chunk, _ .
 
 	ctx.Logger().Info("scanning stdin for secrets")
 	start := time.Now()
-	err := handlers.HandleFile(ctx, stdin, chunkSkel, sources.ChanReporter{Ch: chunksChan})
+	err := handlers.HandleFile(ctx, stdin, chunkSkel, sources.ChanReporter{Ch: chunksChan}, handlers.WithArchiveOnlyTimeout())
 	ctx.Logger().V(1).Info("Finished scanning stdin", "bytes_read", stdin.n, "duration", time.Since(start))
-	// HandleFile bounds the whole input by --archive-timeout. A deadline while the scan
-	// itself is still running means that limit was hit, so say how to raise it.
+	// --archive-timeout bounds piped archives. A deadline while the scan itself is
+	// still running means that limit was hit, so say how to raise it.
 	if errors.Is(err, stdctx.DeadlineExceeded) && ctx.Err() == nil {
-		return fmt.Errorf("stdin input was not fully scanned: it took longer than the --archive-timeout limit "+
+		return fmt.Errorf("stdin archive was not fully scanned: it took longer than the --archive-timeout limit "+
 			"(default 60s), raise it with --archive-timeout: %w", err)
 	}
 	return err

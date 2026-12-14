@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	trContext "github.com/trufflesecurity/trufflehog/v3/pkg/context"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/log/logtest"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/credentialspb"
 )
 
@@ -160,18 +161,18 @@ func TestNewAppConnectorDefaultAPIClientUsesConfiguredInstallation(t *testing.T)
 	}, false)
 	require.NoError(t, err)
 
-	require.NotNil(t, connector.APIClient())
-	require.NotNil(t, connector.GraphQLClient())
+	require.NotNil(t, connector.APIClient(trContext.AddLogger(t.Context())))
+	require.NotNil(t, connector.GraphQLClient(trContext.AddLogger(t.Context())))
 
-	gotAPIClient, err := connector.APIClientForRepo("https://github.com/default-org/repo.git")
+	gotAPIClient, err := connector.APIClientForRepo(trContext.AddLogger(t.Context()), "https://github.com/default-org/repo.git")
 	require.NoError(t, err)
-	assert.Same(t, connector.APIClient(), gotAPIClient)
+	assert.Same(t, connector.APIClient(trContext.AddLogger(t.Context())), gotAPIClient)
 
 	gotGraphQLClient, err := connector.GraphQLClientForRepo(trContext.Background(), "https://github.com/default-org/repo.git")
 	require.NoError(t, err)
-	assert.Same(t, connector.GraphQLClient(), gotGraphQLClient)
+	assert.Same(t, connector.GraphQLClient(trContext.AddLogger(t.Context())), gotGraphQLClient)
 
-	_, _, err = connector.APIClient().Organizations.ListMembers(trContext.Background(), "test-org", nil)
+	_, _, err = connector.APIClient(trContext.AddLogger(t.Context())).Organizations.ListMembers(trContext.Background(), "test-org", nil)
 	require.NoError(t, err)
 
 	mu.Lock()
@@ -227,8 +228,8 @@ func TestAPIClientAndGraphQLClientNonNilWithoutDefaultInstallation(t *testing.T)
 	}, true)
 	require.NoError(t, err)
 
-	assert.NotNil(t, connector.APIClient())
-	assert.NotNil(t, connector.GraphQLClient())
+	assert.NotNil(t, connector.APIClient(trContext.AddLogger(t.Context())))
+	assert.NotNil(t, connector.GraphQLClient(trContext.AddLogger(t.Context())))
 }
 
 // TestCloneErrorsWithoutResolvedInstallation covers repos that fall back to
@@ -313,9 +314,9 @@ func TestAPIClientForRepoUsesRepoInstallationMap(t *testing.T) {
 
 	ac.setRepoInstallation("https://github.com/other-org/repo.git", 999)
 
-	client, err := ac.APIClientForRepo("https://github.com/other-org/repo.git")
+	client, err := ac.APIClientForRepo(trContext.AddLogger(t.Context()), "https://github.com/other-org/repo.git")
 	require.NoError(t, err)
-	cachedClient, err := ac.APIClientForRepo("https://github.com/other-org/repo.git")
+	cachedClient, err := ac.APIClientForRepo(trContext.AddLogger(t.Context()), "https://github.com/other-org/repo.git")
 	require.NoError(t, err)
 	assert.Same(t, client, cachedClient)
 
@@ -325,6 +326,31 @@ func TestAPIClientForRepoUsesRepoInstallationMap(t *testing.T) {
 	defer mu.Unlock()
 	require.Len(t, tokenRequestPaths, 1)
 	assert.Contains(t, tokenRequestPaths[0], "/app/installations/999/access_tokens")
+}
+
+// Building an installation's clients on a cache miss logs through the caller's
+// context, so the line has the source fields and follows per-source debug.
+func TestAPIClientForRepoLogsWithSourceFields(t *testing.T) {
+	privKey := generateTestPrivateKey(t)
+	// A new server gives a new endpoint, so the client cache misses.
+	server := httptest.NewServer(http.NotFoundHandler())
+	defer server.Close()
+
+	connector, err := NewAppConnector(trContext.AddLogger(t.Context()), server.URL, &credentialspb.GitHubApp{
+		PrivateKey:     string(privKey),
+		AppId:          "12345",
+		InstallationId: "100",
+	}, false)
+	require.NoError(t, err)
+	ac := connector.(*appConnector)
+	ac.setRepoInstallation("https://github.com/other-org/repo.git", 999)
+
+	ctx, logs := logtest.SourceContext(true)
+	_, err = ac.APIClientForRepo(ctx, "https://github.com/other-org/repo.git")
+	require.NoError(t, err)
+
+	assert.Equal(t, 1, logs.FilterMessage("Creating GraphQL client").Len())
+	logtest.CheckSourceLines(t, logs.All(), string(privKey))
 }
 
 func TestGraphQLClientForRepoCachesClients(t *testing.T) {
@@ -379,7 +405,7 @@ func TestGraphQLClientForRepoCachesClients(t *testing.T) {
 		require.NoError(t, err)
 		assert.Same(t, client1, client2)
 
-		apiClient, err := ac.APIClientForRepo("https://github.com/other-org/repo.git")
+		apiClient, err := ac.APIClientForRepo(ctx, "https://github.com/other-org/repo.git")
 		require.NoError(t, err)
 
 		cachedClients, err := GetAppInstallationClients(t.Context(), server.URL, 12345, string(privKey), 999)
@@ -402,7 +428,7 @@ func TestDefaultConnectorsReturnDefaultClientsForRepo(t *testing.T) {
 	}
 
 	for _, connector := range connectors {
-		gotAPIClient, err := connector.APIClientForRepo("https://github.com/trufflesecurity/trufflehog.git")
+		gotAPIClient, err := connector.APIClientForRepo(ctx, "https://github.com/trufflesecurity/trufflehog.git")
 		require.NoError(t, err)
 		assert.Same(t, apiClient, gotAPIClient)
 
