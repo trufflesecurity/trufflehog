@@ -43,8 +43,15 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify CexIO secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds CexIO secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	keyMatches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	secretMatches := secretPat.FindAllStringSubmatch(dataStr, -1)
@@ -59,29 +66,35 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			for _, secretMatch := range secretMatches {
 				resSecretMatch := strings.TrimSpace(secretMatch[1])
 
-				s1 := detectors.Result{
+				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_CexIO,
-					Raw:          []byte(resKeyMatch),
+					RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 					SecretParts: map[string]string{
 						"user_id": resUserIdMatch,
 						"secret":  resSecretMatch,
 						"key":     resKeyMatch,
 					},
-					RawV2: []byte(resUserIdMatch + resSecretMatch),
+					RawV2Spec: &detectors.RawSpec{Keys: []string{"user_id", "secret"}},
 				}
 
-				if verify {
-					isVerified, verificationErr := verifyMatch(ctx, client, resSecretMatch, resKeyMatch, resUserIdMatch)
-					s1.Verified = isVerified
-					s1.SetVerificationError(verificationErr, resSecretMatch, resKeyMatch, resUserIdMatch)
-				}
-
-				results = append(results, s1)
+				candidates = append(candidates, s1)
 			}
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a CexIO secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resUserIdMatch := candidate.SecretParts["user_id"]
+	resSecretMatch := candidate.SecretParts["secret"]
+	resKeyMatch := candidate.SecretParts["key"]
+	var result detectors.VerificationResult
+	isVerified, verificationErr := verifyMatch(ctx, client, resSecretMatch, resKeyMatch, resUserIdMatch)
+	result.Verified = isVerified
+	result.VerificationError = verificationErr
+	return result, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, resSecretMatch string, resKeyMatch string, resUserIdMatch string) (bool, error) {

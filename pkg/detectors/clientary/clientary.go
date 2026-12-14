@@ -51,8 +51,15 @@ func (s Scanner) Description() string {
 }
 
 // FromData will find and optionally verify RoninApp secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Clientary secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	var uniqueIDs, uniqueAPIKeys = make(map[string]struct{}), make(map[string]struct{})
 
@@ -71,42 +78,46 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				continue
 			}
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Clientary,
-				Raw:          []byte(apiKey),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"key": apiKey,
 					"id":  id,
 				},
-				RawV2:     []byte(apiKey + ":" + id),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "id"}, Delimiter: ":"},
 				ExtraData: make(map[string]string),
 			}
 
-			if verify {
-				isVerified, verificationErr := verifyClientaryAPIKey(ctx, client, id, apiKey)
-				s1.Verified = isVerified
-				if verificationErr != nil {
-					// remove the account ID if not found to prevent reuse during other API key checks.
-					if errors.Is(verificationErr, errAccountNotFound) {
-						delete(uniqueIDs, id)
-						continue
-					}
-
-					s1.SetVerificationError(verificationErr, apiKey)
-				}
-
-				// If a verified result is found, attach rebranding documentation to inform the user about the RoninApp rebranding to Clientary.
-				if s1.Verified {
-					s1.ExtraData["Rebrading Docs"] = "https://www.clientary.com/articles/a-new-brand/"
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Clientary secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	apiKey := candidate.SecretParts["key"]
+	id := candidate.SecretParts["id"]
+	var result detectors.VerificationResult
+	isVerified, verificationErr := verifyClientaryAPIKey(ctx, client, id, apiKey)
+	result.Verified = isVerified
+	if verificationErr != nil {
+		// An account ID that does not exist can't verify any key; report the pair as unverified.
+		if errors.Is(verificationErr, errAccountNotFound) {
+			return detectors.VerificationResult{}, nil
+		}
+
+		result.VerificationError = verificationErr
+	}
+
+	// If a verified result is found, attach rebranding documentation to inform the user about the RoninApp rebranding to Clientary.
+	if result.Verified {
+		result.ExtraData = map[string]string{"Rebrading Docs": "https://www.clientary.com/articles/a-new-brand/"}
+	}
+	return result, nil
 }
 
 // docs: https://www.clientary.com/api

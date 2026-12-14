@@ -36,8 +36,13 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Currencycloud secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Currencycloud API key in the input with every login email.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
@@ -46,47 +51,53 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueEmailMatches[strings.TrimSpace(match[1])] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
 		for emailmatch := range uniqueEmailMatches {
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_CurrencyCloud,
-				Raw:          []byte(resMatch),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts:  map[string]string{"key": resMatch},
-			}
-			environments := []string{"devapi", "api"}
-			if verify {
-				for _, env := range environments {
-					// Get authentication token
-					payload := strings.NewReader(`{"login_id":"` + emailmatch + `","api_key":"` + resMatch + `"`)
-					req, err := http.NewRequestWithContext(ctx, "POST", "https://"+env+".currencycloud.com/v2/authenticate/api", payload)
-					if err != nil {
-						continue
-					}
-					req.Header.Add("Content-Type", "application/json")
-					res, err := client.Do(req)
-					if err == nil {
-						defer func() { _ = res.Body.Close() }()
-						bodyBytes, err := io.ReadAll(res.Body)
-						if err != nil {
-							continue
-						}
-						body := string(bodyBytes)
-						if strings.Contains(body, "auth_token") {
-							s1.Verified = true
-							s1.ExtraData = map[string]string{"environment": fmt.Sprintf("https://%s.currencycloud.com", env)}
-							break
-						}
-					}
-				}
-			}
-
-			results = append(results, s1)
+				// The email is not a secret part, so it rides along for Verify.
+				VerificationContext: map[string]string{"email": emailmatch},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Currencycloud API key and login email against the demo and production APIs.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	emailmatch := candidate.VerificationContext["email"]
+	environments := []string{"devapi", "api"}
+	for _, env := range environments {
+		// Get authentication token
+		payload := strings.NewReader(`{"login_id":"` + emailmatch + `","api_key":"` + resMatch + `"`)
+		req, err := http.NewRequestWithContext(ctx, "POST", "https://"+env+".currencycloud.com/v2/authenticate/api", payload)
+		if err != nil {
+			continue
+		}
+		req.Header.Add("Content-Type", "application/json")
+		res, err := client.Do(req)
+		if err == nil {
+			defer func() { _ = res.Body.Close() }()
+			bodyBytes, err := io.ReadAll(res.Body)
+			if err != nil {
+				continue
+			}
+			body := string(bodyBytes)
+			if strings.Contains(body, "auth_token") {
+				return detectors.VerificationResult{
+					Verified:  true,
+					ExtraData: map[string]string{"environment": fmt.Sprintf("https://%s.currencycloud.com", env)},
+				}, nil
+			}
+		}
+	}
+	return detectors.VerificationResult{}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

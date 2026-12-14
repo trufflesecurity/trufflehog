@@ -43,7 +43,13 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Couchbase secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds every Couchbase connection string, username and password combination in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	data := input.Data
 	dataStr := string(data)
 
 	var uniqueConnStrings, uniqueUsernames, uniquePasswords = make(map[string]struct{}), make(map[string]struct{}), make(map[string]struct{})
@@ -60,6 +66,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniquePasswords[match] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for connString := range uniqueConnStrings {
 		for username := range uniqueUsernames {
 			for password := range uniquePasswords {
@@ -67,28 +74,27 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 					continue
 				}
 
-				s1 := detectors.Result{
+				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_Couchbase,
-					Raw:          fmt.Appendf([]byte(""), "%s:%s@%s", username, password, connString),
+					// Raw mixes ":" and "@" delimiters, so it can't be a RawSpec.
+					RawBytes: fmt.Appendf([]byte(""), "%s:%s@%s", username, password, connString),
 					SecretParts: map[string]string{
 						"host":     connString,
 						"username": username,
 						"password": password,
 					},
-				}
-
-				if verify {
-					isVerified, verificationErr := verifyCouchBase(ctx, username, password, connString)
-					s1.Verified = isVerified
-					s1.SetVerificationError(verificationErr)
-					s1.SetPrimarySecretValue(connString)
-				}
-
-				results = append(results, s1)
+					PrimarySecret: connString,
+				})
 			}
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Couchbase username and password against the cluster.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyCouchBase(ctx, candidate.SecretParts["username"], candidate.SecretParts["password"], candidate.SecretParts["host"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 // verifyCouchBase reports whether the credentials reach a healthy endpoint on the cluster.

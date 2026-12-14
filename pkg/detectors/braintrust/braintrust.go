@@ -43,43 +43,39 @@ func (s Scanner) getClient() *http.Client {
 }
 
 // FromData scans for Braintrust API tokens and optionally verifies them
-func (s Scanner) FromData(
-	ctx context.Context,
-	verify bool,
-	data []byte,
-) (results []detectors.Result, err error) {
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
-	dataStr := string(data)
-
+// Detect finds Braintrust API tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	uniqueTokens := make(map[string]struct{})
-	for _, match := range braintrustTokenPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, match := range braintrustTokenPat.FindAllStringSubmatch(string(input.Data), -1) {
 		uniqueTokens[match[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueTokens))
 	for token := range uniqueTokens {
-		result := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_BrainTrustApiKey,
-			Raw:          []byte(token),
+			RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
 			Redacted:     token[:8] + "...",
 			SecretParts: map[string]string{
 				"token": token,
 			},
-		}
-
-		if verify {
-			verified, verificationErr := verifyBraintrustToken(
-				ctx,
-				s.getClient(),
-				token,
-			)
-			result.SetVerificationError(verificationErr, token)
-			result.Verified = verified
-		}
-
-		results = append(results, result)
+		})
 	}
+	return candidates, nil
+}
 
-	return
+// Verify checks a Braintrust API token against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	verified, err := verifyBraintrustToken(
+		ctx,
+		s.getClient(),
+		candidate.SecretParts["token"],
+	)
+	return detectors.VerificationResult{Verified: verified, VerificationError: err}, nil
 }
 
 func verifyBraintrustToken(

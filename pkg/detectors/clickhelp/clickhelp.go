@@ -44,8 +44,15 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Clickhelp secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds ClickHelp secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	var uniquePortalLinks, uniqueEmails, uniqueAPIKeys = make(map[string]struct{}), make(map[string]struct{}), make(map[string]struct{})
 
@@ -64,29 +71,37 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	for portalLink := range uniquePortalLinks {
 		for email := range uniqueEmails {
 			for apiKey := range uniqueAPIKeys {
-				s1 := detectors.Result{
+				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_ClickHelp,
-					Raw:          []byte(portalLink),
+					RawSpec:      detectors.RawSpec{Keys: []string{"url"}},
 					SecretParts: map[string]string{
 						"url":   portalLink,
 						"email": email,
 					},
-					RawV2: []byte(portalLink + email),
+					RawV2Spec: &detectors.RawSpec{Keys: []string{"url", "email"}},
+					// The API key is not a secret part, so it rides along for Verify.
+					VerificationContext: map[string]string{"api_key": apiKey},
+					PrimarySecret:       apiKey, // line number will point to api key
 				}
 
-				if verify {
-					isVerified, verificationErr := verifyClickHelp(ctx, client, portalLink, email, apiKey)
-					s1.Verified = isVerified
-					s1.SetVerificationError(verificationErr)
-					s1.SetPrimarySecretValue(apiKey) // line number will point to api key
-				}
-
-				results = append(results, s1)
+				candidates = append(candidates, s1)
 			}
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a ClickHelp secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	portalLink := candidate.SecretParts["url"]
+	email := candidate.SecretParts["email"]
+	apiKey := candidate.VerificationContext["api_key"]
+	var result detectors.VerificationResult
+	isVerified, verificationErr := verifyClickHelp(ctx, client, portalLink, email, apiKey)
+	result.Verified = isVerified
+	result.VerificationError = verificationErr
+	return result, nil
 }
 
 func verifyClickHelp(ctx context.Context, client *http.Client, portalLink, email, apiKey string) (bool, error) {

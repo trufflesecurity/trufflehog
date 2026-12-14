@@ -47,8 +47,13 @@ func (s Scanner) Description() string {
 }
 
 // FromData will find and optionally verify Billomat secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Billomat API key in the input with every account ID.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var uniqueIDs, uniqueAPIKeys = make(map[string]struct{}), make(map[string]struct{})
 
@@ -60,37 +65,31 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueAPIKeys[match[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueAPIKeys)*len(uniqueIDs))
 	for apiKey := range uniqueAPIKeys {
 		for id := range uniqueIDs {
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Billomat,
-				Raw:          []byte(apiKey),
 				SecretParts: map[string]string{
 					"key": apiKey,
 					"id":  id,
 				},
-				RawV2: []byte(apiKey + id),
-			}
-
-			if verify {
-				isVerified, verificationErr := verifyBillomat(ctx, client, id, apiKey)
-				s1.Verified = isVerified
-				if verificationErr != nil {
-					// remove the account ID if not found to prevent reuse during other API key checks.
-					if errors.Is(verificationErr, errAccountIDNotFound) {
-						delete(uniqueIDs, id)
-						continue
-					}
-
-					s1.SetVerificationError(verificationErr, apiKey)
-				}
-			}
-
-			results = append(results, s1)
+				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "id"}},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Billomat API key and account ID against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyBillomat(ctx, client, candidate.SecretParts["id"], candidate.SecretParts["key"])
+	// An account ID that does not exist can't verify any key; report the pair as unverified.
+	if errors.Is(err, errAccountIDNotFound) {
+		return detectors.VerificationResult{}, nil
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 // docs: https://www.billomat.com/en/api/basics/authentication/

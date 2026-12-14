@@ -53,32 +53,33 @@ func (s Scanner) getClient() *http.Client {
 }
 
 // FromData will find and optionally verify Brandfetch secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
+// Detect finds Brandfetch API keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	uniqueMatches := make(map[string]struct{})
-	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, match := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		uniqueMatches[strings.TrimSpace(match[1])] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueMatches))
 	for match := range uniqueMatches {
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Brandfetch,
-			Raw:          []byte(match),
 			SecretParts:  map[string]string{"key": match},
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			ExtraData:    map[string]string{"version": strconv.Itoa(s.Version())},
-		}
-
-		if verify {
-			isVerified, verificationErr := VerifyMatch(ctx, s.getClient(), match)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr, match)
-		}
-
-		results = append(results, s1)
+		})
 	}
+	return candidates, nil
+}
 
-	return
+// Verify checks a Brandfetch API key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := VerifyMatch(ctx, s.getClient(), candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 // verifyMatch checks if the provided Brandfetch token is valid by making a request to the Brandfetch API.

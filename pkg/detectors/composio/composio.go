@@ -102,9 +102,15 @@ func (s Scanner) Keywords() []string {
 
 // FromData finds Composio API keys in a given set of bytes and, when asked,
 // verifies each one against the Composio API.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
+// Detect finds Composio API keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	var candidates []detectors.Candidate
 	seen := make(map[string]struct{})
 	for _, pattern := range keyPatterns {
 		for _, loc := range pattern.re.FindAllStringSubmatchIndex(dataStr, -1) {
@@ -118,47 +124,53 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			}
 			seen[token] = struct{}{}
 
-			r := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Composio,
-				Raw:          []byte(token),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts:  map[string]string{"key": token},
 				ExtraData: map[string]string{
 					"key_type":       pattern.keyType,
 					"rotation_guide": rotationGuide,
 				},
-			}
+				VerificationContext: map[string]string{"key_type": pattern.keyType},
+			})
+		}
+	}
+	return candidates, nil
+}
 
-			if verify {
-				client := s.getClient()
-
-				// Only the cloud endpoint and operator-configured endpoints are
-				// used; URLs found in scanned data are never called. Only
-				// non-nil errors overwrite lastErr so a clean 401 from one
-				// endpoint does not erase a transient failure from another.
-				var lastErr error
-				for _, baseURL := range s.Endpoints() {
-					verified, extra, vErr := verifyMatch(ctx, client, baseURL, pattern, token)
-					r.Verified = verified
-					if vErr != nil {
-						lastErr = vErr
-					}
-					if verified {
-						lastErr = nil
-						r.ExtraData["endpoint"] = baseURL
-						for k, v := range extra {
-							r.ExtraData[k] = v
-						}
-						break
-					}
-				}
-				r.SetVerificationError(lastErr, token)
-			}
-
-			results = append(results, r)
+// Verify checks a Composio API key against the cloud endpoint and any configured endpoints.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	token := candidate.SecretParts["key"]
+	var pattern keyPattern
+	for _, p := range keyPatterns {
+		if p.keyType == candidate.VerificationContext["key_type"] {
+			pattern = p
+			break
 		}
 	}
 
-	return results, nil
+	client := s.getClient()
+
+	// Only the cloud endpoint and operator-configured endpoints are
+	// used; URLs found in scanned data are never called. Only
+	// non-nil errors overwrite lastErr so a clean 401 from one
+	// endpoint does not erase a transient failure from another.
+	var lastErr error
+	for _, baseURL := range s.Endpoints() {
+		verified, extra, vErr := verifyMatch(ctx, client, baseURL, pattern, token)
+		if vErr != nil {
+			lastErr = vErr
+		}
+		if verified {
+			extraData := map[string]string{"endpoint": baseURL}
+			for k, v := range extra {
+				extraData[k] = v
+			}
+			return detectors.VerificationResult{Verified: true, ExtraData: extraData}, nil
+		}
+	}
+	return detectors.VerificationResult{VerificationError: lastErr}, nil
 }
 
 // apiError is the envelope every Composio API error carries. The slug is

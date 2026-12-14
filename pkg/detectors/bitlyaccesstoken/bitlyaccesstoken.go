@@ -32,32 +32,33 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify BitLyAccessToken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
+// Detect finds Bitly access tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	var uniqueTokens = make(map[string]struct{})
 
-	for _, matches := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, matches := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		uniqueTokens[matches[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueTokens))
 	for token := range uniqueTokens {
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_BitLyAccessToken,
-			Raw:          []byte(token),
 			SecretParts:  map[string]string{"key": token},
-		}
-
-		if verify {
-			isVerified, verificationErr := verifyBitlyAccessToken(ctx, client, token)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr)
-		}
-
-		results = append(results, s1)
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+		})
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Bitly access token against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyBitlyAccessToken(ctx, client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

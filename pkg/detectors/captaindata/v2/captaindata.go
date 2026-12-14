@@ -37,8 +37,15 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify CaptainData secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds CaptainData secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	uniqueMatches := make(map[string]struct{})
 	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
@@ -52,33 +59,38 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	for projId := range uniqueProjIdMatches {
 		for apiKey := range uniqueMatches {
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_CaptainData,
-				Raw:          []byte(apiKey),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"project_id": projId,
 					"key":        apiKey,
 				},
-				RawV2: []byte(projId + apiKey),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"project_id", "key"}},
 			}
 
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-
-				isVerified, extraData, verificationErr := verifyMatch(ctx, client, projId, apiKey)
-				s1.Verified = isVerified
-				s1.ExtraData = extraData
-				s1.SetVerificationError(verificationErr, apiKey)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify checks a CaptainData secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	projId := candidate.SecretParts["project_id"]
+	apiKey := candidate.SecretParts["key"]
+	var result detectors.VerificationResult
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, extraData, verificationErr := verifyMatch(ctx, client, projId, apiKey)
+	result.Verified = isVerified
+	result.ExtraData = extraData
+	result.VerificationError = verificationErr
+	return result, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, projId, apiKey string) (bool, map[string]string, error) {

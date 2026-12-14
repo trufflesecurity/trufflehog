@@ -37,8 +37,13 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify CloudflareGlobalApiKey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Cloudflare global API key in the input with every email.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	apiKeyMatches := apiKeyPat.FindAllStringSubmatch(dataStr, -1)
 
@@ -47,42 +52,45 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueEmailMatches[strings.TrimSpace(match[1])] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for _, apiKeyMatch := range apiKeyMatches {
 		apiKeyRes := strings.TrimSpace(apiKeyMatch[1])
 
 		if len(uniqueEmailMatches) == 0 {
 			// No email found; still report the token unverified.
-			results = append(results, detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_CloudflareGlobalApiKey,
-				Raw:          []byte(apiKeyRes),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts:  map[string]string{"key": apiKeyRes},
 			})
 			continue
 		}
 
 		for emailMatch := range uniqueEmailMatches {
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_CloudflareGlobalApiKey,
 				Redacted:     emailMatch,
-				Raw:          []byte(apiKeyRes),
-				RawV2:        []byte(apiKeyRes + emailMatch),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec:    &detectors.RawSpec{Keys: []string{"key", "email"}},
 				SecretParts: map[string]string{
 					"key":   apiKeyRes,
 					"email": emailMatch,
 				},
-			}
-
-			if verify {
-				isVerified, verificationErr := cfglobalapikey.VerifyGlobalAPIKey(ctx, client, apiKeyRes, emailMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, apiKeyRes)
-			}
-
-			results = append(results, s1)
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Cloudflare global API key and email against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	emailMatch, ok := candidate.SecretParts["email"]
+	if !ok {
+		// A key without an email can't be verified.
+		return detectors.VerificationResult{}, nil
+	}
+	isVerified, err := cfglobalapikey.VerifyGlobalAPIKey(ctx, client, candidate.SecretParts["key"], emailMatch)
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {
