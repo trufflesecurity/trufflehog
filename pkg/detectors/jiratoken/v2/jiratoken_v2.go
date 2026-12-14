@@ -52,8 +52,13 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify JiraToken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every email and token in the input with every host to verify against.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var uniqueTokens, uniqueDomains, uniqueEmails = make(map[string]struct{}), make(map[string]struct{}), make(map[string]struct{})
 
@@ -73,13 +78,14 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	found := v1.FoundHosts(uniqueDomains)
 	hosts := v1.VerificationHosts(s.Endpoints(found...), found)
 
+	var candidates []detectors.Candidate
 	for email := range uniqueEmails {
 		for token := range uniqueTokens {
 			for _, domain := range hosts {
-				s1 := detectors.Result{
+				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_JiraToken,
-					Raw:          []byte(token),
-					RawV2:        fmt.Appendf(nil, "%s:%s:%s", email, token, domain),
+					RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
+					RawV2Spec:    &detectors.RawSpec{Keys: []string{"email", "token", "domain"}, Delimiter: ":"},
 					ExtraData: map[string]string{
 						"rotation_guide": "https://howtorotate.com/docs/tutorials/atlassian/",
 						"version":        fmt.Sprintf("%d", s.Version()),
@@ -89,28 +95,18 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 						"domain": domain,
 						"email":  email,
 					},
-				}
-
-				if verify {
-					client := s.getClient()
-					isVerified, verificationErr := v1.VerifyJiraToken(ctx, client, email, domain, token)
-					s1.Verified = isVerified
-					s1.SetVerificationError(verificationErr, token)
-
-					// The credential is the same across endpoints, so once one of them verifies it there
-					// is nothing to learn from the rest.
-					if s1.Verified {
-						results = append(results, s1)
-						break
-					}
-				}
-
-				results = append(results, s1)
+				})
 			}
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks an email, token and host against the Atlassian graphql API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, verificationErr := v1.VerifyJiraToken(ctx, s.getClient(), candidate.SecretParts["email"], candidate.SecretParts["domain"], candidate.SecretParts["token"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

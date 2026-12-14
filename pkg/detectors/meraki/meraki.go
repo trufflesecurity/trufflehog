@@ -54,42 +54,43 @@ func (s Scanner) Description() string {
 }
 
 // FromData will find and optionally verify Meraki API Key secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
+// Detect finds Meraki API keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	uniqueMatches := make(map[string]struct{})
-	for _, match := range apiKey.FindAllStringSubmatch(dataStr, -1) {
+	for _, match := range apiKey.FindAllStringSubmatch(string(input.Data), -1) {
 		uniqueMatches[match[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueMatches))
 	for match := range uniqueMatches {
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Meraki,
-			Raw:          []byte(match),
 			SecretParts:  map[string]string{"key": match},
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			ExtraData:    make(map[string]string),
-		}
-
-		if verify {
-			client := s.getClient()
-			organizations, isVerified, verificationErr := verifyMerakiApiKey(ctx, client, match)
-			s1.Verified = isVerified
-			if verificationErr != nil {
-				s1.SetVerificationError(verificationErr)
-			}
-
-			// if organizations are not nil, which means token was verified.
-			for _, org := range organizations {
-				// format: ExtraData{"organization_1": "Example", organization_2": "Example"}
-				s1.ExtraData[fmt.Sprintf("organization_%s", org.ID)] = org.Name
-			}
-
-		}
-
-		results = append(results, s1)
+		})
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Meraki API key and records the organizations it can access.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	organizations, isVerified, verificationErr := verifyMerakiApiKey(ctx, s.getClient(), candidate.SecretParts["key"])
+	result := detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}
+
+	// if organizations are not nil, which means token was verified.
+	if len(organizations) > 0 {
+		result.ExtraData = make(map[string]string, len(organizations))
+	}
+	for _, org := range organizations {
+		// format: ExtraData{"organization_1": "Example", organization_2": "Example"}
+		result.ExtraData[fmt.Sprintf("organization_%s", org.ID)] = org.Name
+	}
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

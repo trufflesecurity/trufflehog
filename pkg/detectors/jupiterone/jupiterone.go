@@ -33,59 +33,70 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Jupiterone secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds JupiterOne secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_JupiterOne,
-			Raw:          []byte(resMatch),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": resMatch},
 		}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			payload := strings.NewReader(`{
-				"query": "query J1QL($query: String! = \"find jupiterone_account\", $variables: JSON, $cursor: String, $scopeFilters: [JSON!], $flags: QueryV1Flags) { queryV1(query: $query, variables: $variables, cursor: $cursor, scopeFilters: $scopeFilters, flags: $flags) { type data cursor }}"
-			  }`,
-			)
-			req, err := http.NewRequestWithContext(ctx, "POST", "https://graphql.us.jupiterone.io/", payload)
-			if err != nil {
-				continue
-			}
-
-			req.Header.Add("Authorization", "Bearer "+resMatch)
-			req.Header.Add("JupiterOne-Account", "12345678-1234-1234-1234-123412341234") // dummy account number
-			req.Header.Add("Content-Type", "application/json")
-
-			res, err := client.Do(req)
-			if err == nil {
-				defer func() { _ = res.Body.Close() }()
-				switch res.StatusCode {
-				case 200:
-					s1.Verified = true
-				case 401:
-					// The secret is determinately not verified (nothing to do)
-				default:
-					s1.SetVerificationError(fmt.Errorf("unexpected HTTP response status %d", res.StatusCode), resMatch)
-				}
-			} else {
-				s1.SetVerificationError(err, resMatch)
-			}
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a JupiterOne secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	var result detectors.VerificationResult
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	payload := strings.NewReader(`{
+				"query": "query J1QL($query: String! = \"find jupiterone_account\", $variables: JSON, $cursor: String, $scopeFilters: [JSON!], $flags: QueryV1Flags) { queryV1(query: $query, variables: $variables, cursor: $cursor, scopeFilters: $scopeFilters, flags: $flags) { type data cursor }}"
+			  }`,
+	)
+	req, err := http.NewRequestWithContext(ctx, "POST", "https://graphql.us.jupiterone.io/", payload)
+	if err != nil {
+		return result, nil
+	}
+
+	req.Header.Add("Authorization", "Bearer "+resMatch)
+	req.Header.Add("JupiterOne-Account", "12345678-1234-1234-1234-123412341234") // dummy account number
+	req.Header.Add("Content-Type", "application/json")
+
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		switch res.StatusCode {
+		case 200:
+			result.Verified = true
+		case 401:
+			// The secret is determinately not verified (nothing to do)
+		default:
+			result.VerificationError = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
+		}
+	} else {
+		result.VerificationError = err
+	}
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

@@ -36,40 +36,41 @@ func (s Scanner) Keywords() []string {
 func (Scanner) Version() int { return 2 }
 
 // FromData will find and optionally verify MaxMindLicense secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
+// Detect finds unique MaxMind license keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	uniqueMatches := make(map[string]struct{})
-	for _, key := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, key := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		uniqueMatches[key[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueMatches))
 	for key := range uniqueMatches {
-		r := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_MaxMindLicense,
-			Raw:          []byte(key),
 			SecretParts:  map[string]string{"key": key},
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			ExtraData: map[string]string{
 				"rotation_guide": "https://howtorotate.com/docs/tutorials/maxmind/",
 				"version":        fmt.Sprintf("%d", s.Version()),
 			},
-		}
+		})
+	}
+	return candidates, nil
+}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			verified, vErr := s.verify(ctx, client, key)
-			r.Verified = verified
-			r.SetVerificationError(vErr, key)
-		}
-
-		results = append(results, r)
+// Verify checks a MaxMind license key against the license key validation API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
 	}
 
-	return results, nil
+	verified, err := s.verify(ctx, client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: verified, VerificationError: err}, nil
 }
 
 func (s Scanner) verify(ctx context.Context, client *http.Client, key string) (bool, error) {

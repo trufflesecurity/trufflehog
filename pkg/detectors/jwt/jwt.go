@@ -74,14 +74,32 @@ var jwtOptions = []jwt.ParserOption{
 }
 
 // FromData will find and optionally verify JWT secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	results, err := detectors.FromData(ctx, s, verify, data)
+	if err != nil || !verify || !feature.DropUnverifiedJWTResults.Load() {
+		return results, err
+	}
+
+	// Remove unverified results from jwt detector output when the "drop-unverified-jwt-results" feature flag is enabled.
+	// Verify can't drop a candidate, so this filters what FromData built.
+	var kept []detectors.Result
+	for _, r := range results {
+		if !r.Verified && r.VerificationError() == nil {
+			continue
+		}
+		kept = append(kept, r)
+	}
+	return kept, nil
+}
+
+// Detect finds JWTs in the input that aren't HMAC-signed and have a well-formed signature.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	jwtParser := jwt.NewParser(jwtOptions...)
-	client := detectors.DetectorHttpClientWithNoLocalAddresses
 
 	seenMatches := make(map[string]struct{})
-	skipUnverified := feature.DropUnverifiedJWTResults.Load()
 
-	for _, matchGroups := range keyPat.FindAllStringSubmatch(string(data), -1) {
+	var candidates []detectors.Candidate
+	for _, matchGroups := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		match := matchGroups[1]
 
 		if _, ok := seenMatches[match]; ok {
@@ -133,27 +151,35 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			"exp": expString,
 		}
 
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_JWT,
-			Raw:          []byte(match),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": match},
 			ExtraData:    extraData,
-		}
-
-		if verify {
-			isVerified, verificationErr := verifyJWT(ctx, client, tokenParts, parsedToken)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr, match)
-		}
-
-		// Remove unverified results from jwt detector output when the "drop-unverified-jwt-results" feature flag is enabled.
-		if skipUnverified && verify && !s1.Verified && s1.VerificationError() == nil {
-			continue
-		}
-		results = append(results, s1)
+		})
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify checks a JWT's signature against the issuer's published keys.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	jwtParser := jwt.NewParser(jwtOptions...)
+	client := detectors.DetectorHttpClientWithNoLocalAddresses
+
+	// Detect already parsed the token and decoded its signature, so these can't fail for a candidate it made.
+	claims := jwt.MapClaims{}
+	parsedToken, tokenParts, err := jwtParser.ParseUnverified(candidate.SecretParts["key"], claims)
+	if err != nil || len(tokenParts) != 3 {
+		return detectors.VerificationResult{}, nil
+	}
+	parsedToken.Signature, err = jwtParser.DecodeSegment(tokenParts[2])
+	if err != nil {
+		return detectors.VerificationResult{}, nil
+	}
+
+	isVerified, verificationErr := verifyJWT(ctx, client, tokenParts, parsedToken)
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 // Parse a string into a URL and check that it is an HTTPS URL.

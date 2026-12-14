@@ -32,11 +32,17 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify MapBox secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every MapBox token in the input with the twelfth token ID, if there is one.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
+	var candidates []detectors.Candidate
 	for _, match := range matches {
 
 		resMatch := strings.TrimSpace(match[1])
@@ -44,33 +50,35 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			if i == 11 {
 				resId := strings.TrimSpace(idMatch[1])
 
-				s1 := detectors.Result{
-					DetectorType: detector_typepb.DetectorType_MapBox,
-					Raw:          []byte(resMatch),
-					SecretParts:  map[string]string{"key": resMatch},
-				}
-
-				if verify {
-					req, err := http.NewRequestWithContext(ctx, "GET", "https://api.mapbox.com/tokens/v2/"+resId+"?access_token="+resMatch, nil)
-					if err != nil {
-						continue
-					}
-					res, err := client.Do(req)
-					if err == nil {
-						defer func() { _ = res.Body.Close() }()
-						if res.StatusCode >= 200 && res.StatusCode < 300 {
-							s1.Verified = true
-						}
-					}
-				}
-				results = append(results, s1)
+				candidates = append(candidates, detectors.Candidate{
+					DetectorType:        detector_typepb.DetectorType_MapBox,
+					SecretParts:         map[string]string{"key": resMatch},
+					VerificationContext: map[string]string{"id": resId},
+					RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				})
 			}
 
 		}
 
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a MapBox token and token ID against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var result detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.mapbox.com/tokens/v2/"+candidate.VerificationContext["id"]+"?access_token="+candidate.SecretParts["key"], nil)
+	if err != nil {
+		return result, nil
+	}
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			result.Verified = true
+		}
+	}
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

@@ -37,45 +37,51 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Metabase secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Metabase session token in the input with every valid base URL.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	urlMatches := baseURL.FindAllStringSubmatch(dataStr, -1)
 
+	var candidates []detectors.Candidate
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
 		for _, urlMatch := range urlMatches {
 			resURLMatch := strings.TrimSpace(urlMatch[1])
 
-			u, err := detectors.ParseURLAndStripPathAndParams(resURLMatch)
-			if err != nil {
+			if _, err := detectors.ParseURLAndStripPathAndParams(resURLMatch); err != nil {
 				// if the URL is invalid just move onto the next one
 				continue
 			}
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Metabase,
-				Raw:          []byte(resMatch),
 				SecretParts: map[string]string{
 					"key": resMatch,
 					"url": resURLMatch,
 				},
-				RawV2: []byte(resMatch + resURLMatch),
-			}
-
-			if verify {
-				isVerified, verificationErr := verifyMatch(ctx, client, u, resMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resMatch)
-			}
-
-			results = append(results, s1)
+				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "url"}},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Metabase session token against its base URL.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	u, err := detectors.ParseURLAndStripPathAndParams(candidate.SecretParts["url"])
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+	isVerified, verificationErr := verifyMatch(ctx, client, u, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, u *url.URL, resMatch string) (bool, error) {

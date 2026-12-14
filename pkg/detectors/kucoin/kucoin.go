@@ -40,8 +40,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify KuCoin secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds KuCoin secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	keyMatches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	secretMatches := secretPat.FindAllStringSubmatch(dataStr, -1)
@@ -56,52 +62,59 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			for _, passphraseMatch := range passphraseMatches {
 				resPassphraseMatch := strings.TrimSpace(passphraseMatch[1])
 
-				s1 := detectors.Result{
-					DetectorType: detector_typepb.DetectorType_KuCoin,
-					Raw:          []byte(resKeyMatch),
+				s1 := detectors.Candidate{
+					VerificationContext: map[string]string{"resSecretMatch": resSecretMatch},
+					DetectorType:        detector_typepb.DetectorType_KuCoin,
+					RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
 					SecretParts: map[string]string{
 						"key":        resKeyMatch,
 						"passphrase": resPassphraseMatch,
 					},
-					RawV2: []byte(resKeyMatch + resPassphraseMatch),
+					RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "passphrase"}},
 				}
 
-				if verify {
-
-					timestamp := strconv.FormatInt(time.Now().Unix()*1000, 10)
-					method := "GET"
-					endpoint := "/api/v1/accounts"
-					bodyStr := ""
-					apiVersion := "2"
-
-					signature := getKucoinSignature(resSecretMatch, timestamp, method, endpoint, bodyStr)
-					passPhrase := getKucoinPassphrase(resSecretMatch, resPassphraseMatch)
-
-					req, err := http.NewRequestWithContext(ctx, method, "https://api.kucoin.com"+endpoint, nil)
-					if err != nil {
-						continue
-					}
-					req.Header.Add("KC-API-KEY", resKeyMatch)
-					req.Header.Add("KC-API-SIGN", signature)
-					req.Header.Add("KC-API-TIMESTAMP", timestamp)
-					req.Header.Add("KC-API-PASSPHRASE", passPhrase)
-					req.Header.Add("KC-API-KEY-VERSION", apiVersion)
-
-					res, err := client.Do(req)
-					if err == nil {
-						defer func() { _ = res.Body.Close() }()
-						if res.StatusCode >= 200 && res.StatusCode < 300 {
-							s1.Verified = true
-						}
-					}
-				}
-
-				results = append(results, s1)
+				candidates = append(candidates, s1)
 			}
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a KuCoin secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resKeyMatch := candidate.SecretParts["key"]
+	resPassphraseMatch := candidate.SecretParts["passphrase"]
+	resSecretMatch := candidate.VerificationContext["resSecretMatch"]
+	var result detectors.VerificationResult
+
+	timestamp := strconv.FormatInt(time.Now().Unix()*1000, 10)
+	method := "GET"
+	endpoint := "/api/v1/accounts"
+	bodyStr := ""
+	apiVersion := "2"
+
+	signature := getKucoinSignature(resSecretMatch, timestamp, method, endpoint, bodyStr)
+	passPhrase := getKucoinPassphrase(resSecretMatch, resPassphraseMatch)
+
+	req, err := http.NewRequestWithContext(ctx, method, "https://api.kucoin.com"+endpoint, nil)
+	if err != nil {
+		return result, nil
+	}
+	req.Header.Add("KC-API-KEY", resKeyMatch)
+	req.Header.Add("KC-API-SIGN", signature)
+	req.Header.Add("KC-API-TIMESTAMP", timestamp)
+	req.Header.Add("KC-API-PASSPHRASE", passPhrase)
+	req.Header.Add("KC-API-KEY-VERSION", apiVersion)
+
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			result.Verified = true
+		}
+	}
+	return result, nil
 }
 
 func getKucoinPassphrase(apiSecret string, apiPassphrase string) string {

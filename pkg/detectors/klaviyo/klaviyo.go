@@ -47,66 +47,77 @@ type response struct {
 }
 
 // FromData will find and optionally verify Klaviyo secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect finds Klaviyo secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Klaviyo,
-			Raw:          []byte(resMatch),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": resMatch},
 		}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-			req, err := http.NewRequestWithContext(ctx, "GET", "https://a.klaviyo.com/api/profiles", nil)
-			if err != nil {
-				continue
-			}
-			req.Header.Set("Revision", "2023-02-22")
-			req.Header.Set("Authorization", "Klaviyo-API-Key "+resMatch)
-			res, err := client.Do(req)
-			if err == nil {
-				defer func() { _ = res.Body.Close() }()
-				if res.StatusCode >= 200 && res.StatusCode < 300 {
-					s1.Verified = true
-				} else if res.StatusCode == 403 {
-					var apiResp response
-					// Klaviyo responds with 403 when the API-key does not have permissions to hit /api/profiles.
-					// Ensure that the 403 is from Klaviyo: https://developers.klaviyo.com/en/docs/rate_limits_and_error_handling
-					if err = json.NewDecoder(res.Body).Decode(&apiResp); err == nil {
-						// valid JSON response
-						if len(apiResp.Errors) > 0 {
-							// Thus, the key is verified, but it is up to the user to determine what scopes the key has.
-							s1.Verified = true
-						} else {
-							s1.SetVerificationError(fmt.Errorf("errors expected"), resMatch)
-						}
-					} else {
-						s1.SetVerificationError(fmt.Errorf("unexpected API JSON response"), resMatch)
-					}
-				} else if res.StatusCode == 401 {
-					// The secret is determinately not verified (nothing to do)
-				} else {
-					err = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
-					s1.SetVerificationError(err, resMatch)
-				}
-			} else {
-				s1.SetVerificationError(err, resMatch)
-			}
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Klaviyo secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	var result detectors.VerificationResult
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://a.klaviyo.com/api/profiles", nil)
+	if err != nil {
+		return result, nil
+	}
+	req.Header.Set("Revision", "2023-02-22")
+	req.Header.Set("Authorization", "Klaviyo-API-Key "+resMatch)
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			result.Verified = true
+		} else if res.StatusCode == 403 {
+			var apiResp response
+			// Klaviyo responds with 403 when the API-key does not have permissions to hit /api/profiles.
+			// Ensure that the 403 is from Klaviyo: https://developers.klaviyo.com/en/docs/rate_limits_and_error_handling
+			if err = json.NewDecoder(res.Body).Decode(&apiResp); err == nil {
+				// valid JSON response
+				if len(apiResp.Errors) > 0 {
+					// Thus, the key is verified, but it is up to the user to determine what scopes the key has.
+					result.Verified = true
+				} else {
+					result.VerificationError = fmt.Errorf("errors expected")
+				}
+			} else {
+				result.VerificationError = fmt.Errorf("unexpected API JSON response")
+			}
+		} else if res.StatusCode == 401 {
+			// The secret is determinately not verified (nothing to do)
+		} else {
+			err = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
+			result.VerificationError = err
+		}
+	} else {
+		result.VerificationError = err
+	}
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {
