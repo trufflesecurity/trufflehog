@@ -73,6 +73,9 @@ type Diff struct {
 	// BlobHash is the full object name of the file after the change, taken from
 	// the diff's index line. It is empty when git printed a short or all-zero one.
 	BlobHash string
+	// OldBlobHash is the same for the file before the change. It is empty for a
+	// new file.
+	OldBlobHash string
 
 	Commit *Commit
 
@@ -774,7 +777,7 @@ func (c *Parser) FromReader(ctx context.Context, stdOut io.Reader, diffChan chan
 			// NoOp
 		case isIndexLine(latestState, line):
 			latestState = IndexLine
-			currentDiff.BlobHash = blobHashFromIndexLine(line)
+			currentDiff.OldBlobHash, currentDiff.BlobHash = blobHashesFromIndexLine(line)
 		case isBinaryLine(latestState, line):
 			latestState = BinaryFileLine
 
@@ -822,7 +825,10 @@ func (c *Parser) FromReader(ctx context.Context, stdOut io.Reader, diffChan chan
 				}
 				diffChan <- currentDiff
 			}
-			currentDiff = diff(currentCommit, withPathB(currentDiff.PathB))
+			// Each hunk becomes its own Diff, for the same file change.
+			next := diff(currentCommit, withPathB(currentDiff.PathB))
+			next.OldBlobHash, next.BlobHash = currentDiff.OldBlobHash, currentDiff.BlobHash
+			currentDiff = next
 
 			words := bytes.Split(line, []byte(" "))
 			if len(words) >= 3 {
@@ -1088,20 +1094,28 @@ func isIndexLine(latestState ParseState, line []byte) bool {
 	return false
 }
 
-// blobHashFromIndexLine returns the new blob name from a line like
-// "index 1a2b..3c4d 100644". It returns "" unless the name is full length
-// (SHA-1 or SHA-256) and not all zeros, which git prints for a deleted file.
-func blobHashFromIndexLine(line []byte) string {
+// blobHashesFromIndexLine returns the old and new blob names from a line like
+// "index 1a2b..3c4d 100644". Each is "" unless it is full length (SHA-1 or
+// SHA-256) and not all zeros, which git prints for a side that does not exist.
+func blobHashesFromIndexLine(line []byte) (oldHash, newHash string) {
 	fields := bytes.Fields(line[len("index "):])
 	if len(fields) == 0 {
-		return ""
+		return "", ""
 	}
-	_, after, ok := bytes.Cut(fields[0], []byte(".."))
-	if !ok || (len(after) != 40 && len(after) != 64) {
+	before, after, ok := bytes.Cut(fields[0], []byte(".."))
+	if !ok {
+		return "", ""
+	}
+	return fullBlobHash(before), fullBlobHash(after)
+}
+
+// fullBlobHash returns name as a string if it is a full, non-zero object name.
+func fullBlobHash(name []byte) string {
+	if len(name) != 40 && len(name) != 64 {
 		return ""
 	}
 	allZero := true
-	for _, c := range after {
+	for _, c := range name {
 		switch {
 		case c == '0':
 		case ('1' <= c && c <= '9') || ('a' <= c && c <= 'f'):
@@ -1113,7 +1127,7 @@ func blobHashFromIndexLine(line []byte) string {
 	if allZero {
 		return ""
 	}
-	return string(after)
+	return string(name)
 }
 
 // Binary files /dev/null and b/plugin.sig differ
