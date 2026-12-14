@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/go-logr/logr"
+	"golang.org/x/sync/semaphore"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/context"
@@ -51,6 +52,12 @@ const (
 	// parallelLogBuffer is how many diffs one group can hold while it waits for
 	// the groups before it to be handed on.
 	parallelLogBuffer = 1 << 14
+
+	// parallelLogBufferBytes is how much diff content all waiting groups may hold
+	// together. Each group gets an equal share, and its git stops when the share
+	// is full, so memory stays bounded however slow the consumer is. The heap it
+	// takes is about twice this, since buffers grow in steps.
+	parallelLogBufferBytes = 128 << 20
 )
 
 // contentWriter defines a common interface for writing, reading, and managing diff content.
@@ -152,6 +159,8 @@ type Parser struct {
 	// logWorkers is how many `git log` may run at once. Above 1 it turns on the
 	// grouped scan in repoPathParallel.
 	logWorkers int
+	// bufferBytes overrides parallelLogBufferBytes. Only the tests set it.
+	bufferBytes int64
 
 	// groupSize is how many commits go to each `git log` in the lower-memory and
 	// parallel scans. Zero means logGroupSize. UseParallelLog sets it, and the tests
@@ -394,38 +403,37 @@ func (c *Parser) repoPathParallel(ctx context.Context, args gitArgs) (chan *Diff
 		return nil, err
 	}
 
-	// One channel per group, queued in rev-list order. A group is queued before its
+	totalBytes := c.bufferBytes
+	if totalBytes <= 0 {
+		totalBytes = parallelLogBufferBytes
+	}
+	groupBytes := max(totalBytes/int64(c.logWorkers), 1)
+
+	// One group per entry, queued in rev-list order. A group is queued before its
 	// git starts, so the one being handed on plus the queue is at most c.logWorkers.
-	groups := make(chan chan *Diff, c.logWorkers-1)
+	groups := make(chan diffGroup, c.logWorkers-1)
 	go func() {
 		defer common.RecoverWithExit(ctx)
 		defer close(groups)
 
-		for group := range commitGroups {
-			buffered := make(chan *Diff, parallelLogBuffer)
-			if err := common.CancellableWrite(ctx, groups, buffered); err != nil {
-				close(buffered)
+		for commits := range commitGroups {
+			group := diffGroup{
+				diffs:  make(chan bufferedDiff, parallelLogBuffer),
+				budget: semaphore.NewWeighted(groupBytes),
+			}
+			if err := common.CancellableWrite(ctx, groups, group); err != nil {
+				close(group.diffs)
 				return
 			}
 
-			diffs, err := c.executeCommand(ctx, c.groupLogCmd(ctx, args, group), false)
+			// Room for one diff only, so what a group holds is counted by its budget.
+			diffs, err := c.executeCommandBuffered(ctx, c.groupLogCmd(ctx, args, commits), false, 1)
 			if err != nil {
-				close(buffered)
+				close(group.diffs)
 				ctx.Logger().Error(err, "Error executing git log for commit group.")
 				return
 			}
-			go func() {
-				defer common.RecoverWithExit(ctx)
-				defer close(buffered)
-				// Keep reading after a cancel. The parser blocks on a full channel,
-				// and it has to get to the end to reap its git process.
-				for d := range diffs {
-					select {
-					case buffered <- d:
-					case <-ctx.Done():
-					}
-				}
-			}()
+			go group.fill(ctx, diffs, groupBytes)
 		}
 	}()
 
@@ -434,16 +442,89 @@ func (c *Parser) repoPathParallel(ctx context.Context, args gitArgs) (chan *Diff
 		defer common.RecoverWithExit(ctx)
 		defer close(diffChan)
 
-		for diffs := range groups {
-			for d := range diffs {
-				if err := common.CancellableWrite(ctx, diffChan, d); err != nil {
+		for group := range groups {
+			for buffered := range group.diffs {
+				if err := common.CancellableWrite(ctx, diffChan, buffered.diff); err != nil {
+					discardDiff(buffered.diff)
+					discardGroups(group, groups)
 					return
 				}
+				group.budget.Release(buffered.weight)
 			}
 		}
 	}()
 
 	return diffChan, nil
+}
+
+// diffGroup holds one group's diffs, in order, until the groups before it have
+// been handed on. budget is the group's share of parallelLogBufferBytes.
+type diffGroup struct {
+	diffs  chan bufferedDiff
+	budget *semaphore.Weighted
+}
+
+// bufferedDiff is a waiting diff and the part of its group's budget it holds.
+type bufferedDiff struct {
+	diff   *Diff
+	weight int64
+}
+
+// fill buffers the parser's diffs until the parser is done. Each diff takes
+// budget for its size, so a full group stops its git. After a cancel it keeps
+// reading and discards what it reads: the parser has to get to the end to reap
+// its git process.
+func (g diffGroup) fill(ctx context.Context, diffs <-chan *Diff, groupBytes int64) {
+	defer common.RecoverWithExit(ctx)
+	defer close(g.diffs)
+
+	for d := range diffs {
+		// A diff bigger than the whole share takes all of it and passes alone.
+		weight := min(max(diffSize(d), 1), groupBytes)
+		if err := g.budget.Acquire(ctx, weight); err != nil {
+			discardDiff(d)
+			continue
+		}
+		select {
+		case g.diffs <- bufferedDiff{diff: d, weight: weight}:
+		case <-ctx.Done():
+			g.budget.Release(weight)
+			discardDiff(d)
+		}
+	}
+}
+
+// discardGroups frees every diff still waiting after the consumer has gone
+// away. fill stops buffering once ctx ends, so this finishes.
+func discardGroups(current diffGroup, rest <-chan diffGroup) {
+	for buffered := range current.diffs {
+		discardDiff(buffered.diff)
+	}
+	for group := range rest {
+		for buffered := range group.diffs {
+			discardDiff(buffered.diff)
+		}
+	}
+}
+
+// diffSize returns the size of a diff's content. A commit with no diffs comes
+// as a Diff with no content at all.
+func diffSize(d *Diff) int64 {
+	if d.contentWriter == nil {
+		return 0
+	}
+	return int64(d.Len())
+}
+
+// discardDiff frees a diff nobody will read. Closing its reader is what puts a
+// buffer back in its pool or removes a temporary file.
+func discardDiff(d *Diff) {
+	if diffSize(d) == 0 {
+		return
+	}
+	if rc, err := d.ReadCloser(); err == nil {
+		_ = rc.Close()
+	}
 }
 
 // groupLogCmd builds the `git log` for one group of commits from enumerateCommits.
@@ -677,7 +758,13 @@ func (c *Parser) Staged(ctx context.Context, source string) (chan *Diff, error) 
 // executeCommand runs an exec.Cmd, reads stdout and stderr, and waits for the Cmd to complete.
 // waitDelay specifies how long to wait after context cancellation before forcefully killing the process.
 func (c *Parser) executeCommand(ctx context.Context, cmd *exec.Cmd, isStaged bool) (chan *Diff, error) {
-	diffChan := make(chan *Diff, 64)
+	return c.executeCommandBuffered(ctx, cmd, isStaged, 64)
+}
+
+// executeCommandBuffered is executeCommand with buffer diffs of room in the
+// returned channel.
+func (c *Parser) executeCommandBuffered(ctx context.Context, cmd *exec.Cmd, isStaged bool, buffer int) (chan *Diff, error) {
+	diffChan := make(chan *Diff, buffer)
 
 	stdOut, err := cmd.StdoutPipe()
 	if err != nil {
