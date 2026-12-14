@@ -88,11 +88,11 @@ func (v *VerificationCache) FromData(
 			}()
 		}
 
-		return detector.FromData(ctx, verify, data)
+		return detectors.FromData(ctx, detector, verify, data)
 	}
 
 	if !forceCacheUpdate {
-		withoutRemoteVerification, err := detector.FromData(ctx, false, data)
+		withoutRemoteVerification, err := detectors.FromData(ctx, detector, false, data)
 		if err != nil {
 			return nil, err
 		}
@@ -137,7 +137,7 @@ func (v *VerificationCache) FromData(
 	}
 
 	start := time.Now()
-	withRemoteVerification, err := detector.FromData(ctx, verify, data)
+	withRemoteVerification, err := detectors.FromData(ctx, detector, verify, data)
 	if verify {
 		v.recordVerifyTime(detector.Type(), time.Since(start))
 	}

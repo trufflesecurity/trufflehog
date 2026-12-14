@@ -1956,8 +1956,8 @@ func (panicDetector) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Ca
 	panic("panicDetector always panics")
 }
 
-// fixedVerdictDetector reports the same verdict whether or not verification was requested, so tests can confirm the
-// engine passes verdicts through untouched while recording whether verification was attempted.
+// fixedVerdictDetector's Verify reports a fixed verdict, so tests can confirm the engine passes verdicts through
+// untouched while recording whether verification was attempted.
 type fixedVerdictDetector struct {
 	verified        bool
 	verificationErr error
@@ -2090,12 +2090,14 @@ func TestEngine_DetectChunk_MarksVerificationSkippedWithoutChangingVerdict(t *te
 			})
 			close(e.results)
 
-			// Assert: The skip marker reflects whether verification was attempted, and the verdict is unchanged.
+			// Assert: The skip marker reflects whether verification was attempted, and the verdict is the detector's.
+			// Without verification Verify never runs, so the result is unverified with no error whatever the detector
+			// would have said.
 			result, ok := <-e.results
 			require.True(t, ok, "expected a result but did not get one")
 			assert.Equal(t, tc.wantSkipped, result.VerificationSkipped)
-			assert.Equal(t, tc.detector.verified, result.Verified)
-			if tc.detector.verificationErr == nil {
+			assert.Equal(t, tc.verify && tc.detector.verified, result.Verified)
+			if !tc.verify || tc.detector.verificationErr == nil {
 				assert.NoError(t, result.VerificationError())
 			} else {
 				assert.EqualError(t, result.VerificationError(), tc.detector.verificationErr.Error())

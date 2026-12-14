@@ -192,7 +192,7 @@ func fromData(d detectors.Detector, data []byte) ([]result, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	results, err := d.FromData(ctx, false, data)
+	results, err := detectors.FromData(ctx, d, false, data)
 	if err != nil {
 		return nil, err
 	}
