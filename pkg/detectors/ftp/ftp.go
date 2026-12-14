@@ -43,11 +43,15 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify URI secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
-	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
+// Detect finds FTP URLs with credentials in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)
 
+	var candidates []detectors.Candidate
 	for _, match := range matches {
 		urlMatch := match[0]
 		password := match[1]
@@ -72,43 +76,50 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		rawURL.Path = ""
 		redact := strings.TrimSpace(strings.ReplaceAll(rawURL.String(), password, "********"))
 
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_FTP,
-			Raw:          []byte(rawURL.String()),
 			SecretParts:  map[string]string{"key": rawURL.String()},
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			Redacted:     redact,
-		}
+		})
+	}
+	return candidates, nil
+}
 
-		if verify {
-			var timeout time.Duration
-			if s.verificationTimeout > 0 {
-				// Use to configure a simulate timeout for interation tests
-				timeout = s.verificationTimeout
-			} else if dl, ok := ctx.Deadline(); ok {
-				// Here we assign the remaining time before our context expires
-				// This help us cater the timelimit set through --detector-timeout flag
-				timeout = time.Until(dl)
-			} else {
-				timeout = defaultVerificationTimeout
-			}
-			verificationErr := verifyFTP(timeout, parsedURL)
-			s1.Verified = verificationErr == nil
-			if !isErrDeterminate(verificationErr) {
-				s1.SetVerificationError(verificationErr, password)
-			}
-		}
-
-		if !s1.Verified {
-			// Skip unverified findings where the password starts with a `$` - it's almost certainly a variable.
-			if strings.HasPrefix(password, "$") {
-				continue
-			}
-		}
-
-		results = append(results, s1)
+// Verify logs in to the FTP server with the URL's credentials.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var result detectors.VerificationResult
+	parsedURL, err := url.Parse(candidate.SecretParts["key"])
+	if err != nil {
+		return result, err
 	}
 
-	return results, nil
+	var timeout time.Duration
+	if s.verificationTimeout > 0 {
+		// Use to configure a simulate timeout for interation tests
+		timeout = s.verificationTimeout
+	} else if dl, ok := ctx.Deadline(); ok {
+		// Here we assign the remaining time before our context expires
+		// This help us cater the timelimit set through --detector-timeout flag
+		timeout = time.Until(dl)
+	} else {
+		timeout = defaultVerificationTimeout
+	}
+	verificationErr := verifyFTP(timeout, parsedURL)
+	result.Verified = verificationErr == nil
+	if verificationErr != nil && !isErrDeterminate(verificationErr) {
+		// Redact the password on its own, as the old code did, since only the whole URL is a secret part.
+		for errors.Unwrap(verificationErr) != nil {
+			verificationErr = errors.Unwrap(verificationErr)
+		}
+		password, _ := parsedURL.User.Password()
+		msg := verificationErr.Error()
+		if password != "" {
+			msg = strings.ReplaceAll(msg, password, "[REDACTED]")
+		}
+		result.VerificationError = errors.New(msg)
+	}
+	return result, nil
 }
 
 var ftpFalsePositives = map[detectors.FalsePositive]struct{}{

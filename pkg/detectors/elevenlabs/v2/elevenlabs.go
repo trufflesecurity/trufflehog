@@ -43,41 +43,45 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Elevenlabs secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
+// Detect finds unique ElevenLabs keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	uniqueMatches := make(map[string]struct{})
-	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, match := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		uniqueMatches[match[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueMatches))
 	for match := range uniqueMatches {
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_ElevenLabs,
-			Raw:          []byte(match),
 			ExtraData:    map[string]string{"version": "2"},
 			SecretParts:  map[string]string{"key": match},
-		}
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+		})
+	}
+	return candidates, nil
+}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			isVerified, userResponse, verificationErr := verifyMatch(ctx, client, match)
-			s1.Verified = isVerified
-			if userResponse != nil {
-				s1.ExtraData["Name"] = userResponse.Name
-				s1.ExtraData["Tier"] = userResponse.Subscription.Tier
-			}
-			s1.SetVerificationError(verificationErr, match)
-		}
-
-		results = append(results, s1)
+// Verify checks an ElevenLabs key against the API and records the user's name and tier.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
 	}
 
-	return
+	isVerified, userResponse, err := verifyMatch(ctx, client, candidate.SecretParts["key"])
+	result := detectors.VerificationResult{Verified: isVerified, VerificationError: err}
+	if userResponse != nil {
+		result.ExtraData = map[string]string{
+			"Name": userResponse.Name,
+			"Tier": userResponse.Subscription.Tier,
+		}
+	}
+	return result, nil
 }
 
 func (s Scanner) Description() string {

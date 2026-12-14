@@ -35,8 +35,13 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify EasyInsight secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every unique EasyInsight key in the input with every other unique ID.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var keyMatches, idMatches = make(map[string]struct{}), make(map[string]struct{})
 
@@ -49,6 +54,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		idMatches[matches[1]] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for keyMatch := range keyMatches {
 		for idMatch := range idMatches {
 			//as key and id regex are same, the strings captured by both regex will be same.
@@ -57,33 +63,24 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				continue
 			}
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_EasyInsight,
-				Raw:          []byte(keyMatch),
 				SecretParts: map[string]string{
 					"key": keyMatch,
 					"id":  idMatch,
 				},
-				RawV2: []byte(keyMatch + idMatch),
-			}
-
-			if verify {
-				verified, verificationErr := verifyEasyInsight(ctx, idMatch, keyMatch)
-				s1.Verified = verified
-				if verificationErr != nil {
-					s1.SetVerificationError(verificationErr)
-				}
-			}
-
-			results = append(results, s1)
-			// if key id combination is verified, skip other idMatches for that key
-			if s1.Verified {
-				break
-			}
+				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "id"}},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks an EasyInsight key / ID pair against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	verified, err := verifyEasyInsight(ctx, candidate.SecretParts["id"], candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: verified, VerificationError: err}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

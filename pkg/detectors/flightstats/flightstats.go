@@ -36,35 +36,39 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Flightstats secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Flightstats key in the input with every id.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
-	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
+	otherMatches := idPat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(otherMatches))
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		for _, idMatch := range idMatches {
-			resId := strings.TrimSpace(idMatch[1])
-
-			s1 := detectors.Result{
+		for _, otherMatch := range otherMatches {
+			resId := strings.TrimSpace(otherMatch[1])
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Flightstats,
-				Raw:          []byte(resMatch),
 				SecretParts:  map[string]string{"key": resMatch},
-			}
-
-			if verify {
-				isVerified, verificationErr := verifyMatch(ctx, client, resId, resMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resId, resMatch)
-			}
-
-			results = append(results, s1)
+				// The id was never a secret part, so it travels in VerificationContext.
+				VerificationContext: map[string]string{"id": resId},
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Flightstats id / key pair against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyMatch(ctx, client, candidate.VerificationContext["id"], candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, resId string, resMatch string) (bool, error) {

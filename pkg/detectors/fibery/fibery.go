@@ -48,8 +48,13 @@ func (s Scanner) getClient() *http.Client {
 }
 
 // FromData will find and optionally verify Fibery secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every unique Fibery key in the input with every unique domain.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	uniqueSecrets := make(map[string]struct{})
 	uniqueDomains := make(map[string]struct{})
@@ -61,25 +66,24 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueDomains[match[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueSecrets)*len(uniqueDomains))
 	for secret := range uniqueSecrets {
 		for domain := range uniqueDomains {
-			s1 := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_Fibery,
-				Raw:          []byte(secret),
-				SecretParts:  map[string]string{"key": secret},
-			}
-
-			if verify {
-				isVerified, verificationErr := verifyMatch(ctx, s.getClient(), secret, domain)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, secret, domain)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_Fibery,
+				SecretParts:         map[string]string{"key": secret},
+				VerificationContext: map[string]string{"domain": domain},
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Fibery key against its domain.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyMatch(ctx, s.getClient(), candidate.SecretParts["key"], candidate.VerificationContext["domain"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, secret, domain string) (bool, error) {

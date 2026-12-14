@@ -44,8 +44,13 @@ func (s Scanner) getClient() *http.Client {
 }
 
 // FromData will find and optionally verify Dotdigital secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every unique Dotdigital email in the input with every unique password.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var uniqueEmails, uniquePasswords = make(map[string]struct{}), make(map[string]struct{})
 
@@ -56,34 +61,28 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniquePasswords[matches[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueEmails)*len(uniquePasswords))
 	for email := range uniqueEmails {
 		for password := range uniquePasswords {
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Dotdigital,
-				Raw:          []byte(email),
 				SecretParts: map[string]string{
 					"email":    email,
 					"password": password,
 				},
-				RawV2: []byte(email + password),
-			}
-
-			if verify {
-				client := s.getClient()
-				isVerified, verificationErr := verifyMatch(ctx, client, email, password)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr)
-			}
-
-			results = append(results, s1)
-
-			if s1.Verified {
-				// Once the email is verified, we can stop checking other passwords for it.
-				break
-			}
+				RawSpec:   detectors.RawSpec{Keys: []string{"email"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"email", "password"}},
+			})
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Dotdigital email / password pair against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.getClient()
+	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["email"], candidate.SecretParts["password"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, email, pass string) (bool, error) {

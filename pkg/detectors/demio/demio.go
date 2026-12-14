@@ -35,43 +35,49 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify Demio secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Demio key in the input with every secret.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idMatches := secretPat.FindAllStringSubmatch(dataStr, -1)
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(idMatches))
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 		for _, idmatch := range idMatches {
 			resIdMatch := strings.TrimSpace(idmatch[1])
-
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Demio,
-				Raw:          []byte(resMatch),
 				SecretParts:  map[string]string{"key": resMatch},
-			}
-
-			if verify {
-				url := fmt.Sprintf("https://my.demio.com/api/v1/ping/query?api_key=%s&api_secret=%s", resMatch, resIdMatch)
-				req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
-				if err != nil {
-					continue
-				}
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					}
-				}
-			}
-
-			results = append(results, s1)
+				// The secret was never a secret part, so it travels in VerificationContext.
+				VerificationContext: map[string]string{"secret": resIdMatch},
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+			})
 		}
-
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Demio key / secret pair against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var result detectors.VerificationResult
+	url := fmt.Sprintf("https://my.demio.com/api/v1/ping/query?api_key=%s&api_secret=%s", candidate.SecretParts["key"], candidate.VerificationContext["secret"])
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return result, err
+	}
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			result.Verified = true
+		}
+	}
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

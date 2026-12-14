@@ -35,50 +35,55 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify FacebookOAuth secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Facebook app ID in the input with every app secret.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	apiIdMatches := apiIdPat.FindAllStringSubmatch(dataStr, -1)
 	apiSecretMatches := apiSecretPat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(apiIdMatches)*len(apiSecretMatches))
 	for _, apiIdMatch := range apiIdMatches {
 		apiIdRes := strings.TrimSpace(apiIdMatch[1])
 
 		for _, apiSecretMatch := range apiSecretMatches {
 			apiSecretRes := strings.TrimSpace(apiSecretMatch[1])
-
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_FacebookOAuth,
 				Redacted:     apiIdRes,
-				Raw:          []byte(apiSecretRes),
 				SecretParts: map[string]string{
 					"id":     apiIdRes,
 					"secret": apiSecretRes,
 				},
-				RawV2: []byte(apiIdRes + apiSecretRes),
-			}
-
-			if verify {
-				// thanks https://stackoverflow.com/questions/15621471/validate-a-facebook-app-id-and-app-secret
-				// https://stackoverflow.com/questions/24401241/how-to-get-a-facebook-access-token-using-appid-and-app-secret-without-any-login
-				req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://graph.facebook.com/me?access_token=%s|%s", apiIdRes, apiSecretRes), nil)
-				if err != nil {
-					continue
-				}
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					}
-				}
-			}
-
-			results = append(results, s1)
+				RawSpec:   detectors.RawSpec{Keys: []string{"secret"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"id", "secret"}},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Facebook app ID / secret pair against the Graph API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var result detectors.VerificationResult
+	// thanks https://stackoverflow.com/questions/15621471/validate-a-facebook-app-id-and-app-secret
+	// https://stackoverflow.com/questions/24401241/how-to-get-a-facebook-access-token-using-appid-and-app-secret-without-any-login
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://graph.facebook.com/me?access_token=%s|%s", candidate.SecretParts["id"], candidate.SecretParts["secret"]), nil)
+	if err != nil {
+		return result, err
+	}
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			result.Verified = true
+		}
+	}
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

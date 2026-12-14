@@ -65,7 +65,7 @@ type optionAttribute struct {
 	Disabled bool   `json:"disabled"`
 }
 
-func setUserEmails(data []*user, s1 *detectors.Result) {
+func setUserEmails(data []*user, extraData map[string]string) {
 	var emails []string
 	for _, user := range data {
 		// filter out non verified emails, disabled emails, service accounts
@@ -78,10 +78,10 @@ func setUserEmails(data []*user, s1 *detectors.Result) {
 		emails = append(emails, data[0].Attributes.Email)
 	}
 
-	s1.ExtraData["user_emails"] = strings.Join(emails, ", ")
+	extraData["user_emails"] = strings.Join(emails, ", ")
 }
 
-func setOrganizationInfo(opt []*options, s1 *detectors.Result) {
+func setOrganizationInfo(opt []*options, extraData map[string]string) {
 	var orgs *options
 	for _, option := range opt {
 		if option.Type == "orgs" && !option.Attributes.Disabled {
@@ -91,8 +91,8 @@ func setOrganizationInfo(opt []*options, s1 *detectors.Result) {
 	}
 
 	if orgs != nil {
-		s1.ExtraData["org_name"] = orgs.Attributes.Name
-		s1.ExtraData["org_url"] = orgs.Attributes.Url
+		extraData["org_name"] = orgs.Attributes.Name
+		extraData["org_url"] = orgs.Attributes.Url
 	}
 
 }
@@ -108,8 +108,14 @@ func (s Scanner) Keywords() []string {
 }
 
 // FromData will find and optionally verify DatadogToken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect pairs every Datadog API key in the input with every application key, with any Datadog endpoints found
+// alongside them.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	appMatches := appPat.FindAllStringSubmatch(dataStr, -1)
 	apiMatches := apiPat.FindAllStringSubmatch(dataStr, -1)
@@ -122,43 +128,54 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	for endpoint := range uniqueFoundUrls {
 		endpoints = append(endpoints, endpoint)
 	}
-	client := s.getClient()
 
+	candidates := make([]detectors.Candidate, 0, len(apiMatches)*len(appMatches))
 	for _, apiMatch := range apiMatches {
 		resApiMatch := strings.TrimSpace(apiMatch[1])
 		for _, appMatch := range appMatches {
 			resAppMatch := strings.TrimSpace(appMatch[1])
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_DatadogToken,
-				Raw:          []byte(resAppMatch),
-				RawV2:        []byte(resAppMatch + resApiMatch),
 				ExtraData: map[string]string{
 					"Type": "Application+APIKey",
 				},
-				SecretParts: map[string]string{"api_key": resApiMatch, "app_key": resAppMatch},
-			}
-
-			if verify {
-				for _, baseURL := range s.Endpoints(endpoints...) {
-					res, isVerified, verificationErr := verifyMatch(ctx, client, resApiMatch, resAppMatch, baseURL)
-					s1.Verified = isVerified
-					s1.SetVerificationError(verificationErr, resApiMatch, resAppMatch)
-					s1.SecretParts["endpoint"] = baseURL
-					if isVerified && res != nil {
-						if len(res.Data) > 0 {
-							setUserEmails(res.Data, &s1)
-						}
-						if len(res.Included) > 0 {
-							setOrganizationInfo(res.Included, &s1)
-						}
-						break
-					}
-				}
-			}
-			results = append(results, s1)
+				SecretParts:         map[string]string{"api_key": resApiMatch, "app_key": resAppMatch},
+				VerificationContext: map[string]string{"endpoints": strings.Join(endpoints, "\n")},
+				RawSpec:             detectors.RawSpec{Keys: []string{"app_key"}},
+				RawV2Spec:           &detectors.RawSpec{Keys: []string{"app_key", "api_key"}},
+			})
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Datadog API key / application key pair against each endpoint until one accepts it.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var endpoints []string
+	if e := candidate.VerificationContext["endpoints"]; e != "" {
+		endpoints = strings.Split(e, "\n")
+	}
+	client := s.getClient()
+
+	result := detectors.VerificationResult{ExtraData: map[string]string{}}
+	for _, baseURL := range s.Endpoints(endpoints...) {
+		res, isVerified, verificationErr := verifyMatch(ctx, client, candidate.SecretParts["api_key"], candidate.SecretParts["app_key"], baseURL)
+		result.Verified = isVerified
+		if verificationErr != nil {
+			result.VerificationError = verificationErr
+		}
+		result.SecretParts = map[string]string{"endpoint": baseURL}
+		if isVerified && res != nil {
+			if len(res.Data) > 0 {
+				setUserEmails(res.Data, result.ExtraData)
+			}
+			if len(res.Included) > 0 {
+				setOrganizationInfo(res.Included, result.ExtraData)
+			}
+			break
+		}
+	}
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

@@ -37,67 +37,68 @@ type userResponse struct {
 }
 
 // FromData will find and optionally verify DenoDeploy secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
 
-	tokenMatches := tokenPat.FindAllStringSubmatch(dataStr, -1)
+// Detect finds Deno Deploy tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	tokenMatches := tokenPat.FindAllStringSubmatch(string(input.Data), -1)
 
+	candidates := make([]detectors.Candidate, 0, len(tokenMatches))
 	for _, tokenMatch := range tokenMatches {
-		token := tokenMatch[1]
-
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: s.Type(),
-			Raw:          []byte(token),
-			SecretParts:  map[string]string{"key": token},
-		}
+			SecretParts:  map[string]string{"key": tokenMatch[1]},
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+		})
+	}
+	return candidates, nil
+}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			req, err := http.NewRequestWithContext(ctx, "GET", "https://api.deno.com/user", nil)
-			req.Header.Set("Authorization", "Bearer "+token)
-			if err != nil {
-				continue
-			}
-
-			res, err := client.Do(req)
-			if err == nil {
-				defer func() { _ = res.Body.Close() }()
-				switch res.StatusCode {
-				case 200:
-					s1.Verified = true
-
-					body, err := io.ReadAll(res.Body)
-					if err != nil {
-						s1.SetVerificationError(err, token)
-					} else {
-						var user userResponse
-						if err := json.Unmarshal(body, &user); err != nil {
-							s1.SetVerificationError(err, token)
-						} else {
-							s1.ExtraData = map[string]string{
-								"login": user.Login,
-							}
-						}
-					}
-				case 401:
-					// The secret is determinately not verified (nothing to do)
-				default:
-					err = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
-					s1.SetVerificationError(err, token)
-				}
-			} else {
-				s1.SetVerificationError(err, token)
-			}
-		}
-
-		results = append(results, s1)
+// Verify checks a Deno Deploy token against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var result detectors.VerificationResult
+	client := s.client
+	if client == nil {
+		client = defaultClient
 	}
 
-	return results, nil
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.deno.com/user", nil)
+	if err != nil {
+		return result, err
+	}
+	req.Header.Set("Authorization", "Bearer "+candidate.SecretParts["key"])
+
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		switch res.StatusCode {
+		case 200:
+			result.Verified = true
+
+			body, err := io.ReadAll(res.Body)
+			if err != nil {
+				result.VerificationError = err
+			} else {
+				var user userResponse
+				if err := json.Unmarshal(body, &user); err != nil {
+					result.VerificationError = err
+				} else {
+					result.ExtraData = map[string]string{
+						"login": user.Login,
+					}
+				}
+			}
+		case 401:
+			// The secret is determinately not verified (nothing to do)
+		default:
+			result.VerificationError = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
+		}
+	} else {
+		result.VerificationError = err
+	}
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

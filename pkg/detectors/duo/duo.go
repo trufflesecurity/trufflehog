@@ -72,8 +72,13 @@ func (s Scanner) getClient() *http.Client {
 }
 
 // FromData will find and optionally verify Duo secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
+	return detectors.FromData(ctx, s, verify, data)
+}
+
+// Detect combines every unique Duo API host in the input with every integration key and secret key.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	uniqueHosts := make(map[string]struct{})
 	uniqueIntKeys := make(map[string]struct{})
@@ -87,13 +92,12 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	for _, match := range secretKeyPat.FindAllStringSubmatch(dataStr, -1) {
 		uniqueSecretKeys[match[1]] = struct{}{}
 	}
+	candidates := make([]detectors.Candidate, 0, len(uniqueHosts)*len(uniqueIntKeys)*len(uniqueSecretKeys))
 	for host := range uniqueHosts {
 		for apiKey := range uniqueIntKeys {
 			for apiSecret := range uniqueSecretKeys {
-				s1 := detectors.Result{
+				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_Duo,
-					Raw:          []byte(apiKey),
-					RawV2:        []byte(fmt.Sprintf("%s:%s:%s", host, apiKey, apiSecret)),
 					ExtraData: map[string]string{
 						"application": adminApplication,
 					},
@@ -103,19 +107,24 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 						"skey":        apiSecret,
 						"application": adminApplication,
 					},
-				}
-				if verify {
-					verified, application, verificationErr := verifyMatch(ctx, s.getClient(), host, apiKey, apiSecret)
-					s1.ExtraData["application"] = application
-					s1.SecretParts["application"] = application
-					s1.SetVerificationError(verificationErr, host, apiKey, apiSecret)
-					s1.Verified = verified
-				}
-				results = append(results, s1)
+					RawSpec:   detectors.RawSpec{Keys: []string{"ikey"}},
+					RawV2Spec: &detectors.RawSpec{Keys: []string{"host", "ikey", "skey"}, Delimiter: ":"},
+				})
 			}
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Duo host / integration key / secret key combination and records which application it belongs to.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	verified, application, err := verifyMatch(ctx, s.getClient(), candidate.SecretParts["host"], candidate.SecretParts["ikey"], candidate.SecretParts["skey"])
+	return detectors.VerificationResult{
+		Verified:          verified,
+		VerificationError: err,
+		ExtraData:         map[string]string{"application": application},
+		SecretParts:       map[string]string{"application": application},
+	}, nil
 }
 
 // verifyMatch checks the credentials against the Admin API, then the Auth API, and
