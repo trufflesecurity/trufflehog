@@ -3,6 +3,7 @@ package git
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -96,4 +97,34 @@ func TestScanChangesOnce(t *testing.T) {
 		assert.Len(t, got["b.txt"], 1, "a change at another path is still scanned")
 		assert.Len(t, got["c.txt"], 3, "the base commit and both hunks of one copy")
 	})
+}
+
+// TestScanChangesOnceKeepsHeadCopy checks that when a change is both on the
+// default branch and on a newer pull request ref, the default branch's commit is
+// the one scanned.
+func TestScanChangesOnceKeepsHeadCopy(t *testing.T) {
+	repo := newCatFileTestRepo(t)
+	commit := func(content, date string) string {
+		t.Helper()
+		require.NoError(t, os.WriteFile(filepath.Join(repo, "a.txt"), []byte(content), 0o644))
+		runGitForTest(t, repo, nil, "add", "a.txt")
+		cmd := exec.Command("git", "-C", repo, "commit", "--quiet", "-m", "at "+date)
+		cmd.Env = append(os.Environ(), "GIT_AUTHOR_DATE="+date, "GIT_COMMITTER_DATE="+date)
+		out, err := cmd.CombinedOutput()
+		require.NoError(t, err, "%s", out)
+		return runGitForTest(t, repo, nil, "rev-parse", "HEAD")
+	}
+
+	runGitForTest(t, repo, nil, "checkout", "--quiet", "-b", "main")
+	base := commit("base\n", "2026-01-01T00:00:00Z")
+	onMain := commit("base\nchanged line\n", "2026-01-02T00:00:00Z")
+	runGitForTest(t, repo, nil, "checkout", "--quiet", "-b", "pr", base)
+	onPR := commit("base\nchanged line\n", "2026-01-03T00:00:00Z")
+	runGitForTest(t, repo, nil, "checkout", "--quiet", "main")
+
+	feature.GitScanChangesOnce.Store(true)
+	t.Cleanup(func() { feature.GitScanChangesOnce.Store(false) })
+
+	got := scanFileChanges(t, repo)
+	assert.ElementsMatch(t, []string{base, onMain}, got["a.txt"], "the pull request copy at %s is the one skipped", onPR)
 }

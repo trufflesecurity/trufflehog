@@ -135,6 +135,10 @@ func NewGit(config *Config) *Git {
 	if feature.UseGitLowMemoryScan.Load() {
 		parserOpts = append(parserOpts, gitparse.UseLowMemoryScan())
 	}
+	if feature.GitScanChangesOnce.Load() {
+		// The first copy of a change is the one scanned, so start with HEAD.
+		parserOpts = append(parserOpts, gitparse.WalkHeadFirst())
+	}
 
 	return &Git{
 		sourceType:         config.SourceType,

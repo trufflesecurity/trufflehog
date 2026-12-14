@@ -147,6 +147,9 @@ type Parser struct {
 
 	useCustomContentWriter bool
 	lowMemoryScan          bool
+	// headFirst makes a scan of every ref walk the commits reachable from HEAD
+	// before the rest. See WalkHeadFirst.
+	headFirst bool
 
 	// groupSize is how many commits go to each `git log` in the lower-memory scan.
 	// Zero means logGroupSize. Only the tests set it, so they can put a group
@@ -218,6 +221,15 @@ func UseLowMemoryScan() Option {
 	return func(parser *Parser) {
 		parser.lowMemoryScan = true
 	}
+}
+
+// WalkHeadFirst makes a scan of every ref walk the commits reachable from HEAD
+// first, then the commits only other refs reach. The commits are the same as
+// with --all, in a different order. When each change is scanned only once, this
+// keeps a change that is on the default branch at its default-branch commit,
+// rather than at a newer copy on a pull request ref.
+func WalkHeadFirst() Option {
+	return func(parser *Parser) { parser.headFirst = true }
 }
 
 // WithMaxDiffSize sets maxDiffSize option. Diffs larger than maxDiffSize will
@@ -293,6 +305,17 @@ func (c *Parser) RepoPath(
 ) (chan *Diff, error) {
 	args := c.prepGitArgs(source, head, base, excludedGlobs, isBare)
 
+	if c.headFirst && head == "" && base == "" && resolvesToCommit(ctx, args, "HEAD") {
+		first := c.prepGitArgs(source, "HEAD", "", excludedGlobs, isBare)
+		// args.log ends in --all, so this is everything HEAD does not reach.
+		args.log = append(args.log, "^HEAD")
+		return c.walksInOrder(ctx, first, args)
+	}
+	return c.walk(ctx, args)
+}
+
+// walk returns the diffs of the commits args selects.
+func (c *Parser) walk(ctx context.Context, args gitArgs) (chan *Diff, error) {
 	if c.lowMemoryScan {
 		return c.repoPathLowMemory(ctx, args)
 	}
@@ -304,6 +327,54 @@ func (c *Parser) RepoPath(
 	showCmd.Env = args.env
 
 	return c.executeCommand(ctx, showCmd, false)
+}
+
+// walksInOrder hands on every diff from the first walk, then every diff from the
+// rest. The second walk starts only once the first is done.
+func (c *Parser) walksInOrder(ctx context.Context, first, rest gitArgs) (chan *Diff, error) {
+	firstDiffs, err := c.walk(ctx, first)
+	if err != nil {
+		return nil, err
+	}
+
+	diffChan := make(chan *Diff, 64)
+	go func() {
+		defer common.RecoverWithExit(ctx)
+		defer close(diffChan)
+
+		if !forwardDiffs(ctx, firstDiffs, diffChan) {
+			return
+		}
+		restDiffs, err := c.walk(ctx, rest)
+		if err != nil {
+			ctx.Logger().Error(err, "Error walking the commits HEAD does not reach.")
+			return
+		}
+		forwardDiffs(ctx, restDiffs, diffChan)
+	}()
+	return diffChan, nil
+}
+
+// forwardDiffs copies in to out until in is closed. If ctx ends first, it keeps
+// reading in so the parser feeding it can finish, and returns false.
+func forwardDiffs(ctx context.Context, in <-chan *Diff, out chan<- *Diff) bool {
+	for d := range in {
+		if err := common.CancellableWrite(ctx, out, d); err != nil {
+			for range in { //nolint:revive // draining
+			}
+			return false
+		}
+	}
+	return true
+}
+
+// resolvesToCommit reports whether rev names a commit in the repository args
+// points at. HEAD does not in an empty repository.
+func resolvesToCommit(ctx context.Context, args gitArgs, rev string) bool {
+	cmd := exec.CommandContext(ctx, "git",
+		slices.Concat(args.global, []string{"rev-parse", "--verify", "--quiet", rev + "^{commit}"})...)
+	cmd.Env = args.env
+	return cmd.Run() == nil
 }
 
 func (c *Parser) repoPathLowMemory(ctx context.Context, args gitArgs) (chan *Diff, error) {
