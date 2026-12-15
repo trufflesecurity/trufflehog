@@ -20,6 +20,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/airtablepersonalaccesstoken"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/airvisual"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/aiven"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/akuityplatform"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/alchemy"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/alegra"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/aletheiaapi"
@@ -936,6 +937,7 @@ func buildDetectorList() []detectors.Detector {
 		&airtablepersonalaccesstoken.Scanner{},
 		&airvisual.Scanner{},
 		&aiven.Scanner{},
+		&akuityplatform.Scanner{},
 		&alchemy.Scanner{},
 		// The service currently has blocked requests with a "TruffleHog" UserAgent.
 		// &alconost.Scanner{},
