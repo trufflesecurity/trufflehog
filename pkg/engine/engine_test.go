@@ -1915,16 +1915,28 @@ func (panicDetector) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Ca
 	panic("panicDetector always panics")
 }
 
-// fixedVerdictDetector's Verify reports a fixed verdict, so tests can confirm the engine passes verdicts through
-// untouched while recording whether verification was attempted.
+// fixedVerdictDetector reports the same verdict whether or not verification was requested, so tests can confirm the
+// engine passes verdicts through untouched while recording whether verification was attempted. It is a LegacyDetector,
+// since only a detector with its own FromData can assign a verdict without verifying.
 type fixedVerdictDetector struct {
 	verified        bool
 	verificationErr error
 }
 
+var _ detectors.LegacyDetector = fixedVerdictDetector{}
+
+func (d fixedVerdictDetector) FromData(_ aCtx.Context, _ bool, data []byte) ([]detectors.Result, error) {
+	result := detectors.Result{
+		DetectorType: detector_typepb.DetectorType(-1),
+		Raw:          data,
+		Verified:     d.verified,
+	}
+	result.SetVerificationError(d.verificationErr)
+	return []detectors.Result{result}, nil
+}
+
 func (d fixedVerdictDetector) Detect(_ aCtx.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
-	raw := input.Data
-	return []detectors.Candidate{{DetectorType: detector_typepb.DetectorType(-1), RawBytes: raw}}, nil
+	return []detectors.Candidate{{DetectorType: detector_typepb.DetectorType(-1), RawBytes: input.Data}}, nil
 }
 
 func (d fixedVerdictDetector) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {
@@ -2039,14 +2051,12 @@ func TestEngine_DetectChunk_MarksVerificationSkippedWithoutChangingVerdict(t *te
 			})
 			close(e.results)
 
-			// Assert: The skip marker reflects whether verification was attempted, and the verdict is the detector's.
-			// Without verification Verify never runs, so the result is unverified with no error whatever the detector
-			// would have said.
+			// Assert: The skip marker reflects whether verification was attempted, and the verdict is unchanged.
 			result, ok := <-e.results
 			require.True(t, ok, "expected a result but did not get one")
 			assert.Equal(t, tc.wantSkipped, result.VerificationSkipped)
-			assert.Equal(t, tc.verify && tc.detector.verified, result.Verified)
-			if !tc.verify || tc.detector.verificationErr == nil {
+			assert.Equal(t, tc.detector.verified, result.Verified)
+			if tc.detector.verificationErr == nil {
 				assert.NoError(t, result.VerificationError())
 			} else {
 				assert.EqualError(t, result.VerificationError(), tc.detector.verificationErr.Error())

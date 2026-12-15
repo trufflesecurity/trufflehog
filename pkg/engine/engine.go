@@ -29,7 +29,6 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/verifierauth"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/engine/defaults"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/feature"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/giturl"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/output"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
@@ -122,7 +121,7 @@ type Config struct {
 	// VerifierEndpoints entry: auth only ever applies to configured
 	// endpoints. Detectors receive it through VerifierAuthCustomizer and
 	// attach the token inside their own HTTP client, so verification still
-	// runs through each detector's Verify.
+	// runs through each detector's Verify or FromData.
 	VerifierAuth map[config.DetectorID]*verifierauth.Config
 
 	// Verify determines whether the scanner will verify candidate secrets.
@@ -1039,27 +1038,6 @@ type chunkSecretKey struct {
 	detectorKey ahocorasick.DetectorKey
 }
 
-// dropUnverifiedJWTResults removes JWT results that were checked and found invalid, when the
-// "drop-unverified-jwt-results" feature flag is on. Results with a verification error are kept, since their status is
-// unknown. Other detectors' results, and results that weren't verified, pass through.
-func dropUnverifiedJWTResults(
-	detectorType detector_typepb.DetectorType,
-	verify bool,
-	results []detectors.Result,
-) []detectors.Result {
-	if detectorType != detector_typepb.DetectorType_JWT || !verify || !feature.DropUnverifiedJWTResults.Load() {
-		return results
-	}
-	kept := results[:0]
-	for _, r := range results {
-		if !r.Verified && r.VerificationError() == nil {
-			continue
-		}
-		kept = append(kept, r)
-	}
-	return kept
-}
-
 func likelyDuplicate(ctx context.Context, val chunkSecretKey, dupes map[chunkSecretKey]struct{}) bool {
 	const similarityThreshold = 0.9
 
@@ -1322,14 +1300,13 @@ func (e *Engine) detectChunk(ctx context.Context, data detectableChunk) {
 			continue
 		}
 
-		results = dropUnverifiedJWTResults(data.detector.Type(), data.verify, results)
-
 		if len(results) > 0 {
 			resultsProduced.WithLabelValues(detectorNameStr).Add(float64(len(results)))
 		}
 
-		// With verification disabled for this chunk and detector, Verify never ran, so results are unverified. Leave
-		// that verdict untouched and only record that the verifier never ran. Verifying paths, including cache hits, leave VerificationSkipped false, except for results
+		// With verification disabled for this chunk and detector, results carry whatever verdict the detector assigned
+		// without contacting the provider (normally unverified). Leave that verdict untouched and only record that the
+		// verifier never ran. Verifying paths, including cache hits, leave VerificationSkipped false, except for results
 		// the verification cache did not send to the verifier because the detector's deadline had already passed.
 		if !data.verify {
 			for i := range results {
