@@ -6,16 +6,6 @@ import (
 	"time"
 )
 
-// LegacyDetector is implemented by detectors that keep their own FromData, because composing Detect and Verify would
-// change their results, the verification requests they make, or how they handle verification errors. For example, a
-// multi-part detector that stops at the first verified pair. DetectAndVerify calls FromData for them instead of Detect
-// and Verify. Switching a detector to Detect and Verify means deleting its FromData.
-type LegacyDetector interface {
-	Detector
-	// FromData finds secrets in data and, if verify is true, verifies them.
-	FromData(ctx context.Context, verify bool, data []byte) ([]Result, error)
-}
-
 // DetectAndVerify finds the secrets in data and, if verify is true, verifies them. It is how callers get Results from
 // bytes.
 //
