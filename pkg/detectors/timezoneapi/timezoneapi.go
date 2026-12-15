@@ -16,6 +16,7 @@ type Scanner struct{}
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	client = common.SaneHttpClient()
@@ -28,6 +29,54 @@ var (
 // Use identifiers in the secret preferably, or the provider name.
 func (s Scanner) Keywords() []string {
 	return []string{"timezoneapi"}
+}
+
+// FromData will find and optionally verify Timezoneapi secrets in a given set of bytes.
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+	dataStr := string(data)
+
+	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
+
+	for _, match := range matches {
+		resMatch := strings.TrimSpace(match[1])
+
+		s1 := detectors.Result{
+			DetectorType: detector_typepb.DetectorType_Timezoneapi,
+			Raw:          []byte(resMatch),
+			SecretParts:  map[string]string{"key": resMatch},
+		}
+
+		if verify {
+			req, err := http.NewRequestWithContext(ctx, "GET", "https://timezoneapi.io/api/ip/?token="+resMatch, nil)
+			if err != nil {
+				continue
+			}
+
+			res, err := client.Do(req)
+			if err == nil {
+				verifiedBodyResponse, err := common.ResponseContainsSubstring(res.Body, "date")
+				if err != nil {
+					return nil, err
+				}
+				defer func() { _ = res.Body.Close() }()
+				if res.StatusCode >= 200 && res.StatusCode < 300 && verifiedBodyResponse {
+					s1.Verified = true
+				}
+			}
+		}
+
+		results = append(results, s1)
+	}
+
+	return results, nil
+}
+
+func (s Scanner) Type() detector_typepb.DetectorType {
+	return detector_typepb.DetectorType_Timezoneapi
+}
+
+func (s Scanner) Description() string {
+	return "Timezoneapi is a service that provides time zone information. Timezoneapi keys can be used to access and retrieve time zone data."
 }
 
 // Detect finds Timezoneapi secrets in the input.
@@ -73,12 +122,4 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 		}
 	}
 	return verification, nil
-}
-
-func (s Scanner) Type() detector_typepb.DetectorType {
-	return detector_typepb.DetectorType_Timezoneapi
-}
-
-func (s Scanner) Description() string {
-	return "Timezoneapi is a service that provides time zone information. Timezoneapi keys can be used to access and retrieve time zone data."
 }

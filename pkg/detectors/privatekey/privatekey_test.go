@@ -62,7 +62,7 @@ func TestPrivatekey_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
+			results, err := d.FromData(context.Background(), false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -117,27 +117,23 @@ func TestPrivatekey_EncryptedKeyReported(t *testing.T) {
 	d := Scanner{}
 	input := fmt.Sprintf("%s = '%s'", keyword, encryptedUncrackablePattern)
 
-	// The key is reported either way. The crack error is a verification
-	// error, so it is only set when verifying.
-	for _, verify := range []bool{false, true} {
-		results, err := detectors.DetectAndVerify(context.Background(), d, verify, []byte(input))
-		if err != nil {
-			t.Fatalf("verify=%v: FromData error = %v", verify, err)
-		}
+	results, err := d.FromData(context.Background(), false, []byte(input))
+	if err != nil {
+		t.Fatalf("FromData error = %v", err)
+	}
 
-		if len(results) != 1 {
-			t.Fatalf("verify=%v: expected 1 result for an encrypted key with an uncrackable passphrase, got %d", verify, len(results))
-		}
+	if len(results) != 1 {
+		t.Fatalf("expected 1 result for an encrypted key with an uncrackable passphrase, got %d", len(results))
+	}
 
-		r := results[0]
-		if r.Verified {
-			t.Errorf("verify=%v: expected the finding to be unverified", verify)
-		}
-		if gotErr := r.VerificationError() != nil; gotErr != verify {
-			t.Errorf("verify=%v: verification error set = %v, want %v", verify, gotErr, verify)
-		}
-		if r.ExtraData["encrypted"] != "true" {
-			t.Errorf("verify=%v: expected ExtraData[\"encrypted\"] = \"true\", got %q", verify, r.ExtraData["encrypted"])
-		}
+	r := results[0]
+	if r.Verified {
+		t.Errorf("expected the finding to be unverified")
+	}
+	if r.VerificationError() == nil {
+		t.Errorf("expected a verification error to be set on the finding")
+	}
+	if r.ExtraData["encrypted"] != "true" {
+		t.Errorf("expected ExtraData[\"encrypted\"] = \"true\", got %q", r.ExtraData["encrypted"])
 	}
 }

@@ -101,7 +101,7 @@ func TestUser_FromChunk(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.s.UseFoundEndpoints(true)
 
-			got, err := detectors.DetectAndVerify(tt.args.ctx, tt.s, tt.args.verify, tt.args.data)
+			got, err := tt.s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("User.FromData() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -152,7 +152,7 @@ func TestUser_FromChunk_WithCustomEndpoint(t *testing.T) {
 
 	data := []byte(fmt.Sprintf("user token = %s", secret))
 
-	got, err := detectors.DetectAndVerify(ctx, s, true, data)
+	got, err := s.FromData(ctx, true, data)
 
 	require.NoError(t, err, "unexpected error from FromData")
 	require.Greater(t, len(got), 0, "expected at least 1 result")
@@ -170,7 +170,7 @@ func BenchmarkFromData(benchmark *testing.B) {
 		benchmark.Run(name, func(b *testing.B) {
 			b.ResetTimer()
 			for n := 0; n < b.N; n++ {
-				_, err := detectors.DetectAndVerify(ctx, s, false, data)
+				_, err := s.FromData(ctx, false, data)
 				if err != nil {
 					b.Fatal(err)
 				}

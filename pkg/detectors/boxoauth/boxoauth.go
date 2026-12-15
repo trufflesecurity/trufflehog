@@ -23,6 +23,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 const tokenURL = "https://api.box.com/oauth2/token"
 
@@ -104,10 +105,9 @@ func (s Scanner) Description() string {
 		"Box only confirms a client ID and secret by issuing a token for an enterprise or user ID, so these credentials verify only when such an ID appears nearby."
 }
 
-// Detect pairs every Box client ID in the input with every client secret. The ranked subject IDs nearby go to
-// Verify in the candidate's verification context.
-func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
-	dataStr := string(input.Data)
+// FromData will find and optionally verify Box secrets in a given set of bytes.
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+	dataStr := string(data)
 
 	uniqueIdMatches := make(map[string]struct{})
 	for _, match := range clientIdPat.FindAllStringSubmatch(dataStr, -1) {
@@ -119,47 +119,46 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		uniqueSecretMatches[match[1]] = struct{}{}
 	}
 
-	// Subject IDs are numeric, so a comma separates them safely.
-	subjectIds := strings.Join(rankSubjectIDs(dataStr), ",")
+	subjectIds := rankSubjectIDs(dataStr)
 
-	var candidates []detectors.Candidate
 	for resIdMatch := range uniqueIdMatches {
 		for resSecretMatch := range uniqueSecretMatches {
 			if resIdMatch == resSecretMatch {
 				continue
 			}
 
-			candidates = append(candidates, detectors.Candidate{
+			s1 := detectors.Result{
 				DetectorType: s.Type(),
-				RawSpec:      detectors.RawSpec{Keys: []string{"client_id"}},
-				RawV2Spec:    &detectors.RawSpec{Keys: []string{"client_id", "client_secret"}},
+				Raw:          []byte(resIdMatch),
+				RawV2:        []byte(resIdMatch + resSecretMatch),
 				SecretParts: map[string]string{
 					"client_id":     resIdMatch,
 					"client_secret": resSecretMatch,
 				},
-				VerificationContext: map[string]string{"subject_ids": subjectIds},
-			})
+			}
+
+			if verify {
+				isVerified, subjectId, verificationErr := verifyMatch(ctx, s.getClient(), resIdMatch, resSecretMatch, subjectIds)
+				s1.Verified = isVerified
+				// subject_id feeds the Box analyzer, which needs the same
+				// subject to authenticate, so it's only recorded once Box has
+				// accepted it.
+				if subjectId != "" {
+					s1.SecretParts["subject_id"] = subjectId
+				}
+				s1.SetVerificationError(verificationErr, resIdMatch, resSecretMatch)
+			}
+
+			results = append(results, s1)
+
+			// box client supports only one client id and secret pair
+			if s1.Verified {
+				break
+			}
 		}
 	}
-	return candidates, nil
-}
 
-// Verify checks a Box client ID and secret pair, trying the nearby subject IDs.
-func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	var subjectIds []string
-	if joined := candidate.VerificationContext["subject_ids"]; joined != "" {
-		subjectIds = strings.Split(joined, ",")
-	}
-
-	isVerified, subjectId, err := verifyMatch(ctx, s.getClient(), candidate.SecretParts["client_id"], candidate.SecretParts["client_secret"], subjectIds)
-	result := detectors.VerificationResult{Verified: isVerified, VerificationError: err}
-	// subject_id feeds the Box analyzer, which needs the same
-	// subject to authenticate, so it's only recorded once Box has
-	// accepted it.
-	if subjectId != "" {
-		result.SecretParts = map[string]string{"subject_id": subjectId}
-	}
-	return result, nil
+	return
 }
 
 // verifyMatch applies Box's verification rules to one client ID and secret
@@ -337,4 +336,62 @@ func rankSubjectIDs(data string) []string {
 
 func (s Scanner) Type() detector_typepb.DetectorType {
 	return detector_typepb.DetectorType_BoxOauth
+}
+
+// Detect pairs every Box client ID in the input with every client secret. The ranked subject IDs nearby go to
+// Verify in the candidate's verification context.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	uniqueIdMatches := make(map[string]struct{})
+	for _, match := range clientIdPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueIdMatches[match[1]] = struct{}{}
+	}
+
+	uniqueSecretMatches := make(map[string]struct{})
+	for _, match := range clientSecretPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueSecretMatches[match[1]] = struct{}{}
+	}
+
+	// Subject IDs are numeric, so a comma separates them safely.
+	subjectIds := strings.Join(rankSubjectIDs(dataStr), ",")
+
+	var candidates []detectors.Candidate
+	for resIdMatch := range uniqueIdMatches {
+		for resSecretMatch := range uniqueSecretMatches {
+			if resIdMatch == resSecretMatch {
+				continue
+			}
+
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: s.Type(),
+				RawSpec:      detectors.RawSpec{Keys: []string{"client_id"}},
+				RawV2Spec:    &detectors.RawSpec{Keys: []string{"client_id", "client_secret"}},
+				SecretParts: map[string]string{
+					"client_id":     resIdMatch,
+					"client_secret": resSecretMatch,
+				},
+				VerificationContext: map[string]string{"subject_ids": subjectIds},
+			})
+		}
+	}
+	return candidates, nil
+}
+
+// Verify checks a Box client ID and secret pair, trying the nearby subject IDs.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var subjectIds []string
+	if joined := candidate.VerificationContext["subject_ids"]; joined != "" {
+		subjectIds = strings.Split(joined, ",")
+	}
+
+	isVerified, subjectId, err := verifyMatch(ctx, s.getClient(), candidate.SecretParts["client_id"], candidate.SecretParts["client_secret"], subjectIds)
+	result := detectors.VerificationResult{Verified: isVerified, VerificationError: err}
+	// subject_id feeds the Box analyzer, which needs the same
+	// subject to authenticate, so it's only recorded once Box has
+	// accepted it.
+	if subjectId != "" {
+		result.SecretParts = map[string]string{"subject_id": subjectId}
+	}
+	return result, nil
 }

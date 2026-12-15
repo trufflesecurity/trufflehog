@@ -26,6 +26,7 @@ type Scanner struct{}
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	client = common.SaneHttpClient()
@@ -46,6 +47,63 @@ func (s Scanner) Keywords() []string {
 		"dp.scim.",
 		"dp.audit.",
 	}
+}
+
+// FromData will find and optionally verify Doppler secrets in a given set of bytes.
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+	dataStr := string(data)
+
+	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
+
+	for _, match := range matches {
+		resMatch := strings.TrimSpace(match[1])
+
+		s1 := detectors.Result{
+			DetectorType: detector_typepb.DetectorType_Doppler,
+			Raw:          []byte(resMatch),
+			SecretParts:  map[string]string{"key": resMatch},
+			ExtraData:    map[string]string{},
+		}
+
+		if verify {
+			req, err := http.NewRequestWithContext(ctx, "GET", "https://api.doppler.com/v3/me", nil)
+			if err != nil {
+				continue
+			}
+			req.Header.Add("Accept", "application/json")
+			req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", resMatch))
+			res, err := client.Do(req)
+			if err == nil {
+				defer func() { _ = res.Body.Close() }()
+				if res.StatusCode >= 200 && res.StatusCode < 300 {
+					s1.Verified = true
+					var r response
+					if err := json.NewDecoder(res.Body).Decode(&r); err != nil {
+						s1.SetVerificationError(err, resMatch)
+						continue
+					}
+					if r.Type != "" {
+						s1.ExtraData["key type"] = r.Type
+					}
+					if r.Workplace.Name != "" {
+						s1.ExtraData["workplace"] = r.Workplace.Name
+					}
+				}
+			}
+		}
+
+		results = append(results, s1)
+	}
+
+	return results, nil
+}
+
+func (s Scanner) Type() detector_typepb.DetectorType {
+	return detector_typepb.DetectorType_Doppler
+}
+
+func (s Scanner) Description() string {
+	return "Doppler is a secrets management platform that allows teams to manage and secure environment variables and secrets. Doppler tokens can be used to access and manage these secrets."
 }
 
 // Detect finds Doppler tokens in the input.
@@ -93,12 +151,4 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 		}
 	}
 	return result, nil
-}
-
-func (s Scanner) Type() detector_typepb.DetectorType {
-	return detector_typepb.DetectorType_Doppler
-}
-
-func (s Scanner) Description() string {
-	return "Doppler is a secrets management platform that allows teams to manage and secure environment variables and secrets. Doppler tokens can be used to access and manage these secrets."
 }

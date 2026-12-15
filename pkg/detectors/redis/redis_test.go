@@ -53,7 +53,7 @@ func TestRedis_ExtraData(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := Scanner{}
-			results, err := detectors.DetectAndVerify(context.Background(), s, false, []byte(tt.data))
+			results, err := s.FromData(context.Background(), false, []byte(tt.data))
 			require.NoError(t, err)
 			require.NotEmpty(t, results, "expected at least one result")
 
@@ -75,8 +75,7 @@ func TestRedisIntegration_Pattern(t *testing.T) {
 		{
 			name:  "valid pattern - with keyword redis",
 			input: fmt.Sprintf("%s token - '%s'\n%s token - '%s'\n", keyword, validKey, keyword, validAzureRedis),
-			// validKey's password starts with "$", which used to be dropped unless it verified. It is now reported.
-			want: []string{"rediss://:" + password + "@" + validDomain, validKey},
+			want:  []string{"rediss://:" + password + "@" + validDomain},
 		},
 		{
 			name:  "invalid pattern",
@@ -93,7 +92,7 @@ func TestRedisIntegration_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
+			results, err := d.FromData(context.Background(), false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return

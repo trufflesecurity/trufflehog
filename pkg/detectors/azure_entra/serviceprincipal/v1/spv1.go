@@ -21,7 +21,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ interface {
-	detectors.Detector
+	detectors.LegacyDetector
 	detectors.Versioner
 } = (*Scanner)(nil)
 
@@ -43,6 +43,50 @@ func (s Scanner) Version() int {
 // Use identifiers in the secret preferably, or the provider name.
 func (s Scanner) Keywords() []string {
 	return []string{"azure", "az", "entra", "msal", "login.microsoftonline.com", ".onmicrosoft.com"}
+}
+
+// FromData will find and optionally verify Azure secrets in a given set of bytes.
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+	dataStr := string(data)
+
+	clientSecrets := findSecretMatches(dataStr)
+	if len(clientSecrets) == 0 {
+		return
+	}
+	clientIds := azure_entra.FindClientIdOffsets(dataStr)
+	if len(clientIds) == 0 {
+		return
+	}
+	tenantIds := azure_entra.FindTenantIdOffsets(dataStr)
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	// The handling logic is identical for both versions.
+	results = append(results, v2.ProcessData(ctx, dataStr, clientSecrets, clientIds, tenantIds, verify, client)...)
+	return results, nil
+}
+
+func (s Scanner) Type() detector_typepb.DetectorType {
+	return detector_typepb.DetectorType_Azure
+}
+
+func (s Scanner) Description() string {
+	return serviceprincipal.Description
+}
+
+func findSecretMatches(data string) map[string]struct{} {
+	uniqueMatches := make(map[string]struct{})
+	for _, match := range secretPat.FindAllStringSubmatch(data, -1) {
+		m := match[1]
+		// Ignore secrets that are handled by the V2 detector.
+		if v2.SecretPat.MatchString(m) {
+			continue
+		}
+		uniqueMatches[m] = struct{}{}
+	}
+	return uniqueMatches
 }
 
 // Detect finds client secrets in the input, with one candidate per client and tenant ID they could pair with.
@@ -70,25 +114,4 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 		client = defaultClient
 	}
 	return v2.VerifyCandidate(ctx, client, candidate)
-}
-
-func (s Scanner) Type() detector_typepb.DetectorType {
-	return detector_typepb.DetectorType_Azure
-}
-
-func (s Scanner) Description() string {
-	return serviceprincipal.Description
-}
-
-func findSecretMatches(data string) map[string]struct{} {
-	uniqueMatches := make(map[string]struct{})
-	for _, match := range secretPat.FindAllStringSubmatch(data, -1) {
-		m := match[1]
-		// Ignore secrets that are handled by the V2 detector.
-		if v2.SecretPat.MatchString(m) {
-			continue
-		}
-		uniqueMatches[m] = struct{}{}
-	}
-	return uniqueMatches
 }

@@ -52,7 +52,7 @@ func TestPostgres_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
+			results, err := d.FromData(context.Background(), false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -120,7 +120,7 @@ func TestPostgres_ExtraData(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := Scanner{detectLoopback: true}
-			results, err := detectors.DetectAndVerify(context.Background(), s, false, []byte(tt.data))
+			results, err := s.FromData(context.Background(), false, []byte(tt.data))
 			require.NoError(t, err)
 			require.NotEmpty(t, results, "expected at least one result")
 
@@ -270,7 +270,7 @@ func TestPostgres_FromDataWithIgnorePattern(t *testing.T) {
 		WithIgnorePattern([]string{
 			`1\.2\.3\.4`,
 		}))
-	got, err := detectors.DetectAndVerify(context.Background(), s, false, []byte(validUriPattern))
+	got, err := s.FromData(context.Background(), false, []byte(validUriPattern))
 	require.NoError(t, err)
 	assert.Empty(t, got)
 }
@@ -278,7 +278,7 @@ func TestPostgres_FromDataWithIgnorePattern(t *testing.T) {
 func TestPostgres_RawVsPrimarySecret(t *testing.T) {
 	s := Scanner{}
 	input := "postgres://user:pass@host/dbname"
-	results, err := detectors.DetectAndVerify(context.Background(), s, false, []byte(input))
+	results, err := s.FromData(context.Background(), false, []byte(input))
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 

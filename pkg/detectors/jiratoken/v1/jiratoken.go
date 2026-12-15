@@ -30,6 +30,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 var _ detectors.Versioner = (*Scanner)(nil)
 var _ detectors.EndpointCustomizer = (*Scanner)(nil)
 var _ detectors.CloudProvider = (*Scanner)(nil)
@@ -147,9 +148,9 @@ func (s Scanner) Keywords() []string {
 	return []string{"atlassian", "confluence", "jira"}
 }
 
-// Detect pairs every email and token in the input with every host to verify against.
-func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
-	dataStr := string(input.Data)
+// FromData will find and optionally verify JiraToken secrets in a given set of bytes.
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+	dataStr := string(data)
 
 	var uniqueTokens, uniqueDomains, uniqueEmails = make(map[string]struct{}), make(map[string]struct{}), make(map[string]struct{})
 
@@ -168,7 +169,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	found := FoundHosts(uniqueDomains)
 	hosts := VerificationHosts(s.Endpoints(found...), found)
 
-	var candidates []detectors.Candidate
 	for email := range uniqueEmails {
 		for token := range uniqueTokens {
 			for _, domain := range hosts {
@@ -176,10 +176,10 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					continue
 				}
 
-				candidates = append(candidates, detectors.Candidate{
+				s1 := detectors.Result{
 					DetectorType: detector_typepb.DetectorType_JiraToken,
-					RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
-					RawV2Spec:    &detectors.RawSpec{Keys: []string{"email", "token", "domain"}, Delimiter: ":"},
+					Raw:          []byte(token),
+					RawV2:        fmt.Appendf(nil, "%s:%s:%s", email, token, domain),
 					ExtraData: map[string]string{
 						"rotation_guide": "https://howtorotate.com/docs/tutorials/atlassian/",
 						"version":        fmt.Sprintf("%d", s.Version()),
@@ -189,27 +189,34 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 						"domain": domain,
 						"email":  email,
 					},
-				})
+				}
+
+				if verify {
+					client := s.getClient()
+					isVerified, verificationErr := VerifyJiraToken(ctx, client, email, domain, token)
+					s1.Verified = isVerified
+					if verificationErr != nil {
+						if errors.Is(verificationErr, errNoHost) {
+							invalidHosts.Set(domain, struct{}{})
+						}
+
+						s1.SetVerificationError(verificationErr, token)
+					}
+
+					// The credential is the same across endpoints, so once one of them verifies it there
+					// is nothing to learn from the rest.
+					if s1.Verified {
+						results = append(results, s1)
+						break
+					}
+				}
+
+				results = append(results, s1)
 			}
 		}
 	}
 
-	return candidates, nil
-}
-
-// Verify checks an email, token and host against the Atlassian graphql API.
-func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	domain := candidate.SecretParts["domain"]
-	// An earlier candidate found that the host does not resolve, so don't ask it again.
-	if invalidHosts.Exists(domain) {
-		return detectors.VerificationResult{VerificationError: errNoHost}, nil
-	}
-
-	isVerified, verificationErr := VerifyJiraToken(ctx, s.getClient(), candidate.SecretParts["email"], domain, candidate.SecretParts["token"])
-	if errors.Is(verificationErr, errNoHost) {
-		invalidHosts.Set(domain, struct{}{})
-	}
-	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
+	return results, nil
 }
 
 func VerifyJiraToken(ctx context.Context, client *http.Client, email, domain, token string) (bool, error) {
@@ -282,4 +289,69 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Jira is a proprietary issue tracking product developed by Atlassian that allows bug tracking and agile project management. Jira tokens can be used to authenticate and interact with Jira's API."
+}
+
+// Detect pairs every email and token in the input with every host to verify against.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	var uniqueTokens, uniqueDomains, uniqueEmails = make(map[string]struct{}), make(map[string]struct{}), make(map[string]struct{})
+
+	for _, token := range tokenPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueTokens[token[1]] = struct{}{}
+	}
+
+	for _, domain := range domainPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueDomains[domain[1]] = struct{}{}
+	}
+
+	for _, email := range emailPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueEmails[strings.ToLower(email[1])] = struct{}{}
+	}
+
+	found := FoundHosts(uniqueDomains)
+	hosts := VerificationHosts(s.Endpoints(found...), found)
+
+	var candidates []detectors.Candidate
+	for email := range uniqueEmails {
+		for token := range uniqueTokens {
+			for _, domain := range hosts {
+				if invalidHosts.Exists(domain) {
+					continue
+				}
+
+				candidates = append(candidates, detectors.Candidate{
+					DetectorType: detector_typepb.DetectorType_JiraToken,
+					RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
+					RawV2Spec:    &detectors.RawSpec{Keys: []string{"email", "token", "domain"}, Delimiter: ":"},
+					ExtraData: map[string]string{
+						"rotation_guide": "https://howtorotate.com/docs/tutorials/atlassian/",
+						"version":        fmt.Sprintf("%d", s.Version()),
+					},
+					SecretParts: map[string]string{
+						"token":  token,
+						"domain": domain,
+						"email":  email,
+					},
+				})
+			}
+		}
+	}
+
+	return candidates, nil
+}
+
+// Verify checks an email, token and host against the Atlassian graphql API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	domain := candidate.SecretParts["domain"]
+	// An earlier candidate found that the host does not resolve, so don't ask it again.
+	if invalidHosts.Exists(domain) {
+		return detectors.VerificationResult{VerificationError: errNoHost}, nil
+	}
+
+	isVerified, verificationErr := VerifyJiraToken(ctx, s.getClient(), candidate.SecretParts["email"], domain, candidate.SecretParts["token"])
+	if errors.Is(verificationErr, errNoHost) {
+		invalidHosts.Set(domain, struct{}{})
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }

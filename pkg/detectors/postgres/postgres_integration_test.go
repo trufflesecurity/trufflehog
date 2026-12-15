@@ -314,7 +314,7 @@ func TestPostgres_FromChunk(t *testing.T) {
 				ctx, cancel = context.WithTimeout(context.Background(), 3*time.Second)
 				defer cancel()
 			}
-			got, err := detectors.DetectAndVerify(ctx, tt.s, tt.args.verify, tt.args.data)
+			got, err := tt.s.FromData(ctx, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("postgres.FromData() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -394,7 +394,7 @@ func BenchmarkFromData(benchmark *testing.B) {
 		benchmark.Run(name, func(b *testing.B) {
 			b.ResetTimer()
 			for n := 0; n < b.N; n++ {
-				_, err := detectors.DetectAndVerify(ctx, s, false, data)
+				_, err := s.FromData(ctx, false, data)
 				if err != nil {
 					b.Fatal(err)
 				}

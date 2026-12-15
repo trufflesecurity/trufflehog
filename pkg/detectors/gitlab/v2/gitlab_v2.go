@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
 	"strings"
 
@@ -22,6 +23,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interfaces at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 var _ detectors.EndpointCustomizer = (*Scanner)(nil)
 var _ detectors.Versioner = (*Scanner)(nil)
 
@@ -47,6 +49,55 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "GitLab is a web-based DevOps lifecycle tool that provides a Git repository manager providing wiki, issue-tracking, and CI/CD pipeline features. GitLab Personal Access Tokens (PATs) can be used to authenticate and access GitLab resources."
+}
+
+// FromData will find and optionally verify Gitlab secrets in a given set of bytes.
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+	dataStr := string(data)
+
+	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
+	for _, match := range matches {
+		resMatch := strings.TrimSpace(match[1])
+
+		if detectors.StringShannonEntropy(resMatch) < 3.6 {
+			continue
+		}
+
+		for _, endpoint := range s.Endpoints() {
+			s1 := detectors.Result{
+				DetectorType: detector_typepb.DetectorType_Gitlab,
+				Raw:          []byte(resMatch),
+				RawV2:        []byte(resMatch + endpoint),
+				ExtraData: map[string]string{
+					"rotation_guide": "https://howtorotate.com/docs/tutorials/gitlab/",
+					"version":        fmt.Sprintf("%d", s.Version()),
+				},
+				SecretParts: map[string]string{
+					"key":  resMatch,
+					"host": endpoint,
+				},
+			}
+
+			if verify {
+
+				isVerified, extraData, verificationErr := v1.VerifyGitlab(ctx, s.getClient(), endpoint, resMatch)
+				s1.Verified = isVerified
+				maps.Copy(s1.ExtraData, extraData)
+
+				s1.SetVerificationError(verificationErr, resMatch)
+
+				// for verified keys break out of the endpoint loop to continue to next secret
+				if s1.Verified {
+					results = append(results, s1)
+					break
+				}
+			}
+
+			results = append(results, s1)
+		}
+	}
+
+	return results, nil
 }
 
 // Detect pairs every GitLab token in the input with every configured endpoint.

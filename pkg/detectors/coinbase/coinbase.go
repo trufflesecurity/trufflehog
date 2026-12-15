@@ -27,6 +27,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	defaultClient = common.SaneHttpClient()
@@ -78,9 +79,9 @@ func (s Scanner) getClient() *http.Client {
 	return defaultClient
 }
 
-// Detect pairs every Coinbase key name in the input with every valid EC private key.
-func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
-	dataStr := string(input.Data)
+// FromData will find and optionally verify Coinbase secrets in a given set of bytes.
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+	dataStr := string(data)
 
 	uniqueKeyNames, uniquePrivateKeys := map[string]struct{}{}, map[string]struct{}{}
 
@@ -92,9 +93,9 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		uniquePrivateKeys[privateKeyMatch[1]] = struct{}{}
 	}
 
-	var candidates []detectors.Candidate
 	for keyName := range uniqueKeyNames {
 		for privateKey := range uniquePrivateKeys {
+			client := s.getClient()
 			resKeyName := nameReplacer.Replace(strings.TrimSpace(keyName))
 			resPrivateKey := keyReplacer.Replace(strings.TrimSpace(privateKey))
 
@@ -102,24 +103,32 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 				continue
 			}
 
-			candidates = append(candidates, detectors.Candidate{
+			s1 := detectors.Result{
 				DetectorType: detector_typepb.DetectorType_Coinbase,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-				RawV2Spec:    &detectors.RawSpec{Keys: []string{"key_name", "key"}, Delimiter: ":"},
+				Raw:          []byte(resPrivateKey),
+				RawV2:        []byte(fmt.Sprintf("%s:%s", resKeyName, resPrivateKey)),
 				SecretParts: map[string]string{
 					"key_name": resKeyName,
 					"key":      resPrivateKey,
 				},
-			})
+			}
+
+			if verify {
+				isVerified, verificationErr := s.verifyMatch(ctx, client, resKeyName, resPrivateKey)
+				s1.Verified = isVerified
+				s1.SetVerificationError(verificationErr, resPrivateKey)
+			}
+			results = append(results, s1)
+
+			// If we've found a verified match with this ID, we don't need to look for anymore. So move on to the next ID.
+			if s1.Verified {
+				break
+			}
+
 		}
 	}
-	return candidates, nil
-}
 
-// Verify checks a Coinbase key name and private key against the API.
-func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	isVerified, err := s.verifyMatch(ctx, s.getClient(), candidate.SecretParts["key_name"], candidate.SecretParts["key"])
-	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
+	return results, nil
 }
 
 func (s Scanner) verifyMatch(ctx context.Context, client *http.Client, keyName, privateKey string) (bool, error) {
@@ -199,4 +208,48 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Coinbase is a digital currency exchange that allows users to buy, sell, and store various cryptocurrencies. A Coinbase API key name and private key can be used to access and manage a user's account and transactions."
+}
+
+// Detect pairs every Coinbase key name in the input with every valid EC private key.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	uniqueKeyNames, uniquePrivateKeys := map[string]struct{}{}, map[string]struct{}{}
+
+	for _, keyNameMatch := range keyNamePat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueKeyNames[keyNameMatch[1]] = struct{}{}
+	}
+
+	for _, privateKeyMatch := range privateKeyPat.FindAllStringSubmatch(dataStr, -1) {
+		uniquePrivateKeys[privateKeyMatch[1]] = struct{}{}
+	}
+
+	var candidates []detectors.Candidate
+	for keyName := range uniqueKeyNames {
+		for privateKey := range uniquePrivateKeys {
+			resKeyName := nameReplacer.Replace(strings.TrimSpace(keyName))
+			resPrivateKey := keyReplacer.Replace(strings.TrimSpace(privateKey))
+
+			if !isValidECPrivateKey([]byte(resPrivateKey)) {
+				continue
+			}
+
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_Coinbase,
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec:    &detectors.RawSpec{Keys: []string{"key_name", "key"}, Delimiter: ":"},
+				SecretParts: map[string]string{
+					"key_name": resKeyName,
+					"key":      resPrivateKey,
+				},
+			})
+		}
+	}
+	return candidates, nil
+}
+
+// Verify checks a Coinbase key name and private key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := s.verifyMatch(ctx, s.getClient(), candidate.SecretParts["key_name"], candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }

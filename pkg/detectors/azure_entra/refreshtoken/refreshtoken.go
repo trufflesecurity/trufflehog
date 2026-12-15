@@ -7,10 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"maps"
 	"net/http"
 	"net/url"
-	"slices"
 	"strings"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -21,6 +19,8 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/azure_entra"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
+	"maps"
+	"slices"
 )
 
 type Scanner struct {
@@ -30,7 +30,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ interface {
-	detectors.Detector
+	detectors.LegacyDetector
 	detectors.MaxSecretSizeProvider
 	detectors.StartOffsetProvider
 } = (*Scanner)(nil)
@@ -59,14 +59,13 @@ func (Scanner) MaxSecretSize() int64 { return 2048 }
 
 func (Scanner) StartOffset() int64 { return 4096 }
 
-// Detect finds refresh tokens in the input, with one candidate per client and tenant ID they could pair with. When no
-// client or tenant ID is found, the candidates use the default one.
-func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
-	dataStr := string(input.Data)
+// FromData will find and optionally verify Azure RefreshToken secrets in a given set of bytes.
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+	dataStr := string(data)
 
 	tokenMatches := findTokenMatches(dataStr)
 	if len(tokenMatches) == 0 {
-		return nil, nil
+		return
 	}
 	clientMatches := azure_entra.FindClientIdMatches(dataStr)
 	if len(clientMatches) == 0 {
@@ -76,53 +75,101 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	if len(tenantMatches) == 0 {
 		tenantMatches[defaultTenantId] = struct{}{}
 	}
-	tokens := slices.Sorted(maps.Keys(tokenMatches))
-	clientIds := slices.Sorted(maps.Keys(clientMatches))
-	tenantIds := slices.Sorted(maps.Keys(tenantMatches))
 
-	candidates := make([]detectors.Candidate, 0, len(tokens)*len(clientIds)*len(tenantIds))
-	for _, token := range tokens {
-		for _, clientId := range clientIds {
-			for _, tenantId := range tenantIds {
-				candidates = append(candidates, createCandidate(token, clientId, tenantId))
-			}
-		}
-	}
-	return candidates, nil
+	return s.processMatches(ctx, tokenMatches, clientMatches, tenantMatches, verify), err
 }
 
-// Verify checks the refresh token with the candidate's client and tenant ID.
-func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	token := candidate.SecretParts["key"]
-	clientId := candidate.VerificationContext["client_id"]
-	tenantId := candidate.VerificationContext["tenant_id"]
+func (s Scanner) processMatches(ctx context.Context, refreshTokens, clientIds, tenantIds map[string]struct{}, verify bool) (results []detectors.Result) {
+	logCtx := logContext.AddLogger(ctx)
+	invalidClientsForTenant := make(map[string]map[string]struct{})
+	validTenants := make(map[string]struct{})
 
-	client := s.client
-	if client == nil {
-		client = defaultClient
-	}
+	for token := range refreshTokens {
+		var (
+			r        *detectors.Result
+			clientId string
+			tenantId string
+		)
 
-	exists, err := azure_entra.TenantExists(logContext.AddLogger(ctx), client, tenantId)
-	if err != nil {
-		return detectors.VerificationResult{}, err
-	}
-	if !exists {
-		return detectors.VerificationResult{}, nil
-	}
+	ClientLoop:
+		for cId := range clientIds {
+			clientId = cId
+			for tId := range tenantIds {
+				tenantId = tId
 
-	isVerified, extraData, err := verifyMatch(ctx, client, token, clientId, tenantId)
-	switch {
-	case err == nil:
-		return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData}, nil
-	case errors.Is(err, ErrTenantNotFound),
-		errors.Is(err, ErrClientNotFoundInTenant),
-		errors.Is(err, ErrTokenExpired),
-		errors.Is(err, ErrTokenRevoked):
-		// Azure says this token doesn't work with this client and tenant.
-		return detectors.VerificationResult{}, nil
-	default:
-		return detectors.VerificationResult{}, err
+				// Skip known invalid tenants.
+				invalidClients := invalidClientsForTenant[tenantId]
+				if invalidClients == nil {
+					invalidClients = map[string]struct{}{}
+					invalidClientsForTenant[tenantId] = invalidClients
+				}
+				if _, ok := invalidClients[clientId]; ok {
+					continue
+				}
+
+				if verify {
+					client := s.client
+					if client == nil {
+						client = defaultClient
+					}
+
+					if _, ok := validTenants[tenantId]; !ok {
+						if exists, err := azure_entra.TenantExists(logCtx, client, tenantId); err == nil && exists {
+							validTenants[tenantId] = struct{}{}
+						} else {
+							delete(tenantIds, tenantId)
+							continue
+						}
+					}
+
+					isVerified, extraData, verificationErr := verifyMatch(ctx, client, token, clientId, tenantId)
+					// Handle errors.
+					if verificationErr != nil {
+						if errors.Is(verificationErr, ErrTenantNotFound) {
+							// Tenant doesn't exist. This shouldn't happen with the check above.
+							delete(tenantIds, tenantId)
+							continue
+						} else if errors.Is(verificationErr, ErrClientNotFoundInTenant) {
+							// Tenant is valid but the ClientID doesn't exist.
+							invalidClients[clientId] = struct{}{}
+							continue
+						} else if errors.Is(verificationErr, ErrTokenExpired) {
+							// Token has expired; break to the r==nil block which applies
+							// confidence-adjusted clientId/tenantId before creating the result.
+							break ClientLoop
+						} else if errors.Is(verificationErr, ErrTokenRevoked) {
+							// Token was explicitly revoked; same as above.
+							break ClientLoop
+						} else {
+							// Received an unexpected/unhandled error type.
+							r = createResult(token, clientId, tenantId, isVerified, extraData, verificationErr)
+							break ClientLoop
+						}
+					}
+
+					// The result is verified or there's only one associated client and tenant.
+					if isVerified {
+						r = createResult(token, clientId, tenantId, isVerified, extraData, verificationErr)
+						break ClientLoop
+					}
+				}
+			}
+		}
+
+		if r == nil {
+			// Only include the clientId and tenantId if we're confident which one it is.
+			if len(clientIds) != 1 || clientId == defaultClientId {
+				clientId = ""
+			}
+			if len(tenantIds) != 1 || tenantId == defaultTenantId {
+				tenantId = ""
+			}
+			r = createResult(token, clientId, tenantId, false, nil, nil)
+		}
+
+		results = append(results, *r)
 	}
+	return results
 }
 
 const defaultTenantId = "common"
@@ -261,6 +308,97 @@ func findTokenMatches(data string) map[string]struct{} {
 	return uniqueMatches
 }
 
+func createResult(refreshToken, clientId, tenantId string, verified bool, extraData map[string]string, err error) *detectors.Result {
+	r := &detectors.Result{
+		DetectorType: detector_typepb.DetectorType_AzureRefreshToken,
+		Raw:          []byte(refreshToken),
+		SecretParts:  map[string]string{"key": refreshToken},
+		ExtraData:    extraData,
+		Verified:     verified,
+	}
+	r.SetVerificationError(err, refreshToken)
+
+	if clientId != "" && tenantId != "" {
+		var sb strings.Builder
+		sb.WriteString(`{`)
+		sb.WriteString(`"refreshToken":"` + refreshToken + `"`)
+		sb.WriteString(`,"clientId":"` + clientId + `"`)
+		sb.WriteString(`,"tenantId":"` + tenantId + `"`)
+		sb.WriteString(`}`)
+		r.RawV2 = []byte(sb.String())
+	}
+
+	return r
+}
+
+// endregion
+
+// Detect finds refresh tokens in the input, with one candidate per client and tenant ID they could pair with. When no
+// client or tenant ID is found, the candidates use the default one.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	tokenMatches := findTokenMatches(dataStr)
+	if len(tokenMatches) == 0 {
+		return nil, nil
+	}
+	clientMatches := azure_entra.FindClientIdMatches(dataStr)
+	if len(clientMatches) == 0 {
+		clientMatches[defaultClientId] = struct{}{}
+	}
+	tenantMatches := azure_entra.FindTenantIdMatches(dataStr)
+	if len(tenantMatches) == 0 {
+		tenantMatches[defaultTenantId] = struct{}{}
+	}
+	tokens := slices.Sorted(maps.Keys(tokenMatches))
+	clientIds := slices.Sorted(maps.Keys(clientMatches))
+	tenantIds := slices.Sorted(maps.Keys(tenantMatches))
+
+	candidates := make([]detectors.Candidate, 0, len(tokens)*len(clientIds)*len(tenantIds))
+	for _, token := range tokens {
+		for _, clientId := range clientIds {
+			for _, tenantId := range tenantIds {
+				candidates = append(candidates, createCandidate(token, clientId, tenantId))
+			}
+		}
+	}
+	return candidates, nil
+}
+
+// Verify checks the refresh token with the candidate's client and tenant ID.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	token := candidate.SecretParts["key"]
+	clientId := candidate.VerificationContext["client_id"]
+	tenantId := candidate.VerificationContext["tenant_id"]
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	exists, err := azure_entra.TenantExists(logContext.AddLogger(ctx), client, tenantId)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	if !exists {
+		return detectors.VerificationResult{}, nil
+	}
+
+	isVerified, extraData, err := verifyMatch(ctx, client, token, clientId, tenantId)
+	switch {
+	case err == nil:
+		return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData}, nil
+	case errors.Is(err, ErrTenantNotFound),
+		errors.Is(err, ErrClientNotFoundInTenant),
+		errors.Is(err, ErrTokenExpired),
+		errors.Is(err, ErrTokenRevoked):
+		// Azure says this token doesn't work with this client and tenant.
+		return detectors.VerificationResult{}, nil
+	default:
+		return detectors.VerificationResult{}, err
+	}
+}
+
 // createCandidate returns the candidate for a refresh token and the client and tenant it pairs with. RawV2 names the
 // client and tenant only if neither is a default, as only then were both found alongside the token.
 func createCandidate(refreshToken, clientId, tenantId string) detectors.Candidate {
@@ -283,5 +421,3 @@ func createCandidate(refreshToken, clientId, tenantId string) detectors.Candidat
 
 	return c
 }
-
-// endregion

@@ -24,6 +24,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 var _ detectors.CustomFalsePositiveChecker = (*Scanner)(nil)
 
 var (
@@ -47,6 +48,115 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Azure's container registry is used to store docker containers. An API key can be used to override existing containers, read sensitive data, and do other operations inside the container registry."
+}
+
+// FromData will find and optionally verify Azurecontainerregistry secrets in a given set of bytes.
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+	logger := logContext.AddLogger(ctx).Logger().WithName("azurecr")
+	dataStr := string(data)
+
+	// Deduplicate matches.
+	registryMatches := make(map[string]struct{})
+	for _, matches := range urlPat.FindAllStringSubmatch(dataStr, -1) {
+		u := matches[1]
+		// Ignore https://learn.microsoft.com/en-us/azure/container-registry/container-registry-private-link
+		if u == "privatelink" || u == "myacr" {
+			continue
+		}
+		registryMatches[u] = struct{}{}
+	}
+	passwordMatches := make(map[string]struct{})
+	for _, matches := range passwordPat.FindAllStringSubmatch(dataStr, -1) {
+		p := matches[0]
+		if detectors.StringShannonEntropy(p) < 4 {
+			continue
+		}
+		passwordMatches[p] = struct{}{}
+	}
+
+	for username := range registryMatches {
+		for password := range passwordMatches {
+			r := detectors.Result{
+				DetectorType: detector_typepb.DetectorType_AzureContainerRegistry,
+				Raw:          []byte(password),
+				SecretParts: map[string]string{
+					"username": username,
+					"password": password,
+				},
+				RawV2:    []byte(`{"username":"` + username + `","password":"` + password + `"}`),
+				Redacted: username,
+			}
+
+			if verify {
+				if invalidHosts.Exists(username) {
+					// An earlier candidate already proved this host does not resolve, so the lookup is
+					// skipped. The finding is still reported: dropping it here would make the reported
+					// secrets depend on whether verification was requested, and on the order in which
+					// candidates happened to be processed.
+					logger.V(3).Info("Skipping verification: no such host", "username", username)
+					r.SetVerificationError(errNoSuchHost, password)
+				} else {
+					client := s.client
+					if client == nil {
+						client = defaultClient
+					}
+
+					isVerified, verificationErr := verifyMatch(ctx, client, username, password)
+					if isVerified {
+						delete(passwordMatches, password)
+						r.Verified = true
+					}
+					if verificationErr != nil {
+						var dnsErr *net.DNSError
+						if errors.As(verificationErr, &dnsErr) && dnsErr.IsNotFound {
+							invalidHosts.Set(username, struct{}{})
+						}
+						r.SetVerificationError(verificationErr, password)
+					}
+				}
+			}
+
+			results = append(results, r)
+			if r.Verified {
+				break
+			}
+		}
+	}
+
+	return results, nil
+}
+
+func (s Scanner) IsFalsePositive(_ detectors.Result) (bool, string) {
+	return false, ""
+}
+
+var errNoSuchHost = errors.New("no such host")
+
+func verifyMatch(ctx context.Context, client *http.Client, username string, password string) (bool, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("https://%s.azurecr.io/v2/", username), nil)
+	if err != nil {
+		return false, err
+	}
+
+	req.SetBasicAuth(username, password)
+	res, err := client.Do(req)
+	if err != nil {
+		return false, err
+	}
+	defer func() {
+		_, _ = io.Copy(io.Discard, res.Body)
+		_ = res.Body.Close()
+	}()
+
+	switch res.StatusCode {
+	case http.StatusOK:
+		return true, nil
+	case http.StatusUnauthorized:
+		// The secret is determinately not verified.
+		return false, nil
+	default:
+		return false, fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
+	}
 }
 
 // Detect pairs every unique registry name in the input with every unique password.
@@ -118,37 +228,4 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 		}
 	}
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
-}
-
-func (s Scanner) IsFalsePositive(_ detectors.Result) (bool, string) {
-	return false, ""
-}
-
-var errNoSuchHost = errors.New("no such host")
-
-func verifyMatch(ctx context.Context, client *http.Client, username string, password string) (bool, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("https://%s.azurecr.io/v2/", username), nil)
-	if err != nil {
-		return false, err
-	}
-
-	req.SetBasicAuth(username, password)
-	res, err := client.Do(req)
-	if err != nil {
-		return false, err
-	}
-	defer func() {
-		_, _ = io.Copy(io.Discard, res.Body)
-		_ = res.Body.Close()
-	}()
-
-	switch res.StatusCode {
-	case http.StatusOK:
-		return true, nil
-	case http.StatusUnauthorized:
-		// The secret is determinately not verified.
-		return false, nil
-	default:
-		return false, fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
-	}
 }

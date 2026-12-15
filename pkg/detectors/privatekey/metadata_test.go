@@ -14,7 +14,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"math/big"
 	"strconv"
 	"strings"
@@ -274,7 +273,7 @@ func TestFromData_KeyMetadata(t *testing.T) {
 			if ctx == nil {
 				ctx = context.Background()
 			}
-			results, err := detectors.DetectAndVerify(ctx, Scanner{}, false, []byte("private key: "+string(tt.in)))
+			results, err := Scanner{}.FromData(ctx, false, []byte("private key: "+string(tt.in)))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -386,7 +385,7 @@ func TestFromData_EncryptedSecurityKeys(t *testing.T) {
 				want[k] = v
 			}
 
-			results, err := detectors.DetectAndVerify(canceled, Scanner{}, false, append([]byte("private key: "), encryptedWithPublicKey(tt.pubWire)...))
+			results, err := Scanner{}.FromData(canceled, false, append([]byte("private key: "), encryptedWithPublicKey(tt.pubWire)...))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -408,7 +407,7 @@ func TestFromData_VerifyKeepsKeyMetadata(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	results, err := detectors.DetectAndVerify(ctx, Scanner{}, true, []byte("private key: "+string(k.opensshEd25519)))
+	results, err := Scanner{}.FromData(ctx, true, []byte("private key: "+string(k.opensshEd25519)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -619,7 +618,7 @@ func TestFromData_CorruptedKeys(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			for _, m := range mutants {
-				results, err := detectors.DetectAndVerify(ctx, Scanner{}, false, append([]byte("private key: "), m...))
+				results, err := Scanner{}.FromData(ctx, false, append([]byte("private key: "), m...))
 				if err != nil {
 					t.Fatal(err)
 				}

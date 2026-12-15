@@ -37,7 +37,7 @@ wiz_client_secret = 'lmSlx1fe6yCfwAbDa8pMp9sJDM9rZzDblmSlx1fe6yCfwAbDa8pMp9sJDM9
 				return
 			}
 
-			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
+			results, err := d.FromData(context.Background(), false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return

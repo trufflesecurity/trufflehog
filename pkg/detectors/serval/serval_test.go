@@ -88,7 +88,7 @@ func TestServal_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
+			results, err := d.FromData(context.Background(), false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -224,7 +224,7 @@ func TestServal_FromDataVerification(t *testing.T) {
 			defer ts.Close()
 
 			d := Scanner{client: ts.Client(), endpoints: []string{ts.URL}}
-			results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(test.input))
+			results, err := d.FromData(context.Background(), true, []byte(test.input))
 			if err != nil {
 				t.Fatalf("FromData: %v", err)
 			}
@@ -245,7 +245,7 @@ func TestServal_FromDataVerification(t *testing.T) {
 	}
 }
 
-func TestServal_VerifiesEveryPair(t *testing.T) {
+func TestServal_StopsAfterVerifiedPair(t *testing.T) {
 	var hits atomic.Int32
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
@@ -257,35 +257,35 @@ func TestServal_VerifiesEveryPair(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	otherIDs := []string{
-		"11111111-1111-4111-8111-111111111111",
-		"22222222-2222-4222-8222-222222222222",
-		"33333333-3333-4333-8333-333333333333",
-		"44444444-4444-4444-8444-444444444444",
-	}
-	input := "serval client_secret=" + publicSecret + "\n"
-	for _, id := range append(otherIDs, clientID) {
-		input += "client_id=" + id + "\n"
-	}
+	input := "serval client_secret=" + publicSecret + "\n" +
+		"client_id=11111111-1111-4111-8111-111111111111\n" +
+		"client_id=22222222-2222-4222-8222-222222222222\n" +
+		"client_id=33333333-3333-4333-8333-333333333333\n" +
+		"client_id=44444444-4444-4444-8444-444444444444\n" +
+		"client_id=" + clientID + "\n"
 
-	// Every client ID is paired with the secret and verified, including the
-	// ones after the pair that verifies.
+	// Client IDs come out of a map in random order, so repeat to make a
+	// missing early exit show up as a verified result that is not last.
 	d := Scanner{client: ts.Client(), endpoints: []string{ts.URL}}
-	results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(input))
-	if err != nil {
-		t.Fatalf("FromData: %v", err)
-	}
-	if len(results) != len(otherIDs)+1 {
-		t.Fatalf("results = %d, want one per client ID (%d)", len(results), len(otherIDs)+1)
-	}
-	if got := hits.Load(); got != int32(len(results)) {
-		t.Fatalf("requests = %d, want one per result (%d)", got, len(results))
-	}
-	for _, r := range results {
-		wantVerified := r.SecretParts["client_id"] == clientID
-		if r.Verified != wantVerified || r.VerificationError() != nil {
-			t.Fatalf("pair for %q: verified %v, error %v; want verified %v and no error",
-				r.SecretParts["client_id"], r.Verified, r.VerificationError(), wantVerified)
+	for i := 0; i < 20; i++ {
+		hits.Store(0)
+		results, err := d.FromData(context.Background(), true, []byte(input))
+		if err != nil {
+			t.Fatalf("FromData: %v", err)
+		}
+		if got := hits.Load(); got != int32(len(results)) {
+			t.Fatalf("requests = %d, want one per result (%d)", got, len(results))
+		}
+		last := results[len(results)-1]
+		if !last.Verified || last.SecretParts["client_id"] != clientID {
+			t.Fatalf("last result = verified %v for %q, want the verified pair for %q",
+				last.Verified, last.SecretParts["client_id"], clientID)
+		}
+		for _, r := range results[:len(results)-1] {
+			if r.Verified || r.VerificationError() != nil {
+				t.Fatalf("pair for %q: verified %v, error %v; want determinately invalid",
+					r.SecretParts["client_id"], r.Verified, r.VerificationError())
+			}
 		}
 	}
 }
@@ -301,7 +301,7 @@ func TestServal_NetworkErrorIsIndeterminate(t *testing.T) {
 	}
 
 	d := Scanner{client: ts.Client(), endpoints: []string{endpoint}}
-	results, err := detectors.DetectAndVerify(context.Background(), d, true,
+	results, err := d.FromData(context.Background(), true,
 		[]byte("serval client_id="+clientID+" client_secret="+publicSecret))
 	if err != nil {
 		t.Fatalf("FromData: %v", err)
@@ -333,7 +333,7 @@ func TestServal_RegionFallback(t *testing.T) {
 			defer eu.Close()
 
 			d := Scanner{client: us.Client(), endpoints: []string{us.URL, eu.URL}}
-			results, err := detectors.DetectAndVerify(context.Background(), d, true,
+			results, err := d.FromData(context.Background(), true,
 				[]byte("serval client_id="+clientID+" client_secret="+publicSecret))
 			if err != nil {
 				t.Fatalf("FromData: %v", err)

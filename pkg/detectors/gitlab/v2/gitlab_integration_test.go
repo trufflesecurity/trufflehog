@@ -89,7 +89,7 @@ func TestGitlabV2_FromChunk_WithV1Secrets(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.s.SetCloudEndpoint("https://gitlab.com")
 			tt.s.UseCloudEndpoint(true)
-			got, err := detectors.DetectAndVerify(tt.args.ctx, tt.s, tt.args.verify, tt.args.data)
+			got, err := tt.s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("Gitlab.FromData() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -183,7 +183,7 @@ func TestGitlabV2_FromChunk_WithV3Secrets(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.s.SetCloudEndpoint("https://gitlab.com")
 			tt.s.UseCloudEndpoint(true)
-			got, err := detectors.DetectAndVerify(tt.args.ctx, tt.s, tt.args.verify, tt.args.data)
+			got, err := tt.s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("Gitlab.FromData() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -212,7 +212,7 @@ func BenchmarkFromData(benchmark *testing.B) {
 		benchmark.Run(name, func(b *testing.B) {
 			b.ResetTimer()
 			for n := 0; n < b.N; n++ {
-				_, err := detectors.DetectAndVerify(ctx, s, false, data)
+				_, err := s.FromData(ctx, false, data)
 				if err != nil {
 					b.Fatal(err)
 				}
@@ -383,7 +383,7 @@ func TestGitlabV2_FromChunk(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.s.UseCloudEndpoint(true)
 			tt.s.SetCloudEndpoint(tt.s.CloudEndpoint())
-			got, err := detectors.DetectAndVerify(tt.args.ctx, tt.s, tt.args.verify, tt.args.data)
+			got, err := tt.s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("Gitlab.FromData() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -412,7 +412,7 @@ func BenchmarkV2FromData(benchmark *testing.B) {
 		benchmark.Run(name, func(b *testing.B) {
 			b.ResetTimer()
 			for n := 0; n < b.N; n++ {
-				_, err := detectors.DetectAndVerify(ctx, s, false, data)
+				_, err := s.FromData(ctx, false, data)
 				if err != nil {
 					b.Fatal(err)
 				}

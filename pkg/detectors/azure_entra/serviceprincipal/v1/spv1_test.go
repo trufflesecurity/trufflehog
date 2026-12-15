@@ -1,14 +1,9 @@
 package v1
 
 import (
-	"context"
-	"fmt"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 type testCase struct {
@@ -120,51 +115,6 @@ az login --service-principal --username {{http://azure-cli-service-principal}} -
 			if diff := cmp.Diff(test.Expected, matches); diff != "" {
 				t.Errorf("%s diff: (-want +got)\n%s", name, diff)
 			}
-		})
-	}
-}
-
-func TestFromData_Candidates(t *testing.T) {
-	const (
-		secret  = "gHduiL_j6t4b6DG?Qr-G6M@IOS?mX3B9"
-		clientA = "193e3d24-8d04-404c-95a9-074efaa83147"
-		clientB = "41826dd4-9e0a-4357-a5bd-a88ad771ea7d"
-		tenantA = "28241a04-7ac0-44f1-a996-84dc181f9861"
-		tenantB = "d248da64-0e1e-4f79-b8c6-72ab7aa055eb"
-	)
-	rawV2 := func(client, tenant string) string {
-		return fmt.Sprintf(`{"clientSecret":"%s","clientId":"%s","tenantId":"%s"}`, secret, client, tenant)
-	}
-
-	tests := map[string]struct {
-		input string
-		want  []string
-	}{
-		"every client and tenant": {
-			input: "clientID = \"" + clientA + "\"\nclientID = \"" + clientB + "\"\ntenantID = \"" + tenantA +
-				"\"\ntenantID = \"" + tenantB + "\"\nsecret = \"" + secret + "\"",
-			want: []string{rawV2(clientA, tenantA), rawV2(clientA, tenantB), rawV2(clientB, tenantA), rawV2(clientB, tenantB)},
-		},
-		"no tenant": {
-			input: "clientID = \"" + clientA + "\"\nsecret = \"" + secret + "\"",
-			want:  []string{""},
-		},
-		// Unlike v2, v1 needs a client ID to report a secret.
-		"no client": {
-			input: "tenantID = \"" + tenantA + "\"\nsecret = \"" + secret + "\"",
-		},
-	}
-	for name, tc := range tests {
-		t.Run(name, func(t *testing.T) {
-			results, err := detectors.DetectAndVerify(context.Background(), Scanner{}, false, []byte(tc.input))
-			require.NoError(t, err)
-
-			got := make([]string, 0, len(results))
-			for _, r := range results {
-				assert.Equal(t, secret, string(r.Raw))
-				got = append(got, string(r.RawV2))
-			}
-			assert.ElementsMatch(t, tc.want, got)
 		})
 	}
 }

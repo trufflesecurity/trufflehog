@@ -63,7 +63,7 @@ func WithDeniedAccounts(accounts []string) func(*scanner) {
 
 // Ensure the scanner satisfies the interface at compile time.
 var _ interface {
-	detectors.Detector
+	detectors.LegacyDetector
 	detectors.CustomResultsCleaner
 } = (*scanner)(nil)
 
@@ -81,10 +81,10 @@ func (s scanner) Keywords() []string {
 	return []string{"ASIA"}
 }
 
-// Detect finds AWS session credentials: an access key ID, a secret access key, and a session token that fits it.
-func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+// FromData will find and optionally verify AWS secrets in a given set of bytes.
+func (s scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
 	logger := logContext.AddLogger(ctx).Logger().WithName("awssessionkey")
-	dataStr := string(input.Data)
+	dataStr := string(data)
 	dataStr = aws.UrlEncodedReplacer.Replace(dataStr)
 
 	// Filter & deduplicate matches.
@@ -102,7 +102,6 @@ func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 	}
 
 	// Process matches.
-	var candidates []detectors.Candidate
 	for idMatch := range idMatches {
 		if detectors.StringShannonEntropy(idMatch) < aws.RequiredIdEntropy {
 			continue
@@ -117,6 +116,7 @@ func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 			if detectors.StringShannonEntropy(secretMatch) < aws.RequiredSecretEntropy {
 				continue
 			}
+
 			for sessionMatch := range sessionMatches {
 				if detectors.StringShannonEntropy(sessionMatch) < 4.5 {
 					continue
@@ -125,58 +125,82 @@ func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 					continue
 				}
 
-				c := detectors.Candidate{
+				s1 := detectors.Result{
 					DetectorType: detector_typepb.DetectorType_AWSSessionKey,
-					RawSpec:      detectors.RawSpec{Keys: []string{"access_key_id"}},
+					Raw:          []byte(idMatch),
 					SecretParts: map[string]string{
 						"access_key_id":     idMatch,
 						"secret_access_key": secretMatch,
 						"session_token":     sessionMatch,
 					},
-					RawV2Spec:           &detectors.RawSpec{Keys: []string{"access_key_id", "secret_access_key", "session_token"}, Delimiter: ":"},
-					Redacted:            idMatch,
-					ExtraData:           make(map[string]string),
-					VerificationContext: make(map[string]string),
+					RawV2:     []byte(fmt.Sprintf("%s:%s:%s", idMatch, secretMatch, sessionMatch)),
+					Redacted:  idMatch,
+					ExtraData: make(map[string]string),
 				}
 
-				// Calculate the AWS Account ID. A successful verification replaces it with the one from the API.
-				if accountID, err := aws.GetAccountNumFromID(idMatch); err != nil {
-					logger.V(3).Info("Failed to decode AWS Account ID", "err", err)
-				} else {
-					c.ExtraData["account"] = accountID
-					c.VerificationContext["account"] = accountID
+				if verify {
+					// If we haven't already found an AWS Account ID for this ID (via API), calculate one for filtering.
+					var accountIDForFiltering string
+					if accountID, err := aws.GetAccountNumFromID(idMatch); err == nil {
+						accountIDForFiltering = accountID
+					}
+
+					// Check account filtering before verification
+					if accountIDForFiltering != "" {
+						if s.ShouldSkipAccount(accountIDForFiltering) {
+							var skipReason string
+							if s.IsInDenyList(accountIDForFiltering) {
+								skipReason = aws.VerificationErrAccountIDInDenyList
+							} else {
+								skipReason = aws.VerificationErrAccountIDNotInAllowList
+							}
+							s1.SetVerificationError(fmt.Errorf("%s", skipReason), secretMatch)
+							// If we haven't already found an AWS Account ID for this ID (via API), calculate one.
+							if _, ok := s1.ExtraData["account"]; !ok {
+								if accountID, err := aws.GetAccountNumFromID(idMatch); err != nil {
+									logger.V(3).Info("Failed to decode AWS Account ID", "err", err)
+								} else {
+									s1.ExtraData["account"] = accountID
+								}
+							}
+							results = append(results, s1)
+							continue
+						}
+					}
+
+					isVerified, extraData, verificationErr := s.verifyMatch(ctx, idMatch, secretMatch, sessionMatch, true)
+					s1.Verified = isVerified
+					if extraData != nil {
+						s1.ExtraData = extraData
+					}
+					s1.SetVerificationError(verificationErr, secretMatch)
 				}
 
-				candidates = append(candidates, c)
+				if !s1.Verified && aws.FalsePositiveSecretPat.MatchString(secretMatch) {
+					// Unverified results that look like hashes are probably not secrets
+					continue
+				}
+
+				// If we haven't already found an AWS Account ID for this ID (via API), calculate one.
+				if _, ok := s1.ExtraData["account"]; !ok {
+					if accountID, err := aws.GetAccountNumFromID(idMatch); err != nil {
+						logger.V(3).Info("Failed to decode AWS Account ID", "err", err)
+					} else {
+						s1.ExtraData["account"] = accountID
+					}
+				}
+
+				results = append(results, s1)
+				// If we've found a verified match with this ID, we don't need to look for any more. So move on to the next ID.
+				if s1.Verified {
+					delete(sessionMatches, secretMatch)
+					delete(sessionMatches, sessionMatch)
+					break
+				}
 			}
 		}
 	}
-	return candidates, nil
-}
-
-// Verify checks a session credential against STS.
-func (s scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	// Check account filtering before verification
-	if accountIDForFiltering := candidate.VerificationContext["account"]; accountIDForFiltering != "" {
-		if s.ShouldSkipAccount(accountIDForFiltering) {
-			var skipReason string
-			if s.IsInDenyList(accountIDForFiltering) {
-				skipReason = aws.VerificationErrAccountIDInDenyList
-			} else {
-				skipReason = aws.VerificationErrAccountIDNotInAllowList
-			}
-			return detectors.VerificationResult{VerificationError: fmt.Errorf("%s", skipReason)}, nil
-		}
-	}
-
-	isVerified, extraData, verificationErr := s.verifyMatch(
-		ctx,
-		candidate.SecretParts["access_key_id"],
-		candidate.SecretParts["secret_access_key"],
-		candidate.SecretParts["session_token"],
-		true,
-	)
-	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr, ExtraData: extraData}, nil
+	return results, nil
 }
 
 func (s scanner) ShouldCleanResultsIrrespectiveOfConfiguration() bool {
@@ -326,4 +350,102 @@ func (s scanner) Type() detector_typepb.DetectorType {
 
 func (s scanner) Description() string {
 	return "AWS (Amazon Web Services) is a comprehensive cloud computing platform offering a wide range of on-demand services like computing power, storage, databases. API keys for AWS can have varying amount of access to these services depending on the IAM policy attached. AWS Session Tokens are short-lived keys."
+}
+
+// Detect finds AWS session credentials: an access key ID, a secret access key, and a session token that fits it.
+func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	logger := logContext.AddLogger(ctx).Logger().WithName("awssessionkey")
+	dataStr := string(input.Data)
+	dataStr = aws.UrlEncodedReplacer.Replace(dataStr)
+
+	// Filter & deduplicate matches.
+	idMatches := make(map[string]struct{})
+	for _, matches := range idPat.FindAllStringSubmatch(dataStr, -1) {
+		idMatches[matches[1]] = struct{}{}
+	}
+	secretMatches := make(map[string]struct{})
+	for _, matches := range aws.SecretPat.FindAllStringSubmatch(dataStr, -1) {
+		secretMatches[matches[1]] = struct{}{}
+	}
+	sessionMatches := make(map[string]struct{})
+	for _, matches := range sessionPat.FindAllStringSubmatch(dataStr, -1) {
+		sessionMatches[matches[1]] = struct{}{}
+	}
+
+	// Process matches.
+	var candidates []detectors.Candidate
+	for idMatch := range idMatches {
+		if detectors.StringShannonEntropy(idMatch) < aws.RequiredIdEntropy {
+			continue
+		}
+		if s.skipIDs != nil {
+			if _, ok := s.skipIDs[idMatch]; ok {
+				continue
+			}
+		}
+
+		for secretMatch := range secretMatches {
+			if detectors.StringShannonEntropy(secretMatch) < aws.RequiredSecretEntropy {
+				continue
+			}
+			for sessionMatch := range sessionMatches {
+				if detectors.StringShannonEntropy(sessionMatch) < 4.5 {
+					continue
+				}
+				if !checkSessionToken(sessionMatch, secretMatch) {
+					continue
+				}
+
+				c := detectors.Candidate{
+					DetectorType: detector_typepb.DetectorType_AWSSessionKey,
+					RawSpec:      detectors.RawSpec{Keys: []string{"access_key_id"}},
+					SecretParts: map[string]string{
+						"access_key_id":     idMatch,
+						"secret_access_key": secretMatch,
+						"session_token":     sessionMatch,
+					},
+					RawV2Spec:           &detectors.RawSpec{Keys: []string{"access_key_id", "secret_access_key", "session_token"}, Delimiter: ":"},
+					Redacted:            idMatch,
+					ExtraData:           make(map[string]string),
+					VerificationContext: make(map[string]string),
+				}
+
+				// Calculate the AWS Account ID. A successful verification replaces it with the one from the API.
+				if accountID, err := aws.GetAccountNumFromID(idMatch); err != nil {
+					logger.V(3).Info("Failed to decode AWS Account ID", "err", err)
+				} else {
+					c.ExtraData["account"] = accountID
+					c.VerificationContext["account"] = accountID
+				}
+
+				candidates = append(candidates, c)
+			}
+		}
+	}
+	return candidates, nil
+}
+
+// Verify checks a session credential against STS.
+func (s scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	// Check account filtering before verification
+	if accountIDForFiltering := candidate.VerificationContext["account"]; accountIDForFiltering != "" {
+		if s.ShouldSkipAccount(accountIDForFiltering) {
+			var skipReason string
+			if s.IsInDenyList(accountIDForFiltering) {
+				skipReason = aws.VerificationErrAccountIDInDenyList
+			} else {
+				skipReason = aws.VerificationErrAccountIDNotInAllowList
+			}
+			return detectors.VerificationResult{VerificationError: fmt.Errorf("%s", skipReason)}, nil
+		}
+	}
+
+	isVerified, extraData, verificationErr := s.verifyMatch(
+		ctx,
+		candidate.SecretParts["access_key_id"],
+		candidate.SecretParts["secret_access_key"],
+		candidate.SecretParts["session_token"],
+		true,
+	)
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr, ExtraData: extraData}, nil
 }

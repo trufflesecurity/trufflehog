@@ -21,6 +21,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	defaultClient = common.SaneHttpClient()
@@ -43,6 +44,93 @@ func (s Scanner) getClient() *http.Client {
 		return s.client
 	}
 	return defaultClient
+}
+
+// FromData will find and optionally verify Anypoint secrets in a given set of bytes.
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+	dataStr := string(data)
+
+	var uniqueIDs, uniqueSecrets = make(map[string]struct{}), make(map[string]struct{})
+
+	for _, matches := range idPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueIDs[matches[1]] = struct{}{}
+	}
+
+	for _, matches := range secretPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueSecrets[matches[1]] = struct{}{}
+	}
+
+	for id := range uniqueIDs {
+		for secret := range uniqueSecrets {
+			if id == secret {
+				// Avoid processing the same string for both id and secret.
+				continue
+			}
+
+			s1 := detectors.Result{
+				DetectorType: detector_typepb.DetectorType_AnypointOAuth2,
+				Raw:          []byte(secret),
+				RawV2:        []byte(fmt.Sprintf("%s:%s", id, secret)),
+				SecretParts: map[string]string{
+					"client_id":     id,
+					"client_secret": secret,
+				},
+			}
+
+			if verify {
+				client := s.getClient()
+				isVerified, verificationErr := verifyMatch(ctx, client, id, secret)
+				s1.Verified = isVerified
+				s1.SetVerificationError(verificationErr)
+			}
+
+			results = append(results, s1)
+
+			if s1.Verified {
+				// Anypoint client IDs and secrets are mapped one-to-one, so if a pair
+				// is verified, we can remove that secret from the uniqueSecrets map.
+				delete(uniqueSecrets, secret)
+				break
+			}
+		}
+	}
+
+	return
+}
+
+func verifyMatch(ctx context.Context, client *http.Client, id, secret string) (bool, error) {
+	payload := strings.NewReader(`{"grant_type":"client_credentials","client_id":"` + id + `","client_secret":"` + secret + `"}`)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, verificationUrl, payload)
+	if err != nil {
+		return false, err
+	}
+	req.Header.Add("Content-Type", "application/json")
+	res, err := client.Do(req)
+	if err != nil {
+		return false, err
+	}
+
+	defer func() {
+		_, _ = io.Copy(io.Discard, res.Body)
+		_ = res.Body.Close()
+	}()
+
+	switch res.StatusCode {
+	case http.StatusOK:
+		return true, nil
+	case http.StatusUnauthorized, http.StatusUnprocessableEntity:
+		return false, nil
+	default:
+		return false, fmt.Errorf("unexpected status code: %d", res.StatusCode)
+	}
+}
+
+func (s Scanner) Type() detector_typepb.DetectorType {
+	return detector_typepb.DetectorType_AnypointOAuth2
+}
+
+func (s Scanner) Description() string {
+	return "Anypoint is a unified platform that allows organizations to build and manage APIs and integrations. Anypoint credentials can be used to access and manipulate these integrations and API data."
 }
 
 // Detect pairs every Anypoint client ID in the input with every client secret.
@@ -85,39 +173,4 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	isVerified, err := verifyMatch(ctx, s.getClient(), candidate.SecretParts["client_id"], candidate.SecretParts["client_secret"])
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
-}
-
-func verifyMatch(ctx context.Context, client *http.Client, id, secret string) (bool, error) {
-	payload := strings.NewReader(`{"grant_type":"client_credentials","client_id":"` + id + `","client_secret":"` + secret + `"}`)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, verificationUrl, payload)
-	if err != nil {
-		return false, err
-	}
-	req.Header.Add("Content-Type", "application/json")
-	res, err := client.Do(req)
-	if err != nil {
-		return false, err
-	}
-
-	defer func() {
-		_, _ = io.Copy(io.Discard, res.Body)
-		_ = res.Body.Close()
-	}()
-
-	switch res.StatusCode {
-	case http.StatusOK:
-		return true, nil
-	case http.StatusUnauthorized, http.StatusUnprocessableEntity:
-		return false, nil
-	default:
-		return false, fmt.Errorf("unexpected status code: %d", res.StatusCode)
-	}
-}
-
-func (s Scanner) Type() detector_typepb.DetectorType {
-	return detector_typepb.DetectorType_AnypointOAuth2
-}
-
-func (s Scanner) Description() string {
-	return "Anypoint is a unified platform that allows organizations to build and manage APIs and integrations. Anypoint credentials can be used to access and manipulate these integrations and API data."
 }

@@ -75,7 +75,7 @@ func TestBoxOauth_Pattern(t *testing.T) {
 			matchedDetectors := ahoCorasickCore.FindDetectorMatches([]byte(test.input))
 
 			if !test.wantMatched {
-				results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
+				results, err := d.FromData(context.Background(), false, []byte(test.input))
 				require.NoError(t, err)
 				assert.Empty(t, results)
 				return
@@ -86,7 +86,7 @@ func TestBoxOauth_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
+			results, err := d.FromData(context.Background(), false, []byte(test.input))
 			require.NoError(t, err)
 
 			require.Lenf(t, results, test.wantCount,
@@ -266,7 +266,7 @@ func TestBoxOauth_Verification(t *testing.T) {
 				req.Reply(m.status).BodyString(m.body)
 			}
 
-			results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(tt.input))
+			results, err := d.FromData(context.Background(), true, []byte(tt.input))
 			require.NoError(t, err)
 			require.Len(t, results, 1)
 

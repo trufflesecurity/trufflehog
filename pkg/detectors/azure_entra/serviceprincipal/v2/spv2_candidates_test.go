@@ -13,8 +13,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/paritytest"
 )
 
 const (
@@ -37,7 +36,7 @@ func TestDetect_CrossProduct(t *testing.T) {
 	data := "tenant_id: " + tenantA + "\nclient_id: " + clientA + "\nclient_secret: " + secretA + "\n" +
 		"tenant_id: " + tenantB + "\nclient_id: " + clientB + "\nclient_secret: " + secretB + "\n"
 
-	results, err := detectors.DetectAndVerify(context.Background(), Scanner{}, false, []byte(data))
+	results, err := paritytest.DetectThenVerify(context.Background(), Scanner{}, false, []byte(data))
 	require.NoError(t, err)
 
 	got := make([]string, 0, len(results))
@@ -100,10 +99,6 @@ func TestDetect_SecretWithoutPair(t *testing.T) {
 }
 
 // roundTripFunc lets a test script the HTTP responses directly.
-type roundTripFunc func(*http.Request) (*http.Response, error)
-
-func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
-
 func jsonResponse(status int, body map[string]string) *http.Response {
 	rec := httptest.NewRecorder()
 	rec.WriteHeader(status)
@@ -243,7 +238,7 @@ func TestVerify_OnlyOwnPair(t *testing.T) {
 		return tokenError(http.StatusBadRequest, "AADSTS700016: Application not found.")
 	})
 
-	results, err := detectors.DetectAndVerify(context.Background(), Scanner{client: client}, true, []byte(data))
+	results, err := paritytest.DetectThenVerify(context.Background(), Scanner{client: client}, true, []byte(data))
 	require.NoError(t, err)
 	require.Len(t, results, 4)
 

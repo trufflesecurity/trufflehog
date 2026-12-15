@@ -87,7 +87,7 @@ func TestAnypoint_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
+			results, err := d.FromData(context.Background(), false, []byte(test.input))
 			require.NoError(t, err)
 
 			if len(results) != len(test.want) {
@@ -157,7 +157,7 @@ func TestAnypoint_Verification(t *testing.T) {
 			t.Cleanup(func() { verificationUrl = orig })
 
 			s := Scanner{client: server.Client()}
-			results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte(
+			results, err := s.FromData(context.Background(), true, []byte(
 				`anypoint id e3cd10a87f53b2dfa4b5fd606e7d9eca anypoint secret ACE9d7E606Df5B4AFD2B35f78A01DC3E`,
 			))
 			require.NoError(t, err)

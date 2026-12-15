@@ -68,7 +68,7 @@ func TestUser_Pattern(t *testing.T) {
 
 			s := Scanner{}
 			s.UseFoundEndpoints(true)
-			results, err := detectors.DetectAndVerify(context.Background(), s, false, []byte(test.input))
+			results, err := s.FromData(context.Background(), false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
