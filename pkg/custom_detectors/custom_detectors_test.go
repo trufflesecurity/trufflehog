@@ -150,7 +150,7 @@ func TestFromData_InvalidRegEx(t *testing.T) {
 		},
 	}
 
-	_, err := detectors.DetectAndVerify(context.Background(), c, false, []byte("test"))
+	_, err := c.FromData(context.Background(), false, []byte("test"))
 	assert.Error(t, err)
 }
 
@@ -237,54 +237,11 @@ func TestDetector(t *testing.T) {
 		Regex:    map[string]string{"regex": "password=\"(.*)\""},
 	})
 	assert.NoError(t, err)
-	results, err := detectors.DetectAndVerify(context.Background(), detector, false, []byte(`password="123456"`))
+	results, err := detector.FromData(context.Background(), false, []byte(`password="123456"`))
 	assert.NoError(t, err)
 	assert.Equal(t, 1, len(results))
 	assert.Equal(t, results[0].Raw, []byte(`123456`))
 	assert.Equal(t, map[string]string{"regex": "123456"}, results[0].SecretParts)
-}
-
-func TestDetectThenVerify(t *testing.T) {
-	var gotBody string
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, _ := io.ReadAll(r.Body)
-		gotBody = string(body)
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer ts.Close()
-
-	detector, err := NewWebhookCustomRegex(&custom_detectorspb.CustomRegex{
-		Name:     "test",
-		Keywords: []string{"password"},
-		Regex:    map[string]string{"regex": "password=\"(.*)\""},
-		Verify:   []*custom_detectorspb.VerifierConfig{{Endpoint: ts.URL, Unsafe: true}},
-	})
-	require.NoError(t, err)
-	ctx := context.Background()
-
-	candidates, err := detector.Detect(ctx, detectors.DetectInputFromBytes([]byte(`password="123456"`)))
-	require.NoError(t, err)
-	require.Len(t, candidates, 1)
-	assert.Equal(t, map[string]string{"regex": "123456"}, candidates[0].SecretParts)
-	assert.Equal(t, map[string]string{"name": "test"}, candidates[0].ExtraData)
-	assert.Empty(t, gotBody, "Detect must not call the webhook")
-
-	t.Run("verify posts the payload from Detect", func(t *testing.T) {
-		verification, err := detector.Verify(ctx, candidates[0])
-		require.NoError(t, err)
-		assert.True(t, verification.Verified)
-		assert.JSONEq(t, `{"test":{"regex":["password=\"123456\"","123456"]}}`, gotBody)
-	})
-
-	t.Run("verify rejects a payload for other secrets", func(t *testing.T) {
-		gotBody = ""
-		changed := candidates[0]
-		changed.SecretParts = map[string]string{"regex": "654321"}
-
-		_, err := detector.Verify(ctx, changed)
-		assert.ErrorIs(t, err, errPayloadMismatch)
-		assert.Empty(t, gotBody)
-	})
 }
 
 func TestDetectorPrimarySecret(t *testing.T) {
@@ -295,7 +252,7 @@ func TestDetectorPrimarySecret(t *testing.T) {
 		PrimaryRegexName: "secret",
 	})
 	assert.NoError(t, err)
-	results, err := detectors.DetectAndVerify(context.Background(), detector, false, []byte(`
+	results, err := detector.FromData(context.Background(), false, []byte(`
 	// getData returns id and secret
 	func getData()(string, string){
     	return "id_ALPHA10100_yy", "secret_YI7C90ACY1_yy"
@@ -355,7 +312,7 @@ func TestDetectorPrimarySecretFullMatch(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			detector, err := NewWebhookCustomRegex(tt.input)
 			assert.NoError(t, err)
-			results, err := detectors.DetectAndVerify(context.Background(), detector, false, tt.chunk)
+			results, err := detector.FromData(context.Background(), false, tt.chunk)
 			assert.NoError(t, err)
 			assert.Equal(t, 1, len(results))
 			assert.Equal(t, tt.want, results[0].GetPrimarySecretValue())
@@ -376,7 +333,7 @@ func TestDetectorSecretParts(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		results, err := detectors.DetectAndVerify(context.Background(), detector, false, []byte(`secret="mysecret"`))
+		results, err := detector.FromData(context.Background(), false, []byte(`secret="mysecret"`))
 		require.NoError(t, err)
 		require.Len(t, results, 1)
 		assert.Equal(t, map[string]string{"secret": "mysecret"}, results[0].SecretParts)
@@ -392,7 +349,7 @@ func TestDetectorSecretParts(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		results, err := detectors.DetectAndVerify(context.Background(), detector, false, []byte("prefix hog_abcd1234 suffix"))
+		results, err := detector.FromData(context.Background(), false, []byte("prefix hog_abcd1234 suffix"))
 		require.NoError(t, err)
 		require.Len(t, results, 1)
 		assert.Equal(t, map[string]string{"token": "hog_abcd1234"}, results[0].SecretParts)
@@ -420,7 +377,7 @@ func TestDetectorSecretParts(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		results, err := detectors.DetectAndVerify(context.Background(), detector, true, []byte("id_ABCD secret_WXYZ"))
+		results, err := detector.FromData(context.Background(), true, []byte("id_ABCD secret_WXYZ"))
 		require.NoError(t, err)
 		require.Len(t, results, 1)
 		assert.True(t, results[0].Verified)
@@ -759,7 +716,7 @@ func TestDetectorValidations(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			detector, err := NewWebhookCustomRegex(tt.input.CustomRegex)
 			assert.NoError(t, err)
-			results, err := detectors.DetectAndVerify(context.Background(), detector, false, []byte(tt.input.Data))
+			results, err := detector.FromData(context.Background(), false, []byte(tt.input.Data))
 			assert.NoError(t, err)
 
 			ignoreOpts := cmp.Options{
@@ -1099,7 +1056,7 @@ func TestVerificationWithConfigurableRanges(t *testing.T) {
 			})
 			assert.NoError(t, err)
 
-			results, err := detectors.DetectAndVerify(context.Background(), detector, true, []byte("secret_ABCDEFGHIJ"))
+			results, err := detector.FromData(context.Background(), true, []byte("secret_ABCDEFGHIJ"))
 			assert.NoError(t, err)
 			assert.Equal(t, 1, len(results), "expected exactly one result")
 
@@ -1152,7 +1109,7 @@ func TestVerificationMixedRangedAndLegacyVerifiers(t *testing.T) {
 	})
 	assert.NoError(t, err)
 
-	results, err := detectors.DetectAndVerify(context.Background(), detector, true, []byte("secret_ABCDEFGHIJ"))
+	results, err := detector.FromData(context.Background(), true, []byte("secret_ABCDEFGHIJ"))
 	assert.NoError(t, err)
 	assert.Equal(t, 1, len(results))
 	assert.True(t, results[0].Verified, "expected Verified=true from legacy fallback")
@@ -1228,7 +1185,7 @@ func newVerifyDetector(t *testing.T, verify ...*custom_detectorspb.VerifierConfi
 
 func verifyOne(t *testing.T, detector *CustomRegexWebhook) detectors.Result {
 	t.Helper()
-	results, err := detectors.DetectAndVerify(context.Background(), detector, true, []byte("secret_ABCDEFGHIJ"))
+	results, err := detector.FromData(context.Background(), true, []byte("secret_ABCDEFGHIJ"))
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	return results[0]
@@ -1360,4 +1317,47 @@ func BenchmarkProductIndices(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		_ = productIndices(3, 2, 6)
 	}
+}
+
+func TestDetectThenVerify(t *testing.T) {
+	var gotBody string
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		gotBody = string(body)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer ts.Close()
+
+	detector, err := NewWebhookCustomRegex(&custom_detectorspb.CustomRegex{
+		Name:     "test",
+		Keywords: []string{"password"},
+		Regex:    map[string]string{"regex": "password=\"(.*)\""},
+		Verify:   []*custom_detectorspb.VerifierConfig{{Endpoint: ts.URL, Unsafe: true}},
+	})
+	require.NoError(t, err)
+	ctx := context.Background()
+
+	candidates, err := detector.Detect(ctx, detectors.DetectInputFromBytes([]byte(`password="123456"`)))
+	require.NoError(t, err)
+	require.Len(t, candidates, 1)
+	assert.Equal(t, map[string]string{"regex": "123456"}, candidates[0].SecretParts)
+	assert.Equal(t, map[string]string{"name": "test"}, candidates[0].ExtraData)
+	assert.Empty(t, gotBody, "Detect must not call the webhook")
+
+	t.Run("verify posts the payload from Detect", func(t *testing.T) {
+		verification, err := detector.Verify(ctx, candidates[0])
+		require.NoError(t, err)
+		assert.True(t, verification.Verified)
+		assert.JSONEq(t, `{"test":{"regex":["password=\"123456\"","123456"]}}`, gotBody)
+	})
+
+	t.Run("verify rejects a payload for other secrets", func(t *testing.T) {
+		gotBody = ""
+		changed := candidates[0]
+		changed.SecretParts = map[string]string{"regex": "654321"}
+
+		_, err := detector.Verify(ctx, changed)
+		assert.ErrorIs(t, err, errPayloadMismatch)
+		assert.Empty(t, gotBody)
+	})
 }
