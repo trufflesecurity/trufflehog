@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"strconv"
+	"strings"
 	"time"
 
 	regexp "github.com/wasilibs/go-re2"
@@ -53,7 +54,19 @@ var _ detectors.Detector = (*Scanner)(nil)
 
 var (
 	// SQLServer connection string is a semicolon delimited set of case-insensitive parameters which may go in any order.
-	pattern = regexp.MustCompile("(?:\n|`|'|\"| )?((?:[A-Za-z0-9_ ]+=[^;$'`\"$]+;?){3,})(?:'|`|\"|\r\n|\n)?")
+	// Fields may be spread across indented LF/CRLF line breaks (e.g. one field
+	// per line in a triple-quoted string) or across adjacent quoted literals
+	// (e.g. Python string concatenation). The separator between fields is
+	// therefore either plain spacing, a single line break, or a balanced pair
+	// of quotes around an optional line break; anything else (code, blank
+	// lines, commas) keeps unrelated strings separate.
+	pattern = regexp.MustCompile("(?:\n|`|'|\"| )?((?:[A-Za-z0-9_ ]+=[^;$'`\"$\r\n]+;?(?:[ \t]*\r?\n[ \t]*|[\"'`][ \t]*(?:\r?\n[ \t]*)?[\"'`][ \t]*|[ \t]*)?){3,})(?:'|`|\"|\r\n|\n)?")
+
+	// connStrNormalizer strips the line breaks and literal quotes the pattern
+	// allows between fields so the result parses as a one-line connection
+	// string. Keys and values cannot contain these characters, so stripping
+	// them cannot alter a field.
+	connStrNormalizer = strings.NewReplacer("\r", "", "\n", "", "\"", "", "'", "", "`", "")
 )
 
 // Keywords are used for efficiently pre-filtering chunks.
@@ -66,10 +79,11 @@ func (s Scanner) Keywords() []string {
 func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
 	matches := pattern.FindAllStringSubmatch(string(data), -1)
 	for _, match := range matches {
-		if shouldIgnore(match[1], s.ignorePatterns) {
+		connStr := connStrNormalizer.Replace(match[1])
+		if shouldIgnore(connStr, s.ignorePatterns) {
 			continue
 		}
-		paramsUnsafe, err := msdsn.Parse(match[1])
+		paramsUnsafe, err := msdsn.Parse(connStr)
 		if err != nil {
 			continue
 		}

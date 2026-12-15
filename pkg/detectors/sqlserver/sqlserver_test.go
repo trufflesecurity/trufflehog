@@ -94,6 +94,103 @@ func TestSqlServer_Pattern(t *testing.T) {
 	}
 }
 
+func TestSqlServer_FromDataMultiline(t *testing.T) {
+	d := Scanner{}
+	tests := []struct {
+		name  string
+		input string
+		want  int
+	}{
+		{
+			name: "one field per line in triple-quoted string",
+			input: "conn = pyodbc.connect(\"\"\"\n" +
+				"    Driver={ODBC Driver 17 for SQL Server};\n" +
+				"    Server=db.example.invalid,1444;\n" +
+				"    UID=demo_user;\n" +
+				"    Database=ExampleDB;\n" +
+				"    PWD=FakeOnly7!x;\n" +
+				"    Trusted_Connection=no;\n" +
+				"\"\"\")",
+			want: 1,
+		},
+		{
+			name: "one field per line with CRLF line breaks",
+			input: "conn = pyodbc.connect(\"\"\"\r\n" +
+				"    Driver={ODBC Driver 17 for SQL Server};\r\n" +
+				"    Server=db.example.invalid,1444;\r\n" +
+				"    UID=demo_user;\r\n" +
+				"    Database=ExampleDB;\r\n" +
+				"    PWD=FakeOnly7!x;\r\n" +
+				"    Trusted_Connection=no;\r\n" +
+				"\"\"\")",
+			want: 1,
+		},
+		{
+			name: "adjacent quoted literals, one field each",
+			input: "conn = pyodbc.connect(\n" +
+				"    \"Driver={ODBC Driver 17 for SQL Server};\"\n" +
+				"    \"Server=db.example.invalid,1444;\"\n" +
+				"    \"UID=demo_user;\"\n" +
+				"    \"Database=ExampleDB;\"\n" +
+				"    \"PWD=FakeOnly7!x;\"\n" +
+				"    \"Trusted_Connection=no;\"\n" +
+				")",
+			want: 1,
+		},
+		{
+			name:  "adjacent quoted literals on one line",
+			input: `conn = pyodbc.connect("Driver={ODBC Driver 17 for SQL Server};" "Server=db.example.invalid,1444;" "UID=demo_user;" "Database=ExampleDB;" "PWD=FakeOnly7!x;")`,
+			want:  1,
+		},
+		{
+			name:  "separate connection strings stay separate",
+			input: `{"A": "Server=a.example.invalid;Database=DbA;UID=user_a;PWD=FakeOnly1!a;", "B": "Server=b.example.invalid;Database=DbB;UID=user_b;PWD=FakeOnly2!b;"}`,
+			want:  2,
+		},
+		{
+			name: "multiline without password",
+			input: "conn = pyodbc.connect(\"\"\"\n" +
+				"    Driver={ODBC Driver 17 for SQL Server};\n" +
+				"    Server=db.example.invalid,1444;\n" +
+				"    Database=ExampleDB;\n" +
+				"    Trusted_Connection=yes;\n" +
+				"\"\"\")",
+			want: 0,
+		},
+		{
+			name: "unrelated strings are not joined across code",
+			input: "a = \"Server=db.example.invalid;Database=ExampleDB;\"\n" +
+				"b = compute_something()\n" +
+				"c = \"UID=demo_user;PWD=FakeOnly7!x;\"\n",
+			want: 0,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			if err != nil {
+				t.Fatalf("FromData() error = %v", err)
+			}
+			if len(results) != test.want {
+				t.Fatalf("expected %d results, got %d: %+v", test.want, len(results), results)
+			}
+			if test.want == 1 {
+				parts := results[0].SecretParts
+				if parts["host"] != "db.example.invalid" || parts["user"] != "demo_user" ||
+					parts["database"] != "ExampleDB" || parts["password"] != "FakeOnly7!x" {
+					t.Errorf("unexpected secret parts: %+v", parts)
+				}
+				// Same finding (including port) as the equivalent one-line string.
+				wantRawV2 := `sqlserver://demo_user:FakeOnly7%21x@db.example.invalid:1444?database=ExampleDB&dial+timeout=15&disableretry=false`
+				if string(results[0].RawV2) != wantRawV2 {
+					t.Errorf("unexpected RawV2: got %q, want %q", results[0].RawV2, wantRawV2)
+				}
+			}
+		})
+	}
+}
+
 func TestSqlServer_FromDataWithIgnorePattern(t *testing.T) {
 	s := New(
 		WithIgnorePattern([]string{
