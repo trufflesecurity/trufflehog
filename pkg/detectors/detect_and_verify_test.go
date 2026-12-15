@@ -5,6 +5,9 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/testutil"
+	dto "github.com/prometheus/client_model/go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -150,4 +153,69 @@ func TestDetectAndVerify_LegacyDetector(t *testing.T) {
 		assert.ErrorIs(t, err, assert.AnError)
 		assert.False(t, d.gotVerify)
 	})
+}
+
+func TestDetectAndVerify_Metrics(t *testing.T) {
+	ctx := context.Background()
+
+	// Each subtest uses its own detector type so its series aren't shared with other tests.
+	t.Run("Detect and Verify", func(t *testing.T) {
+		detectorType := detector_typepb.DetectorType(-1001)
+		name := detectorType.String()
+		d := &fakeDetectVerifier{
+			detectorType: detectorType,
+			candidates:   []Candidate{keyCandidate("good"), keyCandidate("bad"), keyCandidate("broken")},
+			verify: func(c Candidate) (VerificationResult, error) {
+				switch c.SecretParts["key"] {
+				case "good":
+					return VerificationResult{Verified: true}, nil
+				case "bad":
+					return VerificationResult{}, nil
+				default:
+					return VerificationResult{}, errors.New("failed")
+				}
+			},
+		}
+		verifiedCallsBefore := testutil.ToFloat64(detectCalls.WithLabelValues("true"))
+		unverifiedCallsBefore := testutil.ToFloat64(detectCalls.WithLabelValues("false"))
+
+		_, err := DetectAndVerify(ctx, d, true, nil)
+		require.NoError(t, err)
+		_, err = DetectAndVerify(ctx, d, false, nil)
+		require.NoError(t, err)
+
+		assert.Equal(t, 1.0, testutil.ToFloat64(detectCalls.WithLabelValues("true"))-verifiedCallsBefore)
+		assert.Equal(t, 1.0, testutil.ToFloat64(detectCalls.WithLabelValues("false"))-unverifiedCallsBefore)
+		assert.Equal(t, 6.0, testutil.ToFloat64(detectCandidates.WithLabelValues(name)))
+		assert.Equal(t, 2, histogramCount(t, detectDuration.WithLabelValues(name)))
+		assert.Equal(t, 3, histogramCount(t, verifyDuration.WithLabelValues(name)), "Verify runs only when verifying")
+		assert.Equal(t, 1.0, testutil.ToFloat64(verifyTotal.WithLabelValues(name, verifyOutcomeVerified)))
+		assert.Equal(t, 1.0, testutil.ToFloat64(verifyTotal.WithLabelValues(name, verifyOutcomeUnverified)))
+		assert.Equal(t, 1.0, testutil.ToFloat64(verifyTotal.WithLabelValues(name, verifyOutcomeError)))
+		assert.Equal(t, 0, histogramCount(t, fromDataDuration.WithLabelValues(name, "true")))
+	})
+
+	t.Run("FromData", func(t *testing.T) {
+		detectorType := detector_typepb.DetectorType(-1002)
+		name := detectorType.String()
+		d := &fakeLegacyDetector{fakeDetectVerifier: fakeDetectVerifier{detectorType: detectorType}}
+
+		_, err := DetectAndVerify(ctx, d, true, nil)
+		require.NoError(t, err)
+
+		assert.Equal(t, 1, histogramCount(t, fromDataDuration.WithLabelValues(name, "true")))
+		assert.Equal(t, 0, histogramCount(t, fromDataDuration.WithLabelValues(name, "false")))
+		assert.Equal(t, 0, histogramCount(t, detectDuration.WithLabelValues(name)))
+		assert.Equal(t, 0.0, testutil.ToFloat64(detectCandidates.WithLabelValues(name)))
+	})
+}
+
+// histogramCount returns how many observations a histogram has recorded.
+func histogramCount(t *testing.T, o prometheus.Observer) int {
+	t.Helper()
+	m, ok := o.(prometheus.Metric)
+	require.True(t, ok)
+	var pb dto.Metric
+	require.NoError(t, m.Write(&pb))
+	return int(pb.GetHistogram().GetSampleCount())
 }
