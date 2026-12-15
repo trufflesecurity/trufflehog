@@ -1,0 +1,15 @@
+{
+  "DroneCI": [
+    {
+      "input": "droneci = Kf6ZyWFttCZwO9SqEB94opCHaQ5n00WF",
+      "results": [
+        {
+          "raw": "Kf6ZyWFttCZwO9SqEB94opCHaQ5n00WF",
+          "secret_parts": {
+            "key": "Kf6ZyWFttCZwO9SqEB94opCHaQ5n00WF"
+          }
+        }
+      ]
+    }
+  ]
+}

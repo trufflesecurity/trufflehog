@@ -1,0 +1,15 @@
+{
+  "Skrappio": [
+    {
+      "input": "skrapp = rAheANMWIEHz9GfmtocXjvG8ESfdZvgSMTbDBIR7SA",
+      "results": [
+        {
+          "raw": "rAheANMWIEHz9GfmtocXjvG8ESfdZvgSMTbDBIR7SA",
+          "secret_parts": {
+            "key": "rAheANMWIEHz9GfmtocXjvG8ESfdZvgSMTbDBIR7SA"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "Freshbooks": [
+    {
+      "input": "[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"FreshBooks\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"freshbooks_secret\": \"1mf2l4mk58ht4yixjwxmwnvqroiwbj8xtoo3v7c1oq1axli7yx6hvs44emvt1hc0\",\n\t\t\t\"freshbooks_uri\": \"https://www.nonprod-freshbooks.com\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]",
+      "results": [
+        {
+          "raw": "1mf2l4mk58ht4yixjwxmwnvqroiwbj8xtoo3v7c1oq1axli7yx6hvs44emvt1hc0",
+          "secret_parts": {
+            "key": "1mf2l4mk58ht4yixjwxmwnvqroiwbj8xtoo3v7c1oq1axli7yx6hvs44emvt1hc0"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "SecurityTrails": [
+    {
+      "input": "securitytrails = wZ8KxGUFd2G1IrazudQo9UpGyqr8jji6",
+      "results": [
+        {
+          "raw": "wZ8KxGUFd2G1IrazudQo9UpGyqr8jji6",
+          "secret_parts": {
+            "key": "wZ8KxGUFd2G1IrazudQo9UpGyqr8jji6"
+          }
+        }
+      ]
+    }
+  ]
+}

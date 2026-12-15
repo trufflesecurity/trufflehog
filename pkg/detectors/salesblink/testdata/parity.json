@@ -1,0 +1,15 @@
+{
+  "Salesblink": [
+    {
+      "input": "salesblink = key-8DbqWq7r9XKxhUqp3THfA1VMxggreCczfejJsT3UFGISAcEGrrhiA6Ju453dMUXB",
+      "results": [
+        {
+          "raw": "key-8DbqWq7r9XKxhUqp3THfA1VMxggreCczfejJsT3UFGISAcEGrrhiA6Ju453dMUXB",
+          "secret_parts": {
+            "key": "key-8DbqWq7r9XKxhUqp3THfA1VMxggreCczfejJsT3UFGISAcEGrrhiA6Ju453dMUXB"
+          }
+        }
+      ]
+    }
+  ]
+}

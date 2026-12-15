@@ -1,0 +1,15 @@
+{
+  "IPGeolocation": [
+    {
+      "input": "ipgeolocation = 08blecim3dji81ott4ipeh7kk3mcqs9f",
+      "results": [
+        {
+          "raw": "08blecim3dji81ott4ipeh7kk3mcqs9f",
+          "secret_parts": {
+            "key": "08blecim3dji81ott4ipeh7kk3mcqs9f"
+          }
+        }
+      ]
+    }
+  ]
+}

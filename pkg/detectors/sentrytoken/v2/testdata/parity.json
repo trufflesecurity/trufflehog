@@ -1,0 +1,15 @@
+{
+  "SentryToken/v2": [
+    {
+      "input": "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",
+      "results": [
+        {
+          "raw": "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",
+          "secret_parts": {
+            "key": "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"
+          }
+        }
+      ]
+    }
+  ]
+}

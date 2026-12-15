@@ -1,0 +1,15 @@
+{
+  "Yandex": [
+    {
+      "input": "yandex = oNKE6BzKsFuO8qvuau.kqvuAuEkFUS5hoEo.rpoD0siIHlzm305uKw6kFDbzT8p8KSHZGs5iVQ0TPDin4Xt",
+      "results": [
+        {
+          "raw": "oNKE6BzKsFuO8qvuau.kqvuAuEkFUS5hoEo.rpoD0siIHlzm305uKw6kFDbzT8p8KSHZGs5iVQ0TPDin4Xt",
+          "secret_parts": {
+            "key": "oNKE6BzKsFuO8qvuau.kqvuAuEkFUS5hoEo.rpoD0siIHlzm305uKw6kFDbzT8p8KSHZGs5iVQ0TPDin4Xt"
+          }
+        }
+      ]
+    }
+  ]
+}

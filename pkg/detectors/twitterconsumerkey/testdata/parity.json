@@ -1,0 +1,17 @@
+{
+  "TwitterConsumerkey": [
+    {
+      "input": "package twitterconsumerkey\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"testing\"\n\n\t\"github.com/google/go-cmp/cmp\"\n\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/detectors\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\"\n)\n\nvar (\n\tvalidKey      = \"xdIAmQrrNE8knt6fwO6BQ0MMA\"\n\tinvalidKey    = \"xdIAmQrrNE8k?t6fwO6BQ0MMA\"\n\tvalidSecret   = \"6SIZsEihsjUTkGlUWpdPeLvmplgEYaI3FvKJ5o0cMijLlGaokd\"\n\tinvalidSecret = \"6SIZsEihsjUTkG?UWpdPeLvmplgEYaI3FvKJ5o0cMijLlGaokd\"\n\tkeyword       = \"twitterconsumerkey\"\n)\n\nfunc TestTwitterConsumerKey_Pattern(t *testing.T) {\n\td := Scanner{}\n\tahoCorasickCore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})\n\ttests := []struct {\n\t\tname  string\n\t\tinput string\n\t\twant  []string\n\t}{\n\t\t{\n\t\t\tname:  \"valid pattern - with keyword twitterconsumerkey\",\n\t\t\tinput: fmt.Sprintf(\"%s token - '%s'\\n%s token - '%s'\\n\", keyword, validKey, keyword, validSecret),\n\t\t\twant:  []string{validKey + validSecret},\n\t\t},\n\t\t{\n\t\t\tname:  \"invalid pattern\",\n\t\t\tinput: fmt.Sprintf(\"%s token - '%s'\\n%s token - '%s'\\n\", keyword, invalidKey, keyword, invalidSecret),\n\t\t\twant:  []string{},\n\t\t},\n\t}\n\n\tfor _, test := range tests {\n\t\tt.Run(test.name, func(t *testing.T) {\n\t\t\tmatchedDetectors := ahoCorasickCore.FindDetectorMatches([]byte(test.input))\n\t\t\tif len(matchedDetectors) == 0 {\n\t\t\t\tt.Errorf(\"keywords '%v' not matched by: %s\", d.Keywords(), test.input)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tresults, err := d.FromData(context.Background(), false, []byte(test.input))\n\t\t\tif err != nil {\n\t\t\t\tt.Errorf(\"error = %v\", err)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tif len(results) != len(test.want) {\n\t\t\t\tif len(results) == 0 {\n\t\t\t\t\tt.Errorf(\"did not receive result\")\n\t\t\t\t} else {\n\t\t\t\t\tt.Errorf(\"expected %d results, only received %d\", len(test.want), len(results))\n\t\t\t\t}\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tactual := make(map[string]struct{}, len(results))\n\t\t\tfor _, r := range results {\n\t\t\t\tif len(r.RawV2) > 0 {\n\t\t\t\t\tactual[string(r.RawV2)] = struct{}{}\n\t\t\t\t} else {\n\t\t\t\t\tactual[string(r.Raw)] = struct{}{}\n\t\t\t\t}\n\t\t\t}\n\t\t\texpected := make(map[string]struct{}, len(test.want))\n\t\t\tfor _, v := range test.want {\n\t\t\t\texpected[v] = struct{}{}\n\t\t\t}\n\n\t\t\tif diff := cmp.Diff(expected, actual); diff != \"\" {\n\t\t\t\tt.Errorf(\"%s diff: (-want +got)\\n%s\", test.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n",
+      "results": [
+        {
+          "raw": "xdIAmQrrNE8knt6fwO6BQ0MMA",
+          "raw_v2": "xdIAmQrrNE8knt6fwO6BQ0MMA6SIZsEihsjUTkGlUWpdPeLvmplgEYaI3FvKJ5o0cMijLlGaokd",
+          "secret_parts": {
+            "key": "xdIAmQrrNE8knt6fwO6BQ0MMA",
+            "secret": "6SIZsEihsjUTkGlUWpdPeLvmplgEYaI3FvKJ5o0cMijLlGaokd"
+          }
+        }
+      ]
+    }
+  ]
+}

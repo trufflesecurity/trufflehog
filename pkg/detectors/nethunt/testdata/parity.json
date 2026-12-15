@@ -1,0 +1,37 @@
+{
+  "Nethunt": [
+    {
+      "input": "nethunt = github.com/kylelemons/godebug/pretty",
+      "results": [
+        {
+          "raw": "github.com/kylelemons/godebug/pretty",
+          "secret_parts": {
+            "key": "github.com/kylelemons/godebug/pretty"
+          }
+        }
+      ]
+    },
+    {
+      "input": "nethunt = github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick",
+      "results": [
+        {
+          "raw": "trufflehog/v3/pkg/engine/ahocorasick",
+          "secret_parts": {
+            "key": "trufflehog/v3/pkg/engine/ahocorasick"
+          }
+        }
+      ]
+    },
+    {
+      "input": "nethunt = github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb",
+      "results": [
+        {
+          "raw": "trufflesecurity/trufflehog/v3/pkg/pb",
+          "secret_parts": {
+            "key": "trufflesecurity/trufflehog/v3/pkg/pb"
+          }
+        }
+      ]
+    }
+  ]
+}

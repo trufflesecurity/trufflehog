@@ -1,0 +1,15 @@
+{
+  "Polygon": [
+    {
+      "input": "polygon = vfINal1N4C0YH6fME3dxmRGaeuO1WjnP",
+      "results": [
+        {
+          "raw": "vfINal1N4C0YH6fME3dxmRGaeuO1WjnP",
+          "secret_parts": {
+            "key": "vfINal1N4C0YH6fME3dxmRGaeuO1WjnP"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,182 @@
+{
+  "Okta": [
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/common\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\na254u0kjk-y64jh762weozo374t.okta.com\na254u0kjk-y64jh762?eozo374t.okta.com\n00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm\n00JIBRGk12UbkjQaaw4L7?Yy9EE8zAEEkIeqGNcSQm\n0oakDa9U4UqGWlG6g3Ot\n0obkDa9U4UqGWlG6g3Ot\nOhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW\nOhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3a?\n-u8jzPde0IgxLd6GncfBAepfJBd0Kh8oOOL8dKLz\nu8jzPde0IgxLd6GncfBAepfJBd0Kh8oOOL8dKLz-\n-u8jzPde0IgxLd6GncfBAepfJBd0Kh8oOOL8dKLzd\nu8jzPde0IgxLd6GncfBAepfJBd0Kh8oOOL8dKLzd-\nacmecorp.oktapreview.com\nacmecorp.okta-emea.com\nacmecorp.okta-gov.com\nacmecorp.okta.mil\nacmecorp.okta-dnssec.com\nacmecorp.okta.military\nvalid pattern - with keyword okta\n%s token - '%s'\n%s token - '%s'\n\ninvalid pattern\n%s token - '%s'\n%s token - '%s'\n\nvalid pattern - oauth client credentials\n%s domain - '%s'\n%s client_id - '%s'\nclient_secret: '%s'\n\ninvalid pattern - oauth client credentials\n%s domain - '%s'\n%s client_id - '%s'\nclient_secret: '%s'\n\nvalid pattern - oauth client_secret (40 chars) starting with hyphen\n%s domain - '%s'\n%s client_id - '%s'\nclient_secret: '%s'\n\nvalid pattern - oauth client_secret (40 chars) ending with hyphen\n%s domain - '%s'\n%s client_id - '%s'\nclient_secret: '%s'\n\nvalid pattern - oauth client_secret (41 chars) starting with hyphen\n%s domain - '%s'\n%s client_id - '%s'\nclient_secret: '%s'\n\nvalid pattern - oauth client_secret (41 chars) ending with hyphen\n%s domain - '%s'\n%s client_id - '%s'\nclient_secret: '%s'\n\nvalid pattern - token with oktapreview.com domain\n%s token - '%s'\n%s token - '%s'\n\nvalid pattern - token with okta-emea.com domain\n%s token - '%s'\n%s token - '%s'\n\nvalid pattern - token with okta-gov.com domain\n%s token - '%s'\n%s token - '%s'\n\nvalid pattern - token with okta.mil domain\n%s token - '%s'\n%s token - '%s'\n\nvalid pattern - oauth client credentials with okta-gov.com domain\n%s domain - '%s'\n%s client_id - '%s'\nclient_secret: '%s'\n\nvalid pattern - oauth client credentials with okta.mil domain\n%s domain - '%s'\n%s client_id - '%s'\nclient_secret: '%s'\n\nvalid pattern - oauth client credentials under username/password keys\nokta.issuer=https://%s/oauth2/default\nokta.username=%s\nokta.password=%s\n\nvalid pattern - oauth client credentials under OKTA_USERNAME/OKTA_PASSWORD env vars\nOKTA_ISSUER=https://%s/oauth2/default\nOKTA_USERNAME=%s\nOKTA_PASSWORD=%s\n\nvalid pattern - oauth client credentials under okta-username/okta-password keys\nokta-issuer: https://%s/oauth2/default\nokta-username: %s\nokta-password: %s\n\ninvalid pattern - bare password key is not a client secret label\nokta.issuer=https://%s/oauth2/default\nokta.username=%s\npassword=%s\n\ninvalid pattern - okta/password separator must be '.', '_', or '-'\nokta.issuer=https://%s/oauth2/default\nokta.username=%s\noktaXpassword=%s\n\ninvalid pattern - short password value is not a client secret\nokta.issuer=https://%s/oauth2/default\nokta.username=%s\nokta.password=hunter2\n\ninvalid pattern - okta-dnssec.com is not a tenant domain\n%s token - '%s'\n%s token - '%s'\n\ninvalid pattern - okta.mil suffix must end at a word boundary\n%s token - '%s'\n%s token - '%s'\n\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s\n200 OK with access token is verified\n{\"access_token\":\"eyJhbGciOiJIUzI1NiJ9...\",\"token_type\":\"Bearer\",\"expires_in\":3600}\n400 unauthorized_client (valid secret, grant type not enabled) is verified\n{\"error\":\"unauthorized_client\",\"error_description\":\"The client is not authorized to use the provided grant type.\"}\n400 invalid_client (wrong secret) is unverified\n{\"error\":\"invalid_client\",\"error_description\":\"The client secret supplied for a confidential client is invalid.\"}\n400 invalid_client (nonexistent client id) is unverified\n{\"errorCode\":\"invalid_client\",\"errorSummary\":\"Invalid value for 'client_id' parameter.\"}\n400 without recognized keyword (e.g. invalid_scope) returns verification error\n{\"error\":\"invalid_scope\",\"error_description\":\"The authorization server resource does not have any configured default scopes.\"}\n401 is unverified\nunexpected status code returns verification error\n%s domain - '%s'\n%s client_id - '%s'\nclient_secret: '%s'\n\nFromData() unexpected error = %v\nexpected 1 result, got %d\nVerified = %v, want %v\nverification error present = %v, want %v (err = %v)\ndistinct unverified findings both survive\ndomain:token-identity\ndomain:client-id-identity\nexpected both distinct findings to survive cleaning, got %d: %+v\nverified duplicate wins over unverified duplicate with the same identity\nsame-identity\nsame-identity\nexpected the single verified duplicate to win, got %+v\n%s token - '%s'\n%s domain - '%s'\n%s client_id - '%s'\nclient_secret: '%s'\n\nFromData() unexpected error = %v\nexpected 2 results (token + oauth), got %d: %+v\nresult has empty Redacted identity: %+v\nexpected distinct Redacted identities per result, got %v",
+      "results": [
+        {
+          "raw": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "raw_v2": "a254u0kjk-y64jh762weozo374t.okta.com:00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "redacted": "a254u0kjk-y64jh762weozo374t.okta.com:00JI...cSQm",
+          "secret_parts": {
+            "domain": "a254u0kjk-y64jh762weozo374t.okta.com",
+            "token": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm"
+          }
+        },
+        {
+          "raw": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "raw_v2": "acmecorp.okta-emea.com:00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "redacted": "acmecorp.okta-emea.com:00JI...cSQm",
+          "secret_parts": {
+            "domain": "acmecorp.okta-emea.com",
+            "token": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm"
+          }
+        },
+        {
+          "raw": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "raw_v2": "acmecorp.okta-gov.com:00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "redacted": "acmecorp.okta-gov.com:00JI...cSQm",
+          "secret_parts": {
+            "domain": "acmecorp.okta-gov.com",
+            "token": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm"
+          }
+        },
+        {
+          "raw": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "raw_v2": "acmecorp.okta.mil:00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "redacted": "acmecorp.okta.mil:00JI...cSQm",
+          "secret_parts": {
+            "domain": "acmecorp.okta.mil",
+            "token": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm"
+          }
+        },
+        {
+          "raw": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "raw_v2": "acmecorp.oktapreview.com:00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "redacted": "acmecorp.oktapreview.com:00JI...cSQm",
+          "secret_parts": {
+            "domain": "acmecorp.oktapreview.com",
+            "token": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm"
+          }
+        },
+        {
+          "raw": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "raw_v2": "eozo374t.okta.com:00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "redacted": "eozo374t.okta.com:00JI...cSQm",
+          "secret_parts": {
+            "domain": "eozo374t.okta.com",
+            "token": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm"
+          }
+        }
+      ]
+    },
+    {
+      "input": "package okta\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"testing\"\n\n\t\"github.com/google/go-cmp/cmp\"\n\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/common\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/detectors\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\"\n)\n\nvar (\n\tvalidDomain         = \"a254u0kjk-y64jh762weozo374t.okta.com\"\n\tinvalidDomain       = \"a254u0kjk-y64jh762?eozo374t.okta.com\"\n\tvalidToken          = \"00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm\"\n\tinvalidToken        = \"00JIBRGk12UbkjQaaw4L7?Yy9EE8zAEEkIeqGNcSQm\"\n\tvalidClientID       = \"0oakDa9U4UqGWlG6g3Ot\"\n\tinvalidClientID     = \"0obkDa9U4UqGWlG6g3Ot\"\n\tvalidClientSecret   = \"OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW\"\n\tinvalidClientSecret = \"OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3a?\"\n\t// Regression fixtures for a boundary bug where `\\b` around a charset that includes\n\t// '-' either failed to match, or silently dropped a leading/trailing hyphen.\n\tleadingHyphenSecret40  = \"-u8jzPde0IgxLd6GncfBAepfJBd0Kh8oOOL8dKLz\"\n\ttrailingHyphenSecret40 = \"u8jzPde0IgxLd6GncfBAepfJBd0Kh8oOOL8dKLz-\"\n\tleadingHyphenSecret41  = \"-u8jzPde0IgxLd6GncfBAepfJBd0Kh8oOOL8dKLzd\"\n\ttrailingHyphenSecret41 = \"u8jzPde0IgxLd6GncfBAepfJBd0Kh8oOOL8dKLzd-\"\n\tkeyword                = \"okta\"\n\n\t// One fixture per Okta tenant suffix, plus near-misses that must not match.\n\tpreviewDomain = \"acmecorp.oktapreview.com\"\n\temeaDomain    = \"acmecorp.okta-emea.com\"\n\tgovDomain     = \"acmecorp.okta-gov.com\"\n\tmilDomain     = \"acmecorp.okta.mil\"\n\t// okta-dnssec.com is a CNAME target for custom-domain DNSSEC, not a tenant domain.\n\tdnssecDomain = \"acmecorp.okta-dnssec.com\"\n\t// Guards the word boundary after the \"mil\" suffix.\n\tmilitaryDomain = \"acmecorp.okta.military\"\n)\n\nfunc TestOkta_Pattern(t *testing.T) {\n\td := Scanner{}\n\tahoCorasickCore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})\n\ttests := []struct {\n\t\tname  string\n\t\tinput string\n\t\twant  []string\n\t}{\n\t\t{\n\t\t\tname:  \"valid pattern - with keyword okta\",\n\t\t\tinput: fmt.Sprintf(\"%s token - '%s'\\n%s token - '%s'\\n\", keyword, validDomain, keyword, validToken),\n\t\t\twant:  []string{validDomain + \":\" + validToken},\n\t\t},\n\t\t{\n\t\t\tname:  \"invalid pattern\",\n\t\t\tinput: fmt.Sprintf(\"%s token - '%s'\\n%s token - '%s'\\n\", keyword, invalidDomain, keyword, invalidToken),\n\t\t\twant:  []string{},\n\t\t},\n\t\t{\n\t\t\tname:  \"valid pattern - oauth client credentials\",\n\t\t\tinput: fmt.Sprintf(\"%s domain - '%s'\\n%s client_id - '%s'\\nclient_secret: '%s'\\n\", keyword, validDomain, keyword, validClientID, validClientSecret),\n\t\t\twant:  []string{validDomain + \":\" + validClientID + \":\" + validClientSecret},\n\t\t},\n\t\t{\n\t\t\tname:  \"invalid pattern - oauth client credentials\",\n\t\t\tinput: fmt.Sprintf(\"%s domain - '%s'\\n%s client_id - '%s'\\nclient_secret: '%s'\\n\", keyword, validDomain, keyword, invalidClientID, invalidClientSecret),\n\t\t\twant:  []string{},\n\t\t},\n\t\t{\n\t\t\tname:  \"valid pattern - oauth client_secret (40 chars) starting with hyphen\",\n\t\t\tinput: fmt.Sprintf(\"%s domain - '%s'\\n%s client_id - '%s'\\nclient_secret: '%s'\\n\", keyword, validDomain, keyword, validClientID, leadingHyphenSecret40),\n\t\t\twant:  []string{validDomain + \":\" + validClientID + \":\" + leadingHyphenSecret40},\n\t\t},\n\t\t{\n\t\t\tname:  \"valid pattern - oauth client_secret (40 chars) ending with hyphen\",\n\t\t\tinput: fmt.Sprintf(\"%s domain - '%s'\\n%s client_id - '%s'\\nclient_secret: '%s'\\n\", keyword, validDomain, keyword, validClientID, trailingHyphenSecret40),\n\t\t\twant:  []string{validDomain + \":\" + validClientID + \":\" + trailingHyphenSecret40},\n\t\t},\n\t\t{\n\t\t\tname:  \"valid pattern - oauth client_secret (41 chars) starting with hyphen\",\n\t\t\tinput: fmt.Sprintf(\"%s domain - '%s'\\n%s client_id - '%s'\\nclient_secret: '%s'\\n\", keyword, validDomain, keyword, validClientID, leadingHyphenSecret41),\n\t\t\twant:  []string{validDomain + \":\" + validClientID + \":\" + leadingHyphenSecret41},\n\t\t},\n\t\t{\n\t\t\tname:  \"valid pattern - oauth client_secret (41 chars) ending with hyphen\",\n\t\t\tinput: fmt.Sprintf(\"%s domain - '%s'\\n%s client_id - '%s'\\nclient_secret: '%s'\\n\", keyword, validDomain, keyword, validClientID, trailingHyphenSecret41),\n\t\t\twant:  []string{validDomain + \":\" + validClientID + \":\" + trailingHyphenSecret41},\n\t\t},\n\t\t{\n\t\t\tname:  \"valid pattern - token with oktapreview.com domain\",\n\t\t\tinput: fmt.Sprintf(\"%s token - '%s'\\n%s token - '%s'\\n\", keyword, previewDomain, keyword, validToken),\n\t\t\twant:  []string{previewDomain + \":\" + validToken},\n\t\t},\n\t\t{\n\t\t\tname:  \"valid pattern - token with okta-emea.com domain\",\n\t\t\tinput: fmt.Sprintf(\"%s token - '%s'\\n%s token - '%s'\\n\", keyword, emeaDomain, keyword, validToken),\n\t\t\twant:  []string{emeaDomain + \":\" + validToken},\n\t\t},\n\t\t{\n\t\t\tname:  \"valid pattern - token with okta-gov.com domain\",\n\t\t\tinput: fmt.Sprintf(\"%s token - '%s'\\n%s token - '%s'\\n\", keyword, govDomain, keyword, validToken),\n\t\t\twant:  []string{govDomain + \":\" + validToken},\n\t\t},\n\t\t{\n\t\t\tname:  \"valid pattern - token with okta.mil domain\",\n\t\t\tinput: fmt.Sprintf(\"%s token - '%s'\\n%s token - '%s'\\n\", keyword, milDomain, keyword, validToken),\n\t\t\twant:  []string{milDomain + \":\" + validToken},\n\t\t},\n\t\t{\n\t\t\tname:  \"valid pattern - oauth client credentials with okta-gov.com domain\",\n\t\t\tinput: fmt.Sprintf(\"%s domain - '%s'\\n%s client_id - '%s'\\nclient_secret: '%s'\\n\", keyword, govDomain, keyword, validClientID, validClientSecret),\n\t\t\twant:  []string{govDomain + \":\" + validClientID + \":\" + validClientSecret},\n\t\t},\n\t\t{\n\t\t\tname:  \"valid pattern - oauth client credentials with okta.mil domain\",\n\t\t\tinput: fmt.Sprintf(\"%s domain - '%s'\\n%s client_id - '%s'\\nclient_secret: '%s'\\n\", keyword, milDomain, keyword, validClientID, validClientSecret),\n\t\t\twant:  []string{milDomain + \":\" + validClientID + \":\" + validClientSecret},\n\t\t},\n\t\t{\n\t\t\tname:  \"valid pattern - oauth client credentials under username/password keys\",\n\t\t\tinput: fmt.Sprintf(\"okta.issuer=https://%s/oauth2/default\\nokta.username=%s\\nokta.password=%s\\n\", validDomain, validClientID, validClientSecret),\n\t\t\twant:  []string{validDomain + \":\" + validClientID + \":\" + validClientSecret},\n\t\t},\n\t\t{\n\t\t\tname:  \"valid pattern - oauth client credentials under OKTA_USERNAME/OKTA_PASSWORD env vars\",\n\t\t\tinput: fmt.Sprintf(\"OKTA_ISSUER=https://%s/oauth2/default\\nOKTA_USERNAME=%s\\nOKTA_PASSWORD=%s\\n\", validDomain, validClientID, validClientSecret),\n\t\t\twant:  []string{validDomain + \":\" + validClientID + \":\" + validClientSecret},\n\t\t},\n\t\t{\n\t\t\tname:  \"valid pattern - oauth client credentials under okta-username/okta-password keys\",\n\t\t\tinput: fmt.Sprintf(\"okta-issuer: https://%s/oauth2/default\\nokta-username: %s\\nokta-password: %s\\n\", validDomain, validClientID, validClientSecret),\n\t\t\twant:  []string{validDomain + \":\" + validClientID + \":\" + validClientSecret},\n\t\t},\n\t\t{\n\t\t\tname:  \"invalid pattern - bare password key is not a client secret label\",\n\t\t\tinput: fmt.Sprintf(\"okta.issuer=https://%s/oauth2/default\\nokta.username=%s\\npassword=%s\\n\", validDomain, validClientID, validClientSecret),\n\t\t\twant:  []string{},\n\t\t},\n\t\t{\n\t\t\tname:  \"invalid pattern - okta/password separator must be '.', '_', or '-'\",\n\t\t\tinput: fmt.Sprintf(\"okta.issuer=https://%s/oauth2/default\\nokta.username=%s\\noktaXpassword=%s\\n\", validDomain, validClientID, validClientSecret),\n\t\t\twant:  []string{},\n\t\t},\n\t\t{\n\t\t\tname:  \"invalid pattern - short password value is not a client secret\",\n\t\t\tinput: fmt.Sprintf(\"okta.issuer=https://%s/oauth2/default\\nokta.username=%s\\nokta.password=hunter2\\n\", validDomain, validClientID),\n\t\t\twant:  []string{},\n\t\t},\n\t\t{\n\t\t\tname:  \"invalid pattern - okta-dnssec.com is not a tenant domain\",\n\t\t\tinput: fmt.Sprintf(\"%s token - '%s'\\n%s token - '%s'\\n\", keyword, dnssecDomain, keyword, validToken),\n\t\t\twant:  []string{},\n\t\t},\n\t\t{\n\t\t\tname:  \"invalid pattern - okta.mil suffix must end at a word boundary\",\n\t\t\tinput: fmt.Sprintf(\"%s token - '%s'\\n%s token - '%s'\\n\", keyword, militaryDomain, keyword, validToken),\n\t\t\twant:  []string{},\n\t\t},\n\t}\n\n\tfor _, test := range tests {\n\t\tt.Run(test.name, func(t *testing.T) {\n\t\t\tmatchedDetectors := ahoCorasickCore.FindDetectorMatches([]byte(test.input))\n\t\t\tif len(matchedDetectors) == 0 {\n\t\t\t\tt.Errorf(\"keywords '%v' not matched by: %s\", d.Keywords(), test.input)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tresults, err := d.FromData(context.Background(), false, []byte(test.input))\n\t\t\tif err != nil {\n\t\t\t\tt.Errorf(\"error = %v\", err)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tif len(results) != len(test.want) {\n\t\t\t\tif len(results) == 0 {\n\t\t\t\t\tt.Errorf(\"did not receive result\")\n\t\t\t\t} else {\n\t\t\t\t\tt.Errorf(\"expected %d results, only received %d\", len(test.want), len(results))\n\t\t\t\t}\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tactual := make(map[string]struct{}, len(results))\n\t\t\tfor _, r := range results {\n\t\t\t\tif len(r.RawV2) > 0 {\n\t\t\t\t\tactual[string(r.RawV2)] = struct{}{}\n\t\t\t\t} else {\n\t\t\t\t\tactual[string(r.Raw)] = struct{}{}\n\t\t\t\t}\n\t\t\t}\n\t\t\texpected := make(map[string]struct{}, len(test.want))\n\t\t\tfor _, v := range test.want {\n\t\t\t\texpected[v] = struct{}{}\n\t\t\t}\n\n\t\t\tif diff := cmp.Diff(expected, actual); diff != \"\" {\n\t\t\t\tt.Errorf(\"%s diff: (-want +got)\\n%s\", test.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n\nfunc TestOkta_OAuthVerification(t *testing.T) {\n\ttests := []struct {\n\t\tname         string\n\t\tstatusCode   int\n\t\tbody         string\n\t\twantVerified bool\n\t\twantErr      bool\n\t}{\n\t\t{\n\t\t\tname:         \"200 OK with access token is verified\",\n\t\t\tstatusCode:   200,\n\t\t\tbody:         `{\"access_token\":\"eyJhbGciOiJIUzI1NiJ9...\",\"token_type\":\"Bearer\",\"expires_in\":3600}`,\n\t\t\twantVerified: true,\n\t\t},\n\t\t{\n\t\t\tname:         \"400 unauthorized_client (valid secret, grant type not enabled) is verified\",\n\t\t\tstatusCode:   400,\n\t\t\tbody:         `{\"error\":\"unauthorized_client\",\"error_description\":\"The client is not authorized to use the provided grant type.\"}`,\n\t\t\twantVerified: true,\n\t\t},\n\t\t{\n\t\t\tname:         \"400 invalid_client (wrong secret) is unverified\",\n\t\t\tstatusCode:   400,\n\t\t\tbody:         `{\"error\":\"invalid_client\",\"error_description\":\"The client secret supplied for a confidential client is invalid.\"}`,\n\t\t\twantVerified: false,\n\t\t},\n\t\t{\n\t\t\tname:         \"400 invalid_client (nonexistent client id) is unverified\",\n\t\t\tstatusCode:   400,\n\t\t\tbody:         `{\"errorCode\":\"invalid_client\",\"errorSummary\":\"Invalid value for 'client_id' parameter.\"}`,\n\t\t\twantVerified: false,\n\t\t},\n\t\t{\n\t\t\tname:         \"400 without recognized keyword (e.g. invalid_scope) returns verification error\",\n\t\t\tstatusCode:   400,\n\t\t\tbody:         `{\"error\":\"invalid_scope\",\"error_description\":\"The authorization server resource does not have any configured default scopes.\"}`,\n\t\t\twantVerified: false,\n\t\t\twantErr:      true,\n\t\t},\n\t\t{\n\t\t\tname:         \"401 is unverified\",\n\t\t\tstatusCode:   401,\n\t\t\tbody:         ``,\n\t\t\twantVerified: false,\n\t\t},\n\t\t{\n\t\t\tname:         \"unexpected status code returns verification error\",\n\t\t\tstatusCode:   500,\n\t\t\tbody:         ``,\n\t\t\twantVerified: false,\n\t\t\twantErr:      true,\n\t\t},\n\t}\n\n\tfor _, test := range tests {\n\t\tt.Run(test.name, func(t *testing.T) {\n\t\t\ts := Scanner{client: common.ConstantResponseHttpClient(test.statusCode, test.body)}\n\t\t\tdata := []byte(fmt.Sprintf(\"%s domain - '%s'\\n%s client_id - '%s'\\nclient_secret: '%s'\\n\", keyword, validDomain, keyword, validClientID, validClientSecret))\n\n\t\t\tresults, err := s.FromData(context.Background(), true, data)\n\t\t\tif err != nil {\n\t\t\t\tt.Fatalf(\"FromData() unexpected error = %v\", err)\n\t\t\t}\n\t\t\tif len(results) != 1 {\n\t\t\t\tt.Fatalf(\"expected 1 result, got %d\", len(results))\n\t\t\t}\n\n\t\t\tif results[0].Verified != test.wantVerified {\n\t\t\t\tt.Errorf(\"Verified = %v, want %v\", results[0].Verified, test.wantVerified)\n\t\t\t}\n\t\t\tif gotErr := results[0].VerificationError() != nil; gotErr != test.wantErr {\n\t\t\t\tt.Errorf(\"verification error present = %v, want %v (err = %v)\", gotErr, test.wantErr, results[0].VerificationError())\n\t\t\t}\n\t\t})\n\t}\n}\n\n// TestOkta_CleanResults is a regression test: the generic detectors.CleanResults\n// collapses an entire result set down to results[:1] whenever nothing verifies, which\n// would silently drop a real OAuth client_secret finding in favor of an unrelated\n// unverified SSWS-token finding from the same chunk (or vice versa). Okta's custom\n// CleanResults must instead keep one result per distinct secret identity (Redacted).\nfunc TestOkta_CleanResults(t *testing.T) {\n\ts := Scanner{}\n\n\tt.Run(\"distinct unverified findings both survive\", func(t *testing.T) {\n\t\ttokenResult := detectors.Result{Redacted: \"domain:token-identity\", Raw: []byte(validToken)}\n\t\toauthResult := detectors.Result{Redacted: \"domain:client-id-identity\", Raw: []byte(validClientSecret)}\n\n\t\tcleaned := s.CleanResults([]detectors.Result{tokenResult, oauthResult}, true)\n\t\tif len(cleaned) != 2 {\n\t\t\tt.Fatalf(\"expected both distinct findings to survive cleaning, got %d: %+v\", len(cleaned), cleaned)\n\t\t}\n\t})\n\n\tt.Run(\"verified duplicate wins over unverified duplicate with the same identity\", func(t *testing.T) {\n\t\tunverifiedDup := detectors.Result{Redacted: \"same-identity\", Verified: false, Raw: []byte(\"a\")}\n\t\tverifiedDup := detectors.Result{Redacted: \"same-identity\", Verified: true, Raw: []byte(\"b\")}\n\n\t\tcleaned := s.CleanResults([]detectors.Result{unverifiedDup, verifiedDup}, true)\n\t\tif len(cleaned) != 1 || !cleaned[0].Verified {\n\t\t\tt.Fatalf(\"expected the single verified duplicate to win, got %+v\", cleaned)\n\t\t}\n\t})\n}\n\n// TestOkta_FromData_DistinctRedacted confirms FromData itself assigns non-empty,\n// distinct Redacted identities to the token and OAuth result shapes, which is what\n// TestOkta_CleanResults relies on to avoid conflating unrelated findings.\nfunc TestOkta_FromData_DistinctRedacted(t *testing.T) {\n\td := Scanner{}\n\tdata := []byte(fmt.Sprintf(\n\t\t\"%s token - '%s'\\n%s domain - '%s'\\n%s client_id - '%s'\\nclient_secret: '%s'\\n\",\n\t\tkeyword, validToken, keyword, validDomain, keyword, validClientID, validClientSecret,\n\t))\n\n\tresults, err := d.FromData(context.Background(), false, data)\n\tif err != nil {\n\t\tt.Fatalf(\"FromData() unexpected error = %v\", err)\n\t}\n\tif len(results) != 2 {\n\t\tt.Fatalf(\"expected 2 results (token + oauth), got %d: %+v\", len(results), results)\n\t}\n\n\tseen := make(map[string]struct{}, len(results))\n\tfor _, r := range results {\n\t\tif r.Redacted == \"\" {\n\t\t\tt.Errorf(\"result has empty Redacted identity: %+v\", r)\n\t\t}\n\t\tseen[r.Redacted] = struct{}{}\n\t}\n\tif len(seen) != len(results) {\n\t\tt.Errorf(\"expected distinct Redacted identities per result, got %v\", seen)\n\t}\n}\n",
+      "results": [
+        {
+          "raw": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "raw_v2": "a254u0kjk-y64jh762weozo374t.okta.com:00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "redacted": "a254u0kjk-y64jh762weozo374t.okta.com:00JI...cSQm",
+          "secret_parts": {
+            "domain": "a254u0kjk-y64jh762weozo374t.okta.com",
+            "token": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm"
+          }
+        },
+        {
+          "raw": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "raw_v2": "acmecorp.okta-emea.com:00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "redacted": "acmecorp.okta-emea.com:00JI...cSQm",
+          "secret_parts": {
+            "domain": "acmecorp.okta-emea.com",
+            "token": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm"
+          }
+        },
+        {
+          "raw": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "raw_v2": "acmecorp.okta-gov.com:00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "redacted": "acmecorp.okta-gov.com:00JI...cSQm",
+          "secret_parts": {
+            "domain": "acmecorp.okta-gov.com",
+            "token": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm"
+          }
+        },
+        {
+          "raw": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "raw_v2": "acmecorp.okta.mil:00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "redacted": "acmecorp.okta.mil:00JI...cSQm",
+          "secret_parts": {
+            "domain": "acmecorp.okta.mil",
+            "token": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm"
+          }
+        },
+        {
+          "raw": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "raw_v2": "acmecorp.oktapreview.com:00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "redacted": "acmecorp.oktapreview.com:00JI...cSQm",
+          "secret_parts": {
+            "domain": "acmecorp.oktapreview.com",
+            "token": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm"
+          }
+        },
+        {
+          "raw": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "raw_v2": "eozo374t.okta.com:00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm",
+          "redacted": "eozo374t.okta.com:00JI...cSQm",
+          "secret_parts": {
+            "domain": "eozo374t.okta.com",
+            "token": "00JIBRGk12UbkjQaaw4L7VYy9EE8zAEEkIeqGNcSQm"
+          }
+        },
+        {
+          "raw": "OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+          "raw_v2": "a254u0kjk-y64jh762weozo374t.okta.com:0oakDa9U4UqGWlG6g3Ot:OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+          "redacted": "a254u0kjk-y64jh762weozo374t.okta.com:0oakDa9U4UqGWlG6g3Ot",
+          "secret_parts": {
+            "client_id": "0oakDa9U4UqGWlG6g3Ot",
+            "client_secret": "OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+            "domain": "a254u0kjk-y64jh762weozo374t.okta.com"
+          }
+        },
+        {
+          "raw": "OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+          "raw_v2": "acmecorp.okta-emea.com:0oakDa9U4UqGWlG6g3Ot:OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+          "redacted": "acmecorp.okta-emea.com:0oakDa9U4UqGWlG6g3Ot",
+          "secret_parts": {
+            "client_id": "0oakDa9U4UqGWlG6g3Ot",
+            "client_secret": "OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+            "domain": "acmecorp.okta-emea.com"
+          }
+        },
+        {
+          "raw": "OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+          "raw_v2": "acmecorp.okta-gov.com:0oakDa9U4UqGWlG6g3Ot:OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+          "redacted": "acmecorp.okta-gov.com:0oakDa9U4UqGWlG6g3Ot",
+          "secret_parts": {
+            "client_id": "0oakDa9U4UqGWlG6g3Ot",
+            "client_secret": "OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+            "domain": "acmecorp.okta-gov.com"
+          }
+        },
+        {
+          "raw": "OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+          "raw_v2": "acmecorp.okta.mil:0oakDa9U4UqGWlG6g3Ot:OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+          "redacted": "acmecorp.okta.mil:0oakDa9U4UqGWlG6g3Ot",
+          "secret_parts": {
+            "client_id": "0oakDa9U4UqGWlG6g3Ot",
+            "client_secret": "OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+            "domain": "acmecorp.okta.mil"
+          }
+        },
+        {
+          "raw": "OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+          "raw_v2": "acmecorp.oktapreview.com:0oakDa9U4UqGWlG6g3Ot:OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+          "redacted": "acmecorp.oktapreview.com:0oakDa9U4UqGWlG6g3Ot",
+          "secret_parts": {
+            "client_id": "0oakDa9U4UqGWlG6g3Ot",
+            "client_secret": "OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+            "domain": "acmecorp.oktapreview.com"
+          }
+        },
+        {
+          "raw": "OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+          "raw_v2": "eozo374t.okta.com:0oakDa9U4UqGWlG6g3Ot:OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+          "redacted": "eozo374t.okta.com:0oakDa9U4UqGWlG6g3Ot",
+          "secret_parts": {
+            "client_id": "0oakDa9U4UqGWlG6g3Ot",
+            "client_secret": "OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIAoCLrZ3aW",
+            "domain": "eozo374t.okta.com"
+          }
+        }
+      ]
+    }
+  ]
+}

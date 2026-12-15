@@ -1,0 +1,15 @@
+{
+  "Signupgenius": [
+    {
+      "input": "signupgenius = kARx6uGgPqBkho0jzPNfgnAduN3hDjBY",
+      "results": [
+        {
+          "raw": "kARx6uGgPqBkho0jzPNfgnAduN3hDjBY",
+          "secret_parts": {
+            "key": "kARx6uGgPqBkho0jzPNfgnAduN3hDjBY"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "RechargePayments": [
+    {
+      "input": "FCd1AAaD6EF3D4bCFdaB9c831cBc0d57",
+      "results": [
+        {
+          "raw": "FCd1AAaD6EF3D4bCFdaB9c831cBc0d57",
+          "secret_parts": {
+            "key": "FCd1AAaD6EF3D4bCFdaB9c831cBc0d57"
+          }
+        }
+      ]
+    },
+    {
+      "input": "09ECafFABafCeDec29b51B425E1Ed5BC70c6C88c8CeddDe0ba7ab0Af",
+      "results": [
+        {
+          "raw": "09ECafFABafCeDec29b51B425E1Ed5BC70c6C88c8CeddDe0ba7ab0Af",
+          "secret_parts": {
+            "key": "09ECafFABafCeDec29b51B425E1Ed5BC70c6C88c8CeddDe0ba7ab0Af"
+          }
+        }
+      ]
+    },
+    {
+      "input": "sk_test_3x3_2fbA8B8f75b3f74D3caEF6ec023c3AAbbe48Edcc2393dc343688Dfa8bbcb141f",
+      "results": [
+        {
+          "raw": "sk_test_3x3_2fbA8B8f75b3f74D3caEF6ec023c3AAbbe48Edcc2393dc343688Dfa8bbcb141f",
+          "secret_parts": {
+            "key": "sk_test_3x3_2fbA8B8f75b3f74D3caEF6ec023c3AAbbe48Edcc2393dc343688Dfa8bbcb141f"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nsk_test_3x3_2fbA8B8f75b3f74D3caEF6ec023c3AAbbe48Edcc2393dc343688Dfa8bbcb141f\nsk_test_3x3_?fbA8B8f75b3f74D3caEF6ec023c3AAbbe48Edcc2393dc343688Dfa8bbcb141f\n09ECafFABafCeDec29b51B425E1Ed5BC70c6C88c8CeddDe0ba7ab0Af\n0?ECafFABafCeDec29b51B425E1Ed5BC70c6C88c8CeddDe0ba7ab0Af\nFCd1AAaD6EF3D4bCFdaB9c831cBc0d57\nF?d1AAaD6EF3D4bCFdaB9c831cBc0d57\nrechargepayments\nvalid pattern - with keyword rechargepayments\n%s token - '%s'\n%s token - '%s'\n%s token - '%s'\n\ninvalid pattern\n%s token - '%s'\n%s token - '%s'\n%s token - '%s'\n\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "09ECafFABafCeDec29b51B425E1Ed5BC70c6C88c8CeddDe0ba7ab0Af",
+          "secret_parts": {
+            "key": "09ECafFABafCeDec29b51B425E1Ed5BC70c6C88c8CeddDe0ba7ab0Af"
+          }
+        },
+        {
+          "raw": "FCd1AAaD6EF3D4bCFdaB9c831cBc0d57",
+          "secret_parts": {
+            "key": "FCd1AAaD6EF3D4bCFdaB9c831cBc0d57"
+          }
+        },
+        {
+          "raw": "sk_test_3x3_2fbA8B8f75b3f74D3caEF6ec023c3AAbbe48Edcc2393dc343688Dfa8bbcb141f",
+          "secret_parts": {
+            "key": "sk_test_3x3_2fbA8B8f75b3f74D3caEF6ec023c3AAbbe48Edcc2393dc343688Dfa8bbcb141f"
+          }
+        }
+      ]
+    }
+  ]
+}

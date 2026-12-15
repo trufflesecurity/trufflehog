@@ -1,0 +1,43 @@
+{
+  "CurrentsAPI": [
+    {
+      "input": "currentsapi = -WE1-BwePKJJwiRN0lZ_qBe4WpZpgeAeYy281o5nImlhqaxG",
+      "results": [
+        {
+          "raw": "-WE1-BwePKJJwiRN0lZ_qBe4WpZpgeAeYy281o5nImlhqaxG",
+          "secret_parts": {
+            "key": "-WE1-BwePKJJwiRN0lZ_qBe4WpZpgeAeYy281o5nImlhqaxG"
+          }
+        }
+      ]
+    },
+    {
+      "input": "currentsapi = P1ctBOMKKnSnc43K6z5E1IiPp0Q46BTrf62UHJBTcC2qkCGE",
+      "results": [
+        {
+          "raw": "P1ctBOMKKnSnc43K6z5E1IiPp0Q46BTrf62UHJBTcC2qkCGE",
+          "secret_parts": {
+            "key": "P1ctBOMKKnSnc43K6z5E1IiPp0Q46BTrf62UHJBTcC2qkCGE"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\t\t# Configuration File: config.yaml\n\t\t\t\t\tdatabase:\n\t\t\t\t\t\thost: $DB_HOST\n\t\t\t\t\t\tport: $DB_PORT\n\t\t\t\t\t\tusername: $DB_USERNAME\n\t\t\t\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\t\t\t\tapi:\n\t\t\t\t\t\tauth_type: \"\"\n\t\t\t\t\t\tin: \"Header\"\n\t\t\t\t\t\tcurrentsapi_key: \"P1ctBOMKKnSnc43K6z5E1IiPp0Q46BTrf62UHJBTcC2qkCGE\"\n\t\t\t\t\t\tbase_url: \"https://api.example.com/v1/user\"\n\n\t\t\t\t\t# Notes:\n\t\t\t\t\t# - Remember to rotate the secret every 90 days.\n\t\t\t\t\t# - The above credentials should only be used in a secure environment.\n\t\t\t\t\nP1ctBOMKKnSnc43K6z5E1IiPp0Q46BTrf62UHJBTcC2qkCGE\nvalid pattern\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{currentsapi}</id>\n  \t\t\t\t\t<secret>{AQAAABAAA -WE1-BwePKJJwiRN0lZ_qBe4WpZpgeAeYy281o5nImlhqaxG}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\n-WE1-BwePKJJwiRN0lZ_qBe4WpZpgeAeYy281o5nImlhqaxG\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "-WE1-BwePKJJwiRN0lZ_qBe4WpZpgeAeYy281o5nImlhqaxG",
+          "secret_parts": {
+            "key": "-WE1-BwePKJJwiRN0lZ_qBe4WpZpgeAeYy281o5nImlhqaxG"
+          }
+        },
+        {
+          "raw": "P1ctBOMKKnSnc43K6z5E1IiPp0Q46BTrf62UHJBTcC2qkCGE",
+          "secret_parts": {
+            "key": "P1ctBOMKKnSnc43K6z5E1IiPp0Q46BTrf62UHJBTcC2qkCGE"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "Copper": [
+    {
+      "input": "\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tauth_type: \"\"\n\t\t\tin: \"Header\"\n\t\t\tcopper_email: \"s0ovh@P8I~p3\"\n\t\t\tcopper_token: \"noqs39jzqaegbam2k6mai9ov1uwsl21y\"\n\t\t\tbase_url: \"https://api.example.com/v1/user\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t",
+      "results": [
+        {
+          "raw": "noqs39jzqaegbam2k6mai9ov1uwsl21y",
+          "raw_v2": "noqs39jzqaegbam2k6mai9ov1uwsl21ys0ovh@P8I~p3",
+          "secret_parts": {
+            "id": "s0ovh@P8I~p3",
+            "key": "noqs39jzqaegbam2k6mai9ov1uwsl21y"
+          }
+        }
+      ]
+    }
+  ]
+}

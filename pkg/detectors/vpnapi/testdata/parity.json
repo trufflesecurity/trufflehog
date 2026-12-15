@@ -1,0 +1,15 @@
+{
+  "Vpnapi": [
+    {
+      "input": "vpnapi = LAqmsNMbdWkEmZW053axrvWTUKVRbcKN",
+      "results": [
+        {
+          "raw": "LAqmsNMbdWkEmZW053axrvWTUKVRbcKN",
+          "secret_parts": {
+            "key": "LAqmsNMbdWkEmZW053axrvWTUKVRbcKN"
+          }
+        }
+      ]
+    }
+  ]
+}

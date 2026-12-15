@@ -1,0 +1,17 @@
+{
+  "Roaring": [
+    {
+      "input": "roaring = XqTQqnAkyH6We_TEK1CRjhwRV51h",
+      "results": [
+        {
+          "raw": "XqTQqnAkyH6We_TEK1CRjhwRV51h",
+          "raw_v2": "XqTQqnAkyH6We_TEK1CRjhwRV51hXqTQqnAkyH6We_TEK1CRjhwRV51h",
+          "secret_parts": {
+            "client_id": "XqTQqnAkyH6We_TEK1CRjhwRV51h",
+            "client_secret": "XqTQqnAkyH6We_TEK1CRjhwRV51h"
+          }
+        }
+      ]
+    }
+  ]
+}

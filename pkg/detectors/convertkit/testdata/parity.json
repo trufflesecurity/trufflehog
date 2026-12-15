@@ -1,0 +1,15 @@
+{
+  "Convertkit": [
+    {
+      "input": "convertkit = hfCnuVcYOgiRjlDEmAoRbN",
+      "results": [
+        {
+          "raw": "hfCnuVcYOgiRjlDEmAoRbN",
+          "secret_parts": {
+            "key": "hfCnuVcYOgiRjlDEmAoRbN"
+          }
+        }
+      ]
+    }
+  ]
+}

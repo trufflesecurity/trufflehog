@@ -1,0 +1,15 @@
+{
+  "CloudflareApiToken/v1": [
+    {
+      "input": "cloudflare = kOjD1yceduu2jxL2uuwT9dkOIudU3_54sLCEud6j",
+      "results": [
+        {
+          "raw": "kOjD1yceduu2jxL2uuwT9dkOIudU3_54sLCEud6j",
+          "secret_parts": {
+            "key": "kOjD1yceduu2jxL2uuwT9dkOIudU3_54sLCEud6j"
+          }
+        }
+      ]
+    }
+  ]
+}

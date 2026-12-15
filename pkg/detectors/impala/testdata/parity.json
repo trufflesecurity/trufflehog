@@ -1,0 +1,15 @@
+{
+  "Impala": [
+    {
+      "input": "impala = 2MitCEv5ZAguR57EJkD7deNBssSC0lNr897akiBb9cEMoi",
+      "results": [
+        {
+          "raw": "2MitCEv5ZAguR57EJkD7deNBssSC0lNr897akiBb9cEMoi",
+          "secret_parts": {
+            "key": "2MitCEv5ZAguR57EJkD7deNBssSC0lNr897akiBb9cEMoi"
+          }
+        }
+      ]
+    }
+  ]
+}

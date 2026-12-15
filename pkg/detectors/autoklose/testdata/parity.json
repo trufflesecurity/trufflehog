@@ -1,0 +1,43 @@
+{
+  "Autoklose": [
+    {
+      "input": "autoklose = KRXaU9GK3f9yHG1FS-mbwhsIXdW22epH",
+      "results": [
+        {
+          "raw": "KRXaU9GK3f9yHG1FS-mbwhsIXdW22epH",
+          "secret_parts": {
+            "key": "KRXaU9GK3f9yHG1FS-mbwhsIXdW22epH"
+          }
+        }
+      ]
+    },
+    {
+      "input": "autoklose = Z6Q4KENlmgGJT-M-BLoup9Dmyj2YVC-I",
+      "results": [
+        {
+          "raw": "Z6Q4KENlmgGJT-M-BLoup9Dmyj2YVC-I",
+          "secret_parts": {
+            "key": "Z6Q4KENlmgGJT-M-BLoup9Dmyj2YVC-I"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\t[INFO] Sending request to the autoklose API\n\t\t\t\t[DEBUG] Using Key=KRXaU9GK3f9yHG1FS-mbwhsIXdW22epH\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\nKRXaU9GK3f9yHG1FS-mbwhsIXdW22epH\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{autoklose}</id>\n  \t\t\t\t\t<secret>{AQAAABAAA Z6Q4KENlmgGJT-M-BLoup9Dmyj2YVC-I}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\nZ6Q4KENlmgGJT-M-BLoup9Dmyj2YVC-I\ninvalid pattern\n\n\t\t\t\t[INFO] Sending request to the autoklose API\n\t\t\t\t[DEBUG] Using Key=KRXaU9GK3f[yHG1FS$]bwhsIXdW22epH\n\t\t\t\t[ERROR] Response received: 401 UnAuthorized\n\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "KRXaU9GK3f9yHG1FS-mbwhsIXdW22epH",
+          "secret_parts": {
+            "key": "KRXaU9GK3f9yHG1FS-mbwhsIXdW22epH"
+          }
+        },
+        {
+          "raw": "Z6Q4KENlmgGJT-M-BLoup9Dmyj2YVC-I",
+          "secret_parts": {
+            "key": "Z6Q4KENlmgGJT-M-BLoup9Dmyj2YVC-I"
+          }
+        }
+      ]
+    }
+  ]
+}

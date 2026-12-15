@@ -1,0 +1,17 @@
+{
+  "SatismeterProjectkey": [
+    {
+      "input": "\n\t\tsatismeter_project = satismeter12345678901234 \n\t\tsatusmeter_token = VVVCVDXuoVwRFAKEiCseXmDiaC32jq7x\n\t",
+      "results": [
+        {
+          "raw": "satismeter12345678901234",
+          "raw_v2": "satismeter12345678901234VVVCVDXuoVwRFAKEiCseXmDiaC32jq7x",
+          "secret_parts": {
+            "project_id": "satismeter12345678901234",
+            "token": "VVVCVDXuoVwRFAKEiCseXmDiaC32jq7x"
+          }
+        }
+      ]
+    }
+  ]
+}

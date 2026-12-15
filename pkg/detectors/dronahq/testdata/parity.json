@@ -1,0 +1,15 @@
+{
+  "DronaHQ": [
+    {
+      "input": "dronahq = 5j5jvhn9hm6qojajn61pe1ccqly424lrd0g41vbh6wwscer3pa",
+      "results": [
+        {
+          "raw": "5j5jvhn9hm6qojajn61pe1ccqly424lrd0g41vbh6wwscer3pa",
+          "secret_parts": {
+            "key": "5j5jvhn9hm6qojajn61pe1ccqly424lrd0g41vbh6wwscer3pa"
+          }
+        }
+      ]
+    }
+  ]
+}

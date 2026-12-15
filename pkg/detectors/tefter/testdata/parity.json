@@ -1,0 +1,15 @@
+{
+  "Tefter": [
+    {
+      "input": "tefter = gnKLZ6PNGylpRrrJjiWe",
+      "results": [
+        {
+          "raw": "gnKLZ6PNGylpRrrJjiWe",
+          "secret_parts": {
+            "key": "gnKLZ6PNGylpRrrJjiWe"
+          }
+        }
+      ]
+    }
+  ]
+}

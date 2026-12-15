@@ -1,0 +1,43 @@
+{
+  "Box": [
+    {
+      "input": "box = Dxb2zNdFF2QTSMwrZJnoeD54Dc4zZAIW",
+      "results": [
+        {
+          "raw": "Dxb2zNdFF2QTSMwrZJnoeD54Dc4zZAIW",
+          "secret_parts": {
+            "key": "Dxb2zNdFF2QTSMwrZJnoeD54Dc4zZAIW"
+          }
+        }
+      ]
+    },
+    {
+      "input": "box = Ogowv5cj5AJJjO5F3daNHbKJDdPud0CZ",
+      "results": [
+        {
+          "raw": "Ogowv5cj5AJJjO5F3daNHbKJDdPud0CZ",
+          "secret_parts": {
+            "key": "Ogowv5cj5AJJjO5F3daNHbKJDdPud0CZ"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\t[INFO] request received to fetch box data\n\t\t\t\t[INFO] sending API request to box API\n\t\t\t\t[DEBUG] using Key=Ogowv5cj5AJJjO5F3daNHbKJDdPud0CZ\n\t\t\t\t[DEBUG] request sent successfully\n\t\t\t\t[INFO] response received: 200 OK\n\t\t\t\t[DEBUG] fetch data from the database for ID Qje1HjJmgrNzOQpQZROEeYjmHbD2qdFF\n\t\t\t\t[INFO] data returned\n\t\t\t\nOgowv5cj5AJJjO5F3daNHbKJDdPud0CZ\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{box}</id>\n  \t\t\t\t\t<secret>{box AQAAABAAA Dxb2zNdFF2QTSMwrZJnoeD54Dc4zZAIW}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\nDxb2zNdFF2QTSMwrZJnoeD54Dc4zZAIW\ninvalid pattern\n\n\t\t\t\t[INFO] request received to fetch box data\n\t\t\t\t[INFO] sending API request to box API\n\t\t\t\t[DEBUG] using Key=Ogow-v5cj-5AJJ-jO5F-3daN-HbKJ-DdPu-d0CZ\n\t\t\t\t[DEBUG] request sent successfully\n\t\t\t\t[ERROR] response received: 401 UnAuthorized\n\t\t\t\t[INFO] nothing to return\n\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "Dxb2zNdFF2QTSMwrZJnoeD54Dc4zZAIW",
+          "secret_parts": {
+            "key": "Dxb2zNdFF2QTSMwrZJnoeD54Dc4zZAIW"
+          }
+        },
+        {
+          "raw": "Ogowv5cj5AJJjO5F3daNHbKJDdPud0CZ",
+          "secret_parts": {
+            "key": "Ogowv5cj5AJJjO5F3daNHbKJDdPud0CZ"
+          }
+        }
+      ]
+    }
+  ]
+}

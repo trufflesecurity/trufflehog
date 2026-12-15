@@ -1,0 +1,47 @@
+{
+  "Github/v2": [
+    {
+      "input": "ghs_RWGUZ6kS8_Ut7PbtR72k2miJwwYtxkpe8mOpT8feAWYZcwz43PxBVGCNATnycaQV9VUlPJe1uST5Xen7d3uZ5lilVlEVvT9AbxnhURdT3OzPtCvXydIrvE4LrDO",
+      "results": [
+        {
+          "raw": "ghs_RWGUZ6kS8_Ut7PbtR72k2miJwwYtxkpe8mOpT8feAWYZcwz43PxBVGCNATnycaQV9VUlPJe1uST5Xen7d3uZ5lilVlEVvT9AbxnhURdT3OzPtCvXydIrvE4LrDO",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/github/",
+            "token_type": "GitHub App Server-to-Server (installation) Token",
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "ghs_RWGUZ6kS8_Ut7PbtR72k2miJwwYtxkpe8mOpT8feAWYZcwz43PxBVGCNATnycaQV9VUlPJe1uST5Xen7d3uZ5lilVlEVvT9AbxnhURdT3OzPtCvXydIrvE4LrDO"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/wasilibs/go-re2\ngithub.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\n[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"Github\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"github_secret\": \"ghs_RWGUZ6kS8_Ut7PbtR72k2miJwwYtxkpe8mOpT8feAWYZcwz43PxBVGCNATnycaQV9VUlPJe1uST5Xen7d3uZ5lilVlEVvT9AbxnhURdT3OzPtCvXydIrvE4LrDO\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]\nghs_RWGUZ6kS8_Ut7PbtR72k2miJwwYtxkpe8mOpT8feAWYZcwz43PxBVGCNATnycaQV9VUlPJe1uST5Xen7d3uZ5lilVlEVvT9AbxnhURdT3OzPtCvXydIrvE4LrDO\nvalid pattern\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s\nPersonal Access Token (classic)\ngithub_pat_\ngithub_pat_\nPersonal Access Token (fine-grained)\nOAuth Access Token\nGitHub App User-to-Server Token\nGitHub App Server-to-Server (installation) Token\nGitHub App Refresh Token\nnot_a_github_token\nUnknown GitHub token\ngithubTokenType(%q) = %q, want %q\n\\(\\?:([a-zA-Z0-9_|]+)\\)_\ncould not find a prefix alternation group in keyPat: %s\n\nkeyPat's shape changed; update prefixAlternationPat to match, or this \ndrift guard is silently testing nothing.\nderived zero prefixes from keyPat; the guard is not testing anything\nkeyPat matches prefix %q but tokenTypesByPrefix has no entry for it; \na leaked token with this prefix would be reported as %q\nUnknown GitHub token\ntokenTypesByPrefix has an entry for %q, but keyPat never matches that prefix\n%s: blank value\n%s: assertNoBlankFields does not know how to validate kind %s; extend the helper for the new row type\nUnknown GitHub token\ntokenTypesByPrefix has an empty-string prefix key\nprefix %q does not end in \"_\"; githubTokenType matches by strings.HasPrefix, so a bare prefix can match unrelated tokens\nprefix %q maps to the reserved fallback value %q; a real row must not collide with it\nprefixes %q and %q both map to token type %q; each prefix must describe a distinct credential\nUnknown GitHub token\nkeyPat does not match %q built from its own prefix alternation; \nthe derived prefix is wrong or keyPat's body changed\ngithubTokenType(%q) = %q; every prefix keyPat matches must resolve to a real type\ngithubTokenType(%q) returned an empty type",
+      "results": [
+        {
+          "raw": "ghs_RWGUZ6kS8_Ut7PbtR72k2miJwwYtxkpe8mOpT8feAWYZcwz43PxBVGCNATnycaQV9VUlPJe1uST5Xen7d3uZ5lilVlEVvT9AbxnhURdT3OzPtCvXydIrvE4LrDO",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/github/",
+            "token_type": "GitHub App Server-to-Server (installation) Token",
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "ghs_RWGUZ6kS8_Ut7PbtR72k2miJwwYtxkpe8mOpT8feAWYZcwz43PxBVGCNATnycaQV9VUlPJe1uST5Xen7d3uZ5lilVlEVvT9AbxnhURdT3OzPtCvXydIrvE4LrDO"
+          }
+        },
+        {
+          "raw": "ghs_RWGUZ6kS8_Ut7PbtR72k2miJwwYtxkpe8mOpT8feAWYZcwz43PxBVGCNATnycaQV9VUlPJe1uST5Xen7d3uZ5lilVlEVvT9AbxnhURdT3OzPtCvXydIrvE4LrDO",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/github/",
+            "token_type": "GitHub App Server-to-Server (installation) Token",
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "ghs_RWGUZ6kS8_Ut7PbtR72k2miJwwYtxkpe8mOpT8feAWYZcwz43PxBVGCNATnycaQV9VUlPJe1uST5Xen7d3uZ5lilVlEVvT9AbxnhURdT3OzPtCvXydIrvE4LrDO"
+          }
+        }
+      ]
+    }
+  ]
+}

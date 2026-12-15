@@ -1,0 +1,15 @@
+{
+  "Verimail": [
+    {
+      "input": "verimail = G0PW4TG34CP100EJD73BGE79Y2WK1CTJ",
+      "results": [
+        {
+          "raw": "G0PW4TG34CP100EJD73BGE79Y2WK1CTJ",
+          "secret_parts": {
+            "key": "G0PW4TG34CP100EJD73BGE79Y2WK1CTJ"
+          }
+        }
+      ]
+    }
+  ]
+}

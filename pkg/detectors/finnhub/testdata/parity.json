@@ -1,0 +1,15 @@
+{
+  "Finnhub": [
+    {
+      "input": "finnhub = 5rjqnul3u250d36i73lc",
+      "results": [
+        {
+          "raw": "5rjqnul3u250d36i73lc",
+          "secret_parts": {
+            "key": "5rjqnul3u250d36i73lc"
+          }
+        }
+      ]
+    }
+  ]
+}

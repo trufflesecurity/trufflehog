@@ -1,0 +1,18 @@
+{
+  "Mailchimp": [
+    {
+      "input": "eda4fd37283490e9d99bcd633627063c-us5",
+      "results": [
+        {
+          "raw": "eda4fd37283490e9d99bcd633627063c-us5",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mailchimp/"
+          },
+          "secret_parts": {
+            "key": "eda4fd37283490e9d99bcd633627063c-us5"
+          }
+        }
+      ]
+    }
+  ]
+}

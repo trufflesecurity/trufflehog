@@ -1,0 +1,15 @@
+{
+  "Paymoapp": [
+    {
+      "input": "paymoapp = EpKoocVnygMTgD6XB0c4QQ2mYIqXlt1efBuIvuihzKjU",
+      "results": [
+        {
+          "raw": "EpKoocVnygMTgD6XB0c4QQ2mYIqXlt1efBuIvuihzKjU",
+          "secret_parts": {
+            "key": "EpKoocVnygMTgD6XB0c4QQ2mYIqXlt1efBuIvuihzKjU"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "PivotalTracker": [
+    {
+      "input": "pivotal = hzwlc7d249nw76xwx372n09spjhjgidv",
+      "results": [
+        {
+          "raw": "hzwlc7d249nw76xwx372n09spjhjgidv",
+          "secret_parts": {
+            "key": "hzwlc7d249nw76xwx372n09spjhjgidv"
+          }
+        }
+      ]
+    }
+  ]
+}

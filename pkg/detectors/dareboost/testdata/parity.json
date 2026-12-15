@@ -1,0 +1,15 @@
+{
+  "Dareboost": [
+    {
+      "input": "dareboost = fS6aBVkb0qpOje4VED8OhKqGGNdNVUuDhdBi9fTvxwIRMNK2uyd68WlPa1X5",
+      "results": [
+        {
+          "raw": "fS6aBVkb0qpOje4VED8OhKqGGNdNVUuDhdBi9fTvxwIRMNK2uyd68WlPa1X5",
+          "secret_parts": {
+            "key": "fS6aBVkb0qpOje4VED8OhKqGGNdNVUuDhdBi9fTvxwIRMNK2uyd68WlPa1X5"
+          }
+        }
+      ]
+    }
+  ]
+}

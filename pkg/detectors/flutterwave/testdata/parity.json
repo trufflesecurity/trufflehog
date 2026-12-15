@@ -1,0 +1,32 @@
+{
+  "Flutterwave": [
+    {
+      "input": "FLWSECK-aylhdv2oo3wf5tylj8s4d9bqb8adoebx-X",
+      "results": [
+        {
+          "raw": "FLWSECK-aylhdv2oo3wf5tylj8s4d9bqb8adoebx-X",
+          "secret_parts": {
+            "key": "FLWSECK-aylhdv2oo3wf5tylj8s4d9bqb8adoebx-X"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\n[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"FlutterWave\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"flutterwave_secret\": \"FLWSECK-aylhdv2oo3wf5tylj8s4d9bqb8adoebx-X\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]\nFLWSECK-aylhdv2oo3wf5tylj8s4d9bqb8adoebx-X\nvalid pattern\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "FLWSECK-aylhdv2oo3wf5tylj8s4d9bqb8adoebx-X",
+          "secret_parts": {
+            "key": "FLWSECK-aylhdv2oo3wf5tylj8s4d9bqb8adoebx-X"
+          }
+        },
+        {
+          "raw": "FLWSECK-aylhdv2oo3wf5tylj8s4d9bqb8adoebx-X",
+          "secret_parts": {
+            "key": "FLWSECK-aylhdv2oo3wf5tylj8s4d9bqb8adoebx-X"
+          }
+        }
+      ]
+    }
+  ]
+}

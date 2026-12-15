@@ -1,0 +1,15 @@
+{
+  "Lemlist": [
+    {
+      "input": "lemlist = 24203d9f149dd02d1d944ee799cfb57e",
+      "results": [
+        {
+          "raw": "24203d9f149dd02d1d944ee799cfb57e",
+          "secret_parts": {
+            "key": "24203d9f149dd02d1d944ee799cfb57e"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "Moralis": [
+    {
+      "input": "moralis = uJ2RJISEAWJhMoHWazNYaB8LDSsZwhirg9OvNtZG7eBsep7ySAsHeDCD1Fy64pxU",
+      "results": [
+        {
+          "raw": "uJ2RJISEAWJhMoHWazNYaB8LDSsZwhirg9OvNtZG7eBsep7ySAsHeDCD1Fy64pxU",
+          "secret_parts": {
+            "key": "uJ2RJISEAWJhMoHWazNYaB8LDSsZwhirg9OvNtZG7eBsep7ySAsHeDCD1Fy64pxU"
+          }
+        }
+      ]
+    }
+  ]
+}

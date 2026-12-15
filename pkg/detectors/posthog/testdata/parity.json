@@ -1,0 +1,43 @@
+{
+  "PosthogApp": [
+    {
+      "input": "phx_C1rP9fnAtEFJvb0IYCFdeQhar2WdwUFBYHJym1F_Zqr",
+      "results": [
+        {
+          "raw": "phx_C1rP9fnAtEFJvb0IYCFdeQhar2WdwUFBYHJym1F_Zqr",
+          "secret_parts": {
+            "key": "phx_C1rP9fnAtEFJvb0IYCFdeQhar2WdwUFBYHJym1F_Zqr"
+          }
+        }
+      ]
+    },
+    {
+      "input": "phx_C1rP9fnAtEFJvb0IYCFdeQhar2WdwUFBYHJym1F_ZqrAbcde",
+      "results": [
+        {
+          "raw": "phx_C1rP9fnAtEFJvb0IYCFdeQhar2WdwUFBYHJym1F_ZqrAbcde",
+          "secret_parts": {
+            "key": "phx_C1rP9fnAtEFJvb0IYCFdeQhar2WdwUFBYHJym1F_ZqrAbcde"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nphx_C1rP9fnAtEFJvb0IYCFdeQhar2WdwUFBYHJym1F_Zqr\nphx_C1rP9fnAtEFJvb0IYCFdeQhar2WdwUFBYHJym1F_ZqrAbcde\nphx_C1rP9fnAtEFJvb0IYCF?eQhar2WdwUFBYHJym1F_Zqr\nvalid pattern - with keyword posthog\n%s token = '%s'\nvalid pattern 48 chars - with keyword posthog\n%s token = '%s'\ninvalid pattern\n%s = '%s'\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "phx_C1rP9fnAtEFJvb0IYCFdeQhar2WdwUFBYHJym1F_Zqr",
+          "secret_parts": {
+            "key": "phx_C1rP9fnAtEFJvb0IYCFdeQhar2WdwUFBYHJym1F_Zqr"
+          }
+        },
+        {
+          "raw": "phx_C1rP9fnAtEFJvb0IYCFdeQhar2WdwUFBYHJym1F_ZqrAbcde",
+          "secret_parts": {
+            "key": "phx_C1rP9fnAtEFJvb0IYCFdeQhar2WdwUFBYHJym1F_ZqrAbcde"
+          }
+        }
+      ]
+    }
+  ]
+}

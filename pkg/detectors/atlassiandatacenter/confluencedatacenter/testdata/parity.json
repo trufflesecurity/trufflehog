@@ -1,0 +1,34 @@
+{
+  "ConfluenceDataCenter": [
+    {
+      "input": "wiki = NDc4MjM3OTUxMzk2OopoSkTDTnBcWIw0Wa4bico9zOLK",
+      "results": [
+        {
+          "raw": "NDc4MjM3OTUxMzk2OopoSkTDTnBcWIw0Wa4bico9zOLK",
+          "raw_v2": "NDc4MjM3OTUxMzk2OopoSkTDTnBcWIw0Wa4bico9zOLK",
+          "extra_data": {
+            "verification_note": "no reachable Confluence Data Center URL found in context; token reported unverified"
+          },
+          "secret_parts": {
+            "token": "NDc4MjM3OTUxMzk2OopoSkTDTnBcWIw0Wa4bico9zOLK"
+          }
+        }
+      ]
+    },
+    {
+      "input": "wiki = NTk3MjQzOTIyNTAwOtFOuTsHRIp1E81GApKpC2xpEzfz",
+      "results": [
+        {
+          "raw": "NTk3MjQzOTIyNTAwOtFOuTsHRIp1E81GApKpC2xpEzfz",
+          "raw_v2": "NTk3MjQzOTIyNTAwOtFOuTsHRIp1E81GApKpC2xpEzfz",
+          "extra_data": {
+            "verification_note": "no reachable Confluence Data Center URL found in context; token reported unverified"
+          },
+          "secret_parts": {
+            "token": "NTk3MjQzOTIyNTAwOtFOuTsHRIp1E81GApKpC2xpEzfz"
+          }
+        }
+      ]
+    }
+  ]
+}

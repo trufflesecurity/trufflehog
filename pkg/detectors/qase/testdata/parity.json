@@ -1,0 +1,15 @@
+{
+  "Qase": [
+    {
+      "input": "qase = X8FDrZHoBELPU4UpeeSIMyQPEi7JyQFsF6oQZi6X",
+      "results": [
+        {
+          "raw": "X8FDrZHoBELPU4UpeeSIMyQPEi7JyQFsF6oQZi6X",
+          "secret_parts": {
+            "key": "X8FDrZHoBELPU4UpeeSIMyQPEi7JyQFsF6oQZi6X"
+          }
+        }
+      ]
+    }
+  ]
+}

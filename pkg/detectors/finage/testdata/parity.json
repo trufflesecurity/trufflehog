@@ -1,0 +1,32 @@
+{
+  "Finage": [
+    {
+      "input": "API_KEYN2B1NFN5CP6CK5BJHY8B15YF535TP681",
+      "results": [
+        {
+          "raw": "API_KEYN2B1NFN5CP6CK5BJHY8B15YF535TP681",
+          "secret_parts": {
+            "key": "API_KEYN2B1NFN5CP6CK5BJHY8B15YF535TP681"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\n[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"Finage\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"secret\": \"API_KEYN2B1NFN5CP6CK5BJHY8B15YF535TP681\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]\nAPI_KEYN2B1NFN5CP6CK5BJHY8B15YF535TP681\nvalid pattern\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "API_KEYN2B1NFN5CP6CK5BJHY8B15YF535TP681",
+          "secret_parts": {
+            "key": "API_KEYN2B1NFN5CP6CK5BJHY8B15YF535TP681"
+          }
+        },
+        {
+          "raw": "API_KEYN2B1NFN5CP6CK5BJHY8B15YF535TP681",
+          "secret_parts": {
+            "key": "API_KEYN2B1NFN5CP6CK5BJHY8B15YF535TP681"
+          }
+        }
+      ]
+    }
+  ]
+}

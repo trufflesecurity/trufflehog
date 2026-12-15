@@ -1,0 +1,16 @@
+{
+  "GoogleGeminiAPIKey": [
+    {
+      "input": "AIzaSyDW1PXXav-TxriHUIrj1djZfHKIuInr7Aw",
+      "results": [
+        {
+          "raw": "AIzaSyDW1PXXav-TxriHUIrj1djZfHKIuInr7Aw",
+          "redacted": "AIzaSyDW...",
+          "secret_parts": {
+            "key": "AIzaSyDW1PXXav-TxriHUIrj1djZfHKIuInr7Aw"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "TwitchAccessToken": [
+    {
+      "input": "twitch = 123abc456def789ghi012jkl345mno",
+      "results": [
+        {
+          "raw": "123abc456def789ghi012jkl345mno",
+          "secret_parts": {
+            "key": "123abc456def789ghi012jkl345mno"
+          }
+        }
+      ]
+    },
+    {
+      "input": "twitch = abc123def456ghi789jkl012mno345",
+      "results": [
+        {
+          "raw": "abc123def456ghi789jkl012mno345",
+          "secret_parts": {
+            "key": "abc123def456ghi789jkl012mno345"
+          }
+        }
+      ]
+    },
+    {
+      "input": "twitch = z9y8x7w6v5u4t3s2r1q0p9o8n7m6l5",
+      "results": [
+        {
+          "raw": "z9y8x7w6v5u4t3s2r1q0p9o8n7m6l5",
+          "secret_parts": {
+            "key": "z9y8x7w6v5u4t3s2r1q0p9o8n7m6l5"
+          }
+        }
+      ]
+    },
+    {
+      "input": "twitchaccesstoken_token1 = 'z9y8x7w6v5u4t3s2r1q0p9o8n7m6l5' twitchaccesstoken_token2 = '123abc456def789ghi012jkl345mno'",
+      "results": [
+        {
+          "raw": "123abc456def789ghi012jkl345mno",
+          "secret_parts": {
+            "key": "123abc456def789ghi012jkl345mno"
+          }
+        },
+        {
+          "raw": "z9y8x7w6v5u4t3s2r1q0p9o8n7m6l5",
+          "secret_parts": {
+            "key": "z9y8x7w6v5u4t3s2r1q0p9o8n7m6l5"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\ntypical pattern\ntwitchaccesstoken_token = 'abc123def456ghi789jkl012mno345'\nabc123def456ghi789jkl012mno345\nenv variable pattern\n'twitch_access_token': 'abc123def456ghi789jkl012mno345'\nabc123def456ghi789jkl012mno345\nget request pattern - keyword out of range\ncurl -X GET 'https://id.twitch.tv/oauth2/validate' -H 'Authorization: OAuth xbc123def456ghi789jkl012mno345'\nfinds all matches\ntwitchaccesstoken_token1 = 'z9y8x7w6v5u4t3s2r1q0p9o8n7m6l5' twitchaccesstoken_token2 = '123abc456def789ghi012jkl345mno'\nz9y8x7w6v5u4t3s2r1q0p9o8n7m6l5\n123abc456def789ghi012jkl345mno\ninvald pattern\ntwitchaccesstoken_token = '1a2b3c4d'\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "123abc456def789ghi012jkl345mno",
+          "secret_parts": {
+            "key": "123abc456def789ghi012jkl345mno"
+          }
+        },
+        {
+          "raw": "abc123def456ghi789jkl012mno345",
+          "secret_parts": {
+            "key": "abc123def456ghi789jkl012mno345"
+          }
+        },
+        {
+          "raw": "z9y8x7w6v5u4t3s2r1q0p9o8n7m6l5",
+          "secret_parts": {
+            "key": "z9y8x7w6v5u4t3s2r1q0p9o8n7m6l5"
+          }
+        }
+      ]
+    }
+  ]
+}

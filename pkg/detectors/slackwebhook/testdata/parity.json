@@ -1,0 +1,18 @@
+{
+  "SlackWebhook": [
+    {
+      "input": "https://hooks.slack.com/services/TAGGINGEXAMPLE/BASE/91nziTEEzAAcaNZiz1mPPoXyS",
+      "results": [
+        {
+          "raw": "https://hooks.slack.com/services/TAGGINGEXAMPLE/BASE/91nziTEEzAAcaNZiz1mPPoXyS",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/slack-webhook/"
+          },
+          "secret_parts": {
+            "key": "https://hooks.slack.com/services/TAGGINGEXAMPLE/BASE/91nziTEEzAAcaNZiz1mPPoXyS"
+          }
+        }
+      ]
+    }
+  ]
+}

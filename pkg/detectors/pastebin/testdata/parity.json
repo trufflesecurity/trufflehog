@@ -1,0 +1,15 @@
+{
+  "Pastebin": [
+    {
+      "input": "pastebin = 92q9vNtJQRsjQDdbiYRRHBUNBYHSymKL",
+      "results": [
+        {
+          "raw": "92q9vNtJQRsjQDdbiYRRHBUNBYHSymKL",
+          "secret_parts": {
+            "key": "92q9vNtJQRsjQDdbiYRRHBUNBYHSymKL"
+          }
+        }
+      ]
+    }
+  ]
+}

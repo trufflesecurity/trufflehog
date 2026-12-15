@@ -1,0 +1,15 @@
+{
+  "Mailerlite": [
+    {
+      "input": "mailerlite = 5avyoep7wl6gua2edxnd6d9bk9up8tp6",
+      "results": [
+        {
+          "raw": "5avyoep7wl6gua2edxnd6d9bk9up8tp6",
+          "secret_parts": {
+            "key": "5avyoep7wl6gua2edxnd6d9bk9up8tp6"
+          }
+        }
+      ]
+    }
+  ]
+}

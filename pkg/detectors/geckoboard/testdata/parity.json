@@ -1,0 +1,15 @@
+{
+  "Geckoboard": [
+    {
+      "input": "geckoboard = pi7BjvBbRvB3DkmnfEBQazWLiL55IY2jPlim7z1bqmO3",
+      "results": [
+        {
+          "raw": "pi7BjvBbRvB3DkmnfEBQazWLiL55IY2jPlim7z1bqmO3",
+          "secret_parts": {
+            "key": "pi7BjvBbRvB3DkmnfEBQazWLiL55IY2jPlim7z1bqmO3"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "Appcues": [
+    {
+      "input": "\n\t\t\t\t[INFO] Sending request to the appcues API\n\t\t\t\t[DEBUG] Using appcues Key=5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm\n\t\t\t\t[DEBUG] Using appcues User=truffle-security-lrv10a8l4u23xp5gkvg819\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\t[INFO] APPCUES_ID=57843\n\t\t\t",
+      "results": [
+        {
+          "raw": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+          "raw_v2": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipmtruffle-security-lrv10a8l4u23xp5gkvg819",
+          "secret_parts": {
+            "key": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+            "username": "truffle-security-lrv10a8l4u23xp5gkvg819"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{appcues 91712}</id>\n\t\t\t\t\t<username>{appcues ubdcpht45hlfdywxv89ympnvtcnydl3uv-0umfu}</username>\n  \t\t\t\t\t<secret>{appcues AQAAABAAA w9hyyfghqirj8uwcmtv05-n4fppzl-in223u}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t",
+      "results": [
+        {
+          "raw": "w9hyyfghqirj8uwcmtv05-n4fppzl-in223u",
+          "raw_v2": "w9hyyfghqirj8uwcmtv05-n4fppzl-in223uubdcpht45hlfdywxv89ympnvtcnydl3uv-0umfu",
+          "secret_parts": {
+            "key": "w9hyyfghqirj8uwcmtv05-n4fppzl-in223u",
+            "username": "ubdcpht45hlfdywxv89ympnvtcnydl3uv-0umfu"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\t[INFO] Sending request to the appcues API\n\t\t\t\t[DEBUG] Using appcues Key=5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm\n\t\t\t\t[DEBUG] Using appcues User=truffle-security-lrv10a8l4u23xp5gkvg819\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\t[INFO] APPCUES_ID=57843\n\t\t\t\n5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipmtruffle-security-lrv10a8l4u23xp5gkvg819\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{appcues 91712}</id>\n\t\t\t\t\t<username>{appcues ubdcpht45hlfdywxv89ympnvtcnydl3uv-0umfu}</username>\n  \t\t\t\t\t<secret>{appcues AQAAABAAA w9hyyfghqirj8uwcmtv05-n4fppzl-in223u}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\nw9hyyfghqirj8uwcmtv05-n4fppzl-in223uubdcpht45hlfdywxv89ympnvtcnydl3uv-0umfu\ninvalid pattern\n\n\t\t\t\t[INFO] Sending request to the appcues API\n\t\t\t\t[DEBUG] Using appcues Key=5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm\n\t\t\t\t[DEBUG] Using appcues User=truffle_security-lrv10a8l4u23xp5gkvg819\n\t\t\t\t[ERROR] Response received: 401 UnAuthorized\n\t\t\t\t[INFO] ID=57843\n\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+          "raw_v2": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipmtruffle-security-lrv10a8l4u23xp5gkvg819",
+          "secret_parts": {
+            "key": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+            "username": "truffle-security-lrv10a8l4u23xp5gkvg819"
+          }
+        },
+        {
+          "raw": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+          "raw_v2": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipmtruffle-security-lrv10a8l4u23xp5gkvg819",
+          "secret_parts": {
+            "key": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+            "username": "truffle-security-lrv10a8l4u23xp5gkvg819"
+          }
+        },
+        {
+          "raw": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+          "raw_v2": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipmtruffle-security-lrv10a8l4u23xp5gkvg819",
+          "secret_parts": {
+            "key": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+            "username": "truffle-security-lrv10a8l4u23xp5gkvg819"
+          }
+        },
+        {
+          "raw": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+          "raw_v2": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipmtruffle-security-lrv10a8l4u23xp5gkvg819",
+          "secret_parts": {
+            "key": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+            "username": "truffle-security-lrv10a8l4u23xp5gkvg819"
+          }
+        },
+        {
+          "raw": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+          "raw_v2": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipmubdcpht45hlfdywxv89ympnvtcnydl3uv-0umfu",
+          "secret_parts": {
+            "key": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+            "username": "ubdcpht45hlfdywxv89ympnvtcnydl3uv-0umfu"
+          }
+        },
+        {
+          "raw": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+          "raw_v2": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipmubdcpht45hlfdywxv89ympnvtcnydl3uv-0umfu",
+          "secret_parts": {
+            "key": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+            "username": "ubdcpht45hlfdywxv89ympnvtcnydl3uv-0umfu"
+          }
+        },
+        {
+          "raw": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+          "raw_v2": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipmubdcpht45hlfdywxv89ympnvtcnydl3uv-0umfu",
+          "secret_parts": {
+            "key": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+            "username": "ubdcpht45hlfdywxv89ympnvtcnydl3uv-0umfu"
+          }
+        },
+        {
+          "raw": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+          "raw_v2": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipmubdcpht45hlfdywxv89ympnvtcnydl3uv-0umfu",
+          "secret_parts": {
+            "key": "5g5n4yazu-dpqp3g6qt3gn59wrxhqf2mqipm",
+            "username": "ubdcpht45hlfdywxv89ympnvtcnydl3uv-0umfu"
+          }
+        },
+        {
+          "raw": "w9hyyfghqirj8uwcmtv05-n4fppzl-in223u",
+          "raw_v2": "w9hyyfghqirj8uwcmtv05-n4fppzl-in223utruffle-security-lrv10a8l4u23xp5gkvg819",
+          "secret_parts": {
+            "key": "w9hyyfghqirj8uwcmtv05-n4fppzl-in223u",
+            "username": "truffle-security-lrv10a8l4u23xp5gkvg819"
+          }
+        },
+        {
+          "raw": "w9hyyfghqirj8uwcmtv05-n4fppzl-in223u",
+          "raw_v2": "w9hyyfghqirj8uwcmtv05-n4fppzl-in223utruffle-security-lrv10a8l4u23xp5gkvg819",
+          "secret_parts": {
+            "key": "w9hyyfghqirj8uwcmtv05-n4fppzl-in223u",
+            "username": "truffle-security-lrv10a8l4u23xp5gkvg819"
+          }
+        },
+        {
+          "raw": "w9hyyfghqirj8uwcmtv05-n4fppzl-in223u",
+          "raw_v2": "w9hyyfghqirj8uwcmtv05-n4fppzl-in223uubdcpht45hlfdywxv89ympnvtcnydl3uv-0umfu",
+          "secret_parts": {
+            "key": "w9hyyfghqirj8uwcmtv05-n4fppzl-in223u",
+            "username": "ubdcpht45hlfdywxv89ympnvtcnydl3uv-0umfu"
+          }
+        },
+        {
+          "raw": "w9hyyfghqirj8uwcmtv05-n4fppzl-in223u",
+          "raw_v2": "w9hyyfghqirj8uwcmtv05-n4fppzl-in223uubdcpht45hlfdywxv89ympnvtcnydl3uv-0umfu",
+          "secret_parts": {
+            "key": "w9hyyfghqirj8uwcmtv05-n4fppzl-in223u",
+            "username": "ubdcpht45hlfdywxv89ympnvtcnydl3uv-0umfu"
+          }
+        }
+      ]
+    }
+  ]
+}

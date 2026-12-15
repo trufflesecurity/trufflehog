@@ -1,0 +1,27 @@
+{
+  "Shopify": [
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\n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\nshpat_?23eEA6cA03dA2eF5CFe9002Be9F1BD9\nphfjg0Fv-Nn52QAMfsb4LfI7gVp7j-J11WykWugPHRhh3n6lGz8eP0.myshopify.com\nphfjg0Fv-Nn52QAMfsb4LfI7gVp7j-J11W?kWugPHRhh3n6lGz8eP0.myshopify.com\nvalid pattern - with keyword shopify\n%s token - '%s'\n%s token - '%s'\n\ninvalid pattern\n%s token - '%s'\n%s token - '%s'\n\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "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kWugPHRhh3n6lGz8eP0.myshopify.com",
+          "redacted": "kWugPHRhh3n6lGz8eP0.myshopify.com",
+          "secret_parts": {
+            "key": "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",
+            "store_url": "kWugPHRhh3n6lGz8eP0.myshopify.com"
+          },
+          "primary_secret": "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"
+        },
+        {
+          "raw": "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phfjg0Fv-Nn52QAMfsb4LfI7gVp7j-J11WykWugPHRhh3n6lGz8eP0.myshopify.com",
+          "redacted": "phfjg0Fv-Nn52QAMfsb4LfI7gVp7j-J11WykWugPHRhh3n6lGz8eP0.myshopify.com",
+          "secret_parts": {
+            "key": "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",
+            "store_url": "phfjg0Fv-Nn52QAMfsb4LfI7gVp7j-J11WykWugPHRhh3n6lGz8eP0.myshopify.com"
+          },
+          "primary_secret": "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"
+        }
+      ]
+    }
+  ]
+}

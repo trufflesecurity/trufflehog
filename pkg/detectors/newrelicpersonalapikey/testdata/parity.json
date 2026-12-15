@@ -1,0 +1,15 @@
+{
+  "NewRelicPersonalApiKey": [
+    {
+      "input": "newrelic = ABGA-4OmA485kfT9jonFpx22nzcpJWZjceM2El878Hz6G6_",
+      "results": [
+        {
+          "raw": "ABGA-4OmA485kfT9jonFpx22nzcpJWZjceM2El878Hz6G6_",
+          "secret_parts": {
+            "key": "ABGA-4OmA485kfT9jonFpx22nzcpJWZjceM2El878Hz6G6_"
+          }
+        }
+      ]
+    }
+  ]
+}

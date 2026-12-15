@@ -1,0 +1,15 @@
+{
+  "NGC": [
+    {
+      "input": "WGtMOGtDWWFaZEpSbWpKTktWQTQ2VWNKYk06VWxhRjFvMEotS2FEUS0za1hkLVBtekktblJLM0VoZEJPMXAw",
+      "results": [
+        {
+          "raw": "WGtMOGtDWWFaZEpSbWpKTktWQTQ2VWNKYk06VWxhRjFvMEotS2FEUS0za1hkLVBtekktblJLM0VoZEJPMXAw",
+          "secret_parts": {
+            "key": "WGtMOGtDWWFaZEpSbWpKTktWQTQ2VWNKYk06VWxhRjFvMEotS2FEUS0za1hkLVBtekktblJLM0VoZEJPMXAw"
+          }
+        }
+      ]
+    }
+  ]
+}

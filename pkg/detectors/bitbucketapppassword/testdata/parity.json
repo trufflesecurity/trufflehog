@@ -1,0 +1,142 @@
+{
+  "BitbucketAppPassword": [
+    {
+      "input": "trufflesec:ATBBa9iO-tyg7u_op",
+      "results": [
+        {
+          "raw": "trufflesec:ATBBa9iO-tyg7u_op",
+          "secret_parts": {
+            "password": "ATBBa9iO-tyg7u_op",
+            "username": "trufflesec"
+          }
+        }
+      ]
+    },
+    {
+      "input": "user2:ATBBzyxwvUT987srqPON654mlkJIH",
+      "results": [
+        {
+          "raw": "user2:ATBBzyxwvUT987srqPON654mlkJIH",
+          "secret_parts": {
+            "password": "ATBBzyxwvUT987srqPON654mlkJIH",
+            "username": "user2"
+          }
+        }
+      ]
+    },
+    {
+      "input": "user1:ATBB123abcDEF456ghiJKL789mnoPQR",
+      "results": [
+        {
+          "raw": "user1:ATBB123abcDEF456ghiJKL789mnoPQR",
+          "secret_parts": {
+            "password": "ATBB123abcDEF456ghiJKL789mnoPQR",
+            "username": "user1"
+          }
+        }
+      ]
+    },
+    {
+      "input": "myuser:ATBB123abcDEF456ghiJKL789mnoPQR",
+      "results": [
+        {
+          "raw": "myuser:ATBB123abcDEF456ghiJKL789mnoPQR",
+          "secret_parts": {
+            "password": "ATBB123abcDEF456ghiJKL789mnoPQR",
+            "username": "myuser"
+          }
+        }
+      ]
+    },
+    {
+      "input": "anotheruser:ATBB123abcDEF456ghiJKL789mnoPQR",
+      "results": [
+        {
+          "raw": "anotheruser:ATBB123abcDEF456ghiJKL789mnoPQR",
+          "secret_parts": {
+            "password": "ATBB123abcDEF456ghiJKL789mnoPQR",
+            "username": "anotheruser"
+          }
+        }
+      ]
+    },
+    {
+      "input": "basicauthuser:ATBB123abcDEF456ghiJKL789mnoPQR",
+      "results": [
+        {
+          "raw": "basicauthuser:ATBB123abcDEF456ghiJKL789mnoPQR",
+          "secret_parts": {
+            "password": "ATBB123abcDEF456ghiJKL789mnoPQR",
+            "username": "basicauthuser"
+          }
+        }
+      ]
+    },
+    {
+      "input": "user1:ATBB123abcDEF456ghiJKL789mnoPQR and then also user2:ATBBzyxwvUT987srqPON654mlkJIH",
+      "results": [
+        {
+          "raw": "user1:ATBB123abcDEF456ghiJKL789mnoPQR",
+          "secret_parts": {
+            "password": "ATBB123abcDEF456ghiJKL789mnoPQR",
+            "username": "user1"
+          }
+        },
+        {
+          "raw": "user2:ATBBzyxwvUT987srqPON654mlkJIH",
+          "secret_parts": {
+            "password": "ATBBzyxwvUT987srqPON654mlkJIH",
+            "username": "user2"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pair\n\n\t\t\t\t[INFO] Sending request to the bitbucket API\n\t\t\t\t[DEBUG] Using autodesk Key=myuser:ATBB123abcDEF456ghiJKL789mnoPQR\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\nmyuser:ATBB123abcDEF456ghiJKL789mnoPQR\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{}</id>\n  \t\t\t\t\t<secret>{AQAAABAAA https://trufflesec:ATBBa9iO-tyg7u_op@bitbucket.org}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\ntrufflesec:ATBBa9iO-tyg7u_op\nvalid app password by itself (should not be found)\nATBB123abcDEF456ghiJKL789mnoPQR\npair with invalid username\nmy-very-long-username-that-is-over-thirty-characters:ATBB123abcDEF456ghiJKL789mnoPQR\nurl pattern\nhttps://anotheruser:ATBB123abcDEF456ghiJKL789mnoPQR@bitbucket.org\nanotheruser:ATBB123abcDEF456ghiJKL789mnoPQR\nhttp basic auth pattern\n(\"basicauthuser\", \"ATBB123abcDEF456ghiJKL789mnoPQR\")\nbasicauthuser:ATBB123abcDEF456ghiJKL789mnoPQR\nmultiple matches\nuser1:ATBB123abcDEF456ghiJKL789mnoPQR and then also user2:ATBBzyxwvUT987srqPON654mlkJIH\nuser1:ATBB123abcDEF456ghiJKL789mnoPQR\nuser2:ATBBzyxwvUT987srqPON654mlkJIH\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "anotheruser:ATBB123abcDEF456ghiJKL789mnoPQR",
+          "secret_parts": {
+            "password": "ATBB123abcDEF456ghiJKL789mnoPQR",
+            "username": "anotheruser"
+          }
+        },
+        {
+          "raw": "basicauthuser:ATBB123abcDEF456ghiJKL789mnoPQR",
+          "secret_parts": {
+            "password": "ATBB123abcDEF456ghiJKL789mnoPQR",
+            "username": "basicauthuser"
+          }
+        },
+        {
+          "raw": "myuser:ATBB123abcDEF456ghiJKL789mnoPQR",
+          "secret_parts": {
+            "password": "ATBB123abcDEF456ghiJKL789mnoPQR",
+            "username": "myuser"
+          }
+        },
+        {
+          "raw": "trufflesec:ATBBa9iO-tyg7u_op",
+          "secret_parts": {
+            "password": "ATBBa9iO-tyg7u_op",
+            "username": "trufflesec"
+          }
+        },
+        {
+          "raw": "user1:ATBB123abcDEF456ghiJKL789mnoPQR",
+          "secret_parts": {
+            "password": "ATBB123abcDEF456ghiJKL789mnoPQR",
+            "username": "user1"
+          }
+        },
+        {
+          "raw": "user2:ATBBzyxwvUT987srqPON654mlkJIH",
+          "secret_parts": {
+            "password": "ATBBzyxwvUT987srqPON654mlkJIH",
+            "username": "user2"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "Netlify/v1": [
+    {
+      "input": "netlify = dxyTVGLfvZNOkenli_Eb-T4eCZcOnoBq5rn0tMmqEBG",
+      "results": [
+        {
+          "raw": "dxyTVGLfvZNOkenli_Eb-T4eCZcOnoBq5rn0tMmqEBG",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/netlify/",
+            "version": "1"
+          },
+          "secret_parts": {
+            "key": "dxyTVGLfvZNOkenli_Eb-T4eCZcOnoBq5rn0tMmqEBG"
+          }
+        }
+      ]
+    }
+  ]
+}

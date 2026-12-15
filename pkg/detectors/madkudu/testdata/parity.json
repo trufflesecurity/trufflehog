@@ -1,0 +1,15 @@
+{
+  "MadKudu": [
+    {
+      "input": "madkudu = 2c57b42d056b3409b664000fec80af90",
+      "results": [
+        {
+          "raw": "2c57b42d056b3409b664000fec80af90",
+          "secret_parts": {
+            "key": "2c57b42d056b3409b664000fec80af90"
+          }
+        }
+      ]
+    }
+  ]
+}

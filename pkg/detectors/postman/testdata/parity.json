@@ -1,0 +1,15 @@
+{
+  "Postman": [
+    {
+      "input": "PMAK-aMUVdak2ohpOeeJQVlb1G9EWB09YVQfbvH6YH8HpPRkXHPBg5qYvp9YGOhI",
+      "results": [
+        {
+          "raw": "PMAK-aMUVdak2ohpOeeJQVlb1G9EWB09YVQfbvH6YH8HpPRkXHPBg5qYvp9YGOhI",
+          "secret_parts": {
+            "key": "PMAK-aMUVdak2ohpOeeJQVlb1G9EWB09YVQfbvH6YH8HpPRkXHPBg5qYvp9YGOhI"
+          }
+        }
+      ]
+    }
+  ]
+}

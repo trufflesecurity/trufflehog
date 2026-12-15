@@ -1,0 +1,15 @@
+{
+  "Opsgenie": [
+    {
+      "input": "opsgenie = 1c73ff35-2415-fc58-8712-3d24f00cbe2a",
+      "results": [
+        {
+          "raw": "1c73ff35-2415-fc58-8712-3d24f00cbe2a",
+          "secret_parts": {
+            "key": "1c73ff35-2415-fc58-8712-3d24f00cbe2a"
+          }
+        }
+      ]
+    }
+  ]
+}

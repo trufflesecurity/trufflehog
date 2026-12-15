@@ -1,0 +1,15 @@
+{
+  "FixerIO": [
+    {
+      "input": "fixer = adAM8pezol6tzRrFufnOmUSd4UUO2DoZ",
+      "results": [
+        {
+          "raw": "adAM8pezol6tzRrFufnOmUSd4UUO2DoZ",
+          "secret_parts": {
+            "key": "adAM8pezol6tzRrFufnOmUSd4UUO2DoZ"
+          }
+        }
+      ]
+    }
+  ]
+}

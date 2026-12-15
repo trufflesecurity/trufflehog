@@ -1,0 +1,15 @@
+{
+  "PagerDutyApiKey": [
+    {
+      "input": "pd- = u+C4lGv0tct7TlvSUDoc",
+      "results": [
+        {
+          "raw": "u+C4lGv0tct7TlvSUDoc",
+          "secret_parts": {
+            "key": "u+C4lGv0tct7TlvSUDoc"
+          }
+        }
+      ]
+    }
+  ]
+}

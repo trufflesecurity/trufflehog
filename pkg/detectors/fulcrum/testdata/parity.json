@@ -1,0 +1,15 @@
+{
+  "Fulcrum": [
+    {
+      "input": "fulcrum = beuowbktxiosarw2nmme5j4qstotfq05sg9mhopulguyulnx91mjwcgcvsi1t9qjzrif13r7eahfc83p",
+      "results": [
+        {
+          "raw": "beuowbktxiosarw2nmme5j4qstotfq05sg9mhopulguyulnx91mjwcgcvsi1t9qjzrif13r7eahfc83p",
+          "secret_parts": {
+            "key": "beuowbktxiosarw2nmme5j4qstotfq05sg9mhopulguyulnx91mjwcgcvsi1t9qjzrif13r7eahfc83p"
+          }
+        }
+      ]
+    }
+  ]
+}

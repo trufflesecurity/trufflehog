@@ -1,0 +1,15 @@
+{
+  "Pandadoc": [
+    {
+      "input": "pandadoc = gL1LKFp8p0q7ORUybiyovqIuGUsGjx4adxMRcHPh",
+      "results": [
+        {
+          "raw": "gL1LKFp8p0q7ORUybiyovqIuGUsGjx4adxMRcHPh",
+          "secret_parts": {
+            "key": "gL1LKFp8p0q7ORUybiyovqIuGUsGjx4adxMRcHPh"
+          }
+        }
+      ]
+    }
+  ]
+}

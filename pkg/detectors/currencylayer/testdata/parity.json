@@ -1,0 +1,15 @@
+{
+  "Currencylayer": [
+    {
+      "input": "currencylayer = sxthwp257vpusfe4gr4d4awc794lkxvh",
+      "results": [
+        {
+          "raw": "sxthwp257vpusfe4gr4d4awc794lkxvh",
+          "secret_parts": {
+            "key": "sxthwp257vpusfe4gr4d4awc794lkxvh"
+          }
+        }
+      ]
+    }
+  ]
+}

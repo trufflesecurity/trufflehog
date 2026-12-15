@@ -1,0 +1,15 @@
+{
+  "PackageCloud": [
+    {
+      "input": "packagecloud = 3a4c163d0c145e7346b53f6d9be8e0a18058a5b7f03e2b41",
+      "results": [
+        {
+          "raw": "3a4c163d0c145e7346b53f6d9be8e0a18058a5b7f03e2b41",
+          "secret_parts": {
+            "key": "3a4c163d0c145e7346b53f6d9be8e0a18058a5b7f03e2b41"
+          }
+        }
+      ]
+    }
+  ]
+}

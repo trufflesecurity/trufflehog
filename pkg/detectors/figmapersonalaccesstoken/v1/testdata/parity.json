@@ -1,0 +1,18 @@
+{
+  "FigmaPersonalAccessToken/v1": [
+    {
+      "input": "figma = 647501-6p71dd66-3k6s-un9a-0ri0-0ypi87cz3rmx",
+      "results": [
+        {
+          "raw": "647501-6p71dd66-3k6s-un9a-0ri0-0ypi87cz3rmx",
+          "extra_data": {
+            "version": "1"
+          },
+          "secret_parts": {
+            "token": "647501-6p71dd66-3k6s-un9a-0ri0-0ypi87cz3rmx"
+          }
+        }
+      ]
+    }
+  ]
+}

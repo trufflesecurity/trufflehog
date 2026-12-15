@@ -1,0 +1,15 @@
+{
+  "Replicate": [
+    {
+      "input": "r8_7DTl1j7Nsy6dpc3GGwkd8qsWFl33hy4ICtNzH",
+      "results": [
+        {
+          "raw": "r8_7DTl1j7Nsy6dpc3GGwkd8qsWFl33hy4ICtNzH",
+          "secret_parts": {
+            "key": "r8_7DTl1j7Nsy6dpc3GGwkd8qsWFl33hy4ICtNzH"
+          }
+        }
+      ]
+    }
+  ]
+}

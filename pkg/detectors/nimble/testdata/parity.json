@@ -1,0 +1,15 @@
+{
+  "Nimble": [
+    {
+      "input": "nimble = UtXh3oKr1U1DAxeOuqoaIuGB1DKnyK",
+      "results": [
+        {
+          "raw": "UtXh3oKr1U1DAxeOuqoaIuGB1DKnyK",
+          "secret_parts": {
+            "key": "UtXh3oKr1U1DAxeOuqoaIuGB1DKnyK"
+          }
+        }
+      ]
+    }
+  ]
+}

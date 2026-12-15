@@ -1,0 +1,15 @@
+{
+  "Pipedream": [
+    {
+      "input": "pipedream = dh6zkbdzrjlsz5gy4gj2zg9stqttbd65",
+      "results": [
+        {
+          "raw": "dh6zkbdzrjlsz5gy4gj2zg9stqttbd65",
+          "secret_parts": {
+            "key": "dh6zkbdzrjlsz5gy4gj2zg9stqttbd65"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "Geocode": [
+    {
+      "input": "geocode = f0xlcqbhbzr773i6ngyl98u373wq",
+      "results": [
+        {
+          "raw": "f0xlcqbhbzr773i6ngyl98u373wq",
+          "secret_parts": {
+            "key": "f0xlcqbhbzr773i6ngyl98u373wq"
+          }
+        }
+      ]
+    }
+  ]
+}

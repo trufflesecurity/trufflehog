@@ -1,0 +1,15 @@
+{
+  "CraftMyPDF": [
+    {
+      "input": "craftmypdf = GuTSS3XQdT6fx00mxudKq7oj2CsieZCGmEc",
+      "results": [
+        {
+          "raw": "GuTSS3XQdT6fx00mxudKq7oj2CsieZCGmEc",
+          "secret_parts": {
+            "key": "GuTSS3XQdT6fx00mxudKq7oj2CsieZCGmEc"
+          }
+        }
+      ]
+    }
+  ]
+}

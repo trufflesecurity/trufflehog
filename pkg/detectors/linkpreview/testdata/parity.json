@@ -1,0 +1,15 @@
+{
+  "LinkPreview": [
+    {
+      "input": "linkpreview = EKHHAPdXrzqKExMfz0f1fxC1oVlDP0E4",
+      "results": [
+        {
+          "raw": "EKHHAPdXrzqKExMfz0f1fxC1oVlDP0E4",
+          "secret_parts": {
+            "key": "EKHHAPdXrzqKExMfz0f1fxC1oVlDP0E4"
+          }
+        }
+      ]
+    }
+  ]
+}

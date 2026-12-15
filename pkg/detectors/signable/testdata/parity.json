@@ -1,0 +1,26 @@
+{
+  "Signable": [
+    {
+      "input": "signable = 40a1cd917bff1288f699a94a75b37a1a",
+      "results": [
+        {
+          "raw": "40a1cd917bff1288f699a94a75b37a1a",
+          "secret_parts": {
+            "key": "40a1cd917bff1288f699a94a75b37a1a"
+          }
+        }
+      ]
+    },
+    {
+      "input": "signable = \t\t570767CBD99941F484DED46232044DC3 /* DesignableView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93111B182BD71051B9ED0B14A9EF6EB6 /* DesignableView.swift */; };\n\t\t57140D31D50A2FDE1E26729DDE7CB762 /* M13ProgressHUD.h in Headers */ = {isa = PBXBuildFile; fileRef = ECF777CB8B4C090E8D271E62729F7DD3 /* M13ProgressHUD.h */; settings = {ATTRIBUTES = (Public, ); }; };",
+      "results": [
+        {
+          "raw": "570767CBD99941F484DED46232044DC3",
+          "secret_parts": {
+            "key": "570767CBD99941F484DED46232044DC3"
+          }
+        }
+      ]
+    }
+  ]
+}

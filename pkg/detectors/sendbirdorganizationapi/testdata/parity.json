@@ -1,0 +1,15 @@
+{
+  "SendbirdOrganizationAPI": [
+    {
+      "input": "sendbird = fd3ddab708ffd4b71f079272",
+      "results": [
+        {
+          "raw": "fd3ddab708ffd4b71f079272",
+          "secret_parts": {
+            "key": "fd3ddab708ffd4b71f079272"
+          }
+        }
+      ]
+    }
+  ]
+}

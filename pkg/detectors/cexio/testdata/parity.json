@@ -1,0 +1,45 @@
+{
+  "CexIO": [
+    {
+      "input": "\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tcexio_key: \"bVI24QF2B8omVr9ddfxSHtkb18D\"\n\t\t\tcexio_secret: \"2m2pEr2OLi48y2NCpSbPVwJqb\"\n\t\t\tcex.io_userID: \"zd930167221\"\n\t\t\tauth_type: Signature\n\t\t\tbase_url: \"https://api.example.com/v1/user\"\n\t\t\tauth_token: \"\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t",
+      "results": [
+        {
+          "raw": "2m2pEr2OLi48y2NCpSbPVwJqb",
+          "raw_v2": "zd9301672212m2pEr2OLi48y2NCpSbPVwJqb",
+          "secret_parts": {
+            "key": "2m2pEr2OLi48y2NCpSbPVwJqb",
+            "secret": "2m2pEr2OLi48y2NCpSbPVwJqb",
+            "user_id": "zd930167221"
+          }
+        },
+        {
+          "raw": "2m2pEr2OLi48y2NCpSbPVwJqb",
+          "raw_v2": "zd930167221bVI24QF2B8omVr9ddfxSHtkb18D",
+          "secret_parts": {
+            "key": "2m2pEr2OLi48y2NCpSbPVwJqb",
+            "secret": "bVI24QF2B8omVr9ddfxSHtkb18D",
+            "user_id": "zd930167221"
+          }
+        },
+        {
+          "raw": "bVI24QF2B8omVr9ddfxSHtkb18D",
+          "raw_v2": "zd9301672212m2pEr2OLi48y2NCpSbPVwJqb",
+          "secret_parts": {
+            "key": "bVI24QF2B8omVr9ddfxSHtkb18D",
+            "secret": "2m2pEr2OLi48y2NCpSbPVwJqb",
+            "user_id": "zd930167221"
+          }
+        },
+        {
+          "raw": "bVI24QF2B8omVr9ddfxSHtkb18D",
+          "raw_v2": "zd930167221bVI24QF2B8omVr9ddfxSHtkb18D",
+          "secret_parts": {
+            "key": "bVI24QF2B8omVr9ddfxSHtkb18D",
+            "secret": "bVI24QF2B8omVr9ddfxSHtkb18D",
+            "user_id": "zd930167221"
+          }
+        }
+      ]
+    }
+  ]
+}

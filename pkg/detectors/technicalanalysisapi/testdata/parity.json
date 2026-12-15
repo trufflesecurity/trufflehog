@@ -1,0 +1,15 @@
+{
+  "TechnicalAnalysisApi": [
+    {
+      "input": "technicalanalysisapi = UNVGPP73JF6PMNU362Q6OEDI2AS6E24BMSAFVAPIXW7XI5O8",
+      "results": [
+        {
+          "raw": "UNVGPP73JF6PMNU362Q6OEDI2AS6E24BMSAFVAPIXW7XI5O8",
+          "secret_parts": {
+            "key": "UNVGPP73JF6PMNU362Q6OEDI2AS6E24BMSAFVAPIXW7XI5O8"
+          }
+        }
+      ]
+    }
+  ]
+}

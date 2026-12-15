@@ -1,0 +1,43 @@
+{
+  "AppSynergy": [
+    {
+      "input": "appsynergy = mg1pgwlndtq7rbk8i3kum344aso8ggp02ximdhsp8nsqasd3btxf84lz9ekfdpwo",
+      "results": [
+        {
+          "raw": "mg1pgwlndtq7rbk8i3kum344aso8ggp02ximdhsp8nsqasd3btxf84lz9ekfdpwo",
+          "secret_parts": {
+            "key": "mg1pgwlndtq7rbk8i3kum344aso8ggp02ximdhsp8nsqasd3btxf84lz9ekfdpwo"
+          }
+        }
+      ]
+    },
+    {
+      "input": "appsynergy = ri1vn9m2otlg3yi8wwjegltc1t3bi4ljogg6c80onnrox2t9fuim6tce430fhklz",
+      "results": [
+        {
+          "raw": "ri1vn9m2otlg3yi8wwjegltc1t3bi4ljogg6c80onnrox2t9fuim6tce430fhklz",
+          "secret_parts": {
+            "key": "ri1vn9m2otlg3yi8wwjegltc1t3bi4ljogg6c80onnrox2t9fuim6tce430fhklz"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\tfunc validateAppSynergyKey() bool {\n\t\t\t\t\tappSyneregyKey := \"mg1pgwlndtq7rbk8i3kum344aso8ggp02ximdhsp8nsqasd3btxf84lz9ekfdpwo\"\n\t\t\t\t\tlog.Println(\"Checking API key status...\")\n\n\t\t\t\t\tif !isActive(appSyneregyKey) {\n\t\t\t\t\t\tlog.Println(\"API key is inactive or invalid.\")\n\t\t\t\t\t\treturn false\n\t\t\t\t\t}\n\n\t\t\t\t\tlog.Println(\"API key is valid and active.\")\n\t\t\t\t\treturn true\n\t\t\t\t}\nmg1pgwlndtq7rbk8i3kum344aso8ggp02ximdhsp8nsqasd3btxf84lz9ekfdpwo\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{appsynergy}</id>\n  \t\t\t\t\t<secret>{AQAAABAAA ri1vn9m2otlg3yi8wwjegltc1t3bi4ljogg6c80onnrox2t9fuim6tce430fhklz}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\nri1vn9m2otlg3yi8wwjegltc1t3bi4ljogg6c80onnrox2t9fuim6tce430fhklz\ninvalid pattern\n\n\t\t\t\tfunc validateAppSynergyKey() bool {\n\t\t\t\t\tappSyneregyKey := \"mg1pgwlndtq7rbk8i3kum_44aso8ggp02ximdhsp8nsqasd3btxf84lz9ekfdpwo\"\n\t\t\t\t\tlog.Println(\"Checking API key status...\")\n\n\t\t\t\t\tif !isActive(appSyneregyKey) {\n\t\t\t\t\t\tlog.Println(\"API key is inactive or invalid.\")\n\t\t\t\t\t\treturn false\n\t\t\t\t\t}\n\n\t\t\t\t\tlog.Println(\"API key is valid and active.\")\n\t\t\t\t\treturn true\n\t\t\t\t}\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "mg1pgwlndtq7rbk8i3kum344aso8ggp02ximdhsp8nsqasd3btxf84lz9ekfdpwo",
+          "secret_parts": {
+            "key": "mg1pgwlndtq7rbk8i3kum344aso8ggp02ximdhsp8nsqasd3btxf84lz9ekfdpwo"
+          }
+        },
+        {
+          "raw": "ri1vn9m2otlg3yi8wwjegltc1t3bi4ljogg6c80onnrox2t9fuim6tce430fhklz",
+          "secret_parts": {
+            "key": "ri1vn9m2otlg3yi8wwjegltc1t3bi4ljogg6c80onnrox2t9fuim6tce430fhklz"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "Grafana": [
+    {
+      "input": "glc_eyJF057+C0x9J+QwzC5JXb5uQ/WSzn98X/iIrZXKaA3Hh+lum0XBRcu56qMlW7ZaxXrNt33XoI3CXz7IRPci=",
+      "results": [
+        {
+          "raw": "glc_eyJF057+C0x9J+QwzC5JXb5uQ/WSzn98X/iIrZXKaA3Hh+lum0XBRcu56qMlW7ZaxXrNt33XoI3CXz7IRPci=",
+          "secret_parts": {
+            "key": "glc_eyJF057+C0x9J+QwzC5JXb5uQ/WSzn98X/iIrZXKaA3Hh+lum0XBRcu56qMlW7ZaxXrNt33XoI3CXz7IRPci="
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/common\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\n[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"Grafana\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"grafana_secret\": \"glc_eyJF057+C0x9J+QwzC5JXb5uQ/WSzn98X/iIrZXKaA3Hh+lum0XBRcu56qMlW7ZaxXrNt33XoI3CXz7IRPci=\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]\nglc_eyJF057+C0x9J+QwzC5JXb5uQ/WSzn98X/iIrZXKaA3Hh+lum0XBRcu56qMlW7ZaxXrNt33XoI3CXz7IRPci=\nvalid pattern\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s\n200 OK is verified\n[{\"id\":\"abc\"}]\n403 Forbidden (valid token, restricted permissions) is verified\n{\"message\":\"You'll need additional permissions to perform this action.\"}\n401 with permission/scope error (valid token) is verified\n{\"code\":\"Unauthorized\",\"message\":\"invalid permission: access policy missing required scope [accesspolicies:read], received [accesspolicies:write]\",\"requestId\":\"fc800c18-fb65-4013-bb8b-2e047a698974\"}\n401 InvalidCredentials (revoked token) is unverified\n{\"code\":\"InvalidCredentials\",\"message\":\"Token could not be parsed\",\"requestId\":\"538c7b37-2882-4727-9fae-6fc87321aa5c\"}\n401 generic Unauthorized (revoked token) is unverified\n{\"code\":\"Unauthorized\",\"message\":\"Unauthorized\"}\n401 with empty body is unverified\nunexpected status code returns verification error\na grafana secret %s here\nFromData() unexpected error = %v\nexpected 1 result, got %d\nVerified = %v, want %v\nverification error present = %v, want %v (err = %v)",
+      "results": [
+        {
+          "raw": "glc_eyJF057+C0x9J+QwzC5JXb5uQ/WSzn98X/iIrZXKaA3Hh+lum0XBRcu56qMlW7ZaxXrNt33XoI3CXz7IRPci=",
+          "secret_parts": {
+            "key": "glc_eyJF057+C0x9J+QwzC5JXb5uQ/WSzn98X/iIrZXKaA3Hh+lum0XBRcu56qMlW7ZaxXrNt33XoI3CXz7IRPci="
+          }
+        },
+        {
+          "raw": "glc_eyJF057+C0x9J+QwzC5JXb5uQ/WSzn98X/iIrZXKaA3Hh+lum0XBRcu56qMlW7ZaxXrNt33XoI3CXz7IRPci=",
+          "secret_parts": {
+            "key": "glc_eyJF057+C0x9J+QwzC5JXb5uQ/WSzn98X/iIrZXKaA3Hh+lum0XBRcu56qMlW7ZaxXrNt33XoI3CXz7IRPci="
+          }
+        }
+      ]
+    }
+  ]
+}

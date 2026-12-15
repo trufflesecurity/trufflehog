@@ -1,0 +1,15 @@
+{
+  "Pepipost": [
+    {
+      "input": "netcore = zajmEjyCrhFdm1gQXoZD6r8WKLubC-B2",
+      "results": [
+        {
+          "raw": "zajmEjyCrhFdm1gQXoZD6r8WKLubC-B2",
+          "secret_parts": {
+            "key": "zajmEjyCrhFdm1gQXoZD6r8WKLubC-B2"
+          }
+        }
+      ]
+    }
+  ]
+}

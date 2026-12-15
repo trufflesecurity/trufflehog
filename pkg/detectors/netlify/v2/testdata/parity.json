@@ -1,0 +1,19 @@
+{
+  "Netlify/v2": [
+    {
+      "input": "netlify = nfp_gsTPZr8vTqmit69DY8u8es68N3XvxqW20330",
+      "results": [
+        {
+          "raw": "nfp_gsTPZr8vTqmit69DY8u8es68N3XvxqW20330",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/netlify/",
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "nfp_gsTPZr8vTqmit69DY8u8es68N3XvxqW20330"
+          }
+        }
+      ]
+    }
+  ]
+}

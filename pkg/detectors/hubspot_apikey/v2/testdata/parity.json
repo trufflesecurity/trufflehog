@@ -1,0 +1,47 @@
+{
+  "HubSpotApiKey/v2": [
+    {
+      "input": "pat-eu1-1457aed5-04c6-40e2-83ad-a862d3cf19f2",
+      "results": [
+        {
+          "raw": "pat-eu1-1457aed5-04c6-40e2-83ad-a862d3cf19f2",
+          "redacted": "1457aed5-04c6-40e2-83ad-a862d3cf19f2...",
+          "secret_parts": {
+            "key": "pat-eu1-1457aed5-04c6-40e2-83ad-a862d3cf19f2"
+          }
+        }
+      ]
+    },
+    {
+      "input": "pat-na1-ffbb9f50-d96b-4abc-84f1-b986617be1b5",
+      "results": [
+        {
+          "raw": "pat-na1-ffbb9f50-d96b-4abc-84f1-b986617be1b5",
+          "redacted": "ffbb9f50-d96b-4abc-84f1-b986617be1b5...",
+          "secret_parts": {
+            "key": "pat-na1-ffbb9f50-d96b-4abc-84f1-b986617be1b5"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/common\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\n\nconst private_app_token = 'pat-eu1-1457aed5-04c6-40e2-83ad-a862d3cf19f2';\n\napp.get('/homepage', async (req, res) => {\n    const contactsEndpoint = 'https://api.hubspot.com/crm/v3/objects/contacts';\npat-eu1-1457aed5-04c6-40e2-83ad-a862d3cf19f2\nhubspot:\n   api:\n      url: https://api.hubapi.com\n      auth-token: pat-na1-ffbb9f50-d96b-4abc-84f1-b986617be1b5\n   subscriptions:\npat-na1-ffbb9f50-d96b-4abc-84f1-b986617be1b5\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s\nvalid token\n[{\"name\":\"private-apps-api-calls-daily\",\"usageLimit\":250000,\"currentUsage\":12}]\n200 with HTML body from a proxy\n<html><body>Access to this site is blocked</body></html>\ninvalid token\n{\"status\":\"error\",\"message\":\"Authentication credentials not found.\",\"category\":\"INVALID_AUTHENTICATION\"}\nvalid token missing scopes\n{\"status\":\"error\",\"message\":\"This app hasn't been granted all required scopes to make this call.\",\"errors\":[{\"message\":\"One or more of the following scopes are required.\",\"context\":{\"requiredGranularScopes\":[\"oauth\"]}}],\"category\":\"MISSING_SCOPES\"}\n403 from a proxy\n<html><body>403 Forbidden</body></html>\n403 with empty body\n403 with JSON but not a scope error\n{\"status\":\"error\",\"message\":\"Forbidden\"}\nserver error\npat-na1-ffbb9f50-d96b-4abc-84f1-b986617be1b5\nerror = %v, wantErr %v\nverified = %v, want %v",
+      "results": [
+        {
+          "raw": "pat-eu1-1457aed5-04c6-40e2-83ad-a862d3cf19f2",
+          "redacted": "1457aed5-04c6-40e2-83ad-a862d3cf19f2...",
+          "secret_parts": {
+            "key": "pat-eu1-1457aed5-04c6-40e2-83ad-a862d3cf19f2"
+          }
+        },
+        {
+          "raw": "pat-na1-ffbb9f50-d96b-4abc-84f1-b986617be1b5",
+          "redacted": "ffbb9f50-d96b-4abc-84f1-b986617be1b5...",
+          "secret_parts": {
+            "key": "pat-na1-ffbb9f50-d96b-4abc-84f1-b986617be1b5"
+          }
+        }
+      ]
+    }
+  ]
+}

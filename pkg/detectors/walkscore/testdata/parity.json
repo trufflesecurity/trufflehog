@@ -1,0 +1,15 @@
+{
+  "WalkScore": [
+    {
+      "input": "walkscore = tmexev6bvpc43sk0g0fk3dpft50ss56r",
+      "results": [
+        {
+          "raw": "tmexev6bvpc43sk0g0fk3dpft50ss56r",
+          "secret_parts": {
+            "key": "tmexev6bvpc43sk0g0fk3dpft50ss56r"
+          }
+        }
+      ]
+    }
+  ]
+}

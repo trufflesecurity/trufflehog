@@ -1,0 +1,15 @@
+{
+  "Postmark": [
+    {
+      "input": "postmark = uigi9zkt-7q3u-v1v9-5x2s-91p78wlmsuxv",
+      "results": [
+        {
+          "raw": "uigi9zkt-7q3u-v1v9-5x2s-91p78wlmsuxv",
+          "secret_parts": {
+            "key": "uigi9zkt-7q3u-v1v9-5x2s-91p78wlmsuxv"
+          }
+        }
+      ]
+    }
+  ]
+}

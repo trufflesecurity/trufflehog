@@ -1,0 +1,15 @@
+{
+  "Statuspage": [
+    {
+      "input": "statuspage = 0c8xiakjyy42sep7fs17pzq08ra0e4aj04uq",
+      "results": [
+        {
+          "raw": "0c8xiakjyy42sep7fs17pzq08ra0e4aj04uq",
+          "secret_parts": {
+            "key": "0c8xiakjyy42sep7fs17pzq08ra0e4aj04uq"
+          }
+        }
+      ]
+    }
+  ]
+}

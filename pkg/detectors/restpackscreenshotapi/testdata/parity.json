@@ -1,0 +1,15 @@
+{
+  "RestpackScreenshotAPI": [
+    {
+      "input": "restpack = O6xSfj5GgiV3imFS5IU13903DwIfCSnawlBybGQ9sMKg9Ugk",
+      "results": [
+        {
+          "raw": "O6xSfj5GgiV3imFS5IU13903DwIfCSnawlBybGQ9sMKg9Ugk",
+          "secret_parts": {
+            "key": "O6xSfj5GgiV3imFS5IU13903DwIfCSnawlBybGQ9sMKg9Ugk"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "DataGov": [
+    {
+      "input": "data.gov = Ge4R2TmPk1R6NPsXYu0ceRnmawtYfnVeiZ4zztB8",
+      "results": [
+        {
+          "raw": "Ge4R2TmPk1R6NPsXYu0ceRnmawtYfnVeiZ4zztB8",
+          "secret_parts": {
+            "key": "Ge4R2TmPk1R6NPsXYu0ceRnmawtYfnVeiZ4zztB8"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "ZohoCRM": [
+    {
+      "input": "1000.1fa6966eafbb115624baa4103269e50e.e57d155232227b4e41fa7dd2b88dd4d4",
+      "results": [
+        {
+          "raw": "1000.1fa6966eafbb115624baa4103269e50e.e57d155232227b4e41fa7dd2b88dd4d4",
+          "secret_parts": {
+            "key": "1000.1fa6966eafbb115624baa4103269e50e.e57d155232227b4e41fa7dd2b88dd4d4"
+          }
+        }
+      ]
+    }
+  ]
+}

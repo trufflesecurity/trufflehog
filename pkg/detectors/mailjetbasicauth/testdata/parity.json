@@ -1,0 +1,15 @@
+{
+  "MailJetBasicAuth": [
+    {
+      "input": "mailjet = 49mCNOTU9XTijsrY1QjHFkfjxy9KkCA0g3KuZPTujdKStmVgarAqe2vZvchjuzIEyOjOcANYiZhGnStpSfg5p5i=",
+      "results": [
+        {
+          "raw": "49mCNOTU9XTijsrY1QjHFkfjxy9KkCA0g3KuZPTujdKStmVgarAqe2vZvchjuzIEyOjOcANYiZhGnStpSfg5p5i=",
+          "secret_parts": {
+            "key": "49mCNOTU9XTijsrY1QjHFkfjxy9KkCA0g3KuZPTujdKStmVgarAqe2vZvchjuzIEyOjOcANYiZhGnStpSfg5p5i="
+          }
+        }
+      ]
+    }
+  ]
+}

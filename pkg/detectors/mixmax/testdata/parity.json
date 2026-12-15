@@ -1,0 +1,15 @@
+{
+  "Mixmax": [
+    {
+      "input": "mixmax = en0h_MAbEdRtEPRN-3CDREyU2E9s2lhogDbZ",
+      "results": [
+        {
+          "raw": "en0h_MAbEdRtEPRN-3CDREyU2E9s2lhogDbZ",
+          "secret_parts": {
+            "key": "en0h_MAbEdRtEPRN-3CDREyU2E9s2lhogDbZ"
+          }
+        }
+      ]
+    }
+  ]
+}

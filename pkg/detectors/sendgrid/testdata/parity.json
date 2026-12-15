@@ -1,0 +1,15 @@
+{
+  "SendGrid": [
+    {
+      "input": "SG.ZV-VYwtHzJJW4wF8yPQk3.ZXg9c9DZuOgUcW1f2inP6SqfEsYG82zAe0wG7brZZ5OvruV-I",
+      "results": [
+        {
+          "raw": "SG.ZV-VYwtHzJJW4wF8yPQk3.ZXg9c9DZuOgUcW1f2inP6SqfEsYG82zAe0wG7brZZ5OvruV-I",
+          "secret_parts": {
+            "key": "SG.ZV-VYwtHzJJW4wF8yPQk3.ZXg9c9DZuOgUcW1f2inP6SqfEsYG82zAe0wG7brZZ5OvruV-I"
+          }
+        }
+      ]
+    }
+  ]
+}

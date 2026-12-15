@@ -1,0 +1,15 @@
+{
+  "Geoapify": [
+    {
+      "input": "geoapify = ac6yw6nhgqz7pjgk23llmig3fttl3ssk",
+      "results": [
+        {
+          "raw": "ac6yw6nhgqz7pjgk23llmig3fttl3ssk",
+          "secret_parts": {
+            "key": "ac6yw6nhgqz7pjgk23llmig3fttl3ssk"
+          }
+        }
+      ]
+    }
+  ]
+}

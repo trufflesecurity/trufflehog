@@ -1,0 +1,15 @@
+{
+  "TinesWebhook": [
+    {
+      "input": "https://efT.tines.com/webhook/4j55coiuyiladq9ydaoo4oan89u56vkm/u37txygi11dou8u2ttwe4rl63ax4lnw9",
+      "results": [
+        {
+          "raw": "https://efT.tines.com/webhook/4j55coiuyiladq9ydaoo4oan89u56vkm/u37txygi11dou8u2ttwe4rl63ax4lnw9",
+          "secret_parts": {
+            "key": "https://efT.tines.com/webhook/4j55coiuyiladq9ydaoo4oan89u56vkm/u37txygi11dou8u2ttwe4rl63ax4lnw9"
+          }
+        }
+      ]
+    }
+  ]
+}

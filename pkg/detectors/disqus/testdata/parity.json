@@ -1,0 +1,15 @@
+{
+  "Disqus": [
+    {
+      "input": "disqus = T7YaiuviPyYp8WyWlJ9lqQLI5oPirYMcfDYLPY7NAqxAr3872ovqq9AOVU3RcPUB",
+      "results": [
+        {
+          "raw": "T7YaiuviPyYp8WyWlJ9lqQLI5oPirYMcfDYLPY7NAqxAr3872ovqq9AOVU3RcPUB",
+          "secret_parts": {
+            "key": "T7YaiuviPyYp8WyWlJ9lqQLI5oPirYMcfDYLPY7NAqxAr3872ovqq9AOVU3RcPUB"
+          }
+        }
+      ]
+    }
+  ]
+}

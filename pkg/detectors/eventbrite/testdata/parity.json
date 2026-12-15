@@ -1,0 +1,15 @@
+{
+  "Eventbrite": [
+    {
+      "input": "eventbrite = 1SS1TOXV0S90JCAQ3G8F",
+      "results": [
+        {
+          "raw": "1SS1TOXV0S90JCAQ3G8F",
+          "secret_parts": {
+            "key": "1SS1TOXV0S90JCAQ3G8F"
+          }
+        }
+      ]
+    }
+  ]
+}

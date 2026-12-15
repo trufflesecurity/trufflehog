@@ -1,0 +1,25 @@
+{
+  "EndorLabs": [
+    {
+      "input": "\n\t\t\t\tendorlabs_key = 'endr+xTGNjttLb8kVOHZC'\n\t\t\t\tendorlabs_secret = 'endr+gGVYIIrCq1VZTQMW'\n\t\t\t",
+      "results": [
+        {
+          "raw": "endr+gGVYIIrCq1VZTQMW",
+          "raw_v2": "endr+gGVYIIrCq1VZTQMWendr+xTGNjttLb8kVOHZC",
+          "secret_parts": {
+            "key": "endr+gGVYIIrCq1VZTQMW",
+            "secret": "endr+xTGNjttLb8kVOHZC"
+          }
+        },
+        {
+          "raw": "endr+xTGNjttLb8kVOHZC",
+          "raw_v2": "endr+xTGNjttLb8kVOHZCendr+gGVYIIrCq1VZTQMW",
+          "secret_parts": {
+            "key": "endr+xTGNjttLb8kVOHZC",
+            "secret": "endr+gGVYIIrCq1VZTQMW"
+          }
+        }
+      ]
+    }
+  ]
+}

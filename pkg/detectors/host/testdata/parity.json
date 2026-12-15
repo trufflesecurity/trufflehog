@@ -1,0 +1,15 @@
+{
+  "Host": [
+    {
+      "input": "host.io = cxr9i4q59p9za6",
+      "results": [
+        {
+          "raw": "cxr9i4q59p9za6",
+          "secret_parts": {
+            "key": "cxr9i4q59p9za6"
+          }
+        }
+      ]
+    }
+  ]
+}

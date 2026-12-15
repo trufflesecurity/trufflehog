@@ -1,0 +1,15 @@
+{
+  "Twist": [
+    {
+      "input": "twist = dba06b506389c94f2bfc010fa83690cf7171dd40",
+      "results": [
+        {
+          "raw": "dba06b506389c94f2bfc010fa83690cf7171dd40",
+          "secret_parts": {
+            "key": "dba06b506389c94f2bfc010fa83690cf7171dd40"
+          }
+        }
+      ]
+    }
+  ]
+}

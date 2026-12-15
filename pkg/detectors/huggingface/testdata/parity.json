@@ -1,0 +1,32 @@
+{
+  "HuggingFace": [
+    {
+      "input": "hf_ZY1eSxaQdNSh6LSV1T1xkZ114inIxE57YK",
+      "results": [
+        {
+          "raw": "hf_ZY1eSxaQdNSh6LSV1T1xkZ114inIxE57YK",
+          "secret_parts": {
+            "key": "hf_ZY1eSxaQdNSh6LSV1T1xkZ114inIxE57YK"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\n[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"HuggingFace\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"huggingface_secret\": \"hf_ZY1eSxaQdNSh6LSV1T1xkZ114inIxE57YK\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]\nhf_ZY1eSxaQdNSh6LSV1T1xkZ114inIxE57YK\nvalid pattern\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "hf_ZY1eSxaQdNSh6LSV1T1xkZ114inIxE57YK",
+          "secret_parts": {
+            "key": "hf_ZY1eSxaQdNSh6LSV1T1xkZ114inIxE57YK"
+          }
+        },
+        {
+          "raw": "hf_ZY1eSxaQdNSh6LSV1T1xkZ114inIxE57YK",
+          "secret_parts": {
+            "key": "hf_ZY1eSxaQdNSh6LSV1T1xkZ114inIxE57YK"
+          }
+        }
+      ]
+    }
+  ]
+}

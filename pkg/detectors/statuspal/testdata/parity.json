@@ -1,0 +1,15 @@
+{
+  "Statuspal": [
+    {
+      "input": "statuspal = FIYuLMuzF8XPqwPQzEiQFzJziMhcrAfH",
+      "results": [
+        {
+          "raw": "FIYuLMuzF8XPqwPQzEiQFzJziMhcrAfH",
+          "secret_parts": {
+            "key": "FIYuLMuzF8XPqwPQzEiQFzJziMhcrAfH"
+          }
+        }
+      ]
+    }
+  ]
+}

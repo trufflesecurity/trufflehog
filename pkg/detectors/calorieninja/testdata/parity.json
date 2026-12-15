@@ -1,0 +1,15 @@
+{
+  "CalorieNinja": [
+    {
+      "input": "calorieninja = ix1aaifujilTcGEjB67e1EBBRXcr7r9cdChAR5hb",
+      "results": [
+        {
+          "raw": "ix1aaifujilTcGEjB67e1EBBRXcr7r9cdChAR5hb",
+          "secret_parts": {
+            "key": "ix1aaifujilTcGEjB67e1EBBRXcr7r9cdChAR5hb"
+          }
+        }
+      ]
+    }
+  ]
+}

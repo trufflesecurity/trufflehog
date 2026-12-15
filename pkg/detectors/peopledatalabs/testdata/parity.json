@@ -1,0 +1,15 @@
+{
+  "PeopleDataLabs": [
+    {
+      "input": "peopledatalabs = tp8k005gi460y93zclyrifwjnij6492iiwignkeuccqjkrs1rqcw0lsuvjm39ij9",
+      "results": [
+        {
+          "raw": "tp8k005gi460y93zclyrifwjnij6492iiwignkeuccqjkrs1rqcw0lsuvjm39ij9",
+          "secret_parts": {
+            "key": "tp8k005gi460y93zclyrifwjnij6492iiwignkeuccqjkrs1rqcw0lsuvjm39ij9"
+          }
+        }
+      ]
+    }
+  ]
+}

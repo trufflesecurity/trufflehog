@@ -1,0 +1,43 @@
+{
+  "Photoroom": [
+    {
+      "input": "photoroom = sk_pr_mykey_fa02df705055df9e4d159fe3bad0cf3bb8cd1dc2",
+      "results": [
+        {
+          "raw": "sk_pr_mykey_fa02df705055df9e4d159fe3bad0cf3bb8cd1dc2",
+          "secret_parts": {
+            "key": "sk_pr_mykey_fa02df705055df9e4d159fe3bad0cf3bb8cd1dc2"
+          }
+        }
+      ]
+    },
+    {
+      "input": "photoroom = sk_pr_mykey2_509b8c07454aca248a0a381b46e07f467b84c77d",
+      "results": [
+        {
+          "raw": "sk_pr_mykey2_509b8c07454aca248a0a381b46e07f467b84c77d",
+          "secret_parts": {
+            "key": "sk_pr_mykey2_509b8c07454aca248a0a381b46e07f467b84c77d"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\t[INFO] Sending request to the photoroom API\n\t\t\t\t[DEBUG] Using Key=sk_pr_mykey_fa02df705055df9e4d159fe3bad0cf3bb8cd1dc2\n\t\t\t\t[ERROR] Response received 401 UnAuthorized\n\t\t\t\t[DEBUG] Using photoroom Key=sk_pr_mykey2_509b8c07454aca248a0a381b46e07f467b84c77d\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t",
+      "results": [
+        {
+          "raw": "sk_pr_mykey2_509b8c07454aca248a0a381b46e07f467b84c77d",
+          "secret_parts": {
+            "key": "sk_pr_mykey2_509b8c07454aca248a0a381b46e07f467b84c77d"
+          }
+        },
+        {
+          "raw": "sk_pr_mykey_fa02df705055df9e4d159fe3bad0cf3bb8cd1dc2",
+          "secret_parts": {
+            "key": "sk_pr_mykey_fa02df705055df9e4d159fe3bad0cf3bb8cd1dc2"
+          }
+        }
+      ]
+    }
+  ]
+}

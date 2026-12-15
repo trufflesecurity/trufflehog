@@ -1,0 +1,38 @@
+{
+  "Gemini": [
+    {
+      "input": "[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"Gemini\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"gemini_key\": \"master-SBR89HWzNzbSfsj9ADI8\",\n\t\t\t\"gemini_secret\": \"via91gY9tLJKVz5At3DQjs8Slz1\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]",
+      "results": [
+        {
+          "raw": "master-SBR89HWzNzbSfsj9ADI8",
+          "raw_v2": "master-SBR89HWzNzbSfsj9ADI8via91gY9tLJKVz5At3DQjs8Slz1",
+          "secret_parts": {
+            "key": "master-SBR89HWzNzbSfsj9ADI8",
+            "secret": "via91gY9tLJKVz5At3DQjs8Slz1"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\n[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"Gemini\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"gemini_key\": \"master-SBR89HWzNzbSfsj9ADI8\",\n\t\t\t\"gemini_secret\": \"via91gY9tLJKVz5At3DQjs8Slz1\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]\nmaster-SBR89HWzNzbSfsj9ADI8via91gY9tLJKVz5At3DQjs8Slz1\nvalid pattern\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "master-SBR89HWzNzbSfsj9ADI8",
+          "raw_v2": "master-SBR89HWzNzbSfsj9ADI8SBR89HWzNzbSfsj9ADI8via91gY9",
+          "secret_parts": {
+            "key": "master-SBR89HWzNzbSfsj9ADI8",
+            "secret": "SBR89HWzNzbSfsj9ADI8via91gY9"
+          }
+        },
+        {
+          "raw": "master-SBR89HWzNzbSfsj9ADI8",
+          "raw_v2": "master-SBR89HWzNzbSfsj9ADI8via91gY9tLJKVz5At3DQjs8Slz1",
+          "secret_parts": {
+            "key": "master-SBR89HWzNzbSfsj9ADI8",
+            "secret": "via91gY9tLJKVz5At3DQjs8Slz1"
+          }
+        }
+      ]
+    }
+  ]
+}

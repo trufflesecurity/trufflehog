@@ -1,0 +1,18 @@
+{
+  "CloudflareGlobalApiKey/v1": [
+    {
+      "input": "cloudflare = abcdef1234567890abcdef1234567890abcdef0 / testuser1005@example.com",
+      "results": [
+        {
+          "raw": "abcdef1234567890abcdef1234567890abcdef0",
+          "raw_v2": "abcdef1234567890abcdef1234567890abcdef0testuser1005@example.com",
+          "redacted": "testuser1005@example.com",
+          "secret_parts": {
+            "email": "testuser1005@example.com",
+            "key": "abcdef1234567890abcdef1234567890abcdef0"
+          }
+        }
+      ]
+    }
+  ]
+}

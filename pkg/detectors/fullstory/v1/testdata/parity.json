@@ -1,0 +1,18 @@
+{
+  "Fullstory/v1": [
+    {
+      "input": "fullstory = vKxrRC8ukovVUMaFoSSQVN+iadrjz28Jlxjbt3s//m5xz--jepr-1wrJcj8JmzjQhmEizTeJWgiP4YMYH73bHpFm",
+      "results": [
+        {
+          "raw": "vKxrRC8ukovVUMaFoSSQVN+iadrjz28Jlxjbt3s//m5xz--jepr-1wrJcj8JmzjQhmEizTeJWgiP4YMYH73bHpFm",
+          "extra_data": {
+            "version": "1"
+          },
+          "secret_parts": {
+            "key": "vKxrRC8ukovVUMaFoSSQVN+iadrjz28Jlxjbt3s//m5xz--jepr-1wrJcj8JmzjQhmEizTeJWgiP4YMYH73bHpFm"
+          }
+        }
+      ]
+    }
+  ]
+}

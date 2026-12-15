@@ -1,0 +1,15 @@
+{
+  "StoryblokAccessToken": [
+    {
+      "input": "storyblok = ZXIic758xXghN5SOkRI57ytt",
+      "results": [
+        {
+          "raw": "ZXIic758xXghN5SOkRI57ytt",
+          "secret_parts": {
+            "key": "ZXIic758xXghN5SOkRI57ytt"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "Sanity": [
+    {
+      "input": "sanity = skCrESWvpXysjmfakeaMGdMecRnw2mTVURqlVABArKApL1j4SLUhFAKEEizjp7ymM8pebv0ScqyqelbLD",
+      "results": [
+        {
+          "raw": "skCrESWvpXysjmfakeaMGdMecRnw2mTVURqlVABArKApL1j4SLUhFAKEEizjp7ymM8pebv0ScqyqelbLD",
+          "secret_parts": {
+            "key": "skCrESWvpXysjmfakeaMGdMecRnw2mTVURqlVABArKApL1j4SLUhFAKEEizjp7ymM8pebv0ScqyqelbLD"
+          }
+        }
+      ]
+    }
+  ]
+}

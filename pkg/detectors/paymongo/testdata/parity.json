@@ -1,0 +1,15 @@
+{
+  "Paymongo": [
+    {
+      "input": "paymongo = okrrdIMzwSl350mcZkrtMkzEJ_xuLaJc",
+      "results": [
+        {
+          "raw": "okrrdIMzwSl350mcZkrtMkzEJ_xuLaJc",
+          "secret_parts": {
+            "key": "okrrdIMzwSl350mcZkrtMkzEJ_xuLaJc"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "DeepSeek": [
+    {
+      "input": "deepseek = sk-abc123def456ghi789jkl012mno345pq",
+      "results": [
+        {
+          "raw": "sk-abc123def456ghi789jkl012mno345pq",
+          "secret_parts": {
+            "key": "sk-abc123def456ghi789jkl012mno345pq"
+          }
+        }
+      ]
+    }
+  ]
+}

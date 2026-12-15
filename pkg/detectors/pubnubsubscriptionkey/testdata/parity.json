@@ -1,0 +1,15 @@
+{
+  "PubNubSubscriptionKey": [
+    {
+      "input": "sub-c-sy4te40h-w1oc-zpyq-zlrw-w6ehv0y0y78c",
+      "results": [
+        {
+          "raw": "sub-c-sy4te40h-w1oc-zpyq-zlrw-w6ehv0y0y78c",
+          "secret_parts": {
+            "key": "sub-c-sy4te40h-w1oc-zpyq-zlrw-w6ehv0y0y78c"
+          }
+        }
+      ]
+    }
+  ]
+}

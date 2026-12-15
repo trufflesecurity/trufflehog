@@ -1,0 +1,15 @@
+{
+  "Zipcodebase": [
+    {
+      "input": "zipcodebase = aef47d5e-b057-711f-066c-3a45682a3dd7",
+      "results": [
+        {
+          "raw": "aef47d5e-b057-711f-066c-3a45682a3dd7",
+          "secret_parts": {
+            "key": "aef47d5e-b057-711f-066c-3a45682a3dd7"
+          }
+        }
+      ]
+    }
+  ]
+}

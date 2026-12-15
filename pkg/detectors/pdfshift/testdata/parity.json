@@ -1,0 +1,15 @@
+{
+  "PdfShift": [
+    {
+      "input": "pdfshift = b03ed226557f474fda3f5a8fdd498f7c",
+      "results": [
+        {
+          "raw": "b03ed226557f474fda3f5a8fdd498f7c",
+          "secret_parts": {
+            "key": "b03ed226557f474fda3f5a8fdd498f7c"
+          }
+        }
+      ]
+    }
+  ]
+}

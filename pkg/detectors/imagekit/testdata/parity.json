@@ -1,0 +1,15 @@
+{
+  "Imagekit": [
+    {
+      "input": "imagekit = cHJpdmF0ZV9vNlM5MGxtbVE2Z0ZLbHFLS0xh",
+      "results": [
+        {
+          "raw": "cHJpdmF0ZV9vNlM5MGxtbVE2Z0ZLbHFLS0xh",
+          "secret_parts": {
+            "key": "cHJpdmF0ZV9vNlM5MGxtbVE2Z0ZLbHFLS0xh"
+          }
+        }
+      ]
+    }
+  ]
+}

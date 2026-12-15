@@ -1,0 +1,15 @@
+{
+  "Tyntec": [
+    {
+      "input": "tyntec = 3AZo8XEgSEofwdIlSjdlvPfuzTpPIarb",
+      "results": [
+        {
+          "raw": "3AZo8XEgSEofwdIlSjdlvPfuzTpPIarb",
+          "secret_parts": {
+            "key": "3AZo8XEgSEofwdIlSjdlvPfuzTpPIarb"
+          }
+        }
+      ]
+    }
+  ]
+}

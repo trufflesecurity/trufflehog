@@ -1,0 +1,15 @@
+{
+  "DigitalOceanToken": [
+    {
+      "input": "digitalocean = wisN3jbppF1dA3vrcB0C40iRlNiXAvEE8ToRFHkfBQS5dt5KIq-E8_vKW7NqrJJO",
+      "results": [
+        {
+          "raw": "wisN3jbppF1dA3vrcB0C40iRlNiXAvEE8ToRFHkfBQS5dt5KIq-E8_vKW7NqrJJO",
+          "secret_parts": {
+            "key": "wisN3jbppF1dA3vrcB0C40iRlNiXAvEE8ToRFHkfBQS5dt5KIq-E8_vKW7NqrJJO"
+          }
+        }
+      ]
+    }
+  ]
+}

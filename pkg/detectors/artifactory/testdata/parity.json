@@ -1,0 +1,96 @@
+{
+  "ArtifactoryAccessToken": [
+    {
+      "input": "\n\t\t\t\t[INFO] Sending request to the artifactory API\n\t\t\t\t[DEBUG] Using Key=AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE\n\t\t\t\t[INFO] rwxtOp.jfrog.io\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t",
+      "results": [
+        {
+          "raw": "AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE",
+          "raw_v2": "AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdErwxtOp.jfrog.io",
+          "secret_parts": {
+            "domain": "rwxtOp.jfrog.io",
+            "token": "AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{artifactory}</id>\n  \t\t\t\t\t<secret>AKCp8budTFpbypBqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fM</secret>\n\t\t\t\t\t<domain>{HTTPnGQZ79vjWXze.jfrog.io}</domain>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t",
+      "results": [
+        {
+          "raw": "AKCp8budTFpbypBqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fM",
+          "raw_v2": "AKCp8budTFpbypBqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fMHTTPnGQZ79vjWXze.jfrog.io",
+          "secret_parts": {
+            "domain": "HTTPnGQZ79vjWXze.jfrog.io",
+            "token": "AKCp8budTFpbypBqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fM"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/google/go-cmp/cmp/cmpopts\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb\nAKCp5bueTFpfypEqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fM\ntrufflehog.jfrog.io\nfound, unverified - mock key (cannot verify deprecated AKCp format)\nYou can find a artifactory secret %s and domain %s\nnot found\nYou cannot find the secret within\nArtifactory.FromData() error = %v, wantErr %v\nno raw secret present: \n %+v\nwantVerificationError = %v, verification error = %v\nverificationError\nprimarySecret\nArtifactory.FromData() %s diff: (-got +want)\n%s\nAKCp5bueTFpfypEqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fM\ntrufflesecurity.com\nError in setting configured endpoint\nYou can find a artifactory secret %s \nunexpected error from FromData\nExpected Alteast 1 result\nArtifactory.FromData() rawV2 secret mismatch: got %s, want %s",
+      "results": [
+        {
+          "raw": "AKCp5bueTFpfypEqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fM",
+          "raw_v2": "AKCp5bueTFpfypEqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fMtrufflehog.jfrog.io",
+          "secret_parts": {
+            "domain": "trufflehog.jfrog.io",
+            "token": "AKCp5bueTFpfypEqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fM"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\t[INFO] Sending request to the artifactory API\n\t\t\t\t[DEBUG] Using Key=AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE\n\t\t\t\t[INFO] rwxtOp.jfrog.io\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\nAKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE\nrwxtOp.jfrog.io\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{artifactory}</id>\n  \t\t\t\t\t<secret>AKCp8budTFpbypBqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fM</secret>\n\t\t\t\t\t<domain>{HTTPnGQZ79vjWXze.jfrog.io}</domain>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\nAKCp8budTFpbypBqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fM\nHTTPnGQZ79vjWXze.jfrog.io\nvalid pattern - with cloud endpoints\n\n\t\t\t\t[INFO] Sending request to the artifactory API\n\t\t\t\t[DEBUG] Using Key=AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\ncloudendpoint.jfrog.io\nAKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE\ncloudendpoint.jfrog.io\nvalid pattern - with cloud and found endpoints\n\n\t\t\t\t[INFO] Sending request to the artifactory API\n\t\t\t\t[DEBUG] Using Key=AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE\n\t\t\t\t[INFO] rwxtOp.jfrog.io\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\ncloudendpoint.jfrog.io\nAKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE\ncloudendpoint.jfrog.io\nAKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE\nrwxtOp.jfrog.io\nvalid pattern - with disabled found endpoints\n\n\t\t\t\t[INFO] Sending request to the artifactory API\n\t\t\t\t[DEBUG] Using Key=AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE\n\t\t\t\t[INFO] rwxtOp.jfrog.io\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\ncloudendpoint.jfrog.io\nAKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE\ncloudendpoint.jfrog.io\nvalid pattern - with https in configured endpoint\n\n\t\t\t\t[INFO] Sending request to the artifactory API\n\t\t\t\t[DEBUG] Using Key=AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\nhttps://cloudendpoint.jfrog.io\nAKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE\ncloudendpoint.jfrog.io\ninvalid pattern - wrong prefix\n\n\t\t\t\t[INFO] Sending request to the artifactory API\n\t\t\t\t[DEBUG] Using Key=XYZp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE\n\t\t\t\t[INFO] rwxtOp.jfrog.io\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\ninvalid pattern - too short\n\n\t\t\t\t[INFO] Sending request to the artifactory API\n\t\t\t\t[DEBUG] Using Key=AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmd\n\t\t\t\t[INFO] rwxtOp.jfrog.io\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s\nexample.com\nError in setting configured endpoint\nNo Confiured endpoint found\nexpected endpoint %s to be present in endpoints list, got %s",
+      "results": [
+        {
+          "raw": "AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE",
+          "raw_v2": "AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdEHTTPnGQZ79vjWXze.jfrog.io",
+          "secret_parts": {
+            "domain": "HTTPnGQZ79vjWXze.jfrog.io",
+            "token": "AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE"
+          }
+        },
+        {
+          "raw": "AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE",
+          "raw_v2": "AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdEcloudendpoint.jfrog.io",
+          "secret_parts": {
+            "domain": "cloudendpoint.jfrog.io",
+            "token": "AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE"
+          }
+        },
+        {
+          "raw": "AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE",
+          "raw_v2": "AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdErwxtOp.jfrog.io",
+          "secret_parts": {
+            "domain": "rwxtOp.jfrog.io",
+            "token": "AKCp5e2gMx8TtJNDtrsuPq7Jz24Rqjkjf1d1iiy1GuEjmdsY8ghxFGgehZcK3UGNgy5TxHWdE"
+          }
+        },
+        {
+          "raw": "AKCp8budTFpbypBqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fM",
+          "raw_v2": "AKCp8budTFpbypBqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fMHTTPnGQZ79vjWXze.jfrog.io",
+          "secret_parts": {
+            "domain": "HTTPnGQZ79vjWXze.jfrog.io",
+            "token": "AKCp8budTFpbypBqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fM"
+          }
+        },
+        {
+          "raw": "AKCp8budTFpbypBqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fM",
+          "raw_v2": "AKCp8budTFpbypBqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fMcloudendpoint.jfrog.io",
+          "secret_parts": {
+            "domain": "cloudendpoint.jfrog.io",
+            "token": "AKCp8budTFpbypBqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fM"
+          }
+        },
+        {
+          "raw": "AKCp8budTFpbypBqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fM",
+          "raw_v2": "AKCp8budTFpbypBqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fMrwxtOp.jfrog.io",
+          "secret_parts": {
+            "domain": "rwxtOp.jfrog.io",
+            "token": "AKCp8budTFpbypBqQbGJPp7eHFi28fBivfWczrjbPb9erDff9LbXZbj6UsRExVXA8asWGc9fM"
+          }
+        }
+      ]
+    }
+  ]
+}

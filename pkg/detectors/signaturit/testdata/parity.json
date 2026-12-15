@@ -1,0 +1,15 @@
+{
+  "Signaturit": [
+    {
+      "input": "signaturit = 4AgnWjwDhcgHULFkDkQCY7bra8XfsV9l72JYqsIAFnE9mEo6VusS5yKBJq3OSTEyJfsPoPhorAUc9yUiCxCIxz",
+      "results": [
+        {
+          "raw": "4AgnWjwDhcgHULFkDkQCY7bra8XfsV9l72JYqsIAFnE9mEo6VusS5yKBJq3OSTEyJfsPoPhorAUc9yUiCxCIxz",
+          "secret_parts": {
+            "key": "4AgnWjwDhcgHULFkDkQCY7bra8XfsV9l72JYqsIAFnE9mEo6VusS5yKBJq3OSTEyJfsPoPhorAUc9yUiCxCIxz"
+          }
+        }
+      ]
+    }
+  ]
+}

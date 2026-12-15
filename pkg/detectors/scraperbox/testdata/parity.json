@@ -1,0 +1,15 @@
+{
+  "ScraperBox": [
+    {
+      "input": "scraperbox = H8AOZKMTK849QUN2CAKZ8L77YS53I34L",
+      "results": [
+        {
+          "raw": "H8AOZKMTK849QUN2CAKZ8L77YS53I34L",
+          "secret_parts": {
+            "key": "H8AOZKMTK849QUN2CAKZ8L77YS53I34L"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "TheOddsApi": [
+    {
+      "input": "theoddsapi = 237eb668c01429518426aa82b374c9da",
+      "results": [
+        {
+          "raw": "237eb668c01429518426aa82b374c9da",
+          "secret_parts": {
+            "key": "237eb668c01429518426aa82b374c9da"
+          }
+        }
+      ]
+    }
+  ]
+}

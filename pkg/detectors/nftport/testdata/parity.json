@@ -1,0 +1,15 @@
+{
+  "Nftport": [
+    {
+      "input": "nftport = oy00aqk2-2khu-af0v-crgm-n9duc7hntu4d",
+      "results": [
+        {
+          "raw": "oy00aqk2-2khu-af0v-crgm-n9duc7hntu4d",
+          "secret_parts": {
+            "key": "oy00aqk2-2khu-af0v-crgm-n9duc7hntu4d"
+          }
+        }
+      ]
+    }
+  ]
+}

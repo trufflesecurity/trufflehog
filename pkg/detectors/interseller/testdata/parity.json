@@ -1,0 +1,15 @@
+{
+  "Interseller": [
+    {
+      "input": "interseller = 7e1e818a-2bc5-5042-5b5d-8bf2465e1d81",
+      "results": [
+        {
+          "raw": "7e1e818a-2bc5-5042-5b5d-8bf2465e1d81",
+          "secret_parts": {
+            "key": "7e1e818a-2bc5-5042-5b5d-8bf2465e1d81"
+          }
+        }
+      ]
+    }
+  ]
+}

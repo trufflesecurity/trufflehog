@@ -1,0 +1,19 @@
+{
+  "ElevenLabs/v1": [
+    {
+      "input": "elevenlabs = b41b9d78aefb8c7c6cf9ebf01231340b",
+      "results": [
+        {
+          "raw": "b41b9d78aefb8c7c6cf9ebf01231340b",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/elevenlabs/",
+            "version": "1"
+          },
+          "secret_parts": {
+            "key": "b41b9d78aefb8c7c6cf9ebf01231340b"
+          }
+        }
+      ]
+    }
+  ]
+}

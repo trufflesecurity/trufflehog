@@ -1,0 +1,26 @@
+{
+  "MyIntervals": [
+    {
+      "input": "myintervals = myintervals",
+      "results": [
+        {
+          "raw": "myintervals",
+          "secret_parts": {
+            "key": "myintervals"
+          }
+        }
+      ]
+    },
+    {
+      "input": "myintervals = rb1nz5xhues",
+      "results": [
+        {
+          "raw": "rb1nz5xhues",
+          "secret_parts": {
+            "key": "rb1nz5xhues"
+          }
+        }
+      ]
+    }
+  ]
+}

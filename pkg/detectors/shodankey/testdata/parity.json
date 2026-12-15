@@ -1,0 +1,15 @@
+{
+  "ShodanKey": [
+    {
+      "input": "shodan = 28tEbDdpkFvftp9XkMzAf7O7uVTYlPYD",
+      "results": [
+        {
+          "raw": "28tEbDdpkFvftp9XkMzAf7O7uVTYlPYD",
+          "secret_parts": {
+            "key": "28tEbDdpkFvftp9XkMzAf7O7uVTYlPYD"
+          }
+        }
+      ]
+    }
+  ]
+}

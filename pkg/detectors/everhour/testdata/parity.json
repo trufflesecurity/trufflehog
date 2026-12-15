@@ -1,0 +1,15 @@
+{
+  "Everhour": [
+    {
+      "input": "everhour = a289-1dad-dbeeeb-2c0b1f-dc0ed546",
+      "results": [
+        {
+          "raw": "a289-1dad-dbeeeb-2c0b1f-dc0ed546",
+          "secret_parts": {
+            "key": "a289-1dad-dbeeeb-2c0b1f-dc0ed546"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "MediaStack": [
+    {
+      "input": "mediastack = 3cadij78xzo69hzopa70dtqfjivd497o",
+      "results": [
+        {
+          "raw": "3cadij78xzo69hzopa70dtqfjivd497o",
+          "secret_parts": {
+            "key": "3cadij78xzo69hzopa70dtqfjivd497o"
+          }
+        }
+      ]
+    }
+  ]
+}

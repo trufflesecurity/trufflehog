@@ -1,0 +1,15 @@
+{
+  "Webscraping": [
+    {
+      "input": "webscraping = lCBYsml2jnyw2gO7lsLj8j6DwIyUXbkE",
+      "results": [
+        {
+          "raw": "lCBYsml2jnyw2gO7lsLj8j6DwIyUXbkE",
+          "secret_parts": {
+            "key": "lCBYsml2jnyw2gO7lsLj8j6DwIyUXbkE"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "Onesignal": [
+    {
+      "input": "onesignal = e8b13e2b-79a9-e75d-b8e3-b2200edbc52a",
+      "results": [
+        {
+          "raw": "e8b13e2b-79a9-e75d-b8e3-b2200edbc52a",
+          "secret_parts": {
+            "key": "e8b13e2b-79a9-e75d-b8e3-b2200edbc52a"
+          }
+        }
+      ]
+    }
+  ]
+}

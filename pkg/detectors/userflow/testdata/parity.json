@@ -1,0 +1,15 @@
+{
+  "Userflow": [
+    {
+      "input": "userflow = 503ulfqkdfay0penkz0zkq1glayt6",
+      "results": [
+        {
+          "raw": "503ulfqkdfay0penkz0zkq1glayt6",
+          "secret_parts": {
+            "key": "503ulfqkdfay0penkz0zkq1glayt6"
+          }
+        }
+      ]
+    }
+  ]
+}

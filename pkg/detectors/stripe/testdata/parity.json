@@ -1,0 +1,18 @@
+{
+  "Stripe": [
+    {
+      "input": "rk_live_HUOlkIKhNEYOPS0oDSwGwJHbg4xGaXNeJZ2CdvDGeVZQHljoq5TuFwQHgME3W",
+      "results": [
+        {
+          "raw": "rk_live_HUOlkIKhNEYOPS0oDSwGwJHbg4xGaXNeJZ2CdvDGeVZQHljoq5TuFwQHgME3W",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/stripe/"
+          },
+          "secret_parts": {
+            "key": "rk_live_HUOlkIKhNEYOPS0oDSwGwJHbg4xGaXNeJZ2CdvDGeVZQHljoq5TuFwQHgME3W"
+          }
+        }
+      ]
+    }
+  ]
+}

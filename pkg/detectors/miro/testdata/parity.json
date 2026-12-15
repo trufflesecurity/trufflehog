@@ -1,0 +1,15 @@
+{
+  "Miro": [
+    {
+      "input": "miro = 1S9ppaQalVHeB3rGJRjNJ7G0HEA",
+      "results": [
+        {
+          "raw": "1S9ppaQalVHeB3rGJRjNJ7G0HEA",
+          "secret_parts": {
+            "key": "1S9ppaQalVHeB3rGJRjNJ7G0HEA"
+          }
+        }
+      ]
+    }
+  ]
+}

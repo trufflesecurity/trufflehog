@@ -1,0 +1,15 @@
+{
+  "SplunkOberservabilityToken": [
+    {
+      "input": "splunk = OlKU6qOr3U4AlCziwvFCY2",
+      "results": [
+        {
+          "raw": "OlKU6qOr3U4AlCziwvFCY2",
+          "secret_parts": {
+            "key": "OlKU6qOr3U4AlCziwvFCY2"
+          }
+        }
+      ]
+    }
+  ]
+}

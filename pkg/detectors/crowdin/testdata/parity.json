@@ -1,0 +1,15 @@
+{
+  "Crowdin": [
+    {
+      "input": "crowdin = BiIRgdPvboWwqlhQtlnCsM041zVYCJ5yMfgltWesDiu9bv1nuRtCEPewsDL3vgRFcp2qLemaPMa8L9g7",
+      "results": [
+        {
+          "raw": "BiIRgdPvboWwqlhQtlnCsM041zVYCJ5yMfgltWesDiu9bv1nuRtCEPewsDL3vgRFcp2qLemaPMa8L9g7",
+          "secret_parts": {
+            "key": "BiIRgdPvboWwqlhQtlnCsM041zVYCJ5yMfgltWesDiu9bv1nuRtCEPewsDL3vgRFcp2qLemaPMa8L9g7"
+          }
+        }
+      ]
+    }
+  ]
+}

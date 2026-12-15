@@ -1,0 +1,15 @@
+{
+  "GoCanvas": [
+    {
+      "input": "gocanvas = Abc123+/Xyz456mnopQRStuvw89YZ12345678ABad6C= / gocanvasemail = testuser1005@example.com",
+      "results": [
+        {
+          "raw": "Abc123+/Xyz456mnopQRStuvw89YZ12345678ABad6C=",
+          "secret_parts": {
+            "key": "Abc123+/Xyz456mnopQRStuvw89YZ12345678ABad6C="
+          }
+        }
+      ]
+    }
+  ]
+}

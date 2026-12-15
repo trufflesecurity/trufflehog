@@ -1,0 +1,15 @@
+{
+  "Pipedrive": [
+    {
+      "input": "pipedrive = ZVt2kcilMoT5gvZDppcXkF5JPzyinJrkSwroZ9dB",
+      "results": [
+        {
+          "raw": "ZVt2kcilMoT5gvZDppcXkF5JPzyinJrkSwroZ9dB",
+          "secret_parts": {
+            "key": "ZVt2kcilMoT5gvZDppcXkF5JPzyinJrkSwroZ9dB"
+          }
+        }
+      ]
+    }
+  ]
+}

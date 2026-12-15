@@ -1,0 +1,15 @@
+{
+  "Html2Pdf": [
+    {
+      "input": "html2pdf = oFLqoMgM6I3h8WKYykz1zG86B4rR7wuPXYMKheO3jhuSzPz1B77HBorb18gV7dDv",
+      "results": [
+        {
+          "raw": "oFLqoMgM6I3h8WKYykz1zG86B4rR7wuPXYMKheO3jhuSzPz1B77HBorb18gV7dDv",
+          "secret_parts": {
+            "key": "oFLqoMgM6I3h8WKYykz1zG86B4rR7wuPXYMKheO3jhuSzPz1B77HBorb18gV7dDv"
+          }
+        }
+      ]
+    }
+  ]
+}

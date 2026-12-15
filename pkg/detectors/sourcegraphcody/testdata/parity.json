@@ -1,0 +1,15 @@
+{
+  "SourcegraphCody": [
+    {
+      "input": "slk_3c6669a93b14fbd6061e00fb40876b327826df4fe393e760d3109de08165e793",
+      "results": [
+        {
+          "raw": "slk_3c6669a93b14fbd6061e00fb40876b327826df4fe393e760d3109de08165e793",
+          "secret_parts": {
+            "key": "slk_3c6669a93b14fbd6061e00fb40876b327826df4fe393e760d3109de08165e793"
+          }
+        }
+      ]
+    }
+  ]
+}

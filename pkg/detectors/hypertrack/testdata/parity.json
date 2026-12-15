@@ -1,0 +1,32 @@
+{
+  "Hypertrack": [
+    {
+      "input": "[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"HyperTrack\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"hypertrack_account: \"7SzoSsoaDY-NMc9d4b-IbJm1sn1\",\n\t\t\t\"hypertrack_secret\": \"skVh58q2vSjeMPbyicWsyyxJ20NHu3WWj2lR0XnfwScEHO48CR96vV\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]",
+      "results": [
+        {
+          "raw": "skVh58q2vSjeMPbyicWsyyxJ20NHu3WWj2lR0XnfwScEHO48CR96vV",
+          "secret_parts": {
+            "key": "skVh58q2vSjeMPbyicWsyyxJ20NHu3WWj2lR0XnfwScEHO48CR96vV"
+          }
+        }
+      ]
+    },
+    {
+      "input": "hypertrack = [{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"HyperTrack\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"hypertrack_account: \"7SzoSsoaDY-NMc9d4b-IbJm1sn1\",\n\t\t\t\"hypertrack_secret\": \"skVh58q2vSjeMPbyicWsyyxJ20NHu3WWj2lR0XnfwScEHO48CR96vV\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]",
+      "results": [
+        {
+          "raw": "skVh58q2vSjeMPbyicWsyyxJ20NHu3WWj2lR0XnfwScEHO48CR96vV",
+          "secret_parts": {
+            "key": "skVh58q2vSjeMPbyicWsyyxJ20NHu3WWj2lR0XnfwScEHO48CR96vV"
+          }
+        },
+        {
+          "raw": "skVh58q2vSjeMPbyicWsyyxJ20NHu3WWj2lR0XnfwScEHO48CR96vV",
+          "secret_parts": {
+            "key": "skVh58q2vSjeMPbyicWsyyxJ20NHu3WWj2lR0XnfwScEHO48CR96vV"
+          }
+        }
+      ]
+    }
+  ]
+}

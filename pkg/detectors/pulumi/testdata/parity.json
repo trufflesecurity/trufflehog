@@ -1,0 +1,15 @@
+{
+  "Pulumi": [
+    {
+      "input": "pul-xm8r0t347qgoqhrp4c5pq0jkkabeue0x7u35l2ac",
+      "results": [
+        {
+          "raw": "pul-xm8r0t347qgoqhrp4c5pq0jkkabeue0x7u35l2ac",
+          "secret_parts": {
+            "key": "pul-xm8r0t347qgoqhrp4c5pq0jkkabeue0x7u35l2ac"
+          }
+        }
+      ]
+    }
+  ]
+}

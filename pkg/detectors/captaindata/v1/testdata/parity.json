@@ -1,0 +1,131 @@
+{
+  "CaptainData/v1": [
+    {
+      "input": "captaindata_project = '12345678-1234-1234-1234-123456789012' captaindata_api_key = '1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef'",
+      "results": [
+        {
+          "raw": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "raw_v2": "12345678-1234-1234-1234-1234567890121234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "secret_parts": {
+            "key": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+            "project_id": "12345678-1234-1234-1234-123456789012"
+          }
+        }
+      ]
+    },
+    {
+      "input": "captaindata_project1 = '12345678-1234-1234-1234-123456789012' captaindata_api_key1 = '1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef'\ncaptaindata_project2 = '87654321-4321-4321-4321-210987654321' captaindata_api_key2 = 'fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321'",
+      "results": [
+        {
+          "raw": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "raw_v2": "12345678-1234-1234-1234-1234567890121234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "secret_parts": {
+            "key": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+            "project_id": "12345678-1234-1234-1234-123456789012"
+          }
+        },
+        {
+          "raw": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "raw_v2": "87654321-4321-4321-4321-2109876543211234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "secret_parts": {
+            "key": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+            "project_id": "87654321-4321-4321-4321-210987654321"
+          }
+        },
+        {
+          "raw": "fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321",
+          "raw_v2": "12345678-1234-1234-1234-123456789012fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321",
+          "secret_parts": {
+            "key": "fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321",
+            "project_id": "12345678-1234-1234-1234-123456789012"
+          }
+        },
+        {
+          "raw": "fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321",
+          "raw_v2": "87654321-4321-4321-4321-210987654321fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321",
+          "secret_parts": {
+            "key": "fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321",
+            "project_id": "87654321-4321-4321-4321-210987654321"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\ntypical pattern\ncaptaindata_project = '12345678-1234-1234-1234-123456789012' captaindata_api_key = '1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef'\n12345678-1234-1234-1234-1234567890121234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef\nfinds all matches\ncaptaindata_project1 = '12345678-1234-1234-1234-123456789012' captaindata_api_key1 = '1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef'\ncaptaindata_project2 = '87654321-4321-4321-4321-210987654321' captaindata_api_key2 = 'fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321'\n12345678-1234-1234-1234-1234567890121234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef\n12345678-1234-1234-1234-123456789012fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321\n87654321-4321-4321-4321-210987654321fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321\n87654321-4321-4321-4321-2109876543211234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef\ninvalid pattern\ncaptaindata_project = '123456' captaindata_api_key = '1234567890'\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "raw_v2": "12345678-1234-1234-1234-1234567890121234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "secret_parts": {
+            "key": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+            "project_id": "12345678-1234-1234-1234-123456789012"
+          }
+        },
+        {
+          "raw": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "raw_v2": "12345678-1234-1234-1234-1234567890121234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "secret_parts": {
+            "key": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+            "project_id": "12345678-1234-1234-1234-123456789012"
+          }
+        },
+        {
+          "raw": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "raw_v2": "12345678-1234-1234-1234-1234567890121234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "secret_parts": {
+            "key": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+            "project_id": "12345678-1234-1234-1234-123456789012"
+          }
+        },
+        {
+          "raw": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "raw_v2": "12345678-1234-1234-1234-1234567890121234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "secret_parts": {
+            "key": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+            "project_id": "12345678-1234-1234-1234-123456789012"
+          }
+        },
+        {
+          "raw": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "raw_v2": "87654321-4321-4321-4321-2109876543211234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "secret_parts": {
+            "key": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+            "project_id": "87654321-4321-4321-4321-210987654321"
+          }
+        },
+        {
+          "raw": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "raw_v2": "87654321-4321-4321-4321-2109876543211234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+          "secret_parts": {
+            "key": "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+            "project_id": "87654321-4321-4321-4321-210987654321"
+          }
+        },
+        {
+          "raw": "fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321",
+          "raw_v2": "12345678-1234-1234-1234-123456789012fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321",
+          "secret_parts": {
+            "key": "fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321",
+            "project_id": "12345678-1234-1234-1234-123456789012"
+          }
+        },
+        {
+          "raw": "fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321",
+          "raw_v2": "12345678-1234-1234-1234-123456789012fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321",
+          "secret_parts": {
+            "key": "fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321",
+            "project_id": "12345678-1234-1234-1234-123456789012"
+          }
+        },
+        {
+          "raw": "fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321",
+          "raw_v2": "87654321-4321-4321-4321-210987654321fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321",
+          "secret_parts": {
+            "key": "fedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321",
+            "project_id": "87654321-4321-4321-4321-210987654321"
+          }
+        }
+      ]
+    }
+  ]
+}

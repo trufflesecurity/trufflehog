@@ -1,0 +1,18 @@
+{
+  "GCPApplicationDefaultCredentials": [
+    {
+      "input": "{\n\t\t\t\t\t\"client_id\": \"191375729402-oiuj2498ry3497gjveoierj8294jfj41.apps.googleusercontent.com\",\n\t\t\t\t\t\"client_secret\": \"z-OIFJWEOIJGWER91834325R\",\n\t\t\t\t\t\"refresh_token\": \"1//0_joijgor3i4ut98579862709342j3kjJOIE02834jijfewoifjowiejfhghyzznfoiwejfwnvuhewiufnwinciwu_-o2i3jjfcc\",\n\t\t\t\t\t\"type\": \"authorized_user\"\n\t\t\t\t}",
+      "results": [
+        {
+          "raw": "191375729402-oiuj2498ry3497gjveoierj8294jfj41",
+          "raw_v2": "191375729402-oiuj2498ry3497gjveoierj8294jfj411//0_joijgor3i4ut98579862709342j3kjJOIE02834jijfewoifjowiejfhghyzznfoiwejfwnvuhewiufnwinciwu_-o2i3jjfcc",
+          "redacted": "1//...fewoifjowiejfhghyzznfoiwejfwnvuhewiufnwinciwu_-o2i3jjfcc",
+          "secret_parts": {
+            "client_id": "191375729402-oiuj2498ry3497gjveoierj8294jfj41",
+            "refresh_token": "1//0_joijgor3i4ut98579862709342j3kjJOIE02834jijfewoifjowiejfhghyzznfoiwejfwnvuhewiufnwinciwu_-o2i3jjfcc"
+          }
+        }
+      ]
+    }
+  ]
+}

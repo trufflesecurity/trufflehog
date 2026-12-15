@@ -1,0 +1,145 @@
+{
+  "AzureCosmosDBKeyIdentifiable": [
+    {
+      "input": "key: FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg== account_url: trufflesecurity-fake.documents.azure.com",
+      "results": [
+        {
+          "raw": "FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg==",
+          "raw_v2": "key: FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg== account_url: trufflesecurity-fake.documents.azure.com",
+          "extra_data": {
+            "DB Type": "Document"
+          },
+          "secret_parts": {
+            "account_url": "trufflesecurity-fake.documents.azure.com",
+            "key": "FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg=="
+          }
+        }
+      ]
+    },
+    {
+      "input": "key: FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg== account_url: trufflesecurity-fake.table.cosmos.azure.com",
+      "results": [
+        {
+          "raw": "FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg==",
+          "raw_v2": "key: FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg== account_url: trufflesecurity-fake.table.cosmos.azure.com",
+          "extra_data": {
+            "DB Type": "Table"
+          },
+          "secret_parts": {
+            "account_url": "trufflesecurity-fake.table.cosmos.azure.com",
+            "key": "FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg=="
+          }
+        }
+      ]
+    },
+    {
+      "input": "key: tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET== account_url: jc0338vpo7bd3rn99vu2trdbo.table.cosmos.azure.com",
+      "results": [
+        {
+          "raw": "tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET==",
+          "raw_v2": "key: tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET== account_url: jc0338vpo7bd3rn99vu2trdbo.table.cosmos.azure.com",
+          "extra_data": {
+            "DB Type": "Table"
+          },
+          "secret_parts": {
+            "account_url": "jc0338vpo7bd3rn99vu2trdbo.table.cosmos.azure.com",
+            "key": "tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET=="
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid document db pattern\n\n\t\t\t\tCluster name: Cluster name must be at least 3 characters and at most 40 characters.\n\t\t\t\tCluster name must only contain lowercase letters, numbers, and hyphens.\n\t\t\t\tThe cluster name must not start or end in a hyphen.\n\t\t\t\t// config\n\t\t\t\tcosmosKey: FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg==\n\t\t\t\thttps://trufflesecurity-fake.documents.azure.com:443\nkey: FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg== account_url: trufflesecurity-fake.documents.azure.com\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{jc0338vpo7bd3rn99vu2trdbo.table.cosmos.azure.com}</id>\n  \t\t\t\t\t<secret>{AQAAABAAA tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET==}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\nkey: tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET== account_url: jc0338vpo7bd3rn99vu2trdbo.table.cosmos.azure.com\nvalid table db pattern\n\n\t\t\t\tCluster name: Cluster name must be at least 3 characters and at most 40 characters.\n\t\t\t\tCluster name must only contain lowercase letters, numbers, and hyphens.\n\t\t\t\tThe cluster name must not start or end in a hyphen.\n\t\t\t\t// config\n\t\t\t\tcosmosKey: FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg==\n\t\t\t\thttps://trufflesecurity-fake.table.cosmos.azure.com:443\nkey: FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg== account_url: trufflesecurity-fake.table.cosmos.azure.com\ninvalid pattern\n\n\t\t\t\tFakeeP35zYGPXaEUfakeU7S8kcOY7I7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg==\n\t\t\t\thttps://not-a-host.documents.azure.com:443\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg==",
+          "raw_v2": "key: FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg== account_url: jc0338vpo7bd3rn99vu2trdbo.table.cosmos.azure.com",
+          "extra_data": {
+            "DB Type": "Table"
+          },
+          "secret_parts": {
+            "account_url": "jc0338vpo7bd3rn99vu2trdbo.table.cosmos.azure.com",
+            "key": "FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg=="
+          }
+        },
+        {
+          "raw": "FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg==",
+          "raw_v2": "key: FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg== account_url: not-a-host.documents.azure.com",
+          "extra_data": {
+            "DB Type": "Document"
+          },
+          "secret_parts": {
+            "account_url": "not-a-host.documents.azure.com",
+            "key": "FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg=="
+          }
+        },
+        {
+          "raw": "FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg==",
+          "raw_v2": "key: FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg== account_url: trufflesecurity-fake.documents.azure.com",
+          "extra_data": {
+            "DB Type": "Document"
+          },
+          "secret_parts": {
+            "account_url": "trufflesecurity-fake.documents.azure.com",
+            "key": "FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg=="
+          }
+        },
+        {
+          "raw": "FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg==",
+          "raw_v2": "key: FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg== account_url: trufflesecurity-fake.table.cosmos.azure.com",
+          "extra_data": {
+            "DB Type": "Table"
+          },
+          "secret_parts": {
+            "account_url": "trufflesecurity-fake.table.cosmos.azure.com",
+            "key": "FakeeP35zYGPXaEUfakeU7S8kcOY7NI7id8ddbHfakeAifake8Bbql1mXhMF2t0wQ0FAKEPQrwZZACDb3msoAg=="
+          }
+        },
+        {
+          "raw": "tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET==",
+          "raw_v2": "key: tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET== account_url: jc0338vpo7bd3rn99vu2trdbo.table.cosmos.azure.com",
+          "extra_data": {
+            "DB Type": "Table"
+          },
+          "secret_parts": {
+            "account_url": "jc0338vpo7bd3rn99vu2trdbo.table.cosmos.azure.com",
+            "key": "tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET=="
+          }
+        },
+        {
+          "raw": "tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET==",
+          "raw_v2": "key: tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET== account_url: not-a-host.documents.azure.com",
+          "extra_data": {
+            "DB Type": "Document"
+          },
+          "secret_parts": {
+            "account_url": "not-a-host.documents.azure.com",
+            "key": "tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET=="
+          }
+        },
+        {
+          "raw": "tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET==",
+          "raw_v2": "key: tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET== account_url: trufflesecurity-fake.documents.azure.com",
+          "extra_data": {
+            "DB Type": "Document"
+          },
+          "secret_parts": {
+            "account_url": "trufflesecurity-fake.documents.azure.com",
+            "key": "tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET=="
+          }
+        },
+        {
+          "raw": "tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET==",
+          "raw_v2": "key: tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET== account_url: trufflesecurity-fake.table.cosmos.azure.com",
+          "extra_data": {
+            "DB Type": "Table"
+          },
+          "secret_parts": {
+            "account_url": "trufflesecurity-fake.table.cosmos.azure.com",
+            "key": "tiHd2l1I3MptBj4s1zomhyIAuCJmR1bzxvGluBVW2k0JJ7Z6vmybKYiM7OY5HtDkvLVxyDD2ACW0GW2fug0cET=="
+          }
+        }
+      ]
+    }
+  ]
+}

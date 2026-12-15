@@ -1,0 +1,25 @@
+{
+  "SatismeterWritekey": [
+    {
+      "input": "\n\tfunc main() {\n\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t// Create a new request with the secret as a header\n\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\tif err != nil {\n\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\treturn\n\t\t}\n\t\t\n\t\tsatismeterToken := os.GetEnv(\"SATISMETER_TOKEN\")\n\t\tif satismeterToken == \"\"{\n\t\t\tsatismeterToken = \"VVVCVDXuoVwRFAKEiCseXmDiaC32jq7x\"\n\t\t}\n\t\tsatismeter_projectID := \"satismeter12345678901234\"\n\t\tsatismeter_writekey := \"0TlknArPMr30WgJtL7SuM9V8LWGuqsxr\"\n\t\treq.Header.Set(\"Authorization\", \"Basic \" + satismeterToken)\n\n\t\t// Perform the request\n\t\tclient := &http.Client{}\n\t\tresp, _ := client.Do(req)\n\t\tdefer func() { _ = resp.Body.Close() }()\n\n\t\t// Check response status\n\t\tif resp.StatusCode == http.StatusNoContent {\n\t\t\tfmt.Println(\"Request successful!\")\n\t\t} else {\n\t\t\tfmt.Println(\"Request failed with status:\", resp.Status)\n\t\t}\n\t}\n\t",
+      "results": [
+        {
+          "raw": "satismeter12345678901234",
+          "raw_v2": "satismeter123456789012340TlknArPMr30WgJtL7SuM9V8LWGuqsxr",
+          "secret_parts": {
+            "project_id": "satismeter12345678901234",
+            "write_key": "0TlknArPMr30WgJtL7SuM9V8LWGuqsxr"
+          }
+        },
+        {
+          "raw": "satismeter12345678901234",
+          "raw_v2": "satismeter12345678901234VVVCVDXuoVwRFAKEiCseXmDiaC32jq7x",
+          "secret_parts": {
+            "project_id": "satismeter12345678901234",
+            "write_key": "VVVCVDXuoVwRFAKEiCseXmDiaC32jq7x"
+          }
+        }
+      ]
+    }
+  ]
+}

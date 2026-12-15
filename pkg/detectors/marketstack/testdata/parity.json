@@ -1,0 +1,15 @@
+{
+  "Marketstack": [
+    {
+      "input": "marketstack = 5f6g9mh0zl6awmdyx8gjnkn1ybuqrvfv",
+      "results": [
+        {
+          "raw": "5f6g9mh0zl6awmdyx8gjnkn1ybuqrvfv",
+          "secret_parts": {
+            "key": "5f6g9mh0zl6awmdyx8gjnkn1ybuqrvfv"
+          }
+        }
+      ]
+    }
+  ]
+}

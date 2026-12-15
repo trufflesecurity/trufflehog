@@ -1,0 +1,15 @@
+{
+  "StoryblokPersonalAccessToken": [
+    {
+      "input": "storyblok = 5r7EgNfakeXi6ZoEls1twAtt-001100-Q5E2fKfakeRqsUjwmsJn",
+      "results": [
+        {
+          "raw": "5r7EgNfakeXi6ZoEls1twAtt-001100-Q5E2fKfakeRqsUjwmsJn",
+          "secret_parts": {
+            "key": "5r7EgNfakeXi6ZoEls1twAtt-001100-Q5E2fKfakeRqsUjwmsJn"
+          }
+        }
+      ]
+    }
+  ]
+}

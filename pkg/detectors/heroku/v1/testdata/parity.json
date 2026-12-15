@@ -1,0 +1,32 @@
+{
+  "Heroku/v1": [
+    {
+      "input": "heroku = bAf8bA7d-7088-07ce-3f87-7ec21653297d",
+      "results": [
+        {
+          "raw": "bAf8bA7d-7088-07ce-3f87-7ec21653297d",
+          "secret_parts": {
+            "key": "bAf8bA7d-7088-07ce-3f87-7ec21653297d"
+          }
+        }
+      ]
+    },
+    {
+      "input": "heroku = [{\n\t\t\t\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\t\t\t\"name\": \"Heroku\",\n\t\t\t\t\t\"type\": \"Detector\",\n\t\t\t\t\t\"api\": true,\n\t\t\t\t\t\"authentication_type\": \"\",\n\t\t\t\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\t\t\t\"test_secrets\": {\n\t\t\t\t\t\t\"heroku_secret\": \"bAf8bA7d-7088-07ce-3f87-7ec21653297d\"\n\t\t\t\t\t},\n\t\t\t\t\t\"expected_response\": \"200\",\n\t\t\t\t\t\"method\": \"GET\",\n\t\t\t\t\t\"deprecated\": false\n\t\t\t\t}]",
+      "results": [
+        {
+          "raw": "1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5",
+          "secret_parts": {
+            "key": "1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5"
+          }
+        },
+        {
+          "raw": "bAf8bA7d-7088-07ce-3f87-7ec21653297d",
+          "secret_parts": {
+            "key": "bAf8bA7d-7088-07ce-3f87-7ec21653297d"
+          }
+        }
+      ]
+    }
+  ]
+}

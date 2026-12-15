@@ -1,0 +1,15 @@
+{
+  "Zenscrape": [
+    {
+      "input": "zenscrape = 3e687efb-1561-ecee-3d5a-e989224e7276",
+      "results": [
+        {
+          "raw": "3e687efb-1561-ecee-3d5a-e989224e7276",
+          "secret_parts": {
+            "key": "3e687efb-1561-ecee-3d5a-e989224e7276"
+          }
+        }
+      ]
+    }
+  ]
+}

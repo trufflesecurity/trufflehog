@@ -1,0 +1,15 @@
+{
+  "SurveySparrow": [
+    {
+      "input": "surveysparrow = nRTqAmYY7E8pi6CaSf4JGgvxreYC-DEI6Q9De1EYLilWDuSHGOugKnWYdIz7ifGlFDol4v2hsYH7C9lu5Z63XmwP",
+      "results": [
+        {
+          "raw": "nRTqAmYY7E8pi6CaSf4JGgvxreYC-DEI6Q9De1EYLilWDuSHGOugKnWYdIz7ifGlFDol4v2hsYH7C9lu5Z63XmwP",
+          "secret_parts": {
+            "key": "nRTqAmYY7E8pi6CaSf4JGgvxreYC-DEI6Q9De1EYLilWDuSHGOugKnWYdIz7ifGlFDol4v2hsYH7C9lu5Z63XmwP"
+          }
+        }
+      ]
+    }
+  ]
+}

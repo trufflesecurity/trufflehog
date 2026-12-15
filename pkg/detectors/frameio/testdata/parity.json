@@ -1,0 +1,32 @@
+{
+  "FrameIO": [
+    {
+      "input": "fio-u-K7eiW0xMd1Jik7454mOy2FkHJP0FX2BYWtK-siLXJrLBgT74SPzfxPJ_A2ryVmms",
+      "results": [
+        {
+          "raw": "fio-u-K7eiW0xMd1Jik7454mOy2FkHJP0FX2BYWtK-siLXJrLBgT74SPzfxPJ_A2ryVmms",
+          "secret_parts": {
+            "key": "fio-u-K7eiW0xMd1Jik7454mOy2FkHJP0FX2BYWtK-siLXJrLBgT74SPzfxPJ_A2ryVmms"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\n[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"FrameIO\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"secret\": \"fio-u-K7eiW0xMd1Jik7454mOy2FkHJP0FX2BYWtK-siLXJrLBgT74SPzfxPJ_A2ryVmms\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]\nfio-u-K7eiW0xMd1Jik7454mOy2FkHJP0FX2BYWtK-siLXJrLBgT74SPzfxPJ_A2ryVmms\nvalid pattern\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "fio-u-K7eiW0xMd1Jik7454mOy2FkHJP0FX2BYWtK-siLXJrLBgT74SPzfxPJ_A2ryVmms",
+          "secret_parts": {
+            "key": "fio-u-K7eiW0xMd1Jik7454mOy2FkHJP0FX2BYWtK-siLXJrLBgT74SPzfxPJ_A2ryVmms"
+          }
+        },
+        {
+          "raw": "fio-u-K7eiW0xMd1Jik7454mOy2FkHJP0FX2BYWtK-siLXJrLBgT74SPzfxPJ_A2ryVmms",
+          "secret_parts": {
+            "key": "fio-u-K7eiW0xMd1Jik7454mOy2FkHJP0FX2BYWtK-siLXJrLBgT74SPzfxPJ_A2ryVmms"
+          }
+        }
+      ]
+    }
+  ]
+}

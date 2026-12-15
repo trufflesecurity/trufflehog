@@ -1,0 +1,41 @@
+{
+  "FacePlusPlus": [
+    {
+      "input": "[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"FacePlusPlus\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"faceplusplus_id\": \"ipScAHzUxOS2CQ3JwTdIDG1ClxZl_iVH\",\n\t\t\t\"faceplusplus_secret\": \"Qomsw0IQtp3iz1jlxAqQJO5afpbeEeAh\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"POST\",\n\t\t\"deprecated\": false\n\t}]",
+      "results": [
+        {
+          "raw": "Qomsw0IQtp3iz1jlxAqQJO5afpbeEeAh",
+          "raw_v2": "Qomsw0IQtp3iz1jlxAqQJO5afpbeEeAhQomsw0IQtp3iz1jlxAqQJO5afpbeEeAh",
+          "secret_parts": {
+            "key": "Qomsw0IQtp3iz1jlxAqQJO5afpbeEeAh",
+            "secret": "Qomsw0IQtp3iz1jlxAqQJO5afpbeEeAh"
+          }
+        },
+        {
+          "raw": "Qomsw0IQtp3iz1jlxAqQJO5afpbeEeAh",
+          "raw_v2": "Qomsw0IQtp3iz1jlxAqQJO5afpbeEeAhipScAHzUxOS2CQ3JwTdIDG1ClxZl_iVH",
+          "secret_parts": {
+            "key": "Qomsw0IQtp3iz1jlxAqQJO5afpbeEeAh",
+            "secret": "ipScAHzUxOS2CQ3JwTdIDG1ClxZl_iVH"
+          }
+        },
+        {
+          "raw": "ipScAHzUxOS2CQ3JwTdIDG1ClxZl_iVH",
+          "raw_v2": "ipScAHzUxOS2CQ3JwTdIDG1ClxZl_iVHQomsw0IQtp3iz1jlxAqQJO5afpbeEeAh",
+          "secret_parts": {
+            "key": "ipScAHzUxOS2CQ3JwTdIDG1ClxZl_iVH",
+            "secret": "Qomsw0IQtp3iz1jlxAqQJO5afpbeEeAh"
+          }
+        },
+        {
+          "raw": "ipScAHzUxOS2CQ3JwTdIDG1ClxZl_iVH",
+          "raw_v2": "ipScAHzUxOS2CQ3JwTdIDG1ClxZl_iVHipScAHzUxOS2CQ3JwTdIDG1ClxZl_iVH",
+          "secret_parts": {
+            "key": "ipScAHzUxOS2CQ3JwTdIDG1ClxZl_iVH",
+            "secret": "ipScAHzUxOS2CQ3JwTdIDG1ClxZl_iVH"
+          }
+        }
+      ]
+    }
+  ]
+}

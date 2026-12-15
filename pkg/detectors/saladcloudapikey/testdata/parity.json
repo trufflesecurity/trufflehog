@@ -1,0 +1,55 @@
+{
+  "SaladCloudApiKey": [
+    {
+      "input": "salad_cloud_org_zYLYVpmHJ3oksnZ0l9RHJCf1ib2QvJOJztWukwYjtjB1kDIGP",
+      "results": [
+        {
+          "raw": "salad_cloud_org_zYLYVpmHJ3oksnZ0l9RHJCf1ib2QvJOJztWukwYjtjB1kDIGP",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/saladcloudapikey/"
+          },
+          "secret_parts": {
+            "key": "salad_cloud_org_zYLYVpmHJ3oksnZ0l9RHJCf1ib2QvJOJztWukwYjtjB1kDIGP"
+          }
+        }
+      ]
+    },
+    {
+      "input": "salad_cloud_user_HZdqHUSBFLJI7LZjo1UcDORHIdi8wet37OMP01YTep82tdimF",
+      "results": [
+        {
+          "raw": "salad_cloud_user_HZdqHUSBFLJI7LZjo1UcDORHIdi8wet37OMP01YTep82tdimF",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/saladcloudapikey/"
+          },
+          "secret_parts": {
+            "key": "salad_cloud_user_HZdqHUSBFLJI7LZjo1UcDORHIdi8wet37OMP01YTep82tdimF"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\norganization API key\napi_key = 'salad_cloud_org_zYLYVpmHJ3oksnZ0l9RHJCf1ib2QvJOJztWukwYjtjB1kDIGP'\nsalad_cloud_org_zYLYVpmHJ3oksnZ0l9RHJCf1ib2QvJOJztWukwYjtjB1kDIGP\nuser API key\napi_key = 'salad_cloud_user_HZdqHUSBFLJI7LZjo1UcDORHIdi8wet37OMP01YTep82tdimF'\nsalad_cloud_user_HZdqHUSBFLJI7LZjo1UcDORHIdi8wet37OMP01YTep82tdimF\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "salad_cloud_org_zYLYVpmHJ3oksnZ0l9RHJCf1ib2QvJOJztWukwYjtjB1kDIGP",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/saladcloudapikey/"
+          },
+          "secret_parts": {
+            "key": "salad_cloud_org_zYLYVpmHJ3oksnZ0l9RHJCf1ib2QvJOJztWukwYjtjB1kDIGP"
+          }
+        },
+        {
+          "raw": "salad_cloud_user_HZdqHUSBFLJI7LZjo1UcDORHIdi8wet37OMP01YTep82tdimF",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/saladcloudapikey/"
+          },
+          "secret_parts": {
+            "key": "salad_cloud_user_HZdqHUSBFLJI7LZjo1UcDORHIdi8wet37OMP01YTep82tdimF"
+          }
+        }
+      ]
+    }
+  ]
+}

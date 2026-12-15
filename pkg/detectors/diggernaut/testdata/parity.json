@@ -1,0 +1,15 @@
+{
+  "Diggernaut": [
+    {
+      "input": "diggernaut = vwrclry0t0ttuggr7gjdxarb9yb4td1618nziytp",
+      "results": [
+        {
+          "raw": "vwrclry0t0ttuggr7gjdxarb9yb4td1618nziytp",
+          "secret_parts": {
+            "key": "vwrclry0t0ttuggr7gjdxarb9yb4td1618nziytp"
+          }
+        }
+      ]
+    }
+  ]
+}

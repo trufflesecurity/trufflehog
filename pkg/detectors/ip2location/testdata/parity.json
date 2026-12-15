@@ -1,0 +1,15 @@
+{
+  "Ip2location": [
+    {
+      "input": "ip2location = UBENM81QDKGJ7GHB6Q68L2B4Z06DO3YD",
+      "results": [
+        {
+          "raw": "UBENM81QDKGJ7GHB6Q68L2B4Z06DO3YD",
+          "secret_parts": {
+            "key": "UBENM81QDKGJ7GHB6Q68L2B4Z06DO3YD"
+          }
+        }
+      ]
+    }
+  ]
+}

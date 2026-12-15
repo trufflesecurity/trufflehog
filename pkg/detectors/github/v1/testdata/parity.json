@@ -1,0 +1,19 @@
+{
+  "Github/v1": [
+    {
+      "input": "[{\n\t\t\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\t\t\"name\": \"Github\",\n\t\t\t\t\"type\": \"Detector\",\n\t\t\t\t\"api\": true,\n\t\t\t\t\"authentication_type\": \"\",\n\t\t\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\t\t\"test_secrets\": {\n\t\t\t\t\t\"github_secret\": \"abc123def4567890abcdef1234567890abcdef12\"\n\t\t\t\t},\n\t\t\t\t\"expected_response\": \"200\",\n\t\t\t\t\"method\": \"GET\",\n\t\t\t\t\"deprecated\": false\n\t\t\t}]",
+      "results": [
+        {
+          "raw": "abc123def4567890abcdef1234567890abcdef12",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/github/",
+            "version": "1"
+          },
+          "secret_parts": {
+            "key": "abc123def4567890abcdef1234567890abcdef12"
+          }
+        }
+      ]
+    }
+  ]
+}

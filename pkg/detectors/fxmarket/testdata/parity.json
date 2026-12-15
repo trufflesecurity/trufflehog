@@ -1,0 +1,15 @@
+{
+  "FXMarket": [
+    {
+      "input": "fxmarket = DyB2QCacJ_D8bk1W7PlG",
+      "results": [
+        {
+          "raw": "DyB2QCacJ_D8bk1W7PlG",
+          "secret_parts": {
+            "key": "DyB2QCacJ_D8bk1W7PlG"
+          }
+        }
+      ]
+    }
+  ]
+}

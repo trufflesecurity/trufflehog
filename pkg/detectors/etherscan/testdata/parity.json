@@ -1,0 +1,15 @@
+{
+  "Etherscan": [
+    {
+      "input": "etherscan = 9VROD0TR8VNW4ZEC0U2YK5W9X0B2HO1KAD",
+      "results": [
+        {
+          "raw": "9VROD0TR8VNW4ZEC0U2YK5W9X0B2HO1KAD",
+          "secret_parts": {
+            "key": "9VROD0TR8VNW4ZEC0U2YK5W9X0B2HO1KAD"
+          }
+        }
+      ]
+    }
+  ]
+}

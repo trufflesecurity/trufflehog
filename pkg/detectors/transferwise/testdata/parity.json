@@ -1,0 +1,15 @@
+{
+  "Transferwise": [
+    {
+      "input": "transferwise = e99848c6-aeb1-e339-935d-fa7e0d0-4160",
+      "results": [
+        {
+          "raw": "e99848c6-aeb1-e339-935d-fa7e0d0-4160",
+          "secret_parts": {
+            "key": "e99848c6-aeb1-e339-935d-fa7e0d0-4160"
+          }
+        }
+      ]
+    }
+  ]
+}
