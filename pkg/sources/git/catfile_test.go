@@ -337,3 +337,37 @@ func TestHandleBinaryBlobStalledGit(t *testing.T) {
 	// git was killed at the deadline, so close reports that.
 	assert.Error(t, b.close())
 }
+
+type slowReporter struct{ delay time.Duration }
+
+func (r slowReporter) ChunkOk(context.Context, sources.Chunk) error {
+	time.Sleep(r.delay)
+	return nil
+}
+func (slowReporter) ChunkErr(context.Context, error) error { return nil }
+
+// TestHandleBinaryBlobTimeoutRestarts times out the first blob a git serves.
+// The next file must get a new git rather than turn the reader off.
+func TestHandleBinaryBlobTimeoutRestarts(t *testing.T) {
+	repo := newCatFileTestRepo(t)
+	big := writeBigBlob(t, repo)
+	small := []byte("small file\n")
+	smallHash := runGitForTest(t, repo, small, "hash-object", "-w", "--stdin")
+
+	ctx := context.Background()
+	b := newBlobReader(ctx, filepath.Join(repo, ".git"))
+	defer func() { _ = b.close() }()
+
+	defer func(old time.Duration) { binaryFileTimeout = old }(binaryFileTimeout)
+	binaryFileTimeout = 300 * time.Millisecond
+	err := handleBinaryBlob(ctx, b, slowReporter{delay: 1500 * time.Millisecond}, &sources.Chunk{}, plumbing.ZeroHash, big, "big.dat", false)
+	require.Error(t, err, "the big file runs past its deadline")
+	stopped := b.cmd
+
+	binaryFileTimeout = time.Minute
+	got := &collectingReporter{}
+	require.NoError(t, handleBinaryBlob(ctx, b, got, &sources.Chunk{}, plumbing.ZeroHash, smallHash, "small.dat", false))
+	assert.Equal(t, small, got.data)
+	assert.False(t, b.failed)
+	assert.NotSame(t, stopped, b.cmd, "a new git serves the next file")
+}

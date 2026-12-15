@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
@@ -41,8 +42,13 @@ type blobReader struct {
 	stdin  io.WriteCloser
 	stdout *bufio.Reader
 	stderr *lockedBuffer
-	// served counts the blobs the current git has handed over in full.
-	served int
+	// answered is set once the current git has replied to a request. A git
+	// stopped partway through a slow file has answered; one that is not in a
+	// repository, or never replies, has not.
+	answered bool
+	// stopped is set when a file's deadline stopped the current git. That can
+	// happen after the blob was read in full, so the stream looks fine.
+	stopped atomic.Bool
 
 	// broken is set once the pipe may be out of step with our requests. The
 	// next request stops that git and starts a new one.
@@ -102,7 +108,8 @@ func (b *blobReader) start() error {
 	b.cmd = cmd
 	b.cancel = cancel
 	b.stderr = stderr
-	b.served = 0
+	b.answered = false
+	b.stopped.Store(false)
 	b.stdin = stdin
 	b.stdout = bufio.NewReaderSize(stdout, 64*1024)
 	return nil
@@ -133,10 +140,10 @@ func (b *blobReader) ready() (context.CancelFunc, error) {
 	if b.failed {
 		return nil, errBlobUnavailable
 	}
-	if b.broken {
+	if b.broken || b.stopped.Load() {
 		_ = b.close()
 		b.broken = false
-		if b.served == 0 {
+		if !b.answered {
 			// This git never worked, so a new one is unlikely to either.
 			b.failed = true
 			return nil, errBlobUnavailable
@@ -172,6 +179,7 @@ func (b *blobReader) open(hash string) (*blobContent, error) {
 	fields := strings.Fields(header)
 	switch {
 	case len(fields) == 2 && fields[1] == "missing":
+		b.answered = true
 		return nil, fmt.Errorf("%w: %s is missing", errBlobUnavailable, hash)
 	case len(fields) != 3:
 		b.broken = true
@@ -182,6 +190,7 @@ func (b *blobReader) open(hash string) (*blobContent, error) {
 		b.broken = true
 		return nil, fmt.Errorf("%w: unexpected reply %q", errBlobUnavailable, header)
 	}
+	b.answered = true
 
 	content := &blobContent{r: &io.LimitedReader{R: b.stdout, N: size}}
 	if fields[1] != "blob" {
@@ -207,7 +216,6 @@ func (b *blobReader) finish(content *blobContent) error {
 		b.broken = true
 		return fmt.Errorf("git cat-file --batch: no newline after content: %w", err)
 	}
-	b.served++
 	return nil
 }
 
@@ -262,7 +270,10 @@ func handleBinaryBlob(
 	if err != nil {
 		return err
 	}
-	defer stdcontext.AfterFunc(handleCtx, stopGit)()
+	defer stdcontext.AfterFunc(handleCtx, func() {
+		blobs.stopped.Store(true)
+		stopGit()
+	})()
 
 	content, err := blobs.open(blobHash)
 	if err != nil {
