@@ -29,7 +29,7 @@ func TestRedHatPyxis_FromData(t *testing.T) {
 	activeToken := testSecrets.MustGetField(t, "REDHAT_PYXIS_API_KEY")
 
 	// Random inactive token matching the expected format
-	inactiveToken := "o9ynnj1wfw33a50g9009ti0ne1kqe8ac"
+	inactiveToken := "rhpxs_o9ynnj1wfw33a50g9009ti0ne1kqe8ac"
 
 	type args struct {
 		ctx    context.Context

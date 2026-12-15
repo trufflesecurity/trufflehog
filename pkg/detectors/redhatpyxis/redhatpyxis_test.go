@@ -24,55 +24,55 @@ func TestRedHatPyxis_Pattern(t *testing.T) {
 			name: "valid pattern - basic",
 			input: `
 				[INFO] redhat integration initialized
-				[DEBUG] redhat_api_key=o9ynnj1wfw33a50g9009ti0ne1kqe8ac
+				[DEBUG] redhat_api_key=rhpxs_o9ynnj1wfw33a50g9009ti0ne1kqe8ac
 			`,
 			want: []string{
-				"o9ynnj1wfw33a50g9009ti0ne1kqe8ac",
+				"rhpxs_o9ynnj1wfw33a50g9009ti0ne1kqe8ac",
 			},
 		},
 		{
 			name: "valid pattern - multiple tokens",
 			input: `
-				redhat nvropikx1e0vzxpad8upkf8696icmidx
-				redhatpyxis u0oxtxaurp1lbsagehya1rk6r9cxcc7f
+				rhpxs_nvropikx1e0vzxpad8upkf8696icmidx
+				rhpxs_u0oxtxaurp1lbsagehya1rk6r9cxcc7f
 			`,
 			want: []string{
-				"nvropikx1e0vzxpad8upkf8696icmidx",
-				"u0oxtxaurp1lbsagehya1rk6r9cxcc7f",
+				"rhpxs_nvropikx1e0vzxpad8upkf8696icmidx",
+				"rhpxs_u0oxtxaurp1lbsagehya1rk6r9cxcc7f",
 			},
 		},
 		{
 			name: "invalid pattern - uppercase characters",
 			input: `
-				redhat O9YNNJ1WFW33A50G9009TI0NE1KQE8AC
+				rhpxs_O9YNNJ1WFW33A50G9009TI0NE1KQE8AC
 			`,
 			want: nil,
 		},
 		{
 			name: "invalid pattern - too short",
 			input: `
-				redhat abc123
+				rhpxs_abc123
 			`,
 			want: nil,
 		},
 		{
 			name: "invalid pattern - too long",
 			input: `
-				redhat o9ynnj1wfw33a50g9009ti0ne1kqe8acabc
+				rhpxs_o9ynnj1wfw33a50g9009ti0ne1kqe8acabc
 			`,
 			want: nil,
 		},
 		{
-			name: "invalid pattern - no keyword nearby",
+			name: "invalid pattern - missing prefix",
 			input: `
-				o9ynnj1wfw33a50g9009ti0ne1kqe8ac
+				redhat api key o9ynnj1wfw33a50g9009ti0ne1kqe8ac
 			`,
 			want: nil,
 		},
 		{
 			name: "invalid pattern - keyword only",
 			input: `
-				redhat api key configured
+				rhpxs_
 			`,
 			want: nil,
 		},
