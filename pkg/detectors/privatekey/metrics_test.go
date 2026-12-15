@@ -591,7 +591,7 @@ func TestFromData_CrackMetrics_CrackedOpenSSH(t *testing.T) {
 
 	before := crackSampleCount(t, "openssh", "<=16")
 	beforeAttempts := crackAttemptCount(t, "openssh", "<=16")
-	results, err := detectors.FromData(ctx, Scanner{}, false, key)
+	results, err := detectors.DetectAndVerify(ctx, Scanner{}, false, key)
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	assert.Equal(t, "true", results[0].ExtraData["encrypted"])
@@ -622,7 +622,7 @@ func TestFromData_CrackMetrics_UncrackableLegacyPEM(t *testing.T) {
 	// bcrypt, so the full wordlist walk stays fast.
 	before := crackSampleCount(t, "pkcs1", "unknown")
 	beforeAttempts := crackAttemptCount(t, "pkcs1", "unknown")
-	results, err := detectors.FromData(ctx, Scanner{}, false, key)
+	results, err := detectors.DetectAndVerify(ctx, Scanner{}, false, key)
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	assert.Equal(t, "true", results[0].ExtraData["encrypted"])
@@ -646,7 +646,7 @@ func TestFromData_CrackMetrics_UncrackableOpenSSH16Rounds(t *testing.T) {
 	// exists to time. No test ever does this with the 2048-round fixture.
 	before := crackSampleCount(t, "openssh", "<=16")
 	beforeAttempts := crackAttemptCount(t, "openssh", "<=16")
-	results, err := detectors.FromData(ctx, Scanner{}, false, key)
+	results, err := detectors.DetectAndVerify(ctx, Scanner{}, false, key)
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	assert.Equal(t, "true", results[0].ExtraData["encrypted"])
@@ -672,7 +672,7 @@ func TestFromData_CrackMetrics_AbortedWalk(t *testing.T) {
 
 	before := crackSampleCount(t, "openssh", "<=16")
 	beforeAttempts := crackAttemptTotal(t)
-	results, err := detectors.FromData(ctx, Scanner{}, false, key)
+	results, err := detectors.DetectAndVerify(ctx, Scanner{}, false, key)
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	assert.Equal(t, "true", results[0].ExtraData["encrypted"])
@@ -709,7 +709,7 @@ QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo=
 	beforeAttempts := crackAttemptTotal(t)
 	// Verify does no I/O for a key it couldn't crack; it only reports the
 	// crack error, which is why this verifies.
-	results, err := detectors.FromData(ctx, Scanner{}, true, failedKey)
+	results, err := detectors.DetectAndVerify(ctx, Scanner{}, true, failedKey)
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	assert.Equal(t, "true", results[0].ExtraData["encrypted"])
@@ -749,7 +749,7 @@ QUJD
 
 	before := crackSampleCount(t, "openssh", "unknown")
 	beforeAttempts := crackAttemptTotal(t)
-	results, err := detectors.FromData(ctx, Scanner{}, false, truncated)
+	results, err := detectors.DetectAndVerify(ctx, Scanner{}, false, truncated)
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	assert.Equal(t, "true", results[0].ExtraData["encrypted"])
@@ -775,7 +775,7 @@ func TestFromData_CrackMetrics_TooExpensive(t *testing.T) {
 
 	before := crackSampleCount(t, "openssh", ">256")
 	beforeAttempts := crackAttemptTotal(t)
-	results, err := detectors.FromData(ctx, Scanner{}, false, key)
+	results, err := detectors.DetectAndVerify(ctx, Scanner{}, false, key)
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	assert.Equal(t, "true", results[0].ExtraData["encrypted"])

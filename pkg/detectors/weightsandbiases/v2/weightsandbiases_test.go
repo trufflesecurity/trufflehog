@@ -52,7 +52,7 @@ WANDB_API_KEY = 'wandb_v1_5g4ZZhqo3nYfG8l9wB1YLtFEtF9_yY5hZB9yjfNf1JJyLpZmuhdA7z
 				return
 			}
 
-			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return

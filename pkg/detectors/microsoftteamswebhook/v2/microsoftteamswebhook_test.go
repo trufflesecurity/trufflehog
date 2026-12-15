@@ -55,7 +55,7 @@ func TestScanner_Pattern(t *testing.T) {
 				t.Errorf("keywords not matched")
 				return
 			}
-			results, err := detectors.FromData(context.Background(), d, false, []byte(tt.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(tt.input))
 			if err != nil {
 				t.Fatal(err)
 			}

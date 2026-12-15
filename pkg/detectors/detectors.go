@@ -26,7 +26,7 @@ import (
 // Detector defines an interface for scanning for and verifying secrets.
 type Detector interface {
 	// Detect finds candidate secrets in the input. It must not do network or other I/O: anything that needs a remote
-	// service belongs in Verify. Use detectors.FromData to get Results from bytes.
+	// service belongs in Verify. Callers get Results through detectors.DetectAndVerify.
 	//
 	// Detect can be called concurrently from multiple goroutines.
 	// Any modification to the receiver or to global variables will need to use some kind of synchronization.

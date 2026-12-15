@@ -192,7 +192,7 @@ func TestVerify_OnlyOwnPair(t *testing.T) {
 		return tokenError("AADSTS700016: Application not found.")(r)
 	})
 
-	results, err := detectors.FromData(context.Background(), Scanner{client: client}, true, []byte(data))
+	results, err := detectors.DetectAndVerify(context.Background(), Scanner{client: client}, true, []byte(data))
 	require.NoError(t, err)
 	require.Len(t, results, 4)
 	for _, r := range results {

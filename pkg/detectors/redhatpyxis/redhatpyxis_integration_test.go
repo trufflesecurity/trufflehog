@@ -145,7 +145,7 @@ func TestRedHatPyxis_FromData(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := detectors.FromData(
+			got, err := detectors.DetectAndVerify(
 				tt.args.ctx,
 				tt.s,
 				tt.args.verify,
@@ -202,7 +202,7 @@ func BenchmarkRedHatPyxis_FromData(b *testing.B) {
 			b.ResetTimer()
 
 			for n := 0; n < b.N; n++ {
-				_, err := detectors.FromData(ctx, s, false, data)
+				_, err := detectors.DetectAndVerify(ctx, s, false, data)
 				if err != nil {
 					b.Fatal(err)
 				}

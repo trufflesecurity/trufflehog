@@ -83,7 +83,7 @@ func TestUnkey_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Fatalf("FromData error = %v", err)
 			}

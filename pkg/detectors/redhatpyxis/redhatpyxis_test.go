@@ -91,7 +91,7 @@ func TestRedHatPyxis_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.FromData(
+			results, err := detectors.DetectAndVerify(
 				context.Background(),
 				d,
 				false,

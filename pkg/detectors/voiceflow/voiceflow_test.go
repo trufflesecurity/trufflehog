@@ -113,7 +113,7 @@ VERSION_ID = '646bc'`,
 		t.Run(test.name, func(t *testing.T) {
 			s := Scanner{}
 
-			results, err := detectors.FromData(context.Background(), s, false, []byte(test.data))
+			results, err := detectors.DetectAndVerify(context.Background(), s, false, []byte(test.data))
 			if err != nil {
 				t.Errorf("Voiceflow.FromData() error = %v", err)
 				return

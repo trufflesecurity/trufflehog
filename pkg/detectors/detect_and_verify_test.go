@@ -39,25 +39,25 @@ func keyCandidate(key string) Candidate {
 	return Candidate{SecretParts: map[string]string{"key": key}, RawSpec: RawSpec{Keys: []string{"key"}}}
 }
 
-func TestFromData(t *testing.T) {
+func TestDetectAndVerify(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("passes the data to Detect", func(t *testing.T) {
 		d := &fakeDetectVerifier{}
-		_, err := FromData(ctx, d, false, []byte("data"))
+		_, err := DetectAndVerify(ctx, d, false, []byte("data"))
 		require.NoError(t, err)
 		assert.Equal(t, DetectInput{Data: []byte("data")}, d.gotInput)
 	})
 
 	t.Run("no candidates", func(t *testing.T) {
-		results, err := FromData(ctx, &fakeDetectVerifier{}, true, nil)
+		results, err := DetectAndVerify(ctx, &fakeDetectVerifier{}, true, nil)
 		require.NoError(t, err)
 		assert.Nil(t, results)
 	})
 
 	t.Run("detect error", func(t *testing.T) {
 		d := &fakeDetectVerifier{candidates: []Candidate{keyCandidate("a")}, detectErr: assert.AnError}
-		results, err := FromData(ctx, d, true, nil)
+		results, err := DetectAndVerify(ctx, d, true, nil)
 		assert.ErrorIs(t, err, assert.AnError)
 		assert.Nil(t, results)
 		assert.Empty(t, d.verified)
@@ -65,7 +65,7 @@ func TestFromData(t *testing.T) {
 
 	t.Run("without verify", func(t *testing.T) {
 		d := &fakeDetectVerifier{candidates: []Candidate{keyCandidate("a"), keyCandidate("b")}}
-		results, err := FromData(ctx, d, false, nil)
+		results, err := DetectAndVerify(ctx, d, false, nil)
 		require.NoError(t, err)
 		require.Len(t, results, 2)
 		assert.Equal(t, []byte("a"), results[0].Raw)
@@ -89,7 +89,7 @@ func TestFromData(t *testing.T) {
 			},
 		}
 
-		results, err := FromData(ctx, d, true, nil)
+		results, err := DetectAndVerify(ctx, d, true, nil)
 		require.NoError(t, err)
 		assert.Equal(t, []string{"good", "bad", "broken"}, d.verified)
 		require.Len(t, results, 3)

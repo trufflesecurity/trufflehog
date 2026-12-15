@@ -93,7 +93,7 @@ func TestProntunoSmtpPassword_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -155,7 +155,7 @@ func TestProntunoSmtpPassword_PairsUsernameAcrossMatchWindow(t *testing.T) {
 
 			var got []string
 			for _, window := range matches[0].Matches() {
-				results, err := detectors.FromData(context.Background(), d, false, window)
+				results, err := detectors.DetectAndVerify(context.Background(), d, false, window)
 				if err != nil {
 					t.Fatalf("FromData: %v", err)
 				}
@@ -329,7 +329,7 @@ func TestProntunoSmtpPassword_Verification(t *testing.T) {
 			srv := newSMTPServer(t, test.authReply, test.acceptValid)
 
 			d := Scanner{addr: srv.addr, tlsConfig: srv.tlsConfig}
-			results, err := detectors.FromData(context.Background(), d, true, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(test.input))
 			if err != nil {
 				t.Fatalf("FromData: %v", err)
 			}
@@ -367,7 +367,7 @@ func TestProntunoSmtpPassword_VerifiesEveryPair(t *testing.T) {
 	// Every username is paired with the password and verified, including the
 	// ones after the pair that verifies.
 	d := Scanner{addr: srv.addr, tlsConfig: srv.tlsConfig}
-	results, err := detectors.FromData(context.Background(), d, true, []byte(input))
+	results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(input))
 	if err != nil {
 		t.Fatalf("FromData: %v", err)
 	}
@@ -395,7 +395,7 @@ func TestProntunoSmtpPassword_UnreachableServerIsIndeterminate(t *testing.T) {
 	_ = ln.Close()
 
 	d := Scanner{addr: addr}
-	results, err := detectors.FromData(context.Background(), d, true,
+	results, err := detectors.DetectAndVerify(context.Background(), d, true,
 		[]byte("MAIL_USERNAME="+validUsername+"\nMAIL_PASSWORD="+validPassword))
 	if err != nil {
 		t.Fatalf("FromData: %v", err)

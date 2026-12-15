@@ -43,7 +43,7 @@ func TestFireworks_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -121,7 +121,7 @@ func TestFireworks_VerifyMatch(t *testing.T) {
 				},
 			}}}
 
-			results, err := detectors.FromData(context.Background(), s, true, []byte("FIREWORKS_API_KEY="+token))
+			results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte("FIREWORKS_API_KEY="+token))
 			if err != nil {
 				t.Fatalf("FromData error = %v", err)
 			}

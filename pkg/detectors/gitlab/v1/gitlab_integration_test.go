@@ -198,7 +198,7 @@ func TestGitlab_FromChunk(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.s.SetCloudEndpoint("https://gitlab.com")
 			tt.s.UseCloudEndpoint(true)
-			got, err := detectors.FromData(tt.args.ctx, tt.s, tt.args.verify, tt.args.data)
+			got, err := detectors.DetectAndVerify(tt.args.ctx, tt.s, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("Gitlab.FromData() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -227,7 +227,7 @@ func BenchmarkFromData(benchmark *testing.B) {
 		benchmark.Run(name, func(b *testing.B) {
 			b.ResetTimer()
 			for n := 0; n < b.N; n++ {
-				_, err := detectors.FromData(ctx, s, false, data)
+				_, err := detectors.DetectAndVerify(ctx, s, false, data)
 				if err != nil {
 					b.Fatal(err)
 				}
@@ -296,7 +296,7 @@ func TestGitlab_FromChunk_WithV2Secrets(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := detectors.FromData(tt.args.ctx, tt.s, tt.args.verify, tt.args.data)
+			got, err := detectors.DetectAndVerify(tt.args.ctx, tt.s, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("Gitlab.FromData() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -390,7 +390,7 @@ func TestGitlab_FromChunk_WithV3Secrets(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.s.SetCloudEndpoint("https://gitlab.com")
 			tt.s.UseCloudEndpoint(true)
-			got, err := detectors.FromData(tt.args.ctx, tt.s, tt.args.verify, tt.args.data)
+			got, err := detectors.DetectAndVerify(tt.args.ctx, tt.s, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("Gitlab.FromData() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -419,7 +419,7 @@ func BenchmarkV2FromData(benchmark *testing.B) {
 		benchmark.Run(name, func(b *testing.B) {
 			b.ResetTimer()
 			for n := 0; n < b.N; n++ {
-				_, err := detectors.FromData(ctx, s, false, data)
+				_, err := detectors.DetectAndVerify(ctx, s, false, data)
 				if err != nil {
 					b.Fatal(err)
 				}

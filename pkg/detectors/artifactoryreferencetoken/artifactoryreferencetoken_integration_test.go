@@ -129,7 +129,7 @@ func TestArtifactoryreferencetoken_FromChunk(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.s.UseFoundEndpoints(true)
 
-			got, err := detectors.FromData(tt.args.ctx, tt.s, tt.args.verify, tt.args.data)
+			got, err := detectors.DetectAndVerify(tt.args.ctx, tt.s, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("Artifactoryreferencetoken.FromData() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -175,7 +175,7 @@ func TestArtifactoryreferencetoken_FromChunk_WithCustomEndpoint(t *testing.T) {
 			RawV2:        []byte(secret + strings.TrimPrefix(instanceURL, "https://")),
 		},
 	}
-	got, err := detectors.FromData(ctx, s, true, data)
+	got, err := detectors.DetectAndVerify(ctx, s, true, data)
 	require.NoError(t, err, "unexpected error from FromData")
 	require.Equalf(t, len(want), len(got), "expected %d results", len(want))
 
@@ -202,7 +202,7 @@ func BenchmarkFromData(benchmark *testing.B) {
 		benchmark.Run(name, func(b *testing.B) {
 			b.ResetTimer()
 			for n := 0; n < b.N; n++ {
-				_, err := detectors.FromData(ctx, s, false, data)
+				_, err := detectors.DetectAndVerify(ctx, s, false, data)
 				if err != nil {
 					b.Fatal(err)
 				}

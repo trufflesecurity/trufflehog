@@ -61,7 +61,7 @@ func TestSqlServer_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -101,7 +101,7 @@ func TestSqlServer_FromDataWithIgnorePattern(t *testing.T) {
 		WithIgnorePattern([]string{
 			`^Server=localhost`,
 		}))
-	got, err := detectors.FromData(context.Background(), s, false, []byte("Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true"))
+	got, err := detectors.DetectAndVerify(context.Background(), s, false, []byte("Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true"))
 	if err != nil {
 		t.Errorf("FromData() error = %v", err)
 		return

@@ -27,7 +27,7 @@ func TestDataDogToken_Pattern_WithValidAPIandAppKey(t *testing.T) {
 		t.Errorf("keywords '%v' not matched by: %s", d.Keywords(), input)
 		return
 	}
-	results, err := detectors.FromData(context.Background(), d, false, []byte(input))
+	results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(input))
 	if err != nil {
 		t.Errorf("error = %v", err)
 		return
@@ -76,7 +76,7 @@ func TestDataDogToken_Pattern_WithAPIKeyOnly(t *testing.T) {
 		t.Errorf("keywords '%v' not matched by: %s", d.Keywords(), input)
 		return
 	}
-	results, err := detectors.FromData(context.Background(), d, false, []byte(input))
+	results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(input))
 	if err != nil {
 		t.Errorf("error = %v", err)
 		return
@@ -100,7 +100,7 @@ func TestDataDogToken_NoSecrets(t *testing.T) {
 		t.Errorf("keywords '%v' not matched by: %s", d.Keywords(), input)
 		return
 	}
-	results, err := detectors.FromData(context.Background(), d, false, []byte(input))
+	results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(input))
 	if err != nil {
 		t.Errorf("error = %v", err)
 		return
@@ -125,7 +125,7 @@ func TestDataDogToken_InvalidSecrets(t *testing.T) {
 		t.Errorf("keywords '%v' not matched by: %s", d.Keywords(), input)
 		return
 	}
-	results, err := detectors.FromData(context.Background(), d, false, []byte(input))
+	results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(input))
 	if err != nil {
 		t.Errorf("error = %v", err)
 		return

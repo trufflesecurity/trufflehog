@@ -98,7 +98,7 @@ func TestBitBar_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			require.NoError(t, err)
 
 			if len(results) != len(test.want) {

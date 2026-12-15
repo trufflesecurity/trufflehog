@@ -134,7 +134,7 @@ func main() {
 									continue
 								}
 
-								res, err := detectors.FromData(ctx, scanner, *scanVerify, decoded.Data)
+								res, err := detectors.DetectAndVerify(ctx, scanner, *scanVerify, decoded.Data)
 								if err != nil {
 									logFatal(err, "error scanning chunk")
 								}

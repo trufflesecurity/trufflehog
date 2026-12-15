@@ -1226,7 +1226,7 @@ func fromDataWithoutVerifyRecoveringPanic(
 	defer common.RecoverWithHandler(ctx, func(panicErr error) {
 		err = fmt.Errorf("%w: %w", errDetectorPanic, panicErr)
 	})
-	return detectors.FromData(ctx, d, false, data)
+	return detectors.DetectAndVerify(ctx, d, false, data)
 }
 
 func (e *Engine) detectorWorker(ctx context.Context) {

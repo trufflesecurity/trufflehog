@@ -66,7 +66,7 @@ func TestComposio_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -94,7 +94,7 @@ func TestComposio_Pattern(t *testing.T) {
 
 func TestComposio_KeyType(t *testing.T) {
 	d := Scanner{}
-	results, err := detectors.FromData(context.Background(), d, false, []byte(orgKey))
+	results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(orgKey))
 	if err != nil || len(results) != 1 {
 		t.Fatalf("expected one result, got %d (err %v)", len(results), err)
 	}

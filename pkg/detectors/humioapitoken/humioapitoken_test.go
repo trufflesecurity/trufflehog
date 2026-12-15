@@ -108,7 +108,7 @@ func TestHumioAPIToken_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			require.NoError(t, err)
 
 			if len(results) != len(test.want) {
@@ -164,7 +164,7 @@ func TestHumioAPIToken_Verification(t *testing.T) {
 			s.UseCloudEndpoint(true)
 
 			input := fmt.Sprintf("humio_token = '%s'", validPattern32)
-			results, err := detectors.FromData(context.Background(), s, true, []byte(input))
+			results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte(input))
 			if err != nil {
 				t.Fatalf("FromData error: %v", err)
 			}
@@ -207,7 +207,7 @@ func TestHumioAPIToken_Verification_StaleErrorCleared(t *testing.T) {
 	_ = s.SetConfiguredEndpoints(ts500.URL, ts200.URL)
 
 	input := fmt.Sprintf("humio_token = '%s'", validPattern32)
-	results, err := detectors.FromData(context.Background(), s, true, []byte(input))
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte(input))
 	if err != nil {
 		t.Fatalf("FromData error: %v", err)
 	}
@@ -242,7 +242,7 @@ func TestHumioAPIToken_Verification_ErrorPreservedAcross401(t *testing.T) {
 	_ = s.SetConfiguredEndpoints(ts500.URL, ts401.URL)
 
 	input := fmt.Sprintf("humio_token = '%s'", validPattern32)
-	results, err := detectors.FromData(context.Background(), s, true, []byte(input))
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte(input))
 	if err != nil {
 		t.Fatalf("FromData error: %v", err)
 	}

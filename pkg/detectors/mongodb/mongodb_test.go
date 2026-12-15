@@ -54,7 +54,7 @@ func TestMongoDB_ExtraData(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := Scanner{}
-			results, err := detectors.FromData(context.Background(), s, false, []byte(tt.data))
+			results, err := detectors.DetectAndVerify(context.Background(), s, false, []byte(tt.data))
 			require.NoError(t, err)
 			require.NotEmpty(t, results, "expected at least one result")
 
@@ -250,7 +250,7 @@ func TestMongoDB_Pattern(t *testing.T) {
 			}
 			s := Scanner{}
 
-			results, err := detectors.FromData(context.Background(), s, false, []byte(test.data))
+			results, err := detectors.DetectAndVerify(context.Background(), s, false, []byte(test.data))
 			if err != nil {
 				t.Errorf("MongoDB.FromData() error = %v", err)
 				return

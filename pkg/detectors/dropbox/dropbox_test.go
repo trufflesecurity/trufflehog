@@ -59,7 +59,7 @@ func TestDropBox_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -113,7 +113,7 @@ func TestDropBox_LongTokenThroughEngineWindow(t *testing.T) {
 	var found bool
 	for _, m := range matches {
 		for _, data := range m.Matches() {
-			results, err := detectors.FromData(context.Background(), d, false, data)
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, data)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -88,7 +88,7 @@ func TestServal_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -224,7 +224,7 @@ func TestServal_FromDataVerification(t *testing.T) {
 			defer ts.Close()
 
 			d := Scanner{client: ts.Client(), endpoints: []string{ts.URL}}
-			results, err := detectors.FromData(context.Background(), d, true, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(test.input))
 			if err != nil {
 				t.Fatalf("FromData: %v", err)
 			}
@@ -271,7 +271,7 @@ func TestServal_VerifiesEveryPair(t *testing.T) {
 	// Every client ID is paired with the secret and verified, including the
 	// ones after the pair that verifies.
 	d := Scanner{client: ts.Client(), endpoints: []string{ts.URL}}
-	results, err := detectors.FromData(context.Background(), d, true, []byte(input))
+	results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(input))
 	if err != nil {
 		t.Fatalf("FromData: %v", err)
 	}
@@ -301,7 +301,7 @@ func TestServal_NetworkErrorIsIndeterminate(t *testing.T) {
 	}
 
 	d := Scanner{client: ts.Client(), endpoints: []string{endpoint}}
-	results, err := detectors.FromData(context.Background(), d, true,
+	results, err := detectors.DetectAndVerify(context.Background(), d, true,
 		[]byte("serval client_id="+clientID+" client_secret="+publicSecret))
 	if err != nil {
 		t.Fatalf("FromData: %v", err)
@@ -333,7 +333,7 @@ func TestServal_RegionFallback(t *testing.T) {
 			defer eu.Close()
 
 			d := Scanner{client: us.Client(), endpoints: []string{us.URL, eu.URL}}
-			results, err := detectors.FromData(context.Background(), d, true,
+			results, err := detectors.DetectAndVerify(context.Background(), d, true,
 				[]byte("serval client_id="+clientID+" client_secret="+publicSecret))
 			if err != nil {
 				t.Fatalf("FromData: %v", err)

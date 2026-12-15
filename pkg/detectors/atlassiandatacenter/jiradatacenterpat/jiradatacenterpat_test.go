@@ -97,7 +97,7 @@ func TestJiraDataCenterPAT_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -257,7 +257,7 @@ func TestJiraDataCenterPAT_FromData(t *testing.T) {
 				defer cancel()
 			}
 
-			results, err := detectors.FromData(ctx, d, tt.verify, []byte(tt.data))
+			results, err := detectors.DetectAndVerify(ctx, d, tt.verify, []byte(tt.data))
 			require.NoError(t, err)
 			require.Len(t, results, tt.wantResults)
 
@@ -277,7 +277,7 @@ func TestJiraDataCenterPAT_FromData(t *testing.T) {
 func TestJiraDataCenterPAT_NoURL(t *testing.T) {
 	d := Scanner{client: common.SaneHttpClient()}
 
-	results, err := detectors.FromData(context.Background(), d, true, []byte(fmt.Sprintf("jira token: %s", testToken)))
+	results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(fmt.Sprintf("jira token: %s", testToken)))
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	assert.False(t, results[0].Verified)

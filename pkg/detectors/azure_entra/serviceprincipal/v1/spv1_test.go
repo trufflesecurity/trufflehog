@@ -156,7 +156,7 @@ func TestFromData_Candidates(t *testing.T) {
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			results, err := detectors.FromData(context.Background(), Scanner{}, false, []byte(tc.input))
+			results, err := detectors.DetectAndVerify(context.Background(), Scanner{}, false, []byte(tc.input))
 			require.NoError(t, err)
 
 			got := make([]string, 0, len(results))

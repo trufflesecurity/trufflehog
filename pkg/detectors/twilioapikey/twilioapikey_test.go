@@ -51,7 +51,7 @@ func TestTwilioAPIKey_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -89,7 +89,7 @@ func TestTwilioAPIKey_Pattern(t *testing.T) {
 func TestTwilioAPIKey_SecretRedacted(t *testing.T) {
 	d := Scanner{}
 
-	results, err := detectors.FromData(
+	results, err := detectors.DetectAndVerify(
 		context.Background(),
 		d,
 		false,
@@ -161,7 +161,7 @@ func TestTwilioAPIKey_VerificationDeterminacy(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			results, err := detectors.FromData(context.Background(), Scanner{client: test.client}, true, data)
+			results, err := detectors.DetectAndVerify(context.Background(), Scanner{client: test.client}, true, data)
 			if err != nil {
 				t.Fatalf("FromData() error = %v", err)
 			}

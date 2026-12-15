@@ -64,7 +64,7 @@ func TestTodoist_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -127,7 +127,7 @@ func TestTodoist_VerificationEndpoint(t *testing.T) {
 		}),
 	}
 
-	results, err := detectors.FromData(context.Background(), d, true, []byte(input))
+	results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(input))
 	if err != nil {
 		t.Fatalf("FromData returned error: %v", err)
 	}

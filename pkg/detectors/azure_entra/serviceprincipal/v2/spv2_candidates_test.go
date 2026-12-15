@@ -37,7 +37,7 @@ func TestDetect_CrossProduct(t *testing.T) {
 	data := "tenant_id: " + tenantA + "\nclient_id: " + clientA + "\nclient_secret: " + secretA + "\n" +
 		"tenant_id: " + tenantB + "\nclient_id: " + clientB + "\nclient_secret: " + secretB + "\n"
 
-	results, err := detectors.FromData(context.Background(), Scanner{}, false, []byte(data))
+	results, err := detectors.DetectAndVerify(context.Background(), Scanner{}, false, []byte(data))
 	require.NoError(t, err)
 
 	got := make([]string, 0, len(results))
@@ -243,7 +243,7 @@ func TestVerify_OnlyOwnPair(t *testing.T) {
 		return tokenError(http.StatusBadRequest, "AADSTS700016: Application not found.")
 	})
 
-	results, err := detectors.FromData(context.Background(), Scanner{client: client}, true, []byte(data))
+	results, err := detectors.DetectAndVerify(context.Background(), Scanner{client: client}, true, []byte(data))
 	require.NoError(t, err)
 	require.Len(t, results, 4)
 

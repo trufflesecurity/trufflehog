@@ -79,7 +79,7 @@ func TestProntunoApiKey_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -184,7 +184,7 @@ func TestProntunoApiKey_Verification(t *testing.T) {
 			defer ts.Close()
 
 			d := Scanner{client: ts.Client(), verifyURL: ts.URL + "/v1/usage"}
-			results, err := detectors.FromData(context.Background(), d, true, []byte("PRONTUNO_API_KEY="+validKey))
+			results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte("PRONTUNO_API_KEY="+validKey))
 			if err != nil {
 				t.Fatalf("FromData: %v", err)
 			}
@@ -214,7 +214,7 @@ func TestProntunoApiKey_NetworkErrorIsIndeterminate(t *testing.T) {
 	ts.Close()
 
 	d := Scanner{client: ts.Client(), verifyURL: verifyURL}
-	results, err := detectors.FromData(context.Background(), d, true, []byte("PRONTUNO_API_KEY="+validKey))
+	results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte("PRONTUNO_API_KEY="+validKey))
 	if err != nil {
 		t.Fatalf("FromData: %v", err)
 	}
@@ -229,7 +229,7 @@ func TestProntunoApiKey_ChecksumFailureIsNotVerified(t *testing.T) {
 
 	d := Scanner{client: ts.Client(), verifyURL: ts.URL + "/v1/usage"}
 	input := "PRONTUNO_API_KEY=" + validKey[:len(validKey)-1] + "0"
-	results, err := detectors.FromData(context.Background(), d, true, []byte(input))
+	results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(input))
 	if err != nil {
 		t.Fatalf("FromData: %v", err)
 	}

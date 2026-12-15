@@ -41,7 +41,7 @@ func New(resultCache ResultCache, metrics MetricsReporter) *VerificationCache {
 }
 
 // recordVerifyTime reports one remote verification pass to both metric views: the cross-detector aggregate and, when
-// the reporter opted in, the per-detector histogram. Used by the paths where a single detectors.FromData call with
+// the reporter opted in, the per-detector histogram. Used by the paths where a single detectors.DetectAndVerify call with
 // verify=true is the whole verification pass.
 func (v *VerificationCache) recordVerifyTime(detectorType detector_typepb.DetectorType, wallTime time.Duration) {
 	v.metrics.AddFromDataVerifyTimeSpent(wallTime)
@@ -58,16 +58,16 @@ func (v *VerificationCache) recordDetectorVerifyTime(detectorType detector_typep
 	}
 }
 
-// FromData is a cache-aware facade in front of detectors.FromData for the provided detector.
+// FromData is a cache-aware facade in front of detectors.DetectAndVerify for the provided detector.
 //
 // If the verification cache's underlying result cache is nil, or verify is false, or forceCacheUpdate is true, this
-// method calls detectors.FromData for the provided detector with the provided arguments and returns the result. If the
+// method calls detectors.DetectAndVerify for the provided detector with the provided arguments and returns the result. If the
 // result cache is non-nil and forceCacheUpdate is true, the result cache is updated with the results before they are
 // returned.
 //
-// Otherwise, detectors.FromData is called with verify=false. The result cache is then checked for each
+// Otherwise, detectors.DetectAndVerify is called with verify=false. The result cache is then checked for each
 // returned result. If there is a cache hit for each result, these cached values are all returned. Otherwise,
-// detectors.FromData is called again, but with verify=true, and the results are stored in the cache and then
+// detectors.DetectAndVerify is called again, but with verify=true, and the results are stored in the cache and then
 // returned.
 //
 // Detectors that implement detectors.ResultVerifier are handled by verifyCacheMisses instead, which verifies only the
@@ -88,11 +88,11 @@ func (v *VerificationCache) FromData(
 			}()
 		}
 
-		return detectors.FromData(ctx, detector, verify, data)
+		return detectors.DetectAndVerify(ctx, detector, verify, data)
 	}
 
 	if !forceCacheUpdate {
-		withoutRemoteVerification, err := detectors.FromData(ctx, detector, false, data)
+		withoutRemoteVerification, err := detectors.DetectAndVerify(ctx, detector, false, data)
 		if err != nil {
 			return nil, err
 		}
@@ -137,7 +137,7 @@ func (v *VerificationCache) FromData(
 	}
 
 	start := time.Now()
-	withRemoteVerification, err := detectors.FromData(ctx, detector, verify, data)
+	withRemoteVerification, err := detectors.DetectAndVerify(ctx, detector, verify, data)
 	if verify {
 		v.recordVerifyTime(detector.Type(), time.Since(start))
 	}

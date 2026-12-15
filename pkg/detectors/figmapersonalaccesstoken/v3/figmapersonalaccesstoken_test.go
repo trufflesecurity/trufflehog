@@ -69,7 +69,7 @@ func TestFigmaPersonalAccessToken_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := detectors.FromData(context.Background(), d, false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -109,7 +109,7 @@ func TestFigmaPersonalAccessToken_InvalidPatterns(t *testing.T) {
 
 	for _, input := range invalidPatterns {
 		t.Run(input, func(t *testing.T) {
-			results, err := detectors.FromData(context.Background(), d, false, []byte(input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
