@@ -164,6 +164,15 @@ func (b *blobReader) open(hash string) (*blobContent, error) {
 	if _, err := b.ready(); err != nil {
 		return nil, err
 	}
+	return b.request(hash)
+}
+
+// request is open without starting a git. A file whose deadline has stopped
+// its git must not go on with a new one, since nothing would stop that one.
+func (b *blobReader) request(hash string) (*blobContent, error) {
+	if b.cmd == nil || b.broken || b.stopped.Load() {
+		return nil, errBlobUnavailable
+	}
 	if _, err := io.WriteString(b.stdin, hash+"\n"); err != nil {
 		b.broken = true
 		return nil, fmt.Errorf("%w: %w", errBlobUnavailable, err)
@@ -275,7 +284,7 @@ func handleBinaryBlob(
 		stopGit()
 	})()
 
-	content, err := blobs.open(blobHash)
+	content, err := blobs.request(blobHash)
 	if err != nil {
 		return err
 	}

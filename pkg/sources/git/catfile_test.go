@@ -371,3 +371,41 @@ func TestHandleBinaryBlobTimeoutRestarts(t *testing.T) {
 	assert.False(t, b.failed)
 	assert.NotSame(t, stopped, b.cmd, "a new git serves the next file")
 }
+
+// TestBlobReaderNoNewGitAfterStop checks that once a file's deadline has
+// stopped its git, the rest of that file does not start another one, which
+// nothing would then stop. The next file does.
+func TestBlobReaderNoNewGitAfterStop(t *testing.T) {
+	repo := newCatFileTestRepo(t)
+	text := []byte("hello\n")
+	textHash := runGitForTest(t, repo, text, "hash-object", "-w", "--stdin")
+
+	b := newBlobReader(context.Background(), filepath.Join(repo, ".git"))
+	defer func() { _ = b.close() }()
+
+	read := func() []byte {
+		t.Helper()
+		content, err := b.open(textHash)
+		require.NoError(t, err)
+		got, err := io.ReadAll(content)
+		require.NoError(t, err)
+		require.NoError(t, b.finish(content))
+		return got
+	}
+	// A git that has already served a file.
+	assert.Equal(t, text, read())
+	stopGit, err := b.ready()
+	require.NoError(t, err)
+	first := b.cmd
+
+	// What the deadline does.
+	b.stopped.Store(true)
+	stopGit()
+
+	_, err = b.request(textHash)
+	assert.ErrorIs(t, err, errBlobUnavailable)
+	assert.Same(t, first, b.cmd, "no new git within the stopped file")
+
+	assert.Equal(t, text, read(), "the next file starts a new git")
+	assert.NotSame(t, first, b.cmd)
+}
