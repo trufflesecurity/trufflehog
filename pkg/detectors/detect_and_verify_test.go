@@ -12,11 +12,12 @@ import (
 )
 
 type fakeDetectVerifier struct {
-	candidates []Candidate
-	detectErr  error
-	verify     func(Candidate) (VerificationResult, error)
-	gotInput   DetectInput
-	verified   []string
+	detectorType detector_typepb.DetectorType
+	candidates   []Candidate
+	detectErr    error
+	verify       func(Candidate) (VerificationResult, error)
+	gotInput     DetectInput
+	verified     []string
 }
 
 func (f *fakeDetectVerifier) Detect(_ context.Context, input DetectInput) ([]Candidate, error) {
@@ -31,7 +32,7 @@ func (f *fakeDetectVerifier) Verify(_ context.Context, c Candidate) (Verificatio
 
 func (f *fakeDetectVerifier) Keywords() []string { return nil }
 func (f *fakeDetectVerifier) Type() detector_typepb.DetectorType {
-	return detector_typepb.DetectorType(0)
+	return f.detectorType
 }
 func (f *fakeDetectVerifier) Description() string { return "" }
 
@@ -103,5 +104,50 @@ func TestDetectAndVerify(t *testing.T) {
 
 		assert.False(t, results[2].Verified)
 		assert.EqualError(t, results[2].VerificationError(), "request with [REDACTED] failed")
+	})
+}
+
+// fakeLegacyDetector is a fakeDetectVerifier that keeps its own FromData.
+type fakeLegacyDetector struct {
+	fakeDetectVerifier
+	results     []Result
+	err         error
+	gotVerify   bool
+	gotData     []byte
+	fromDataRan bool
+}
+
+func (f *fakeLegacyDetector) FromData(_ context.Context, verify bool, data []byte) ([]Result, error) {
+	f.fromDataRan = true
+	f.gotVerify = verify
+	f.gotData = data
+	return f.results, f.err
+}
+
+var _ LegacyDetector = (*fakeLegacyDetector)(nil)
+
+func TestDetectAndVerify_LegacyDetector(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("calls FromData instead of Detect and Verify", func(t *testing.T) {
+		d := &fakeLegacyDetector{
+			fakeDetectVerifier: fakeDetectVerifier{candidates: []Candidate{keyCandidate("from detect")}},
+			results:            []Result{{Raw: []byte("from FromData")}},
+		}
+		results, err := DetectAndVerify(ctx, d, true, []byte("data"))
+		require.NoError(t, err)
+		assert.Equal(t, []Result{{Raw: []byte("from FromData")}}, results)
+		assert.True(t, d.fromDataRan)
+		assert.True(t, d.gotVerify)
+		assert.Equal(t, []byte("data"), d.gotData)
+		assert.Nil(t, d.gotInput.Data, "Detect ran")
+		assert.Empty(t, d.verified, "Verify ran")
+	})
+
+	t.Run("returns FromData's error", func(t *testing.T) {
+		d := &fakeLegacyDetector{err: assert.AnError}
+		_, err := DetectAndVerify(ctx, d, false, nil)
+		assert.ErrorIs(t, err, assert.AnError)
+		assert.False(t, d.gotVerify)
 	})
 }
