@@ -244,6 +244,39 @@ func TestDetector(t *testing.T) {
 	assert.Equal(t, map[string]string{"regex": "123456"}, results[0].SecretParts)
 }
 
+// TestDetectorExcludeWords verifies that exclude_words suppress a matching
+// token case-insensitively, regardless of the case of the exclude word.
+// Regression test for exclude_words entries containing uppercase letters
+// being silently ignored.
+func TestDetectorExcludeWords(t *testing.T) {
+	cases := []struct {
+		name        string
+		excludeWord string
+		wantResults int
+	}{
+		{name: "uppercase exclude word suppresses match", excludeWord: "EXAMPLE", wantResults: 0},
+		{name: "lowercase exclude word suppresses match", excludeWord: "example", wantResults: 0},
+		{name: "mixed-case exclude word suppresses match", excludeWord: "ExAmPlE", wantResults: 0},
+		{name: "non-matching exclude word keeps match", excludeWord: "nonsense", wantResults: 1},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			detector, err := NewWebhookCustomRegex(&custom_detectorspb.CustomRegex{
+				Name:         "test",
+				Keywords:     []string{"AKIA"},
+				Regex:        map[string]string{"key": `AKIA[A-Z0-9]{16}`},
+				ExcludeWords: []string{tc.excludeWord},
+			})
+			require.NoError(t, err)
+
+			results, err := detector.FromData(context.Background(), false, []byte(`key = "AKIAIOSFODNN7EXAMPLE"`))
+			require.NoError(t, err)
+			assert.Len(t, results, tc.wantResults)
+		})
+	}
+}
+
 func TestDetectorPrimarySecret(t *testing.T) {
 	detector, err := NewWebhookCustomRegex(&custom_detectorspb.CustomRegex{
 		Name:             "test",
