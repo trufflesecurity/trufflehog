@@ -23,6 +23,7 @@ type Scanner struct {
 }
 
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 var _ detectors.CustomFalsePositiveChecker = (*Scanner)(nil)
 
 var (
@@ -129,6 +130,113 @@ func keyMatchIsSASToken(query string) bool {
 	return true
 }
 
+func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+	logger := logContext.AddLogger(ctx).Logger().WithName("azuresas")
+
+	dataStr := string(data)
+
+	// deduplicate urlMatches
+	urlMatchesUnique := make(map[string]string)
+	for _, urlMatch := range urlPat.FindAllStringSubmatch(dataStr, -1) {
+		urlMatchesUnique[urlMatch[0]] = urlMatch[1]
+	}
+
+	// deduplicate keyMatches
+	keyMatchesUnique := make(map[string]struct{})
+	for _, keyMatch := range sasQueryPat.FindAllString(dataStr, -1) {
+		if keyMatchIsSASToken(keyMatch) {
+			keyMatchesUnique[keyMatch] = struct{}{}
+		}
+	}
+
+	// Check results.
+UrlLoop:
+	for url, storageAccount := range urlMatchesUnique {
+		for key := range keyMatchesUnique {
+			s1 := detectors.Result{
+				DetectorType: detector_typepb.DetectorType_AzureSasToken,
+				Raw:          []byte(url),
+				SecretParts: map[string]string{
+					"url": url,
+					"key": key,
+				},
+				RawV2: []byte(url + key),
+			}
+
+			if verify {
+				if invalidStorageAccounts.Exists(storageAccount) {
+					logger.V(3).Info("Skipping invalid storage account", "storage account", storageAccount)
+					break
+				}
+
+				client := s.client
+				if client == nil {
+					client = defaultClient
+				}
+
+				isVerified, verificationErr := verifyMatch(ctx, client, url, key, true)
+				s1.Verified = isVerified
+
+				if verificationErr != nil {
+					if errors.Is(verificationErr, errNoSuchHost) {
+						invalidStorageAccounts.Set(storageAccount, struct{}{})
+						continue UrlLoop
+					}
+					s1.SetVerificationError(verificationErr, key)
+				}
+			}
+
+			results = append(results, s1)
+		}
+	}
+
+	return results, nil
+}
+
+func (s Scanner) IsFalsePositive(_ detectors.Result) (bool, string) {
+	return false, ""
+}
+
+func verifyMatch(ctx context.Context, client *http.Client, url, key string, retryOn403 bool) (bool, error) {
+	urlWithToken := url + "?" + key
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, urlWithToken, nil)
+	if err != nil {
+		return false, err
+	}
+
+	res, err := client.Do(req)
+	if err != nil {
+		if strings.Contains(err.Error(), "no such host") {
+			return false, errNoSuchHost
+		}
+		return false, err
+	}
+	defer func() { _ = res.Body.Close() }()
+
+	bodyBytes, err := io.ReadAll(res.Body)
+	if err != nil {
+		return false, err
+	}
+
+	switch res.StatusCode {
+	case http.StatusOK:
+		return true, nil
+	case http.StatusForbidden:
+		if retryOn403 && strings.Contains(string(bodyBytes), "Signature did not match") {
+			// need to add additional query parameters for container urls
+			// https://stackoverflow.com/questions/25038429/azure-shared-access-signature-signature-did-not-match
+			return verifyMatch(ctx, client, url, key+"&comp=list&restype=container", false)
+		}
+		if strings.Contains(string(bodyBytes), "AuthorizationFailure") && strings.Contains(key, "&sip=") {
+			return false, fmt.Errorf("SAS token is restricted to specific IP addresses")
+		}
+		return false, nil
+	default:
+		return false, fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
+	}
+}
+
 // Detect pairs every unique blob URL in the input with every unique SAS token.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)
@@ -189,48 +297,4 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 		return detectors.VerificationResult{}, nil
 	}
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
-}
-
-func (s Scanner) IsFalsePositive(_ detectors.Result) (bool, string) {
-	return false, ""
-}
-
-func verifyMatch(ctx context.Context, client *http.Client, url, key string, retryOn403 bool) (bool, error) {
-	urlWithToken := url + "?" + key
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, urlWithToken, nil)
-	if err != nil {
-		return false, err
-	}
-
-	res, err := client.Do(req)
-	if err != nil {
-		if strings.Contains(err.Error(), "no such host") {
-			return false, errNoSuchHost
-		}
-		return false, err
-	}
-	defer func() { _ = res.Body.Close() }()
-
-	bodyBytes, err := io.ReadAll(res.Body)
-	if err != nil {
-		return false, err
-	}
-
-	switch res.StatusCode {
-	case http.StatusOK:
-		return true, nil
-	case http.StatusForbidden:
-		if retryOn403 && strings.Contains(string(bodyBytes), "Signature did not match") {
-			// need to add additional query parameters for container urls
-			// https://stackoverflow.com/questions/25038429/azure-shared-access-signature-signature-did-not-match
-			return verifyMatch(ctx, client, url, key+"&comp=list&restype=container", false)
-		}
-		if strings.Contains(string(bodyBytes), "AuthorizationFailure") && strings.Contains(key, "&sip=") {
-			return false, fmt.Errorf("SAS token is restricted to specific IP addresses")
-		}
-		return false, nil
-	default:
-		return false, fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
-	}
 }
