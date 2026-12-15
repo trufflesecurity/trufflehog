@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sync/atomic"
 	"testing"
 
@@ -183,6 +184,34 @@ func TestArgosPersonalApiKey_NetworkErrorIsIndeterminate(t *testing.T) {
 	}
 	if len(results) != 1 || results[0].Verified || results[0].VerificationError() == nil {
 		t.Fatalf("want one unverified result with a verification error, got %+v", results)
+	}
+}
+
+// With --filter-unverified, CleanResults keeps one verified result per
+// Redacted value: two live keys in a chunk must both survive it.
+func TestArgosPersonalApiKey_CleanResultsKeepsEveryVerifiedKey(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"1","slug":"jane"}`))
+	}))
+	defer ts.Close()
+
+	d := Scanner{client: ts.Client(), verifyURL: ts.URL + "/v2/me"}
+	results, err := d.FromData(context.Background(), true, []byte(validKey+"\n"+validKey2))
+	if err != nil {
+		t.Fatalf("FromData: %v", err)
+	}
+
+	var got []string
+	for _, r := range detectors.CleanResults(results, true) {
+		if !r.Verified {
+			t.Errorf("result %q is not verified", r.Redacted)
+		}
+		got = append(got, r.Redacted)
+	}
+	slices.Sort(got)
+	if diff := cmp.Diff([]string{"arp_...9f3g", "arp_...p8a5"}, got); diff != "" {
+		t.Errorf("CleanResults (-want +got):\n%s", diff)
 	}
 }
 

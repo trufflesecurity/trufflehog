@@ -64,7 +64,10 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		r := detectors.Result{
 			DetectorType: detector_typepb.DetectorType_ArgosProjectApiKey,
 			Raw:          []byte(key),
-			SecretParts:  map[string]string{"key": key},
+			// CleanResults keeps one verified result per Redacted value, so
+			// each key needs its own.
+			Redacted:    key[:len("argos_")] + "..." + key[len(key)-4:],
+			SecretParts: map[string]string{"key": key},
 		}
 
 		if verify {
