@@ -544,24 +544,34 @@ func (c *Parser) prepGitArgs(source string, head string, base string, excludedGl
 		}
 	}
 
-	absPath, err := filepath.Abs(source)
-	if err == nil {
-		// Keep this restricted environment in sync with the merge-base lookup in git.normalizeConfig.
-		if !isBare {
-			args.env = append(args.env, "GIT_DIR="+filepath.Join(absPath, ".git"))
-		} else {
-			args.env = append(args.env, "GIT_DIR="+absPath)
-			// We need those variables to handle incoming commits
-			// while using trufflehog in pre-receive hooks
-			if dir := os.Getenv("GIT_OBJECT_DIRECTORY"); dir != "" {
-				args.env = append(args.env, "GIT_OBJECT_DIRECTORY="+dir)
-			}
-			if dir := os.Getenv("GIT_ALTERNATE_OBJECT_DIRECTORIES"); dir != "" {
-				args.env = append(args.env, "GIT_ALTERNATE_OBJECT_DIRECTORIES="+dir)
-			}
-		}
+	if env, err := CommandEnv(source, isBare); err == nil {
+		args.env = env
 	}
 	return args
+}
+
+// CommandEnv returns the environment for a git command run against repoPath.
+// It replaces the process environment instead of adding to it, so an exported
+// GIT_DIR or GIT_TRACE cannot redirect or pollute the command. Every git
+// command that must see the same history as the scan should use it.
+func CommandEnv(repoPath string, isBare bool) ([]string, error) {
+	absPath, err := filepath.Abs(repoPath)
+	if err != nil {
+		return nil, fmt.Errorf("unable to resolve repository path: %w", err)
+	}
+	if !isBare {
+		return []string{"GIT_DIR=" + filepath.Join(absPath, ".git")}, nil
+	}
+
+	env := []string{"GIT_DIR=" + absPath}
+	// We need those variables to handle incoming commits
+	// while using trufflehog in pre-receive hooks
+	for _, key := range []string{"GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"} {
+		if value := os.Getenv(key); value != "" {
+			env = append(env, key+"="+value)
+		}
+	}
+	return env, nil
 }
 
 // Staged parses the output of the `git diff` command for the `source` path.
@@ -571,9 +581,8 @@ func (c *Parser) Staged(ctx context.Context, source string) (chan *Diff, error) 
 
 	cmd := exec.CommandContext(ctx, "git", args...)
 
-	absPath, err := filepath.Abs(source)
-	if err == nil {
-		cmd.Env = append(cmd.Env, "GIT_DIR="+filepath.Join(absPath, ".git"))
+	if env, err := CommandEnv(source, false); err == nil {
+		cmd.Env = env
 	}
 
 	return c.executeCommand(ctx, cmd, true)

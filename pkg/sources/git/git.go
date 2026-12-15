@@ -1437,52 +1437,57 @@ func normalizeConfig(ctx context.Context, scanOptions *ScanOptions, repo *git.Re
 		return nil
 	}
 
-	// Use the same Git history and object database as the parser, including shallow grafts.
-	// Keep this environment in sync with gitparse.prepGitArgs.
-	absPath, err := filepath.Abs(repoPath)
+	base, err := mergeBase(ctx, repoPath, headCommit.Hash.String(), baseCommit.Hash.String())
 	if err != nil {
-		return fmt.Errorf("unable to resolve repository path: %w", err)
+		return err
 	}
-	gitDir := filepath.Join(absPath, gitDirName)
-	isBare := isRepoBare(repoPath)
-	if isBare {
-		gitDir = absPath
-	}
-	cmd := exec.CommandContext(ctx, "git", "-C", repoPath, "merge-base", headCommit.Hash.String(), baseCommit.Hash.String())
-	// Replace the process environment so GIT_DIR or GIT_TRACE cannot redirect or pollute this lookup.
-	cmd.Env = []string{"GIT_DIR=" + gitDir}
-	if isBare {
-		for _, key := range []string{"GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"} {
-			if value := os.Getenv(key); value != "" {
-				cmd.Env = append(cmd.Env, key+"="+value)
-			}
-		}
-	}
-	out, err := cmd.Output()
-	if err != nil {
-		var exitErr *exec.ExitError
-		if errors.As(err, &exitErr) {
-			if exitErr.ExitCode() == 1 && len(exitErr.Stderr) == 0 {
-				message := "unable to resolve merge base: no merge base found"
-				shallowCmd := exec.CommandContext(ctx, "git", "-C", repoPath, "rev-parse", "--is-shallow-repository")
-				shallowCmd.Env = cmd.Env
-				if shallow, shallowErr := shallowCmd.Output(); shallowErr == nil && strings.TrimSpace(string(shallow)) == "true" {
-					message += " (repository is shallow; fetch more history)"
-				}
-				return errors.New(message)
-			}
-			return fmt.Errorf("unable to resolve merge base: %w: %s", err, strings.TrimSpace(string(exitErr.Stderr)))
-		}
-		return fmt.Errorf("unable to resolve merge base: %w", err)
-	}
-	mergeBase := strings.TrimSpace(string(out))
-	if mergeBase == "" {
-		return errors.New("unable to resolve merge base: no merge base found")
-	}
-
-	scanOptions.BaseHash = mergeBase
+	scanOptions.BaseHash = base
 
 	return nil
+}
+
+// mergeBase returns the best common ancestor of head and base. It uses the git
+// CLI with the parser's environment so it sees the same history as the scan,
+// including shallow grafts, which go-git's MergeBase does not respect.
+func mergeBase(ctx context.Context, repoPath, head, base string) (string, error) {
+	env, err := gitparse.CommandEnv(repoPath, isRepoBare(repoPath))
+	if err != nil {
+		return "", err
+	}
+	cmd := exec.CommandContext(ctx, "git", "-C", repoPath, "merge-base", head, base)
+	cmd.Env = env
+	out, err := cmd.Output()
+
+	var exitErr *exec.ExitError
+	switch {
+	case errors.As(err, &exitErr) && exitErr.ExitCode() == 1 && len(exitErr.Stderr) == 0:
+		// git merge-base exits 1 with no output when the commits share no ancestor.
+		out = nil
+	case errors.As(err, &exitErr):
+		return "", fmt.Errorf("unable to resolve merge base: %w: %s", err, strings.TrimSpace(string(exitErr.Stderr)))
+	case err != nil:
+		return "", fmt.Errorf("unable to resolve merge base: %w", err)
+	}
+
+	result := strings.TrimSpace(string(out))
+	if result != "" {
+		return result, nil
+	}
+	message := "unable to resolve merge base: no merge base found"
+	if isShallowRepo(ctx, repoPath, env) {
+		// In a shallow clone the fork point may simply be below the boundary,
+		// which otherwise reads like the histories are unrelated.
+		message += " (repository is shallow; fetch more history)"
+	}
+	return "", errors.New(message)
+}
+
+// isShallowRepo reports whether repoPath is a shallow clone. Any error counts as not shallow.
+func isShallowRepo(ctx context.Context, repoPath string, env []string) bool {
+	cmd := exec.CommandContext(ctx, "git", "-C", repoPath, "rev-parse", "--is-shallow-repository")
+	cmd.Env = env
+	out, err := cmd.Output()
+	return err == nil && strings.TrimSpace(string(out)) == "true"
 }
 
 // resolveAndSetCommit resolves a Git reference to a commit object and updates the reference if it was not a direct hash.
