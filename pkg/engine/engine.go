@@ -52,6 +52,7 @@ var errDetectorPanic = errors.New("detector panicked")
 type Metrics struct {
 	BytesScanned           uint64
 	ChunksScanned          uint64
+	SubstringMatches       uint64 // proper, cross-detector source containment pairs before deduplication
 	VerifiedSecretsFound   uint64
 	UnverifiedSecretsFound uint64
 	AvgDetectorTime        map[string]time.Duration
@@ -162,8 +163,11 @@ type Config struct {
 
 	// VerificationOverlap determines whether the scanner will attempt to verify candidate secrets
 	// that have been detected by multiple detectors.
-	// By default, it is set to true.
+	// The zero value enables attribution before verification.
 	VerificationOverlap bool
+
+	// IssuerLookup supplies optional local ownership evidence for a credential.
+	IssuerLookup IssuerLookup
 
 	// DetectorWorkerMultiplier is used to determine the number of detector workers to spawn.
 	DetectorWorkerMultiplier int
@@ -211,6 +215,7 @@ type Engine struct {
 	notifyUnknownResults    bool
 	retainFalsePositives    bool
 	verificationOverlap     bool
+	issuerLookup            IssuerLookup
 	printAvgDetectorTime    bool
 	// By default, the engine will only scan a subset of the chunk if a detector matches the chunk.
 	// If this flag is set to true, the engine will scan the entire chunk.
@@ -281,6 +286,7 @@ func NewEngine(ctx context.Context, cfg *Config) (*Engine, error) {
 		printAvgDetectorTime:                cfg.PrintAvgDetectorTime,
 		retainFalsePositives:                cfg.LogFilteredUnverified,
 		verificationOverlap:                 cfg.VerificationOverlap,
+		issuerLookup:                        cfg.IssuerLookup,
 		sourceManager:                       cfg.SourceManager,
 		scanEntireChunk:                     cfg.ShouldScanEntireChunk,
 		noIgnoreTag:                         cfg.NoIgnoreTag,
@@ -857,17 +863,19 @@ func (e *Engine) ScanChunk(chunk *sources.Chunk) {
 
 // detectableChunk is a decoded chunk that is ready to be scanned by its detector.
 type detectableChunk struct {
-	detector *ahocorasick.DetectorMatch
-	chunk    sources.Chunk
-	decoder  detectorspb.DecoderType
-	wgDoneFn func()
-	verify   bool
+	// selected limits a replay to this preflighted window. Nil uses the normal fast path.
+	selected      []byte
+	selectedStart int
+	detector      *ahocorasick.DetectorMatch
+	chunk         sources.Chunk
+	decoder       detectorspb.DecoderType
+	wgDoneFn      func()
+	verify        bool
 }
 
-// verificationOverlapChunk is a decoded chunk that has multiple detectors that match it.
-// It will be initially processed with verification disabled, and then reprocessed with verification
-// enabled if the same secret was not found by multiple detectors.
+// verificationOverlapChunk groups the matching decoded views of a single input.
 type verificationOverlapChunk struct {
+	peers                       []verificationOverlapChunk
 	chunk                       sources.Chunk
 	decoder                     detectorspb.DecoderType
 	detectors                   []*ahocorasick.DetectorMatch
@@ -943,19 +951,22 @@ func (e *Engine) scannerWorker(ctx context.Context) {
 		chunk.OriginalData = chunk.Data
 		decoded := iterativeDecode(chunk, e.decoders, e.maxDecodeDepth)
 
+		var group verificationOverlapChunk
 		for _, d := range decoded {
 			matchingDetectors := e.AhoCorasickCore.FindDetectorMatches(d.Data)
 			if len(matchingDetectors) == 0 {
 				chunksDropped.WithLabelValues("scanner", "no_matching_detectors", sourceTypeStr).Inc()
 				continue
 			}
-			if len(matchingDetectors) > 1 && !e.verificationOverlap {
-				wgVerificationOverlap.Add(1)
-				e.verificationOverlapChunksChan <- verificationOverlapChunk{
-					chunk:                       *d.Chunk,
-					detectors:                   matchingDetectors,
-					decoder:                     d.DecoderType,
-					verificationOverlapWgDoneFn: wgVerificationOverlap.Done,
+			// Collect cross-view evidence only for scans that can verify.
+			checkIssuer := e.verify && (len(decoded) > 1 || e.issuerLookup != nil ||
+				needsFormatCheck(matchingDetectors[0].Type()) || hasPrivateKeyHeader(d.Data))
+			if !e.verificationOverlap && (len(matchingDetectors) > 1 || checkIssuer) {
+				view := verificationOverlapChunk{chunk: *d.Chunk, detectors: matchingDetectors, decoder: d.DecoderType}
+				if group.detectors == nil {
+					group = view
+				} else {
+					group.peers = append(group.peers, view)
 				}
 				continue
 			}
@@ -970,6 +981,12 @@ func (e *Engine) scannerWorker(ctx context.Context) {
 					wgDoneFn: wgDetect.Done,
 				}
 			}
+		}
+
+		if group.detectors != nil {
+			wgVerificationOverlap.Add(1)
+			group.verificationOverlapWgDoneFn = wgVerificationOverlap.Done
+			e.verificationOverlapChunksChan <- group
 		}
 
 		dataSize := float64(len(chunk.Data))
@@ -1056,6 +1073,11 @@ func likelyDuplicate(ctx context.Context, val chunkSecretKey, dupes map[chunkSec
 		}
 
 		if valStr == dupe {
+			// Only an exact, reviewed relationship can share a component.
+			// Keep checking for claims from a third detector.
+			if compatibleClaims(val.detectorKey.Type(), dupeKey.detectorKey.Type()) {
+				continue
+			}
 			ctx.Logger().V(2).Info(
 				"found exact duplicate",
 			)
@@ -1097,103 +1119,13 @@ func (e *Engine) processVerificationOverlapChunk(
 		chunksDropped.WithLabelValues("verification_overlap", "panic", sourceTypeStr).Inc()
 	})
 
-	const avgSecretsPerDetector = 8
-	detectorKeysWithResults := make(map[ahocorasick.DetectorKey]*ahocorasick.DetectorMatch, avgSecretsPerDetector)
-	chunkSecrets := make(map[chunkSecretKey]struct{}, avgSecretsPerDetector)
-
 	chunksEnteredStage.WithLabelValues("verification_overlap", sourceTypeStr).Inc()
-	for _, detector := range chunk.detectors {
-		isFalsePositive := detectors.GetFalsePositiveCheck(detector.Detector)
-		detectorNameStr := detector.Key.Type().String()
-
-		// DO NOT VERIFY at this stage of the pipeline.
-		matchedBytes := detector.Matches()
-		for _, match := range matchedBytes {
-			ctx, cancel := context.WithTimeout(context.WithValue(ctx, "detector", detectorNameStr), time.Second*2)
-			results, err := fromDataWithoutVerifyRecoveringPanic(ctx, detector.Detector, match)
-			cancel()
-			if err != nil {
-				if !errors.Is(err, errDetectorPanic) {
-					ctx.Logger().Error(err, "error finding results in chunk during verification overlap")
-				}
-				chunksDropped.WithLabelValues("verification_overlap", "detector_error", sourceTypeStr).Inc()
-			}
-
-			if len(results) == 0 {
-				continue
-			}
-			if _, ok := detectorKeysWithResults[detector.Key]; !ok {
-				detectorKeysWithResults[detector.Key] = detector
-			}
-
-			// If results filtration eliminates a rotated secret, then that rotation will never be reported. This
-			// problem can theoretically occur for any scan, but we've only actually seen it in practice during
-			// targeted scans. (The reason for this discrepancy is unclear.) The simplest fix is therefore to
-			// disable filtration for targeted scans, but if you're here because this problem surfaced for a
-			// non-targeted scan then we'll have to solve it correctly.
-			if chunk.chunk.SecretID == 0 {
-				results = e.filterResults(ctx, "verification_overlap", detector, results)
-			}
-
-			for _, res := range results {
-				var val []byte
-				if res.RawV2 != nil {
-					val = res.RawV2
-				} else {
-					val = res.Raw
-				}
-
-				// Use levenstein distance to determine if the secret is likely the same.
-				// Ex:
-				// - postman api key: PMAK-qnwfsLyRSyfCwfpHaQP1UzDhrgpWvHjbYzjpRCMshjt417zWcrzyHUArs7r
-				// - malicious detector "api key": qnwfsLyRSyfCwfpHaQP1UzDhrgpWvHjbYzjpRCMshjt417zWcrzyHUArs7r
-				key := chunkSecretKey{secret: string(val), detectorKey: detector.Key}
-				if _, ok := chunkSecrets[key]; ok {
-					resultsDropped.WithLabelValues("verification_overlap", "intra_chunk_duplicate", detectorNameStr).Inc()
-					continue
-				}
-
-				if likelyDuplicate(ctx, key, chunkSecrets) {
-					// This indicates that the same secret was found by multiple detectors.
-					// We should NOT VERIFY this chunk's data.
-					if e.verificationOverlapTracker != nil {
-						e.verificationOverlapTracker.Add(1)
-					}
-					// The overlap error stays the verdict; VerificationSkipped additionally records that no
-					// verifier ran, so consumers counting verifier outcomes don't read errOverlap as a provider
-					// failure.
-					res.VerificationSkipped = true
-					res.SetVerificationError(errOverlap)
-					e.processResult(
-						ctx,
-						res,
-						chunk.chunk,
-						chunk.decoder,
-						detector.Description(),
-						isFalsePositive,
-					)
-
-					// Remove the detector key from the list of detector keys with results.
-					// This is to ensure that the chunk is not reprocessed with verification enabled
-					// for this detector.
-					delete(detectorKeysWithResults, detector.Key)
-				}
-				chunkSecrets[key] = struct{}{}
-			}
-		}
+	var plan attributionPlan
+	plan.collect(ctx, &chunk)
+	for i := range chunk.peers {
+		plan.collect(ctx, &chunk.peers[i])
 	}
-
-	for _, detector := range detectorKeysWithResults {
-		verify := e.shouldVerifyChunk(chunk.chunk.SourceVerify, detector, e.detectorVerificationOverrides)
-		wgDetect.Add(1)
-		e.detectableChunksChan <- detectableChunk{
-			chunk:    chunk.chunk,
-			detector: detector,
-			decoder:  chunk.decoder,
-			verify:   verify,
-			wgDoneFn: wgDetect.Done,
-		}
-	}
+	plan.dispatch(ctx, e, wgDetect)
 }
 
 func fromDataWithoutVerifyRecoveringPanic(
@@ -1224,6 +1156,7 @@ func (e *Engine) detectChunk(ctx context.Context, data detectableChunk) {
 	if e.printAvgDetectorTime {
 		start = time.Now()
 	}
+	defer data.wgDoneFn()
 	defer common.Recover(ctx)
 
 	ctx = context.WithValues(ctx,
@@ -1248,6 +1181,9 @@ func (e *Engine) detectChunk(ctx context.Context, data detectableChunk) {
 	// relevant portions of the chunk data that were matched.
 	// This avoids the need for additional regex processing on the entire chunk data.
 	matches := data.detector.Matches()
+	if data.selected != nil {
+		matches = [][]byte{data.selected}
+	}
 	for _, matchBytes := range matches {
 		matchCount++
 		detectBytesPerMatch.Observe(float64(len(matchBytes)))
@@ -1347,7 +1283,13 @@ func (e *Engine) detectChunk(ctx context.Context, data detectableChunk) {
 			results = e.filterResults(ctx, "detect", data.detector, results)
 		}
 
-		AssignDuplicateLineOffsets(&data.chunk, results)
+		if data.selected != nil {
+			// The same bytes can occur in a nested key and independently.
+			// Locate verified results in the isolated window, then map back.
+			assignSelectedOffsets(data.selected, data.selectedStart, results)
+		} else {
+			AssignDuplicateLineOffsets(&data.chunk, results)
+		}
 
 		for _, res := range results {
 			e.processResult(ctx, res, data.chunk, data.decoder, data.detector.Description(), isFalsePositive)
@@ -1357,8 +1299,6 @@ func (e *Engine) detectChunk(ctx context.Context, data detectableChunk) {
 	matchesPerChunk.Observe(float64(matchCount))
 
 	ctx.Logger().V(5).Info("Finished detecting chunk")
-
-	data.wgDoneFn()
 }
 
 func (e *Engine) filterResults(
@@ -1370,7 +1310,8 @@ func (e *Engine) filterResults(
 	detectorNameStr := detector.Type().String()
 	clean := detectors.CleanResults
 	ignoreConfig := false
-	if cleaner, ok := detector.Detector.(detectors.CustomResultsCleaner); ok {
+	cleaner, custom := detector.Detector.(detectors.CustomResultsCleaner)
+	if custom {
 		clean = cleaner.CleanResults
 		ignoreConfig = cleaner.ShouldCleanResultsIrrespectiveOfConfiguration()
 	}
@@ -1384,7 +1325,13 @@ func (e *Engine) filterResults(
 		// caller a stable slice.
 		detectors.SortResults(results)
 		before := len(results)
-		results = clean(results, e.verify)
+		// A blank redaction is not an identity. Keep distinct verified keys
+		// when the default cleaner would collapse all of them under "".
+		if !custom && slices.ContainsFunc(results, func(r detectors.Result) bool { return r.Verified && r.Redacted == "" }) {
+			results = slices.DeleteFunc(results, func(r detectors.Result) bool { return !r.Verified })
+		} else {
+			results = clean(results, e.verify)
+		}
 		detectors.SortResults(results)
 		if dropped := before - len(results); dropped > 0 {
 			resultsDropped.WithLabelValues(stage, reason, detectorNameStr).Add(float64(dropped))

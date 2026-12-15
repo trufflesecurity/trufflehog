@@ -2250,8 +2250,7 @@ func TestEngine_VerificationOverlapWorker_DetectableChunkHasCorrectVerifyFlag(t 
 			verify:                        true,
 		}
 
-		// Arrange: Set up a fake detectableChunk processor so that any chunks (incorrectly) sent to
-		// e.detectableChunksChan don't block the test.
+		// Arrange: Record every job sent for verification without blocking the worker.
 		processedDetectableChunks := make(chan detectableChunk, 2)
 		go func() {
 			for chunk := range e.detectableChunksChan {
@@ -2297,16 +2296,8 @@ func TestEngine_VerificationOverlapWorker_DetectableChunkHasCorrectVerifyFlag(t 
 			assert.EqualError(t, result.VerificationError(), errOverlap.Error())
 			assert.True(t, result.VerificationSkipped)
 		}
-		assert.NotZero(t, overlapResults, "expected the overlap path to emit at least one result")
-
-		// Assert: Confirm that every generated detectable chunk's Chunk.SourceVerify flag is unchanged and that its
-		// verify flag is correctly set.
-		// CMR: There should be not be any of these chunks. However, due to what I believe is an unrelated bug, there
-		// are. This test ensures that even in that erroneous case, their contents are correct.
-		for detectableChunk := range processedDetectableChunks {
-			assert.True(t, detectableChunk.verify)
-			assert.True(t, detectableChunk.chunk.SourceVerify)
-		}
+		assert.Equal(t, 2, overlapResults, "retain both claims regardless of detector order")
+		assert.Empty(t, processedDetectableChunks, "neither ambiguous claim may reach a verifier")
 	})
 	t.Run("no overlap", func(t *testing.T) {
 		// Arrange: Create a minimal engine

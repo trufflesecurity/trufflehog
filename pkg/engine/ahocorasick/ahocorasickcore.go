@@ -308,6 +308,12 @@ func (d *DetectorMatch) extractMatches(chunkData []byte) {
 // Matches returns a slice of byte slices, each representing a matched portion of the chunk data.
 func (d *DetectorMatch) Matches() [][]byte { return d.matches }
 
+// MatchOffset is the start of Matches()[i] in this decoded view. Repeated
+// windows cannot be located reliably by searching for the first equal slice.
+func (d *DetectorMatch) MatchOffset(i int) int {
+	return int(d.matchSpans[i].startOffset)
+}
+
 // FindDetectorMatches finds the matching detectors for a given chunk of data using the Aho-Corasick algorithm.
 // It returns a slice of DetectorMatch instances, each containing the detector key, detector,
 // a slice of matchSpans, and the corresponding matched portions of the chunk data.
