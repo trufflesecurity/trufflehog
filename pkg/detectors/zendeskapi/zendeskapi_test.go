@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/google/go-cmp/cmp"
+	"github.com/stretchr/testify/require"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick"
@@ -14,7 +14,7 @@ import (
 var (
 	validToken    = "9kXe6PUOsazCNF48SK8pzNluINpVQzuuqTArJC9X"
 	invalidToken  = "9kXe6PUOsa?CNF48SK8pzNluINpVQzuuqTArJC9X"
-	validEmail    = "abcdefghijklmnop@example123456789.test"
+	validEmail    = "qT0pYx@yV8H7EmhFDbvH4j.com"
 	invalidEmail  = "qT0pYx@yV8H7Em?FDbvH4j.com"
 	validDomain   = "yF5j0x7.zendesk.com"
 	invalidDomain = "yF5j0x7.z?ndesk.com"
@@ -22,24 +22,30 @@ var (
 )
 
 func TestZendeskApi_Pattern(t *testing.T) {
+	const secondToken = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMN"
+	const secondEmail = "agent@example.test"
+
 	d := Scanner{}
 	ahoCorasickCore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})
 	tests := []struct {
 		name  string
 		input string
-		want  []detectors.Result
+		want  []map[string]string
 	}{
 		{
 			name:  "valid pattern - with keyword zendeskapi",
 			input: fmt.Sprintf("%s token - '%s'\n%s token - '%s'\n%s token - '%s'\n", keyword, validToken, keyword, validEmail, keyword, validDomain),
-			want: []detectors.Result{{
-				Raw: []byte(validToken),
-				SecretParts: map[string]string{
-					"key":    validToken,
-					"email":  validEmail,
-					"domain": validDomain,
-				},
-			}},
+			want:  []map[string]string{{"key": validToken, "email": validEmail, "domain": validDomain}},
+		},
+		{
+			name:  "two tokens and two emails",
+			input: fmt.Sprintf("%s token - '%s'\n%s token - '%s'\n%s\n%s\n%s\n", keyword, validToken, keyword, secondToken, validEmail, secondEmail, validDomain),
+			want: []map[string]string{
+				{"key": validToken, "email": validEmail, "domain": validDomain},
+				{"key": validToken, "email": secondEmail, "domain": validDomain},
+				{"key": secondToken, "email": validEmail, "domain": validDomain},
+				{"key": secondToken, "email": secondEmail, "domain": validDomain},
+			},
 		},
 		{
 			name:  "invalid pattern",
@@ -61,23 +67,12 @@ func TestZendeskApi_Pattern(t *testing.T) {
 				return
 			}
 
-			if len(results) != len(test.want) {
-				if len(results) == 0 {
-					t.Errorf("did not receive result")
-				} else {
-					t.Errorf("expected %d results, only received %d", len(test.want), len(results))
-				}
-				return
+			actual := make([]map[string]string, 0, len(results))
+			for _, result := range results {
+				require.Equal(t, result.SecretParts["key"], string(result.Raw))
+				actual = append(actual, result.SecretParts)
 			}
-
-			for i, result := range results {
-				if diff := cmp.Diff(test.want[i].Raw, result.Raw); diff != "" {
-					t.Errorf("Raw diff (-want +got):\n%s", diff)
-				}
-				if diff := cmp.Diff(test.want[i].SecretParts, result.SecretParts); diff != "" {
-					t.Errorf("SecretParts diff (-want +got):\n%s", diff)
-				}
-			}
+			require.ElementsMatch(t, test.want, actual)
 		})
 	}
 }
