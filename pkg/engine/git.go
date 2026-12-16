@@ -22,6 +22,7 @@ func (e *Engine) ScanGit(ctx context.Context, c sources.GitConfig) (sources.JobP
 		ExcludeGlobs:        c.ExcludeGlobs,
 		IncludePathsFile:    c.IncludePathsFile,
 		ExcludePathsFile:    c.ExcludePathsFile,
+		ExcludeCommitsFile:  c.ExcludeCommitsFile,
 		MaxDepth:            int64(c.MaxDepth),
 		SkipBinaries:        c.SkipBinaries,
 		ClonePath:           c.ClonePath,
