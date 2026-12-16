@@ -52,7 +52,7 @@ func TestTrufflehogenterprise_FromChunk(t *testing.T) {
 				{
 					DetectorType: detector_typepb.DetectorType_TrufflehogEnterprise,
 					Verified:     true,
-					SecretParts:  map[string]string{"key": key, "secret": secret, "hostname": host},
+					SecretParts:  map[string]string{"key": key, "secret": secret, "host": host},
 				},
 			},
 			wantErr: false,
@@ -69,7 +69,7 @@ func TestTrufflehogenterprise_FromChunk(t *testing.T) {
 				{
 					DetectorType: detector_typepb.DetectorType_TrufflehogEnterprise,
 					Verified:     false,
-					SecretParts:  map[string]string{"key": key, "secret": inactiveSecret, "hostname": host},
+					SecretParts:  map[string]string{"key": key, "secret": inactiveSecret, "host": host},
 				},
 			},
 			wantErr: false,
