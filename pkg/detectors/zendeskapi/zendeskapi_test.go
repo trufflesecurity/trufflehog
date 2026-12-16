@@ -70,6 +70,7 @@ func TestZendeskApi_Pattern(t *testing.T) {
 			actual := make([]map[string]string, 0, len(results))
 			for _, result := range results {
 				require.Equal(t, result.SecretParts["key"], string(result.Raw))
+				require.Equal(t, result.SecretParts["key"]+result.SecretParts["email"]+result.SecretParts["domain"], string(result.RawV2))
 				actual = append(actual, result.SecretParts)
 			}
 			require.ElementsMatch(t, test.want, actual)

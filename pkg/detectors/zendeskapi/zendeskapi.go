@@ -57,6 +57,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				s1 := detectors.Result{
 					DetectorType: detector_typepb.DetectorType_ZendeskApi,
 					Raw:          []byte(token),
+					RawV2:        []byte(token + email + domain),
 					SecretParts: map[string]string{
 						"key":    token,
 						"email":  email,
