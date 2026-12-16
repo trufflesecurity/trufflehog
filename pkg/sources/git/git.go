@@ -936,7 +936,13 @@ func (s *Git) ScanCommits(ctx context.Context, repo *git.Repository, path string
 		gitDir         = getGitDir(path)
 		depth          int64
 		lastCommitHash string
+		blobs          = newBlobReader(repoCtx, gitDir)
 	)
+	defer func() {
+		if err := blobs.close(); err != nil {
+			logger.V(2).Info("git cat-file --batch exited with error", "error", err)
+		}
+	}()
 
 	for diff := range diffChan {
 		if scanOptions.MaxDepth > 0 && depth >= scanOptions.MaxDepth {
@@ -1027,7 +1033,17 @@ func (s *Git) ScanCommits(ctx context.Context, repo *git.Repository, path string
 				SourceVerify:   s.verify,
 			}
 
-			if err := HandleBinary(repoCtx, gitDir, reporter, chunkSkel, commitHash, fileName, s.skipArchives); err != nil {
+			err := errBlobUnavailable
+			if diff.BlobHash != "" {
+				err = handleBinaryBlob(repoCtx, blobs, reporter, chunkSkel, commitHash, diff.BlobHash, fileName, s.skipArchives)
+				if errors.Is(err, errBlobUnavailable) {
+					logger.V(3).Info("reading binary file with its own git cat-file", "commit", commitHash, "path", fileName, "reason", err)
+				}
+			}
+			if errors.Is(err, errBlobUnavailable) {
+				err = HandleBinary(repoCtx, gitDir, reporter, chunkSkel, commitHash, fileName, s.skipArchives)
+			}
+			if err != nil {
 				logger.Error(
 					err,
 					"error handling binary file",
