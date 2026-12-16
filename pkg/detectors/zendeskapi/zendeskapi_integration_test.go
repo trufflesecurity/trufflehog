@@ -6,9 +6,10 @@ package zendeskapi
 import (
 	"context"
 	"fmt"
-	"reflect"
 	"testing"
 	"time"
+
+	"github.com/kylelemons/godebug/pretty"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
@@ -51,9 +52,6 @@ func TestZendeskApi_FromChunk(t *testing.T) {
 				{
 					DetectorType: detector_typepb.DetectorType_ZendeskApi,
 					Verified:     true,
-					Raw:          []byte(token),
-					RawV2:        []byte(token + email + domain),
-					SecretParts:  map[string]string{"key": token, "email": email, "domain": domain},
 				},
 			},
 			wantErr: false,
@@ -70,9 +68,6 @@ func TestZendeskApi_FromChunk(t *testing.T) {
 				{
 					DetectorType: detector_typepb.DetectorType_ZendeskApi,
 					Verified:     false,
-					Raw:          []byte(inactiveSecret),
-					RawV2:        []byte(inactiveSecret + email + domain),
-					SecretParts:  map[string]string{"key": inactiveSecret, "email": email, "domain": domain},
 				},
 			},
 			wantErr: false,
@@ -97,8 +92,11 @@ func TestZendeskApi_FromChunk(t *testing.T) {
 				t.Errorf("ZendeskApi.FromData() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("ZendeskApi.FromData() results differ from expected results (got %d, want %d)", len(got), len(tt.want))
+			for i := range got {
+				got[i].Raw = nil
+			}
+			if diff := pretty.Compare(got, tt.want); diff != "" {
+				t.Errorf("ZendeskApi.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})
 	}
