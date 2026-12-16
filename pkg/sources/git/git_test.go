@@ -21,6 +21,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/context"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/gitparse"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/log/logtest"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/credentialspb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/source_metadatapb"
@@ -2365,6 +2366,33 @@ func TestScanRepo_ShallowClone(t *testing.T) {
 
 // runGit runs a git command, failing the test on error. An empty repoPath runs
 // git outside any repository, which clone needs.
+func TestIsShallowRepo(t *testing.T) {
+	ctx := context.Background()
+	origin := setupTestRepo(t, "origin")
+	addTestFileAndCommit(t, origin, "a.txt", "a\n")
+	addTestFileAndCommit(t, origin, "b.txt", "b\n")
+
+	// --depth needs a file:// URL; git ignores it for plain local paths.
+	shallow := filepath.Join(t.TempDir(), "shallow")
+	runGit(t, "", "clone", "-q", "--depth", "1", "file://"+origin, shallow)
+
+	for _, tc := range []struct {
+		name string
+		path string
+		want bool
+	}{
+		{name: "full repository", path: origin, want: false},
+		{name: "shallow clone", path: shallow, want: true},
+		{name: "not a repository", path: t.TempDir(), want: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			env, err := gitparse.CommandEnv(tc.path, false)
+			assert.NoError(t, err)
+			assert.Equal(t, tc.want, isShallowRepo(ctx, tc.path, env))
+		})
+	}
+}
+
 func runGit(t *testing.T, repoPath string, args ...string) {
 	t.Helper()
 	if repoPath != "" {
