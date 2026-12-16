@@ -12,13 +12,13 @@ import (
 )
 
 var (
-    validToken    = "9kXe6PUOsazCNF48SK8pzNluINpVQzuuqTArJC9X"
-    invalidToken  = "9kXe6PUOsa?CNF48SK8pzNluINpVQzuuqTArJC9X"
-    validEmail    = "qT0pYx@yV8H7EmhFDbvH4j.com"
-    invalidEmail  = "qT0pYx@yV8H7Em?FDbvH4j.com"
-    validDomain   = "yF5j0x7.zendesk.com"
-    invalidDomain = "yF5j0x7.z?ndesk.com"
-    keyword       = "zendeskapi"
+	validToken    = "9kXe6PUOsazCNF48SK8pzNluINpVQzuuqTArJC9X"
+	invalidToken  = "9kXe6PUOsa?CNF48SK8pzNluINpVQzuuqTArJC9X"
+	validEmail    = "abcdefghijklmnop@example123456789.test"
+	invalidEmail  = "qT0pYx@yV8H7Em?FDbvH4j.com"
+	validDomain   = "yF5j0x7.zendesk.com"
+	invalidDomain = "yF5j0x7.z?ndesk.com"
+	keyword       = "zendeskapi"
 )
 
 func TestZendeskApi_Pattern(t *testing.T) {
@@ -27,17 +27,23 @@ func TestZendeskApi_Pattern(t *testing.T) {
 	tests := []struct {
 		name  string
 		input string
-		want  []string
+		want  []detectors.Result
 	}{
 		{
 			name:  "valid pattern - with keyword zendeskapi",
 			input: fmt.Sprintf("%s token - '%s'\n%s token - '%s'\n%s token - '%s'\n", keyword, validToken, keyword, validEmail, keyword, validDomain),
-			want:  []string{validToken},
+			want: []detectors.Result{{
+				Raw: []byte(validToken),
+				SecretParts: map[string]string{
+					"key":    validToken,
+					"email":  validEmail,
+					"domain": validDomain,
+				},
+			}},
 		},
 		{
 			name:  "invalid pattern",
 			input: fmt.Sprintf("%s token - '%s'\n%s token - '%s'\n%s token - '%s'\n", keyword, invalidToken, keyword, invalidEmail, keyword, invalidDomain),
-			want:  []string{},
 		},
 	}
 
@@ -64,21 +70,13 @@ func TestZendeskApi_Pattern(t *testing.T) {
 				return
 			}
 
-			actual := make(map[string]struct{}, len(results))
-			for _, r := range results {
-				if len(r.RawV2) > 0 {
-					actual[string(r.RawV2)] = struct{}{}
-				} else {
-					actual[string(r.Raw)] = struct{}{}
+			for i, result := range results {
+				if diff := cmp.Diff(test.want[i].Raw, result.Raw); diff != "" {
+					t.Errorf("Raw diff (-want +got):\n%s", diff)
 				}
-			}
-			expected := make(map[string]struct{}, len(test.want))
-			for _, v := range test.want {
-				expected[v] = struct{}{}
-			}
-
-			if diff := cmp.Diff(expected, actual); diff != "" {
-				t.Errorf("%s diff: (-want +got)\n%s", test.name, diff)
+				if diff := cmp.Diff(test.want[i].SecretParts, result.SecretParts); diff != "" {
+					t.Errorf("SecretParts diff (-want +got):\n%s", diff)
+				}
 			}
 		})
 	}
