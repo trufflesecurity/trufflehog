@@ -49,6 +49,10 @@ func TestEUSend_Pattern(t *testing.T) {
 			input: `EUSEND_API_KEY=` + liveKey + `x`,
 		},
 		{
+			name:  "key followed by a hyphen",
+			input: `EUSEND_API_KEY=` + liveKey + `-x`,
+		},
+		{
 			name:  "key too short",
 			input: `EUSEND_API_KEY=` + liveKey[:len(liveKey)-1],
 		},

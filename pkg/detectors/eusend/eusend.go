@@ -31,7 +31,7 @@ var (
 	// API keys are eu_live_ or eu_test_ followed by 32 random bytes in unpadded
 	// base64url: 43 characters, the last of which carries only 4 bits and so is
 	// one of the 16 characters below.
-	keyPat = regexp.MustCompile(`\b(eu_(live|test)_[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048])\b`)
+	keyPat = regexp.MustCompile(`\b(eu_(live|test)_[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048])(?:[^A-Za-z0-9_-]|$)`)
 )
 
 // Keywords are used for efficiently pre-filtering chunks.
@@ -102,7 +102,7 @@ func verifyKey(ctx context.Context, client *http.Client, key string) (bool, erro
 		var body struct {
 			Code string `json:"code"`
 		}
-		if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+		if err := json.NewDecoder(io.LimitReader(res.Body, 1<<10)).Decode(&body); err != nil {
 			return false, fmt.Errorf("failed to decode 403 response body: %w", err)
 		}
 		if body.Code == "FORBIDDEN" {
