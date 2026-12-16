@@ -23,6 +23,8 @@ var (
 )
 
 func TestTrufflehogenterprise_Pattern(t *testing.T) {
+	const secondHostname = "alpha-beta-gamma.a1.example.trufflehog.org"
+
 	d := Scanner{}
 	ahoCorasickCore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})
 	tests := []struct {
@@ -37,11 +39,27 @@ func TestTrufflehogenterprise_Pattern(t *testing.T) {
 				DetectorType: d.Type(),
 				Raw:          []byte(validKey),
 				SecretParts: map[string]string{
-					"key":      validKey,
-					"secret":   validSecret,
-					"hostname": validHostname,
+					"key":    validKey,
+					"secret": validSecret,
+					"host":   validHostname,
 				},
 			}},
+		},
+		{
+			name:  "two hostnames",
+			input: fmt.Sprintf("%s\n%s\n%s\n%s", validKey, validSecret, validHostname, secondHostname),
+			want: []detectors.Result{
+				{
+					DetectorType: d.Type(),
+					Raw:          []byte(validKey),
+					SecretParts:  map[string]string{"key": validKey, "secret": validSecret, "host": validHostname},
+				},
+				{
+					DetectorType: d.Type(),
+					Raw:          []byte(validKey),
+					SecretParts:  map[string]string{"key": validKey, "secret": validSecret, "host": secondHostname},
+				},
+			},
 		},
 		{
 			name:  "invalid pattern",
