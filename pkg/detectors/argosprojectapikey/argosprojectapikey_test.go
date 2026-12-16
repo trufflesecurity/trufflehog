@@ -27,6 +27,11 @@ const (
 	scimToken         = "argos_scim_q7v2h5lw9k3n8x1z4r6t2y8c5m1p7d3f9b6g4j2s"
 )
 
+// multiProjectBody is the exact body Argos answers with, status 400, to a live
+// key linked to several projects. The message comes from resolveAuthProject in
+// https://github.com/argos-ci/argos/blob/main/apps/backend/src/api/auth/project.ts
+const multiProjectBody = "{\"error\":\"This project API key is linked to several projects. Pass `project` as `owner/project` (`ARGOS_PROJECT` in the SDK) to choose one.\"}"
+
 func TestArgosProjectApiKey_Pattern(t *testing.T) {
 	d := Scanner{}
 	ahoCorasickCore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})
@@ -165,7 +170,7 @@ func TestArgosProjectApiKey_Verification(t *testing.T) {
 		{
 			name:         "400 naming ARGOS_PROJECT verifies a key linked to several projects",
 			status:       http.StatusBadRequest,
-			body:         "{\"error\":\"This project API key is linked to several projects. Pass `project` as `owner/project` (`ARGOS_PROJECT` in the SDK) to choose one.\"}",
+			body:         multiProjectBody,
 			wantVerified: true,
 		},
 		{

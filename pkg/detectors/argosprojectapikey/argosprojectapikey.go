@@ -109,6 +109,9 @@ func verifyKey(ctx context.Context, client *http.Client, verifyURL, key string) 
 	case http.StatusBadRequest:
 		// Only the error asking a key linked to several projects to choose
 		// one says the key authenticated. Any other 400 says nothing about it.
+		// Argos keeps ARGOS_PROJECT in that message for this detector, and
+		// its API tests check it:
+		// https://github.com/argos-ci/argos/blob/main/apps/backend/src/api/handlers/projectTokens.e2e.test.ts
 		var body struct {
 			Error string `json:"error"`
 		}
