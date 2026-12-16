@@ -65,21 +65,23 @@ func (h *archiveHandler) HandleFile(ctx logContext.Context, input fileReader) ch
 	dataOrErrChan := make(chan DataOrErr, defaultBufferSize)
 
 	if feature.ForceSkipArchives.Load() {
+		_ = input.Close()
 		close(dataOrErrChan)
 		return dataOrErrChan
 	}
 
 	go func() {
 		defer close(dataOrErrChan)
+		defer func() { _ = input.Close() }()
 
 		// Archive libraries can panic on malformed input. Recover so that only
 		// this file is skipped, and log the stack so the failing frame is known.
 		defer func() {
 			if r := recover(); r != nil {
 				panicErr := recoveredPanicError(ctx, r, "Panic occurred when handling archive")
-				dataOrErrChan <- DataOrErr{
+				_ = common.CancellableWrite(ctx, dataOrErrChan, DataOrErr{
 					Err: fmt.Errorf("%w: panic error: %v", ErrProcessingFatal, panicErr),
-				}
+				})
 			}
 		}()
 

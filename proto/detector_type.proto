@@ -1079,5 +1079,12 @@ enum DetectorType {
   Infisical = 1075;
   Fireworks = 1076;
   Composio = 1077;
-  Shipmail = 1078;
+  Serval = 1078;
+  Baseten = 1079;
+  GitBook = 1080;
+  Loops = 1081;
+  Unkey = 1082;
+  ProntunoApiKey = 1083;
+  ProntunoSmtpPassword = 1084;
+  Shipmail = 1085;
 }

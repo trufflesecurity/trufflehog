@@ -97,7 +97,6 @@ func TestArchiveHandler(t *testing.T) {
 			if err != nil {
 				t.Errorf("error creating reusable reader: %s", err)
 			}
-			defer func() { _ = newReader.Close() }()
 
 			dataOrErrChan := handler.HandleFile(logContext.Background(), newReader)
 			if testCase.expectErr {
@@ -297,7 +296,6 @@ func handleArchive(t *testing.T, data []byte) (chunks [][]byte, errs []error) {
 	ctx := logContext.Background()
 	rdr, err := newFileReader(ctx, io.NopCloser(bytes.NewReader(data)))
 	require.NoError(t, err)
-	defer func() { _ = rdr.Close() }()
 
 	for dataOrErr := range newArchiveHandler().HandleFile(ctx, rdr) {
 		if dataOrErr.Err != nil {
@@ -399,7 +397,6 @@ func TestArchiveHandler7zEmptyFolder(t *testing.T) {
 	ctx := logContext.Background()
 	rdr, err := newFileReader(ctx, io.NopCloser(bytes.NewReader(sevenZipWithEmptyFolder(files))))
 	assert.NoError(t, err)
-	defer func() { _ = rdr.Close() }()
 
 	var got []string
 	for dataOrErr := range newArchiveHandler().HandleFile(ctx, rdr) {
@@ -417,7 +414,6 @@ func TestArchiveHandlerRar5ZeroHeaderSize(t *testing.T) {
 	ctx := logContext.Background()
 	rdr, err := newFileReader(ctx, io.NopCloser(bytes.NewReader(data)))
 	assert.NoError(t, err)
-	defer func() { _ = rdr.Close() }()
 
 	for dataOrErr := range newArchiveHandler().HandleFile(ctx, rdr) {
 		if dataOrErr.Err != nil {

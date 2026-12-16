@@ -91,7 +91,7 @@ func (a *appListOptions) getListOptions() *github.ListOptions {
 
 // appListReposWrapper lists repositories for a GitHub App, using the provided options.
 func (s *Source) appListReposWrapper(ctx context.Context, _ string, opts repoListOptions) ([]*github.Repository, *github.Response, error) {
-	someRepos, res, err := s.connector.APIClient().Apps.ListRepos(ctx, opts.getListOptions())
+	someRepos, res, err := s.connector.APIClient(ctx).Apps.ListRepos(ctx, opts.getListOptions())
 	if someRepos != nil {
 		return someRepos.Repositories, res, err
 	}
@@ -131,12 +131,12 @@ func (a *authenticatedUserListOption) getListOptions() *github.ListOptions {
 
 // userListReposWrapper lists repositories for a user, using the provided options.
 func (s *Source) userListReposWrapper(ctx context.Context, user string, opts repoListOptions) ([]*github.Repository, *github.Response, error) {
-	return s.connector.APIClient().Repositories.ListByUser(ctx, user, &opts.(*userListOptions).RepositoryListByUserOptions)
+	return s.connector.APIClient(ctx).Repositories.ListByUser(ctx, user, &opts.(*userListOptions).RepositoryListByUserOptions)
 }
 
 // authenticatedUserListReposWrapper lists repositories for an authenticated user, using the provided options.
 func (s *Source) authenticatedUserListReposWrapper(ctx context.Context, user string, opts repoListOptions) ([]*github.Repository, *github.Response, error) {
-	return s.connector.APIClient().Repositories.ListByAuthenticatedUser(ctx, &opts.(*authenticatedUserListOption).RepositoryListByAuthenticatedUserOptions)
+	return s.connector.APIClient(ctx).Repositories.ListByAuthenticatedUser(ctx, &opts.(*authenticatedUserListOption).RepositoryListByAuthenticatedUserOptions)
 }
 
 // getReposByUser retrieves repositories for a given user.
@@ -175,7 +175,7 @@ func (o *orgListOptions) getListOptions() *github.ListOptions {
 // orgListReposWrapper lists repositories for an organization, using the provided options.
 func (s *Source) orgListReposWrapper(ctx context.Context, org string, opts repoListOptions) ([]*github.Repository, *github.Response, error) {
 	// TODO: It's possible to exclude forks when making the API request rather than doing post-request filtering.
-	return s.connector.APIClient().Repositories.ListByOrg(ctx, org, &opts.(*orgListOptions).RepositoryListByOrgOptions)
+	return s.connector.APIClient(ctx).Repositories.ListByOrg(ctx, org, &opts.(*orgListOptions).RepositoryListByOrgOptions)
 }
 
 // getReposByOrg retrieves repositories for a given organization.

@@ -93,6 +93,8 @@ import (
 	bannerbearv1 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/bannerbear/v1"
 	bannerbearv2 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/bannerbear/v2"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/baremetrics"
+	basetenv1 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/baseten/v1"
+	basetenv2 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/baseten/v2"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/beamer"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/beebole"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/besttime"
@@ -339,6 +341,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/getgist"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/getresponse"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/getsandbox"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/gitbook"
 	githubv1 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/github/v1"
 	githubv2 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/github/v2"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/github_oauth2"
@@ -463,6 +466,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/loginradius"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/logzio"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/lokalisetoken"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/loops"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/loyverse"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/lunchmoney"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/luno"
@@ -618,6 +622,8 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/privacy"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/privatekey"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/prodpad"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/prontunoapikey"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/prontunosmtppassword"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/prospectcrm"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/protocolsio"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/proxycrawl"
@@ -702,6 +708,7 @@ import (
 	sentrytokenv2 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/sentrytoken/v2"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/serphouse"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/serpstack"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/serval"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/sheety"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/sherpadesk"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/shipday"
@@ -833,6 +840,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/ubidots"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/uclassify"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/unifyid"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/unkey"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/unplugg"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/unsplash"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/upcdatabase"
@@ -1003,6 +1011,8 @@ func buildDetectorList() []detectors.Detector {
 		&bannerbearv1.Scanner{},
 		&bannerbearv2.Scanner{},
 		&baremetrics.Scanner{},
+		&basetenv1.Scanner{},
+		&basetenv2.Scanner{},
 		&beamer.Scanner{},
 		&beebole.Scanner{},
 		// Besnappy appears to be abandoned. The domain has expired. API returns 200 OK for all secrets causing FPs
@@ -1259,6 +1269,7 @@ func buildDetectorList() []detectors.Detector {
 		&getgist.Scanner{},
 		&getresponse.Scanner{},
 		&getsandbox.Scanner{},
+		&gitbook.Scanner{},
 		&github_oauth2.Scanner{},
 		&githubapp.Scanner{},
 		&githubv1.Scanner{},
@@ -1387,6 +1398,7 @@ func buildDetectorList() []detectors.Detector {
 		&loginradius.Scanner{},
 		&logzio.Scanner{},
 		&lokalisetoken.Scanner{},
+		&loops.Scanner{},
 		&loyverse.Scanner{},
 		&lunchmoney.Scanner{},
 		&luno.Scanner{},
@@ -1547,6 +1559,8 @@ func buildDetectorList() []detectors.Detector {
 		&privacy.Scanner{},
 		&privatekey.Scanner{},
 		&prodpad.Scanner{},
+		&prontunoapikey.Scanner{},
+		&prontunosmtppassword.Scanner{},
 		&prospectcrm.Scanner{},
 		&protocolsio.Scanner{},
 		&proxycrawl.Scanner{},
@@ -1635,6 +1649,7 @@ func buildDetectorList() []detectors.Detector {
 		&sentryorgtoken.Scanner{},
 		&serphouse.Scanner{},
 		&serpstack.Scanner{},
+		&serval.Scanner{},
 		&sheety.Scanner{},
 		&sherpadesk.Scanner{},
 		&shipday.Scanner{},
@@ -1768,6 +1783,7 @@ func buildDetectorList() []detectors.Detector {
 		&ubidots.Scanner{},
 		&uclassify.Scanner{},
 		&unifyid.Scanner{},
+		&unkey.Scanner{},
 		&unplugg.Scanner{},
 		&unsplash.Scanner{},
 		&upcdatabase.Scanner{},
@@ -1926,6 +1942,18 @@ func buildDetectorList() []detectors.Detector {
 			return !feature.SonarQubeDetectorEnabled.Load()
 		case *infisical.Scanner:
 			return !feature.InfisicalDetectorEnabled.Load()
+		case *serval.Scanner:
+			return !feature.ServalDetectorEnabled.Load()
+		case *prontunoapikey.Scanner:
+			return !feature.ProntunoApiKeyDetectorEnabled.Load()
+		case *prontunosmtppassword.Scanner:
+			return !feature.ProntunoSmtpPasswordDetectorEnabled.Load()
+		case *basetenv1.Scanner, *basetenv2.Scanner:
+			return !feature.BasetenDetectorEnabled.Load()
+		case *gitbook.Scanner:
+			return !feature.GitBookDetectorEnabled.Load()
+		case *loops.Scanner:
+			return !feature.LoopsDetectorEnabled.Load()
 		default:
 			return false
 		}

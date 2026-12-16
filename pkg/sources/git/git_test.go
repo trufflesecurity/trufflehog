@@ -21,6 +21,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/context"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/gitparse"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/log/logtest"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/credentialspb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/source_metadatapb"
@@ -389,8 +390,8 @@ func TestSource_Scan(t *testing.T) {
 	if err != nil {
 		t.Fatal(fmt.Errorf("failed to access secret: %v", err))
 	}
-	basicUser := secret.MustGetField("GITLAB_USER")
-	basicPass := secret.MustGetField("GITLAB_PASS")
+	basicUser := secret.MustGetField(t, "GITLAB_USER")
+	basicPass := secret.MustGetField(t, "GITLAB_PASS")
 
 	type init struct {
 		name        string
@@ -663,8 +664,8 @@ func TestSource_Chunks_Edge_Cases(t *testing.T) {
 	if err != nil {
 		t.Fatal(fmt.Errorf("failed to access secret: %v", err))
 	}
-	basicUser := secret.MustGetField("GITLAB_USER")
-	basicPass := secret.MustGetField("GITLAB_PASS")
+	basicUser := secret.MustGetField(t, "GITLAB_USER")
+	basicPass := secret.MustGetField(t, "GITLAB_PASS")
 
 	type init struct {
 		name       string
@@ -2365,12 +2366,44 @@ func TestScanRepo_ShallowClone(t *testing.T) {
 
 // runGit runs a git command, failing the test on error. An empty repoPath runs
 // git outside any repository, which clone needs.
+func TestIsShallowRepo(t *testing.T) {
+	ctx := context.Background()
+	origin := setupTestRepo(t, "origin")
+	addTestFileAndCommit(t, origin, "a.txt", "a\n")
+	addTestFileAndCommit(t, origin, "b.txt", "b\n")
+
+	// --depth needs a file:// URL; git ignores it for plain local paths.
+	shallow := filepath.Join(t.TempDir(), "shallow")
+	runGit(t, "", "clone", "-q", "--depth", "1", "file://"+origin, shallow)
+
+	for _, tc := range []struct {
+		name string
+		path string
+		want bool
+	}{
+		{name: "full repository", path: origin, want: false},
+		{name: "shallow clone", path: shallow, want: true},
+		{name: "not a repository", path: t.TempDir(), want: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			env, err := gitparse.CommandEnv(tc.path, false)
+			assert.NoError(t, err)
+			assert.Equal(t, tc.want, isShallowRepo(ctx, tc.path, env))
+		})
+	}
+}
+
 func runGit(t *testing.T, repoPath string, args ...string) {
 	t.Helper()
 	if repoPath != "" {
 		args = append([]string{"-C", repoPath}, args...)
 	}
-	out, err := exec.Command("git", args...).CombinedOutput()
+	cmd := exec.Command("git", args...)
+	cmd.Env = append(cmd.Environ(),
+		"GIT_CONFIG_GLOBAL=/dev/null",
+		"GIT_CONFIG_SYSTEM=/dev/null",
+	)
+	out, err := cmd.CombinedOutput()
 	assert.NoError(t, err, "git %v: %s", args, out)
 }
 
