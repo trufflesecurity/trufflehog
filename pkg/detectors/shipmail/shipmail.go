@@ -3,6 +3,7 @@ package shipmail
 import (
 	"context"
 	"fmt"
+	"hash/crc32"
 	"io"
 	"net/http"
 
@@ -28,8 +29,23 @@ var (
 	defaultClient = common.SaneHttpClient()
 
 	// Shipmail API keys: `sm_live_` or `sm_test_`, then 32 random bytes in unpadded base64url.
-	keyPat = regexp.MustCompile(`\b(sm_(?:live|test)_[A-Za-z0-9_-]{43})\b`)
+	// Newer keys end with `_` and a six-character checksum. Older keys without one stay valid.
+	// The random part can end in `-`, so a trailing `\b` would miss some keys.
+	keyPat = regexp.MustCompile(`\b(sm_(?:live|test)_[A-Za-z0-9_-]{43})(?:_([0-9A-Za-z]{6}))?(?:[^A-Za-z0-9_-]|$)`)
 )
+
+const base62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+// checksum is the CRC32 of the key body in base62, most significant digit first.
+func checksum(body string) string {
+	value := crc32.ChecksumIEEE([]byte(body))
+	out := make([]byte, 6)
+	for i := len(out) - 1; i >= 0; i-- {
+		out[i] = base62[value%62]
+		value /= 62
+	}
+	return string(out)
+}
 
 // Keywords are used for efficiently pre-filtering chunks.
 func (s Scanner) Keywords() []string {
@@ -42,7 +58,14 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	uniqueMatches := make(map[string]struct{})
 	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
-		uniqueMatches[match[1]] = struct{}{}
+		token := match[1]
+		if match[2] != "" {
+			if checksum(match[1]) != match[2] {
+				continue
+			}
+			token += "_" + match[2]
+		}
+		uniqueMatches[token] = struct{}{}
 	}
 
 	for token := range uniqueMatches {
