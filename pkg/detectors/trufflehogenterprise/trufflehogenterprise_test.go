@@ -38,7 +38,6 @@ func TestTrufflehogenterprise_Pattern(t *testing.T) {
 			want: []detectors.Result{{
 				DetectorType: d.Type(),
 				Raw:          []byte(validKey),
-				RawV2:        []byte(validKey + validSecret + validHostname),
 				SecretParts: map[string]string{
 					"key":    validKey,
 					"secret": validSecret,
@@ -53,13 +52,11 @@ func TestTrufflehogenterprise_Pattern(t *testing.T) {
 				{
 					DetectorType: d.Type(),
 					Raw:          []byte(validKey),
-					RawV2:        []byte(validKey + validSecret + validHostname),
 					SecretParts:  map[string]string{"key": validKey, "secret": validSecret, "host": validHostname},
 				},
 				{
 					DetectorType: d.Type(),
 					Raw:          []byte(validKey),
-					RawV2:        []byte(validKey + validSecret + secondHostname),
 					SecretParts:  map[string]string{"key": validKey, "secret": validSecret, "host": secondHostname},
 				},
 			},
