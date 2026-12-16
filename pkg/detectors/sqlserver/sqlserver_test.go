@@ -200,6 +200,38 @@ func TestSqlServer_FromDataMultiline(t *testing.T) {
 			},
 		},
 		{
+			name: "adjacent one-line strings, second starting with Driver, stay separate",
+			input: "Server=a.example.invalid;Database=DbA;UID=user_a;PWD=FakeOnly1!a;\n" +
+				"Driver={ODBC Driver 17 for SQL Server};Server=b.example.invalid;Database=DbB;UID=user_b;PWD=FakeOnly2!b;\n",
+			want: 2,
+			wantPairs: map[string]string{
+				"a.example.invalid": "FakeOnly1!a",
+				"b.example.invalid": "FakeOnly2!b",
+			},
+		},
+		{
+			name: "adjacent one-line strings in quoted literals, second starting with Provider, stay separate",
+			input: "\"Server=a.example.invalid;Database=DbA;UID=user_a;PWD=FakeOnly1!a;\"\n" +
+				"\"Provider=SQLOLEDB;Data Source=b.example.invalid;Initial Catalog=DbB;User ID=user_b;Password=FakeOnly2!b;\"\n",
+			want: 2,
+			wantPairs: map[string]string{
+				"a.example.invalid": "FakeOnly1!a",
+				"b.example.invalid": "FakeOnly2!b",
+			},
+		},
+		{
+			name: "three adjacent one-line strings, later ones starting with unseen keys, stay separate",
+			input: "Server=a.example.invalid;Database=DbA;UID=user_a;PWD=FakeOnly1!a;\n" +
+				"Driver={ODBC Driver 17 for SQL Server};Server=b.example.invalid;Database=DbB;UID=user_b;PWD=FakeOnly2!b;\n" +
+				"Provider=SQLOLEDB;Server=c.example.invalid;Database=DbC;UID=user_c;PWD=FakeOnly3!c;\n",
+			want: 3,
+			wantPairs: map[string]string{
+				"a.example.invalid": "FakeOnly1!a",
+				"b.example.invalid": "FakeOnly2!b",
+				"c.example.invalid": "FakeOnly3!c",
+			},
+		},
+		{
 			name: "unrelated strings are not joined across code",
 			input: "a = \"Server=db.example.invalid;Database=ExampleDB;\"\n" +
 				"b = compute_something()\n" +

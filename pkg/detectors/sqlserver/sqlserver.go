@@ -159,10 +159,13 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 // literals can contain two complete connection strings back to back (e.g.
 // on consecutive lines); merging those would let duplicate keys overwrite
 // each other in msdsn.Parse, dropping one finding and potentially pairing
-// a password with the wrong host. So when a key repeats after a line-break
-// or quote boundary, the repeated key starts a new connection string.
-// Leading indent on the first field is trimmed so ignore patterns and
-// parsing see the canonical string.
+// a password with the wrong host. So once a match has crossed a line-break
+// or quote boundary, a repeated key starts a new connection string —
+// including when the second string begins with a previously unseen key
+// such as Driver or Provider, in which case its first repeated key is what
+// triggers the split. Plain same-line duplicate keys keep the prior
+// last-wins behaviour. Leading indent on the first field is trimmed so
+// ignore patterns and parsing see the canonical string.
 func splitAdjacentConnStrs(raw string) []string {
 	normalized := strings.TrimLeft(connStrNormalizer.Replace(raw), " \t")
 
@@ -174,14 +177,25 @@ func splitAdjacentConnStrs(raw string) []string {
 	type field struct{ key, value string }
 	groups := [][]field{{}}
 	seen := map[string]bool{}
+	// boundaryCrossed records whether the current group already spans a
+	// line-break or quote boundary. Checking only the separator immediately
+	// before a repeated key would miss a second string that begins with an
+	// unseen key (e.g. Driver or Provider) right after the boundary: its
+	// repeated keys follow plain ";" separators, so the strings would stay
+	// merged and msdsn.Parse would overwrite the first credential.
+	boundaryCrossed := false
 	for i, idx := range fields {
 		key := strings.TrimSpace(raw[idx[2]:idx[3]])
 		canonical := canonicalKey(key)
-		if i > 0 && seen[canonical] {
+		if i > 0 {
 			boundary := raw[fields[i-1][1]:idx[0]]
 			if strings.ContainsAny(boundary, "\r\n\"'`") {
+				boundaryCrossed = true
+			}
+			if boundaryCrossed && seen[canonical] {
 				groups = append(groups, []field{})
 				seen = map[string]bool{}
+				boundaryCrossed = false
 			}
 		}
 		seen[canonical] = true
