@@ -134,6 +134,9 @@ func NewGit(config *Config) *Git {
 	if feature.UseGitLowMemoryScan.Load() {
 		parserOpts = append(parserOpts, gitparse.UseLowMemoryScan())
 	}
+	if workers := feature.GitLogWorkers.Load(); workers > 1 {
+		parserOpts = append(parserOpts, gitparse.UseParallelLog(int(workers), int(feature.GitLogGroupSize.Load())))
+	}
 
 	return &Git{
 		sourceType:         config.SourceType,

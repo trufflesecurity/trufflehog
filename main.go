@@ -98,6 +98,8 @@ var (
 	forceSkipArchives        = cli.Flag("force-skip-archives", "Force skipping archives.").Bool()
 	gitCloneTimeout          = cli.Flag("git-clone-timeout", "Maximum time to spend cloning a repository, as a duration.").Hidden().Duration()
 	gitLowMemoryScan         = cli.Flag("git-low-memory-scan", "Reduce memory use for git scanning.").Hidden().Bool()
+	gitLogWorkers            = cli.Flag("git-log-workers", "Number of git log processes to run at once per repo.").Hidden().Int()
+	gitLogGroupSize          = cli.Flag("git-log-group-size", "Commits per git log process when --git-log-workers is above 1.").Hidden().Int()
 	skipAdditionalRefs       = cli.Flag("skip-additional-refs", "Skip additional references.").Bool()
 	userAgentSuffix          = cli.Flag("user-agent-suffix", "Suffix to add to User-Agent.").String()
 	dropUnverifiedJWTResults = cli.Flag("drop-unverified-jwt-results", "Drop unverified results without any verification errors from the JWT detector.").Bool()
@@ -533,6 +535,8 @@ func run(state overseer.State, logSync func() error) {
 	if *gitLowMemoryScan {
 		feature.UseGitLowMemoryScan.Store(true)
 	}
+	feature.GitLogWorkers.Store(int64(*gitLogWorkers))
+	feature.GitLogGroupSize.Store(int64(*gitLogGroupSize))
 
 	if *skipAdditionalRefs {
 		feature.SkipAdditionalRefs.Store(true)
