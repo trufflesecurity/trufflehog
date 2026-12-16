@@ -55,6 +55,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				s1 := detectors.Result{
 					DetectorType: detector_typepb.DetectorType_TrufflehogEnterprise,
 					Raw:          []byte(resKeyMatch),
+					RawV2:        []byte(resKeyMatch + resSecretMatch + resHostnameMatch),
 					SecretParts: map[string]string{
 						"key":    resKeyMatch,
 						"secret": resSecretMatch,
