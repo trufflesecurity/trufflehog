@@ -1554,6 +1554,7 @@ func TryAdditionalBaseRefs(repo *git.Repository, base string) (*plumbing.Hash, e
 		"",
 		"refs/heads/",
 		"refs/remotes/origin/",
+		"refs/trufflehog/",
 	}
 	for _, prefix := range revisionPrefixes {
 		outHash, err := repo.ResolveRevision(plumbing.Revision(prefix + base))

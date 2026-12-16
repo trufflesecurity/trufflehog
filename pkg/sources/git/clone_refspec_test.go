@@ -42,6 +42,7 @@ func TestCloneFileURLWithCollidingRefNamespaces(t *testing.T) {
 
 	execGit(t, srcRepo, "update-ref", "refs/heads/remotes/archive/stable", commit1)
 	execGit(t, srcRepo, "update-ref", "refs/remotes/archive/stable", commit2)
+	execGit(t, srcRepo, "update-ref", "refs/pull/42/head", commit2)
 
 	fileURL := "file://" + filepath.ToSlash(srcRepo)
 	if !strings.HasPrefix(fileURL, "file:///") {
@@ -61,4 +62,9 @@ func TestCloneFileURLWithCollidingRefNamespaces(t *testing.T) {
 	require.Equal(t, commit1, gotBranch)
 	gotRemoteRef := execGit(t, cloneDir, "rev-parse", "refs/trufflehog/remotes/archive/stable")
 	require.Equal(t, commit2, gotRemoteRef)
+
+	// TryAdditionalBaseRefs must also resolve non-branch refs stored under refs/trufflehog/.
+	resolved, err := TryAdditionalBaseRefs(repo, "pull/42/head")
+	require.NoError(t, err)
+	require.Equal(t, commit2, resolved.String())
 }
