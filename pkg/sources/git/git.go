@@ -3,6 +3,7 @@ package git
 import (
 	"bufio"
 	"bytes"
+	"crypto/sha256"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -133,6 +134,10 @@ func NewGit(config *Config) *Git {
 	}
 	if feature.UseGitLowMemoryScan.Load() {
 		parserOpts = append(parserOpts, gitparse.UseLowMemoryScan())
+	}
+	if feature.GitScanChangesOnce.Load() {
+		// The first copy of a change is the one scanned, so start with HEAD.
+		parserOpts = append(parserOpts, gitparse.WalkHeadFirst())
 	}
 
 	return &Git{
@@ -937,12 +942,24 @@ func (s *Git) ScanCommits(ctx context.Context, repo *git.Repository, path string
 		depth          int64
 		lastCommitHash string
 		blobs          = newBlobReader(repoCtx, gitDir)
+		// seenChanges maps every file change already scanned to the commit that
+		// scanned it (its depth), when each change is scanned only once. Branches
+		// and pull requests repeat changes. Hunks of one change share a key, so
+		// only a different commit counts as a repeat.
+		seenChanges    map[changeKey]int64
+		skippedChanges int
 	)
 	defer func() {
 		if err := blobs.close(); err != nil {
 			logger.V(2).Info("git cat-file --batch exited with error", "error", err)
 		}
 	}()
+	if feature.GitScanChangesOnce.Load() {
+		seenChanges = make(map[changeKey]int64)
+		defer func() {
+			logger.V(2).Info("skipped file changes already scanned", "count", skippedChanges)
+		}()
+	}
 
 	for diff := range diffChan {
 		if scanOptions.MaxDepth > 0 && depth >= scanOptions.MaxDepth {
@@ -1002,6 +1019,16 @@ func (s *Git) ScanCommits(ctx context.Context, repo *git.Repository, path string
 		if !scanOptions.Filter.Pass(fileName) {
 			logger.V(4).Info("skipping file", "commit", fullHash, "path", fileName, "reason", "excluded by path filter")
 			continue
+		}
+
+		if seenChanges != nil {
+			if key, ok := newChangeKey(diff); ok {
+				if first, seen := seenChanges[key]; seen && first != depth {
+					skippedChanges++
+					continue
+				}
+				seenChanges[key] = depth
+			}
 		}
 
 		// Handle binary files by reading the entire file rather than using the diff.
@@ -1919,4 +1946,24 @@ func (s *Source) UnmarshalSourceUnit(data []byte) (sources.SourceUnit, error) {
 func isRepoBare(repoPath string) bool {
 	_, err := os.Stat(filepath.Join(repoPath, gitDirName))
 	return os.IsNotExist(err)
+}
+
+// changeKey identifies one file change: the same path going from the same old
+// blob to the same new blob. Two commits with the same key produce the same diff.
+type changeKey [16]byte
+
+// newChangeKey returns the key for diff, or false when git did not give the new
+// blob's full name.
+func newChangeKey(diff *gitparse.Diff) (changeKey, bool) {
+	if diff.BlobHash == "" {
+		return changeKey{}, false
+	}
+	h := sha256.New()
+	for _, field := range []string{diff.OldBlobHash, diff.BlobHash, diff.PathB} {
+		h.Write([]byte(field))
+		h.Write([]byte{0})
+	}
+	var key changeKey
+	copy(key[:], h.Sum(nil))
+	return key, true
 }
