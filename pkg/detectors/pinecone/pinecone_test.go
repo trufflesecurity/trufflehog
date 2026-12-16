@@ -97,7 +97,7 @@ func TestPinecone_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -282,7 +282,7 @@ func TestPinecone_FromDataPreservesMetadataOnVerificationError(t *testing.T) {
 		},
 	}
 
-	results, err := scanner.FromData(context.Background(), true, []byte(validKeyLong))
+	results, err := detectors.DetectAndVerify(context.Background(), scanner, true, []byte(validKeyLong))
 	if err != nil {
 		t.Fatalf("FromData returned error: %v", err)
 	}

@@ -1,0 +1,15 @@
+{
+  "TicketMaster": [
+    {
+      "input": "ticketmaster = QSLwTBLaOcyPYh9KW1edgeiyPxqLT1KK",
+      "results": [
+        {
+          "raw": "QSLwTBLaOcyPYh9KW1edgeiyPxqLT1KK",
+          "secret_parts": {
+            "key": "QSLwTBLaOcyPYh9KW1edgeiyPxqLT1KK"
+          }
+        }
+      ]
+    }
+  ]
+}

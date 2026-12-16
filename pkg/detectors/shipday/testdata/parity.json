@@ -1,0 +1,15 @@
+{
+  "Shipday": [
+    {
+      "input": "shipday = 3ajLBL6g6oj2rC9u2vtrkPt8qSTLp07",
+      "results": [
+        {
+          "raw": "3ajLBL6g6oj2rC9u2vtrkPt8qSTLp07",
+          "secret_parts": {
+            "key": "3ajLBL6g6oj2rC9u2vtrkPt8qSTLp07"
+          }
+        }
+      ]
+    }
+  ]
+}

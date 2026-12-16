@@ -1,0 +1,17 @@
+{
+  "Ramp": [
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nramp_id_tz8O3QzUBiPcAejdGSIvfcvOxbk1wVfnUEIsieV3\nramp_id_tz8O3QzUBiPcAejd?SIvfcvOxbk1wVfnUEIsieV3\nramp_sec_maFm2aZYzbZOVNbEy4RiuvREnhZ2Xe19E45hl4A3en20WJyX\nramp_sec_maFm2aZYzbZOVNbEy4R?uvREnhZ2Xe19E45hl4A3en20WJyX\nvalid pattern - with keyword ramp\n%s token - '%s'\n%s token - '%s'\n\ninvalid pattern\n%s token - '%s'\n%s token - '%s'\n\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "ramp_id_tz8O3QzUBiPcAejdGSIvfcvOxbk1wVfnUEIsieV3",
+          "raw_v2": "ramp_id_tz8O3QzUBiPcAejdGSIvfcvOxbk1wVfnUEIsieV3:ramp_sec_maFm2aZYzbZOVNbEy4RiuvREnhZ2Xe19E45hl4A3en20WJyX",
+          "secret_parts": {
+            "key": "ramp_id_tz8O3QzUBiPcAejdGSIvfcvOxbk1wVfnUEIsieV3",
+            "secret": "ramp_sec_maFm2aZYzbZOVNbEy4RiuvREnhZ2Xe19E45hl4A3en20WJyX"
+          }
+        }
+      ]
+    }
+  ]
+}

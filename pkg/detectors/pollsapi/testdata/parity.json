@@ -1,0 +1,15 @@
+{
+  "PollsAPI": [
+    {
+      "input": "pollsapi = WHWPPKLOD23IRAUKKY24V9WWV6IC",
+      "results": [
+        {
+          "raw": "WHWPPKLOD23IRAUKKY24V9WWV6IC",
+          "secret_parts": {
+            "key": "WHWPPKLOD23IRAUKKY24V9WWV6IC"
+          }
+        }
+      ]
+    }
+  ]
+}

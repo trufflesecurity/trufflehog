@@ -18,6 +18,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	client = detectors.DetectorHttpClientWithNoLocalAddresses
@@ -98,4 +99,67 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "LiveAgent is a help desk software that provides a customer service platform. The API key allows access to various functionalities of the LiveAgent service."
+}
+
+// Detect finds LiveAgent secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
+
+	domainMatches := domainPat.FindAllStringSubmatch(dataStr, -1)
+	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
+
+	for _, match := range matches {
+
+		resMatch := strings.TrimSpace(match[1])
+
+		for _, domainMatch := range domainMatches {
+			domainRes := strings.TrimSpace(domainMatch[0])
+			s1 := detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_LiveAgent,
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:  map[string]string{"key": resMatch},
+				ExtraData: map[string]string{
+					"domain": domainRes,
+				},
+				VerificationContext: map[string]string{"domain": domainRes},
+			}
+
+			candidates = append(candidates, s1)
+		}
+	}
+
+	return candidates, nil
+}
+
+// Verify checks a LiveAgent secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	domainRes := candidate.VerificationContext["domain"]
+	var result detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", domainRes+"/api/v3/agents", nil)
+	if err != nil {
+		return result, nil
+	}
+	req.Header.Add("apikey", resMatch)
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			result.Verified = true
+		} else if res.StatusCode == 403 {
+			var r response
+			if err := json.NewDecoder(res.Body).Decode(&r); err != nil {
+				result.VerificationError = err
+				return result, nil
+			}
+
+			// If the message is "You do not have sufficient privileges", then the key is valid, but does not have access to the `/agents` endpoint.
+			if r.Message == "You do not have sufficient privileges" {
+				result.Verified = true
+			}
+		}
+	}
+	return result, nil
 }

@@ -44,9 +44,11 @@ func (s Scanner) getClient() *http.Client {
 	return defaultClient
 }
 
-// FromData will find and optionally verify SonarCloud secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds SonarCloud secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	uniqueTokenMatches := make(map[string]struct{})
 	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
@@ -54,25 +56,29 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for match := range uniqueTokenMatches {
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_SonarCloud,
-			Raw:          []byte(match),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": match},
 			ExtraData: map[string]string{
 				"version": fmt.Sprintf("%d", s.Version()),
 			},
 		}
 
-		if verify {
-			isVerified, verificationErr := s.verifyMatch(ctx, s.getClient(), match)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr, match)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a SonarCloud candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	match := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	isVerified, verificationErr := s.verifyMatch(ctx, s.getClient(), match)
+	verification.Verified = isVerified
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 // verifyMatch attempts to validate a SonarCloud token.

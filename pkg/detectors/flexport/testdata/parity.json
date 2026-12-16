@@ -1,0 +1,18 @@
+{
+  "Flexport": [
+    {
+      "input": "shltm_ZnpDDh4AEj_n2WHHqjYErtv3ZGS0kH1bWVdl7V9D",
+      "results": [
+        {
+          "raw": "shltm_ZnpDDh4AEj_n2WHHqjYErtv3ZGS0kH1bWVdl7V9D",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/flexport/"
+          },
+          "secret_parts": {
+            "key": "shltm_ZnpDDh4AEj_n2WHHqjYErtv3ZGS0kH1bWVdl7V9D"
+          }
+        }
+      ]
+    }
+  ]
+}

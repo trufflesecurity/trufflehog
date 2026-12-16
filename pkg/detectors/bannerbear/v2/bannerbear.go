@@ -35,38 +35,33 @@ func (s Scanner) Keywords() []string {
 	return []string{"bb_pr_", "bb_ma_"}
 }
 
-// FromData will find and optionally verify Bannerbear secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
-
-	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
+// Detect finds Bannerbear API keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)
 	uniqueMatches := make(map[string]struct{}, len(matches))
 
 	for _, match := range matches {
 		uniqueMatches[match[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueMatches))
 	for match := range uniqueMatches {
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Bannerbear,
-			Raw:          []byte(match),
 			SecretParts:  map[string]string{"key": match},
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			ExtraData: map[string]string{
 				"version": fmt.Sprintf("%d", s.Version()),
 			},
-		}
-
-		if verify {
-			isVerified, extraData, verificationErr := s.verifyBannerBear(ctx, client, match)
-			s1.Verified = isVerified
-			s1.ExtraData = extraData
-			s1.SetVerificationError(verificationErr, match)
-		}
-
-		results = append(results, s1)
+		})
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Bannerbear API key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, extraData, err := s.verifyBannerBear(ctx, client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData, VerificationError: err}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

@@ -33,52 +33,51 @@ func (s Scanner) Keywords() []string {
 	return []string{"deepai"}
 }
 
-// FromData will find and optionally verify DeepAI secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds DeepAI keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)
 
-	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
-
+	candidates := make([]detectors.Candidate, 0, len(matches))
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
-
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_DeepAI,
-			Raw:          []byte(resMatch),
 			SecretParts:  map[string]string{"key": resMatch},
-		}
-
-		if verify {
-			body := &bytes.Buffer{}
-			writer := multipart.NewWriter(body)
-			fw, err := writer.CreateFormField("text")
-			if err != nil {
-				continue
-			}
-			_, err = io.Copy(fw, strings.NewReader("test"))
-			if err != nil {
-				continue
-			}
-			_ = writer.Close()
-			req, err := http.NewRequestWithContext(ctx, "POST", "https://api.deepai.org/api/text-tagging", bytes.NewReader(body.Bytes()))
-			if err != nil {
-				continue
-			}
-			req.Header.Add("Content-Type", writer.FormDataContentType())
-			req.Header.Add("api-key", resMatch)
-			res, err := client.Do(req)
-			if err == nil {
-				defer func() { _ = res.Body.Close() }()
-				if res.StatusCode >= 200 && res.StatusCode < 300 {
-					s1.Verified = true
-				}
-			}
-		}
-
-		results = append(results, s1)
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+		})
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a DeepAI key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var result detectors.VerificationResult
+	resMatch := candidate.SecretParts["key"]
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+	fw, err := writer.CreateFormField("text")
+	if err != nil {
+		return result, err
+	}
+	_, err = io.Copy(fw, strings.NewReader("test"))
+	if err != nil {
+		return result, err
+	}
+	_ = writer.Close()
+	req, err := http.NewRequestWithContext(ctx, "POST", "https://api.deepai.org/api/text-tagging", bytes.NewReader(body.Bytes()))
+	if err != nil {
+		return result, err
+	}
+	req.Header.Add("Content-Type", writer.FormDataContentType())
+	req.Header.Add("api-key", resMatch)
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			result.Verified = true
+		}
+	}
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

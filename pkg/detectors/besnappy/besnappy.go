@@ -32,30 +32,26 @@ func (s Scanner) Keywords() []string {
 	return []string{"besnappy"}
 }
 
-// FromData will find and optionally verify Besnappy secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Besnappy keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)
 
-	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
-
+	candidates := make([]detectors.Candidate, 0, len(matches))
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
-
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Besnappy,
-			Raw:          []byte(resMatch),
 			SecretParts:  map[string]string{"key": resMatch},
-		}
-		if verify {
-			isVerified, verificationErr := verifyBesnappy(ctx, client, resMatch)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr, resMatch)
-		}
-
-		results = append(results, s1)
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+		})
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Besnappy key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyBesnappy(ctx, client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

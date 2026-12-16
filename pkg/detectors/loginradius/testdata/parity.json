@@ -1,0 +1,15 @@
+{
+  "Loginradius": [
+    {
+      "input": "loginradius = fb4e966d-7321-6974-b2e7-2525a9554d6f",
+      "results": [
+        {
+          "raw": "fb4e966d-7321-6974-b2e7-2525a9554d6f",
+          "secret_parts": {
+            "key": "fb4e966d-7321-6974-b2e7-2525a9554d6f"
+          }
+        }
+      ]
+    }
+  ]
+}

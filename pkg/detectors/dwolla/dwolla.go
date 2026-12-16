@@ -44,9 +44,9 @@ func (s Scanner) getClient() *http.Client {
 	return defaultClient
 }
 
-// FromData will find and optionally verify Dwolla secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every unique Dwolla ID in the input with every other unique secret.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	uniqueIDs := make(map[string]struct{})
 	for _, matches := range idPat.FindAllStringSubmatch(dataStr, -1) {
@@ -58,34 +58,32 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueSecrets[matches[1]] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for id := range uniqueIDs {
 		for secret := range uniqueSecrets {
 			if id == secret {
 				continue // Skip if ID and secret are the same.
 			}
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Dwolla,
-				Raw:          []byte(id),
 				SecretParts: map[string]string{
 					"id":     id,
 					"secret": secret,
 				},
-				RawV2: []byte(id + secret),
-			}
-
-			if verify {
-				client := s.getClient()
-				isVerified, err := verifyMatch(ctx, client, id, secret)
-				s1.Verified = isVerified
-				s1.SetVerificationError(err, id, secret)
-			}
-
-			results = append(results, s1)
+				RawSpec:   detectors.RawSpec{Keys: []string{"id"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"id", "secret"}},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Dwolla ID / secret pair against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.getClient()
+	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["id"], candidate.SecretParts["secret"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, id, secret string) (bool, error) {

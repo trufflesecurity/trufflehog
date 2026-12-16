@@ -23,6 +23,7 @@ type Scanner struct {
 }
 
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 var _ detectors.CustomFalsePositiveChecker = (*Scanner)(nil)
 
 var (
@@ -234,4 +235,66 @@ func verifyMatch(ctx context.Context, client *http.Client, url, key string, retr
 	default:
 		return false, fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
 	}
+}
+
+// Detect pairs every unique blob URL in the input with every unique SAS token.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	// deduplicate urlMatches
+	urlMatchesUnique := make(map[string]string)
+	for _, urlMatch := range urlPat.FindAllStringSubmatch(dataStr, -1) {
+		urlMatchesUnique[urlMatch[0]] = urlMatch[1]
+	}
+
+	// deduplicate keyMatches
+	keyMatchesUnique := make(map[string]struct{})
+	for _, keyMatch := range sasQueryPat.FindAllString(dataStr, -1) {
+		if keyMatchIsSASToken(keyMatch) {
+			keyMatchesUnique[keyMatch] = struct{}{}
+		}
+	}
+
+	// Check results.
+	candidates := make([]detectors.Candidate, 0, len(urlMatchesUnique)*len(keyMatchesUnique))
+	for url, storageAccount := range urlMatchesUnique {
+		for key := range keyMatchesUnique {
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_AzureSasToken,
+				SecretParts: map[string]string{
+					"url": url,
+					"key": key,
+				},
+				VerificationContext: map[string]string{"storage_account": storageAccount},
+				RawSpec:             detectors.RawSpec{Keys: []string{"url"}},
+				RawV2Spec:           &detectors.RawSpec{Keys: []string{"url", "key"}},
+			})
+		}
+	}
+
+	return candidates, nil
+}
+
+// Verify checks a SAS token against its blob URL. A storage account that does not resolve leaves the candidate
+// unverified with no error.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	logger := logContext.AddLogger(ctx).Logger().WithName("azuresas")
+	storageAccount := candidate.VerificationContext["storage_account"]
+
+	if invalidStorageAccounts.Exists(storageAccount) {
+		logger.V(3).Info("Skipping invalid storage account", "storage account", storageAccount)
+		return detectors.VerificationResult{}, nil
+	}
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, verificationErr := verifyMatch(ctx, client, candidate.SecretParts["url"], candidate.SecretParts["key"], true)
+	if verificationErr != nil && errors.Is(verificationErr, errNoSuchHost) {
+		invalidStorageAccounts.Set(storageAccount, struct{}{})
+		return detectors.VerificationResult{}, nil
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }

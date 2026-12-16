@@ -35,9 +35,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"SG."}
 }
 
-// FromData will find and optionally verify Sendgrid secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Sendgrid secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	uniqueMatches := make(map[string]struct{})
 	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
@@ -45,28 +47,32 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for token := range uniqueMatches {
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_SendGrid,
-			Raw:          []byte(token),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": token},
 		}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			verified, extraData, verificationErr := verifyToken(ctx, client, token)
-			s1.Verified = verified
-			s1.ExtraData = extraData
-			s1.SetVerificationError(verificationErr)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify checks a Sendgrid candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	token := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	verified, extraData, verificationErr := verifyToken(ctx, client, token)
+	verification.Verified = verified
+	verification.ExtraData = extraData
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 func verifyToken(ctx context.Context, client *http.Client, token string) (bool, map[string]string, error) {

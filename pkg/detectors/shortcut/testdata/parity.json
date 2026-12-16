@@ -1,0 +1,15 @@
+{
+  "Shortcut": [
+    {
+      "input": "shortcut = 2e15518b-b3b1-5269-3746-4dd87951caa2",
+      "results": [
+        {
+          "raw": "2e15518b-b3b1-5269-3746-4dd87951caa2",
+          "secret_parts": {
+            "key": "2e15518b-b3b1-5269-3746-4dd87951caa2"
+          }
+        }
+      ]
+    }
+  ]
+}

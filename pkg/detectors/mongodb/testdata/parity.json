@@ -1,0 +1,1151 @@
+{
+  "MongoDB": [
+    {
+      "input": "mongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143",
+      "results": [
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143",
+          "extra_data": {
+            "host": "192.168.74.143",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://username:password@0.0.0.0:27017/?authSource=admin",
+      "results": [
+        {
+          "raw": "mongodb://username:password@0.0.0.0:27017/?authSource=admin",
+          "extra_data": {
+            "host": "0.0.0.0:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@0.0.0.0:27017/?authSource=admin"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://db-user:db-password@mongodb-instance:27017/db-name",
+      "results": [
+        {
+          "raw": "mongodb://db-user:db-password@mongodb-instance:27017/db-name",
+          "extra_data": {
+            "database": "db-name",
+            "host": "mongodb-instance:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "db-user"
+          },
+          "secret_parts": {
+            "key": "mongodb://db-user:db-password@mongodb-instance:27017/db-name"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143:27017",
+      "results": [
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143:27017",
+          "extra_data": {
+            "host": "192.168.74.143:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143:27017"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com",
+      "results": [
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com",
+          "extra_data": {
+            "host": "mongodb0.example.com",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://root:root@192.168.74.143:27018,192.168.74.143:27019",
+      "results": [
+        {
+          "raw": "mongodb://root:root@192.168.74.143:27018,192.168.74.143:27019",
+          "extra_data": {
+            "host": "192.168.74.143:27018,192.168.74.143:27019",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "root"
+          },
+          "secret_parts": {
+            "key": "mongodb://root:root@192.168.74.143:27018,192.168.74.143:27019"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://username:password@127.0.0.1:27017/?authSource=admin",
+      "results": [
+        {
+          "raw": "mongodb://username:password@127.0.0.1:27017/?authSource=admin",
+          "extra_data": {
+            "host": "127.0.0.1:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@127.0.0.1:27017/?authSource=admin"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://username:password@localhost:27017/?authSource=admin",
+      "results": [
+        {
+          "raw": "mongodb://username:password@localhost:27017/?authSource=admin",
+          "extra_data": {
+            "host": "localhost:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@localhost:27017/?authSource=admin"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://root:root@192.168.74.143:27018,192.168.74.143:27019/",
+      "results": [
+        {
+          "raw": "mongodb://root:root@192.168.74.143:27018,192.168.74.143:27019/",
+          "extra_data": {
+            "host": "192.168.74.143:27018,192.168.74.143:27019",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "root"
+          },
+          "secret_parts": {
+            "key": "mongodb://root:root@192.168.74.143:27018,192.168.74.143:27019/"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017",
+      "results": [
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017",
+          "extra_data": {
+            "host": "mongodb0.example.com:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://root:8b6zfr4b@fastgpt-mongo-mongodb.ns-hti44k5d.svc:27017/",
+      "results": [
+        {
+          "raw": "mongodb://root:8b6zfr4b@fastgpt-mongo-mongodb.ns-hti44k5d.svc:27017/",
+          "extra_data": {
+            "host": "fastgpt-mongo-mongodb.ns-hti44k5d.svc:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "root"
+          },
+          "secret_parts": {
+            "key": "mongodb://root:8b6zfr4b@fastgpt-mongo-mongodb.ns-hti44k5d.svc:27017/"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true",
+      "results": [
+        {
+          "raw": "mongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true",
+          "extra_data": {
+            "host": "host.docker.internal:27018",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://dave:password@localhost:27017/?authMechanism=DEFAULT&authSource=db&ssl=true",
+      "results": [
+        {
+          "raw": "mongodb://dave:password@localhost:27017/?authMechanism=DEFAULT&authSource=db&ssl=true",
+          "extra_data": {
+            "host": "localhost:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "dave"
+          },
+          "secret_parts": {
+            "key": "mongodb://dave:password@localhost:27017/?authMechanism=DEFAULT&authSource=db&ssl=true"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017/?authSource=admin",
+      "results": [
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017/?authSource=admin",
+          "extra_data": {
+            "host": "mongodb0.example.com:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017/?authSource=admin"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://root:randompassword@cluster0.ab1cd.mongodb.net/mydb?retryWrites=true&w=majority",
+      "results": [
+        {
+          "raw": "mongodb://root:randompassword@cluster0.ab1cd.mongodb.net/mydb?retryWrites=true&w=majority",
+          "extra_data": {
+            "database": "mydb",
+            "host": "cluster0.ab1cd.mongodb.net",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "root"
+          },
+          "secret_parts": {
+            "key": "mongodb://root:randompassword@cluster0.ab1cd.mongodb.net/mydb?retryWrites=true&w=majority"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS&authsource=$external",
+      "results": [
+        {
+          "raw": "mongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS&authsource=%24external",
+          "extra_data": {
+            "host": "localhost:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "AKIAAAAAAAAAAAA"
+          },
+          "secret_parts": {
+            "key": "mongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS&authsource=%24external"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS&authsource=%24external",
+      "results": [
+        {
+          "raw": "mongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS",
+          "extra_data": {
+            "host": "localhost:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "AKIAAAAAAAAAAAA"
+          },
+          "secret_parts": {
+            "key": "mongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017,mongodb0.example.com:27017,mongodb0.example.com:27017/?authSource=admin",
+      "results": [
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017,mongodb0.example.com:27017,mongodb0.example.com:27017/?authSource=admin",
+          "extra_data": {
+            "host": "mongodb0.example.com:27017,mongodb0.example.com:27017,mongodb0.example.com:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017,mongodb0.example.com:27017,mongodb0.example.com:27017/?authSource=admin"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://prisma:risima@srv1.bu2lt.mongodb.net:27017,srv2.bu2lt.mongodb.net:27017,srv3.bu2lt.mongodb.net:27017/test?retryWrites=true&w=majority",
+      "results": [
+        {
+          "raw": "mongodb://prisma:risima@srv1.bu2lt.mongodb.net:27017,srv2.bu2lt.mongodb.net:27017,srv3.bu2lt.mongodb.net:27017/test?retryWrites=true&w=majority",
+          "extra_data": {
+            "database": "test",
+            "host": "srv1.bu2lt.mongodb.net:27017,srv2.bu2lt.mongodb.net:27017,srv3.bu2lt.mongodb.net:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "prisma"
+          },
+          "secret_parts": {
+            "key": "mongodb://prisma:risima@srv1.bu2lt.mongodb.net:27017,srv2.bu2lt.mongodb.net:27017,srv3.bu2lt.mongodb.net:27017/test?retryWrites=true&w=majority"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true&tlsCertificateKeyFile=/etc/certs/client.pem&tlsCaFile=/etc/certs/rootCA-cert.pem",
+      "results": [
+        {
+          "raw": "mongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true&tlsCaFile=%2Fetc%2Fcerts%2FrootCA-cert.pem&tlsCertificateKeyFile=%2Fetc%2Fcerts%2Fclient.pem",
+          "extra_data": {
+            "host": "host.docker.internal:27018",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true&tlsCaFile=%2Fetc%2Fcerts%2FrootCA-cert.pem&tlsCertificateKeyFile=%2Fetc%2Fcerts%2Fclient.pem"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://username:password@mongodb1.example.com:27317,mongodb2.example.com,mongodb2.example.com:270/?authSource=aDifferentAuthDB&connectTimeoutMS=300000&replicaSet=mySet",
+      "results": [
+        {
+          "raw": "mongodb://username:password@mongodb1.example.com:27317,mongodb2.example.com,mongodb2.example.com:270/?authSource=aDifferentAuthDB&connectTimeoutMS=300000&replicaSet=mySet",
+          "extra_data": {
+            "host": "mongodb1.example.com:27317,mongodb2.example.com,mongodb2.example.com:270",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@mongodb1.example.com:27317,mongodb2.example.com,mongodb2.example.com:270/?authSource=aDifferentAuthDB&connectTimeoutMS=300000&replicaSet=mySet"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://cefapp:MdTc8Kc8DzlTE1RUl1JVDGS4zw1U1t6145sPWqeStWA50xEUKPfUCGlnk3ACkfqH6qLAwpnm9awpY1m8dg0YlQ==@cefapp.documents.azure.com:10250/?ssl=true&sslverifycertificate=false",
+      "results": [
+        {
+          "raw": "mongodb://cefapp:MdTc8Kc8DzlTE1RUl1JVDGS4zw1U1t6145sPWqeStWA50xEUKPfUCGlnk3ACkfqH6qLAwpnm9awpY1m8dg0YlQ==@cefapp.documents.azure.com:10250/?ssl=true&sslverifycertificate=false",
+          "extra_data": {
+            "host": "cefapp.documents.azure.com:10250",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "cefapp"
+          },
+          "secret_parts": {
+            "key": "mongodb://cefapp:MdTc8Kc8DzlTE1RUl1JVDGS4zw1U1t6145sPWqeStWA50xEUKPfUCGlnk3ACkfqH6qLAwpnm9awpY1m8dg0YlQ==@cefapp.documents.azure.com:10250/?ssl=true&sslverifycertificate=false"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/?retryWrites=false&ssl=true&replicaSet=globaldb&maxIdleTimeMS=120000&appName=@agenda-live@",
+      "results": [
+        {
+          "raw": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/?appName=%40agenda-live%40&maxIdleTimeMS=120000&replicaSet=globaldb&retryWrites=false&ssl=true",
+          "extra_data": {
+            "host": "agenda-live.mongo.cosmos.azure.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "agenda-live"
+          },
+          "secret_parts": {
+            "key": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/?appName=%40agenda-live%40&maxIdleTimeMS=120000&replicaSet=globaldb&retryWrites=false&ssl=true"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/?appName=%40agenda-live%40&maxIdleTimeMS=120000&replicaSet=globaldb&retryWrites=false&ssl=true",
+      "results": [
+        {
+          "raw": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255",
+          "extra_data": {
+            "host": "agenda-live.mongo.cosmos.azure.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "agenda-live"
+          },
+          "secret_parts": {
+            "key": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/csb-db?retryWrites=false&ssl=true&replicaSet=globaldb&maxIdleTimeMS=120000&appName=@agenda-live@",
+      "results": [
+        {
+          "raw": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/csb-db?appName=%40agenda-live%40&maxIdleTimeMS=120000&replicaSet=globaldb&retryWrites=false&ssl=true",
+          "extra_data": {
+            "database": "csb-db",
+            "host": "agenda-live.mongo.cosmos.azure.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "agenda-live"
+          },
+          "secret_parts": {
+            "key": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/csb-db?appName=%40agenda-live%40&maxIdleTimeMS=120000&replicaSet=globaldb&retryWrites=false&ssl=true"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255/?ssl=true&replicaSet=globaldb&retrywrites=false&maxIdleTimeMS=120000&appName=@amssadfasdfdbsnsdfadfapshot@",
+      "results": [
+        {
+          "raw": "mongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255/?appName=%40amssadfasdfdbsnsdfadfapshot%40&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true",
+          "extra_data": {
+            "host": "amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "amsdfasfsadfdfdfpshot"
+          },
+          "secret_parts": {
+            "key": "mongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255/?appName=%40amssadfasdfdbsnsdfadfapshot%40&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255/?appName=%40amssadfasdfdbsnsdfadfapshot%40&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true",
+      "results": [
+        {
+          "raw": "mongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255",
+          "extra_data": {
+            "host": "amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "amsdfasfsadfdfdfpshot"
+          },
+          "secret_parts": {
+            "key": "mongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894?ssl=true&replicaSet=globaldb&retrywrites=false&maxIdleTimeMS=120000&appName=@csb0230eada-2354-4c73-b3e4-8a1aaa996894@",
+      "results": [
+        {
+          "raw": "mongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894?appName=%40csb0230eada-2354-4c73-b3e4-8a1aaa996894%40&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true",
+          "extra_data": {
+            "database": "csb-db0230eada-2354-4c73-b3e4-8a1aaa996894",
+            "host": "csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "csb0230eada-2354-4c73-b3e4-8a1aaa996894"
+          },
+          "secret_parts": {
+            "key": "mongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894?appName=%40csb0230eada-2354-4c73-b3e4-8a1aaa996894%40&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894?appName=%40csb0230eada-2354-4c73-b3e4-8a1aaa996894%40&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true",
+      "results": [
+        {
+          "raw": "mongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894",
+          "extra_data": {
+            "database": "csb-db0230eada-2354-4c73-b3e4-8a1aaa996894",
+            "host": "csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "csb0230eada-2354-4c73-b3e4-8a1aaa996894"
+          },
+          "secret_parts": {
+            "key": "mongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/stretchr/testify/assert\ngithub.com/stretchr/testify/require\nsingle host with port\nmongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017\nmongodb0.example.com:27017\nmyDBReader\nsingle host without port\nmongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com\nmongodb0.example.com\nmyDBReader\nwith options and no database\nmongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true\nhost.docker.internal:27018\nusername\ncosmos db style with database\nmongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/csb-db?retryWrites=false&ssl=true&replicaSet=globaldb&maxIdleTimeMS=120000&appName=@agenda-live@\nagenda-live.mongo.cosmos.azure.com:10255\nagenda-live\nwith database in path\nmongodb://db-user:db-password@mongodb-instance:27017/db-name\nmongodb-instance:27017\nexpected at least one result\nusername\ndatabase\nrotation_guide\nExtraData[rotation_guide] should still be present\nlong_password\nmongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/?retryWrites=false&ssl=true&replicaSet=globaldb&maxIdleTimeMS=120000&appName=@agenda-live@\nmongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/?appName=%40agenda-live%40&maxIdleTimeMS=120000&replicaSet=globaldb&retryWrites=false&ssl=true\nlong_password2\nmongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894?ssl=true&replicaSet=globaldb&retrywrites=false&maxIdleTimeMS=120000&appName=@csb0230eada-2354-4c73-b3e4-8a1aaa996894@\nmongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894?appName=%40csb0230eada-2354-4c73-b3e4-8a1aaa996894%40&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true\nlong_password3\nmongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255/?ssl=true&replicaSet=globaldb&retrywrites=false&maxIdleTimeMS=120000&appName=@amssadfasdfdbsnsdfadfapshot@\nmongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255/?appName=%40amssadfasdfdbsnsdfadfapshot%40&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true\nsingle_host\nmongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com\nsingle_host+port\nmongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017\nsingle_host+port+authdb\nmongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017/?authSource=admin\nsingle_host_ip\nmongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143\nsingle_host_ip+port\nmongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143:27017\nmultiple_hosts_ip\nmongodb://root:root@192.168.74.143:27018,192.168.74.143:27019\nmultiple_hosts_ip+slash\nmongodb://root:root@192.168.74.143:27018,192.168.74.143:27019/\nmultiple_hosts+port+authdb\nmongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017,mongodb0.example.com:27017,mongodb0.example.com:27017/?authSource=admin\nmultiple_hosts+options\nmongodb://username:password@mongodb1.example.com:27317,mongodb2.example.com,mongodb2.example.com:270/?connectTimeoutMS=300000&replicaSet=mySet&authSource=aDifferentAuthDB\nmongodb://username:password@mongodb1.example.com:27317,mongodb2.example.com,mongodb2.example.com:270/?authSource=aDifferentAuthDB&connectTimeoutMS=300000&replicaSet=mySet\nmultiple_hosts2\nmongodb://prisma:risima@srv1.bu2lt.mongodb.net:27017,srv2.bu2lt.mongodb.net:27017,srv3.bu2lt.mongodb.net:27017/test?retryWrites=true&w=majority\nencoded_options1\nmongodb://dave:password@localhost:27017/?authMechanism=DEFAULT&amp;authSource=db&amp;ssl=true&quot;\nmongodb://dave:password@localhost:27017/?authMechanism=DEFAULT&authSource=db&ssl=true\nencoded_options2\nmongodb://cefapp:MdTc8Kc8DzlTE1RUl1JVDGS4zw1U1t6145sPWqeStWA50xEUKPfUCGlnk3ACkfqH6qLAwpnm9awpY1m8dg0YlQ==@cefapp.documents.azure.com:10250/?ssl=true&amp;sslverifycertificate=false\nmongodb://cefapp:MdTc8Kc8DzlTE1RUl1JVDGS4zw1U1t6145sPWqeStWA50xEUKPfUCGlnk3ACkfqH6qLAwpnm9awpY1m8dg0YlQ==@cefapp.documents.azure.com:10250/?ssl=true&sslverifycertificate=false\nunix_socket\nmongodb://u%24ername:pa%24%24w%7B%7Drd@%2Ftmp%2Fmongodb-27017.sock/test\nmongodb://db-user:db-password@mongodb-instance:27017/db-name\nprotocol+srv\nmongodb://root:randompassword@cluster0.ab1cd.mongodb.net/mydb?retryWrites=true&w=majority\n0.0.0.0_host\nmongodb://username:password@0.0.0.0:27017/?authSource=admin\nlocalhost_host\nmongodb://username:password@localhost:27017/?authSource=admin\n127.0.0.1_host\nmongodb://username:password@127.0.0.1:27017/?authSource=admin\ndocker_internal_host\nmongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true&tlsCertificateKeyFile=/etc/certs/client.pem&tlsCaFile=/etc/certs/rootCA-cert.pem\nmongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true&tlsCaFile=%2Fetc%2Fcerts%2FrootCA-cert.pem&tlsCertificateKeyFile=%2Fetc%2Fcerts%2Fclient.pem\noptions_authsource_external\nmongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS&authsource=$external\nmongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS&authsource=%24external\ngeneric1\nmongodb://root:8b6zfr4b@fastgpt-mongo-mongodb.ns-hti44k5d.svc:27017/\nno_password\nmongodb://mongodb0.example.com:27017/?replicaSet=myRepl\nmongodb://username:@mongodb0.example.com:27017/?replicaSet=myRepl\ninvalid_userinfo\nmongodb+srv://<user>:<password>@myMongoCluster.mongocluster.cosmos.azure.com\nplaceholders_x+single_host\nmongodb://xxxx:xxxxx@xxxxxxx:3717/zkquant?replicaSet=mgset-3017917\nplaceholders_x+multiple_hosts\nmongodb://xxxx:xxxxx@xxxxxxx:3717,xxxxxxx:3717/zkquant?replicaSet=mgset-3017917\nMongoDB.FromData() error = %v\n%s: did not receive a match for '%v' when one was expected\n%s: did not receive expected match.\n\texpected: '%s'\n\t  actual: '%s'\n%s: received a match for '%v' when one wasn't wanted",
+      "results": [
+        {
+          "raw": "mongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS",
+          "extra_data": {
+            "host": "localhost:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "AKIAAAAAAAAAAAA"
+          },
+          "secret_parts": {
+            "key": "mongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS"
+          }
+        },
+        {
+          "raw": "mongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS&authsource=%24external",
+          "extra_data": {
+            "host": "localhost:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "AKIAAAAAAAAAAAA"
+          },
+          "secret_parts": {
+            "key": "mongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS&authsource=%24external"
+          }
+        },
+        {
+          "raw": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255",
+          "extra_data": {
+            "host": "agenda-live.mongo.cosmos.azure.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "agenda-live"
+          },
+          "secret_parts": {
+            "key": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255"
+          }
+        },
+        {
+          "raw": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/?appName=%40agenda-live&maxIdleTimeMS=120000&replicaSet=globaldb&retryWrites=false&ssl=true",
+          "extra_data": {
+            "host": "agenda-live.mongo.cosmos.azure.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "agenda-live"
+          },
+          "secret_parts": {
+            "key": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/?appName=%40agenda-live&maxIdleTimeMS=120000&replicaSet=globaldb&retryWrites=false&ssl=true"
+          }
+        },
+        {
+          "raw": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/csb-db?appName=%40agenda-live&maxIdleTimeMS=120000&replicaSet=globaldb&retryWrites=false&ssl=true",
+          "extra_data": {
+            "database": "csb-db",
+            "host": "agenda-live.mongo.cosmos.azure.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "agenda-live"
+          },
+          "secret_parts": {
+            "key": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/csb-db?appName=%40agenda-live&maxIdleTimeMS=120000&replicaSet=globaldb&retryWrites=false&ssl=true"
+          }
+        },
+        {
+          "raw": "mongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255",
+          "extra_data": {
+            "host": "amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "amsdfasfsadfdfdfpshot"
+          },
+          "secret_parts": {
+            "key": "mongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255"
+          }
+        },
+        {
+          "raw": "mongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255/?appName=%40amssadfasdfdbsnsdfadfapshot&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true",
+          "extra_data": {
+            "host": "amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "amsdfasfsadfdfdfpshot"
+          },
+          "secret_parts": {
+            "key": "mongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255/?appName=%40amssadfasdfdbsnsdfadfapshot&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true"
+          }
+        },
+        {
+          "raw": "mongodb://cefapp:MdTc8Kc8DzlTE1RUl1JVDGS4zw1U1t6145sPWqeStWA50xEUKPfUCGlnk3ACkfqH6qLAwpnm9awpY1m8dg0YlQ==@cefapp.documents.azure.com:10250/?ssl=true&sslverifycertificate=false",
+          "extra_data": {
+            "host": "cefapp.documents.azure.com:10250",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "cefapp"
+          },
+          "secret_parts": {
+            "key": "mongodb://cefapp:MdTc8Kc8DzlTE1RUl1JVDGS4zw1U1t6145sPWqeStWA50xEUKPfUCGlnk3ACkfqH6qLAwpnm9awpY1m8dg0YlQ==@cefapp.documents.azure.com:10250/?ssl=true&sslverifycertificate=false"
+          }
+        },
+        {
+          "raw": "mongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894",
+          "extra_data": {
+            "database": "csb-db0230eada-2354-4c73-b3e4-8a1aaa996894",
+            "host": "csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "csb0230eada-2354-4c73-b3e4-8a1aaa996894"
+          },
+          "secret_parts": {
+            "key": "mongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894"
+          }
+        },
+        {
+          "raw": "mongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894?appName=%40csb0230eada-2354-4c73-b3e4-8a1aaa996894&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true",
+          "extra_data": {
+            "database": "csb-db0230eada-2354-4c73-b3e4-8a1aaa996894",
+            "host": "csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "csb0230eada-2354-4c73-b3e4-8a1aaa996894"
+          },
+          "secret_parts": {
+            "key": "mongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894?appName=%40csb0230eada-2354-4c73-b3e4-8a1aaa996894&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true"
+          }
+        },
+        {
+          "raw": "mongodb://dave:password@localhost:27017/?authMechanism=DEFAULT&authSource=db&ssl=true",
+          "extra_data": {
+            "host": "localhost:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "dave"
+          },
+          "secret_parts": {
+            "key": "mongodb://dave:password@localhost:27017/?authMechanism=DEFAULT&authSource=db&ssl=true"
+          }
+        },
+        {
+          "raw": "mongodb://db-user:db-password@mongodb-instance:27017/db-name",
+          "extra_data": {
+            "database": "db-name",
+            "host": "mongodb-instance:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "db-user"
+          },
+          "secret_parts": {
+            "key": "mongodb://db-user:db-password@mongodb-instance:27017/db-name"
+          }
+        },
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143",
+          "extra_data": {
+            "host": "192.168.74.143",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143"
+          }
+        },
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143:27017",
+          "extra_data": {
+            "host": "192.168.74.143:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143:27017"
+          }
+        },
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com",
+          "extra_data": {
+            "host": "mongodb0.example.com",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com"
+          }
+        },
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017",
+          "extra_data": {
+            "host": "mongodb0.example.com:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017"
+          }
+        },
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017,mongodb0.example.com:27017,mongodb0.example.com:27017/?authSource=admin",
+          "extra_data": {
+            "host": "mongodb0.example.com:27017,mongodb0.example.com:27017,mongodb0.example.com:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017,mongodb0.example.com:27017,mongodb0.example.com:27017/?authSource=admin"
+          }
+        },
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017/?authSource=admin",
+          "extra_data": {
+            "host": "mongodb0.example.com:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017/?authSource=admin"
+          }
+        },
+        {
+          "raw": "mongodb://prisma:risima@srv1.bu2lt.mongodb.net:27017,srv2.bu2lt.mongodb.net:27017,srv3.bu2lt.mongodb.net:27017/test?retryWrites=true&w=majority",
+          "extra_data": {
+            "database": "test",
+            "host": "srv1.bu2lt.mongodb.net:27017,srv2.bu2lt.mongodb.net:27017,srv3.bu2lt.mongodb.net:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "prisma"
+          },
+          "secret_parts": {
+            "key": "mongodb://prisma:risima@srv1.bu2lt.mongodb.net:27017,srv2.bu2lt.mongodb.net:27017,srv3.bu2lt.mongodb.net:27017/test?retryWrites=true&w=majority"
+          }
+        },
+        {
+          "raw": "mongodb://root:8b6zfr4b@fastgpt-mongo-mongodb.ns-hti44k5d.svc:27017",
+          "extra_data": {
+            "host": "fastgpt-mongo-mongodb.ns-hti44k5d.svc:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "root"
+          },
+          "secret_parts": {
+            "key": "mongodb://root:8b6zfr4b@fastgpt-mongo-mongodb.ns-hti44k5d.svc:27017"
+          }
+        },
+        {
+          "raw": "mongodb://root:randompassword@cluster0.ab1cd.mongodb.net/mydb?retryWrites=true&w=majority",
+          "extra_data": {
+            "database": "mydb",
+            "host": "cluster0.ab1cd.mongodb.net",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "root"
+          },
+          "secret_parts": {
+            "key": "mongodb://root:randompassword@cluster0.ab1cd.mongodb.net/mydb?retryWrites=true&w=majority"
+          }
+        },
+        {
+          "raw": "mongodb://root:root@192.168.74.143:27018,192.168.74.143:27019",
+          "extra_data": {
+            "host": "192.168.74.143:27018,192.168.74.143:27019",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "root"
+          },
+          "secret_parts": {
+            "key": "mongodb://root:root@192.168.74.143:27018,192.168.74.143:27019"
+          }
+        },
+        {
+          "raw": "mongodb://username:password@0.0.0.0:27017/?authSource=admin",
+          "extra_data": {
+            "host": "0.0.0.0:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@0.0.0.0:27017/?authSource=admin"
+          }
+        },
+        {
+          "raw": "mongodb://username:password@127.0.0.1:27017/?authSource=admin",
+          "extra_data": {
+            "host": "127.0.0.1:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@127.0.0.1:27017/?authSource=admin"
+          }
+        },
+        {
+          "raw": "mongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true",
+          "extra_data": {
+            "host": "host.docker.internal:27018",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true"
+          }
+        },
+        {
+          "raw": "mongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true&tlsCaFile=%2Fetc%2Fcerts%2FrootCA-cert.pem&tlsCertificateKeyFile=%2Fetc%2Fcerts%2Fclient.pem",
+          "extra_data": {
+            "host": "host.docker.internal:27018",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true&tlsCaFile=%2Fetc%2Fcerts%2FrootCA-cert.pem&tlsCertificateKeyFile=%2Fetc%2Fcerts%2Fclient.pem"
+          }
+        },
+        {
+          "raw": "mongodb://username:password@localhost:27017/?authSource=admin",
+          "extra_data": {
+            "host": "localhost:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@localhost:27017/?authSource=admin"
+          }
+        },
+        {
+          "raw": "mongodb://username:password@mongodb1.example.com:27317,mongodb2.example.com,mongodb2.example.com:270/?authSource=aDifferentAuthDB&connectTimeoutMS=300000&replicaSet=mySet",
+          "extra_data": {
+            "host": "mongodb1.example.com:27317,mongodb2.example.com,mongodb2.example.com:270",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@mongodb1.example.com:27317,mongodb2.example.com,mongodb2.example.com:270/?authSource=aDifferentAuthDB&connectTimeoutMS=300000&replicaSet=mySet"
+          }
+        }
+      ]
+    },
+    {
+      "input": "//go:build detectors && integration\n// +build detectors,integration\n\npackage mongodb\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"strings\"\n\t\"testing\"\n\t\"time\"\n\n\t\"github.com/brianvoe/gofakeit/v7\"\n\t\"github.com/google/go-cmp/cmp\"\n\t\"github.com/google/go-cmp/cmp/cmpopts\"\n\t\"github.com/testcontainers/testcontainers-go\"\n\t\"github.com/testcontainers/testcontainers-go/modules/mongodb\"\n\t\"github.com/testcontainers/testcontainers-go/wait\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/common\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/detectors\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb\"\n)\n\nfunc TestIntegrationMongoDB_FromChunk(t *testing.T) {\n\n\tctx := context.Background()\n\n\tmongoDbUser := gofakeit.Username()\n\tmongoDbPass := gofakeit.Password(true, true, true, false, false, 10)\n\n\tmongoContainer, err := mongodb.RunContainer(\n\t\tctx,\n\t\ttestcontainers.WithImage(\"mongo:7.0.11\"),\n\t\tmongodb.WithUsername(mongoDbUser),\n\t\tmongodb.WithPassword(mongoDbPass),\n\t\ttestcontainers.WithWaitStrategy(\n\t\t\t// mongodb logs \"Waiting for connections\" twice after that it starts accepting connections\n\t\t\twait.ForLog(\"Waiting for connections\").WithOccurrence(2).WithStartupTimeout(10*time.Second),\n\t\t),\n\t)\n\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tdefer mongoContainer.Terminate(ctx)\n\n\tport, err := mongoContainer.MappedPort(ctx, \"27017\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\thost, err := mongoContainer.Host(ctx)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\n\t// mongodb+srv://mongotester:Risa0y3t35Si1qT3@cluster0.z8js2ni.mongodb.net/?retryWrites=true&w=majority\n\t// mongodb+srv://mongotester:risa0y3t35Si1qT3@cluster0.z8js2ni.mongodb.net/?retryWrites=true&w=majority\n\n\ttype args struct {\n\t\tctx    context.Context\n\t\tdata   []byte\n\t\tverify bool\n\t}\n\ttests := []struct {\n\t\tname                string\n\t\ts                   Scanner\n\t\targs                args\n\t\twant                []detectors.Result\n\t\twantErr             bool\n\t\twantVerificationErr bool\n\t}{\n\t\t{\n\t\t\tname: \"found, verified\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(fmt.Sprintf(\"mongodb://%s:%s@%s:%s/?retryWrites=true&w=majority\", mongoDbUser, mongoDbPass, host, port.Port())),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_MongoDB,\n\t\t\t\t\tVerified:     true,\n\t\t\t\t\tExtraData: map[string]string{\n\t\t\t\t\t\t\"rotation_guide\": \"https://howtorotate.com/docs/tutorials/mongo/\",\n\t\t\t\t\t},\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"found, unverified\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(fmt.Sprintf(\"mongodb://%s:%s@%s:%s/?retryWrites=true&w=majority\", mongoDbUser, \"invalidPassword\", host, port)), // the secret would satisfy the regex but not pass validation\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_MongoDB,\n\t\t\t\t\tVerified:     false,\n\t\t\t\t\tExtraData: map[string]string{\n\t\t\t\t\t\t\"rotation_guide\": \"https://howtorotate.com/docs/tutorials/mongo/\",\n\t\t\t\t\t},\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"found, would be verified but for connection timeout\",\n\t\t\ts:    Scanner{timeout: 1 * time.Microsecond},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(fmt.Sprintf(\"mongodb://%s:%s@%s:%s/?retryWrites=true&w=majority\", mongoDbUser, mongoDbPass, host, port.Port())),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_MongoDB,\n\t\t\t\t\tVerified:     false,\n\t\t\t\t\tExtraData: map[string]string{\n\t\t\t\t\t\t\"rotation_guide\": \"https://howtorotate.com/docs/tutorials/mongo/\",\n\t\t\t\t\t},\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr:             false,\n\t\t\twantVerificationErr: true,\n\t\t},\n\t\t{\n\t\t\tname: \"found, bad host\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(fmt.Sprintf(\"mongodb://%s:%s@%s:%s/?retryWrites=true&w=majority\", mongoDbUser, mongoDbPass, \"bad.host\", port.Port())),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_MongoDB,\n\t\t\t\t\tVerified:     false,\n\t\t\t\t\tExtraData: map[string]string{\n\t\t\t\t\t\t\"rotation_guide\": \"https://howtorotate.com/docs/tutorials/mongo/\",\n\t\t\t\t\t},\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr:             false,\n\t\t\twantVerificationErr: true,\n\t\t},\n\t\t{\n\t\t\tname: \"not found\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(\"You cannot find the secret within\"),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant:    nil,\n\t\t\twantErr: false,\n\t\t},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tgot, err := tt.s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)\n\t\t\tif (err != nil) != tt.wantErr {\n\t\t\t\tt.Errorf(\"MongoDB.FromData() error = %v, wantErr %v\", err, tt.wantErr)\n\t\t\t\treturn\n\t\t\t}\n\t\t\tfor i := range got {\n\t\t\t\tif len(got[i].Raw) == 0 {\n\t\t\t\t\tt.Fatalf(\"no raw secret present: \\n %+v\", got[i])\n\t\t\t\t}\n\t\t\t\tgot[i].Raw = nil\n\t\t\t\tif (got[i].VerificationError() != nil) != tt.wantVerificationErr {\n\t\t\t\t\tt.Fatalf(\"wantVerificationErr = %v, verification error = %v\", tt.wantVerificationErr, got[i].VerificationError())\n\t\t\t\t}\n\t\t\t}\n\t\t\tignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, \"RawV2\", \"verificationError\", \"SecretParts\", \"ExtraData\")\n\t\t\tif diff := cmp.Diff(tt.want, got, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != \"\" {\n\t\t\t\tt.Errorf(\"MongoDB.FromData() %s diff: (-got +want)\\n%s\", tt.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n\nfunc TestMongoDB_FromChunk(t *testing.T) {\n\tctx, cancel := context.WithTimeout(context.Background(), time.Second*5)\n\tdefer cancel()\n\ttestSecrets, err := common.GetSecret(ctx, \"trufflehog-testing\", \"detectors2\")\n\tif err != nil {\n\t\tt.Fatalf(\"could not get test secrets from GCP: %s\", err)\n\t}\n\tsecret := testSecrets.MustGetField(t, \"MONGODB_URI\")\n\tinactiveSecret := testSecrets.MustGetField(t, \"MONGODB_INACTIVE_URI\")\n\n\ttype args struct {\n\t\tctx    context.Context\n\t\tdata   []byte\n\t\tverify bool\n\t}\n\ttests := []struct {\n\t\tname                string\n\t\ts                   Scanner\n\t\targs                args\n\t\twant                []detectors.Result\n\t\twantErr             bool\n\t\twantVerificationErr bool\n\t}{\n\t\t{\n\t\t\tname: \"found, verified\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(fmt.Sprintf(\"You can find a mongodb secret %s within\", secret)),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_MongoDB,\n\t\t\t\t\tVerified:     true,\n\t\t\t\t\tExtraData: map[string]string{\n\t\t\t\t\t\t\"rotation_guide\": \"https://howtorotate.com/docs/tutorials/mongo/\",\n\t\t\t\t\t},\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"found, unverified\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(fmt.Sprintf(\"You can find a mongodb secret %s within but not valid\", inactiveSecret)), // the secret would satisfy the regex but not pass validation\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_MongoDB,\n\t\t\t\t\tVerified:     false,\n\t\t\t\t\tExtraData: map[string]string{\n\t\t\t\t\t\t\"rotation_guide\": \"https://howtorotate.com/docs/tutorials/mongo/\",\n\t\t\t\t\t},\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"found, would be verified but for connection timeout\",\n\t\t\ts:    Scanner{timeout: 1 * time.Microsecond},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(fmt.Sprintf(\"You can find a mongodb secret %s within\", secret)),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_MongoDB,\n\t\t\t\t\tVerified:     false,\n\t\t\t\t\tExtraData: map[string]string{\n\t\t\t\t\t\t\"rotation_guide\": \"https://howtorotate.com/docs/tutorials/mongo/\",\n\t\t\t\t\t},\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr:             false,\n\t\t\twantVerificationErr: true,\n\t\t},\n\t\t{\n\t\t\tname: \"found, bad host\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(fmt.Sprintf(\"You can find a mongodb secret %s within\", strings.ReplaceAll(secret, \".mongodb.net\", \".mongodb.net.bad\"))),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_MongoDB,\n\t\t\t\t\tVerified:     false,\n\t\t\t\t\tExtraData: map[string]string{\n\t\t\t\t\t\t\"rotation_guide\": \"https://howtorotate.com/docs/tutorials/mongo/\",\n\t\t\t\t\t},\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr:             false,\n\t\t\twantVerificationErr: true,\n\t\t},\n\t\t{\n\t\t\tname: \"not found\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(\"You cannot find the secret within\"),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant:    nil,\n\t\t\twantErr: false,\n\t\t},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tgot, err := tt.s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)\n\t\t\tif (err != nil) != tt.wantErr {\n\t\t\t\tt.Errorf(\"MongoDB.FromData() error = %v, wantErr %v\", err, tt.wantErr)\n\t\t\t\treturn\n\t\t\t}\n\t\t\tfor i := range got {\n\t\t\t\tif len(got[i].Raw) == 0 {\n\t\t\t\t\tt.Fatalf(\"no raw secret present: \\n %+v\", got[i])\n\t\t\t\t}\n\t\t\t\tgot[i].Raw = nil\n\t\t\t\tif (got[i].VerificationError() != nil) != tt.wantVerificationErr {\n\t\t\t\t\tt.Fatalf(\"wantVerificationErr = %v, verification error = %v\", tt.wantVerificationErr, got[i].VerificationError())\n\t\t\t\t}\n\t\t\t}\n\t\t\tignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, \"RawV2\", \"verificationError\", \"SecretParts\", \"ExtraData\")\n\t\t\tif diff := cmp.Diff(tt.want, got, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != \"\" {\n\t\t\t\tt.Errorf(\"MongoDB.FromData() %s diff: (-got +want)\\n%s\", tt.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n\nfunc BenchmarkFromData(benchmark *testing.B) {\n\tctx := context.Background()\n\ts := Scanner{}\n\tfor name, data := range detectors.MustGetBenchmarkData() {\n\t\tbenchmark.Run(name, func(b *testing.B) {\n\t\t\tb.ResetTimer()\n\t\t\tfor n := 0; n < b.N; n++ {\n\t\t\t\t_, err := s.FromData(ctx, false, data)\n\t\t\t\tif err != nil {\n\t\t\t\t\tb.Fatal(err)\n\t\t\t\t}\n\t\t\t}\n\t\t})\n\t}\n}\n",
+      "results": [
+        {
+          "raw": "mongodb+srv://mongotester:Risa0y3t35Si1qT3@cluster0.z8js2ni.mongodb.net/?retryWrites=true&w=majority",
+          "extra_data": {
+            "host": "cluster0.z8js2ni.mongodb.net",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "mongotester"
+          },
+          "secret_parts": {
+            "key": "mongodb+srv://mongotester:Risa0y3t35Si1qT3@cluster0.z8js2ni.mongodb.net/?retryWrites=true&w=majority"
+          }
+        },
+        {
+          "raw": "mongodb+srv://mongotester:risa0y3t35Si1qT3@cluster0.z8js2ni.mongodb.net/?retryWrites=true&w=majority",
+          "extra_data": {
+            "host": "cluster0.z8js2ni.mongodb.net",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "mongotester"
+          },
+          "secret_parts": {
+            "key": "mongodb+srv://mongotester:risa0y3t35Si1qT3@cluster0.z8js2ni.mongodb.net/?retryWrites=true&w=majority"
+          }
+        }
+      ]
+    },
+    {
+      "input": "package mongodb\n\nimport (\n\t\"context\"\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n\t\"github.com/stretchr/testify/require\"\n)\n\nfunc TestMongoDB_ExtraData(t *testing.T) {\n\ttests := []struct {\n\t\tname         string\n\t\tdata         string\n\t\twantHost     string\n\t\twantUsername string\n\t\twantDatabase string\n\t}{\n\t\t{\n\t\t\tname:         \"single host with port\",\n\t\t\tdata:         `mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017`,\n\t\t\twantHost:     \"mongodb0.example.com:27017\",\n\t\t\twantUsername: \"myDBReader\",\n\t\t},\n\t\t{\n\t\t\tname:         \"single host without port\",\n\t\t\tdata:         `mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com`,\n\t\t\twantHost:     \"mongodb0.example.com\",\n\t\t\twantUsername: \"myDBReader\",\n\t\t},\n\t\t{\n\t\t\tname:         \"with options and no database\",\n\t\t\tdata:         `mongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true`,\n\t\t\twantHost:     \"host.docker.internal:27018\",\n\t\t\twantUsername: \"username\",\n\t\t},\n\t\t{\n\t\t\tname:         \"cosmos db style with database\",\n\t\t\tdata:         `mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/csb-db?retryWrites=false&ssl=true&replicaSet=globaldb&maxIdleTimeMS=120000&appName=@agenda-live@`,\n\t\t\twantHost:     \"agenda-live.mongo.cosmos.azure.com:10255\",\n\t\t\twantUsername: \"agenda-live\",\n\t\t\twantDatabase: \"csb-db\",\n\t\t},\n\t\t{\n\t\t\tname:         \"with database in path\",\n\t\t\tdata:         `mongodb://db-user:db-password@mongodb-instance:27017/db-name`,\n\t\t\twantHost:     \"mongodb-instance:27017\",\n\t\t\twantUsername: \"db-user\",\n\t\t\twantDatabase: \"db-name\",\n\t\t},\n\t}\n\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\ts := Scanner{}\n\t\t\tresults, err := s.FromData(context.Background(), false, []byte(tt.data))\n\t\t\trequire.NoError(t, err)\n\t\t\trequire.NotEmpty(t, results, \"expected at least one result\")\n\n\t\t\tr := results[0]\n\t\t\tassert.Equal(t, tt.wantHost, r.ExtraData[\"host\"])\n\t\t\tassert.Equal(t, tt.wantUsername, r.ExtraData[\"username\"])\n\t\t\tassert.Equal(t, tt.wantDatabase, r.ExtraData[\"database\"])\n\t\t\tassert.NotEmpty(t, r.ExtraData[\"rotation_guide\"], \"ExtraData[rotation_guide] should still be present\")\n\t\t})\n\t}\n}\n\nfunc TestMongoDB_Pattern(t *testing.T) {\n\ttests := []struct {\n\t\tname        string\n\t\tdata        string\n\t\tshouldMatch bool\n\t\tmatch       string\n\t\tskip        bool\n\t}{\n\t\t// True positives\n\t\t{\n\t\t\tname:        \"long_password\",\n\t\t\tdata:        `mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/?retryWrites=false&ssl=true&replicaSet=globaldb&maxIdleTimeMS=120000&appName=@agenda-live@`,\n\t\t\tshouldMatch: true,\n\t\t\tmatch:       `mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/?appName=%40agenda-live%40&maxIdleTimeMS=120000&replicaSet=globaldb&retryWrites=false&ssl=true`,\n\t\t},\n\t\t{\n\t\t\tname:        \"long_password2\",\n\t\t\tdata:        `mongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894?ssl=true&replicaSet=globaldb&retrywrites=false&maxIdleTimeMS=120000&appName=@csb0230eada-2354-4c73-b3e4-8a1aaa996894@`,\n\t\t\tshouldMatch: true,\n\t\t\tmatch:       `mongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894?appName=%40csb0230eada-2354-4c73-b3e4-8a1aaa996894%40&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true`,\n\t\t},\n\t\t{\n\t\t\tname:        \"long_password3\",\n\t\t\tdata:        `mongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255/?ssl=true&replicaSet=globaldb&retrywrites=false&maxIdleTimeMS=120000&appName=@amssadfasdfdbsnsdfadfapshot@`,\n\t\t\tshouldMatch: true,\n\t\t\tmatch:       `mongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255/?appName=%40amssadfasdfdbsnsdfadfapshot%40&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true`,\n\t\t},\n\t\t{\n\t\t\tname:        \"single_host\",\n\t\t\tdata:        `mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com`,\n\t\t\tshouldMatch: true,\n\t\t},\n\t\t{\n\t\t\tname:        \"single_host+port\",\n\t\t\tdata:        `mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017`,\n\t\t\tshouldMatch: true,\n\t\t},\n\t\t{\n\t\t\tname:        \"single_host+port+authdb\",\n\t\t\tdata:        `mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017/?authSource=admin`,\n\t\t\tshouldMatch: true,\n\t\t},\n\t\t{\n\t\t\tname:        \"single_host_ip\",\n\t\t\tdata:        `mongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143`,\n\t\t\tshouldMatch: true,\n\t\t},\n\t\t{\n\t\t\tname:        \"single_host_ip+port\",\n\t\t\tdata:        `mongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143:27017`,\n\t\t\tshouldMatch: true,\n\t\t},\n\t\t{\n\t\t\tname:        \"multiple_hosts_ip\",\n\t\t\tdata:        `mongodb://root:root@192.168.74.143:27018,192.168.74.143:27019`,\n\t\t\tshouldMatch: true,\n\t\t},\n\t\t{\n\t\t\tname:        \"multiple_hosts_ip+slash\",\n\t\t\tdata:        `mongodb://root:root@192.168.74.143:27018,192.168.74.143:27019/`,\n\t\t\tshouldMatch: true,\n\t\t},\n\t\t{\n\t\t\tname:        \"multiple_hosts+port+authdb\",\n\t\t\tdata:        `mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017,mongodb0.example.com:27017,mongodb0.example.com:27017/?authSource=admin`,\n\t\t\tshouldMatch: true,\n\t\t},\n\t\t{\n\t\t\tname:        \"multiple_hosts+options\",\n\t\t\tdata:        `mongodb://username:password@mongodb1.example.com:27317,mongodb2.example.com,mongodb2.example.com:270/?connectTimeoutMS=300000&replicaSet=mySet&authSource=aDifferentAuthDB`,\n\t\t\tshouldMatch: true,\n\t\t\tmatch:       `mongodb://username:password@mongodb1.example.com:27317,mongodb2.example.com,mongodb2.example.com:270/?authSource=aDifferentAuthDB&connectTimeoutMS=300000&replicaSet=mySet`,\n\t\t},\n\t\t{\n\t\t\tname:        \"multiple_hosts2\",\n\t\t\tdata:        `mongodb://prisma:risima@srv1.bu2lt.mongodb.net:27017,srv2.bu2lt.mongodb.net:27017,srv3.bu2lt.mongodb.net:27017/test?retryWrites=true&w=majority`,\n\t\t\tshouldMatch: true,\n\t\t},\n\t\t// TODO: These fail because the Go driver doesn't explicitly support `authMechanism=DEFAULT`[1].\n\t\t// However, this seems like a valid option[2] and I'm going to try to get that behaviour changed.\n\t\t//\n\t\t// [1] https://github.com/mongodb/mongo-go-driver/blob/master/x/mongo/driver/connstring/connstring.go#L450-L451\n\t\t// [2] https://www.mongodb.com/docs/drivers/node/current/fundamentals/authentication/mechanisms/\n\t\t{\n\t\t\tname:        \"encoded_options1\",\n\t\t\tdata:        `mongodb://dave:password@localhost:27017/?authMechanism=DEFAULT&amp;authSource=db&amp;ssl=true&quot;`,\n\t\t\tshouldMatch: true,\n\t\t\tmatch:       \"mongodb://dave:password@localhost:27017/?authMechanism=DEFAULT&authSource=db&ssl=true\",\n\t\t},\n\t\t{\n\t\t\tname:        \"encoded_options2\",\n\t\t\tdata:        `mongodb://cefapp:MdTc8Kc8DzlTE1RUl1JVDGS4zw1U1t6145sPWqeStWA50xEUKPfUCGlnk3ACkfqH6qLAwpnm9awpY1m8dg0YlQ==@cefapp.documents.azure.com:10250/?ssl=true&amp;sslverifycertificate=false`,\n\t\t\tshouldMatch: true,\n\t\t\tmatch:       \"mongodb://cefapp:MdTc8Kc8DzlTE1RUl1JVDGS4zw1U1t6145sPWqeStWA50xEUKPfUCGlnk3ACkfqH6qLAwpnm9awpY1m8dg0YlQ==@cefapp.documents.azure.com:10250/?ssl=true&sslverifycertificate=false\",\n\t\t},\n\t\t// TODO: `%2Ftmp%2Fmongodb-27017.sock` fails with url.Parse.\n\t\t// Then again, TruffleHog will never be able to verify a local socket on a remote machine.\n\t\t{\n\t\t\tname:        \"unix_socket\",\n\t\t\tdata:        `mongodb://u%24ername:pa%24%24w%7B%7Drd@%2Ftmp%2Fmongodb-27017.sock/test`,\n\t\t\tshouldMatch: true,\n\t\t\tskip:        true,\n\t\t},\n\t\t{\n\t\t\tname:        \"dashes\",\n\t\t\tdata:        `mongodb://db-user:db-password@mongodb-instance:27017/db-name`,\n\t\t\tshouldMatch: true,\n\t\t},\n\t\t{\n\t\t\tname: \"protocol+srv\",\n\t\t\t// TODO: Figure out how to handle `mongodb+srv`. It performs a DNS lookup, which fails if the host doesn't exist.\n\t\t\t//data:        `mongodb+srv://root:randompassword@cluster0.ab1cd.mongodb.net/mydb?retryWrites=true&w=majority`,\n\t\t\tdata:        `mongodb://root:randompassword@cluster0.ab1cd.mongodb.net/mydb?retryWrites=true&w=majority`,\n\t\t\tshouldMatch: true,\n\t\t},\n\t\t{\n\t\t\tname:        \"0.0.0.0_host\",\n\t\t\tdata:        `mongodb://username:password@0.0.0.0:27017/?authSource=admin`,\n\t\t\tshouldMatch: true,\n\t\t},\n\t\t{\n\t\t\tname:        \"localhost_host\",\n\t\t\tdata:        `mongodb://username:password@localhost:27017/?authSource=admin`,\n\t\t\tshouldMatch: true,\n\t\t},\n\t\t{\n\t\t\tname:        \"127.0.0.1_host\",\n\t\t\tdata:        `mongodb://username:password@127.0.0.1:27017/?authSource=admin`,\n\t\t\tshouldMatch: true,\n\t\t},\n\t\t{\n\t\t\tname:        \"docker_internal_host\",\n\t\t\tdata:        `mongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true&tlsCertificateKeyFile=/etc/certs/client.pem&tlsCaFile=/etc/certs/rootCA-cert.pem`,\n\t\t\tshouldMatch: true,\n\t\t\tmatch:       `mongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true&tlsCaFile=%2Fetc%2Fcerts%2FrootCA-cert.pem&tlsCertificateKeyFile=%2Fetc%2Fcerts%2Fclient.pem`,\n\t\t},\n\t\t{\n\t\t\tname:        \"options_authsource_external\",\n\t\t\tdata:        `mongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS&authsource=$external`,\n\t\t\tshouldMatch: true,\n\t\t\tmatch:       `mongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS&authsource=%24external`,\n\t\t},\n\t\t{\n\t\t\tname:        \"generic1\",\n\t\t\tdata:        `mongodb://root:8b6zfr4b@fastgpt-mongo-mongodb.ns-hti44k5d.svc:27017/`,\n\t\t\tshouldMatch: true,\n\t\t},\n\n\t\t// False positives\n\t\t{\n\t\t\tname:        \"no_password\",\n\t\t\tdata:        `mongodb://mongodb0.example.com:27017/?replicaSet=myRepl`,\n\t\t\tshouldMatch: false,\n\t\t},\n\t\t{\n\t\t\tname:        \"empty\",\n\t\t\tdata:        `mongodb://username:@mongodb0.example.com:27017/?replicaSet=myRepl`,\n\t\t\tshouldMatch: false,\n\t\t},\n\t\t{\n\t\t\tname:        \"invalid_userinfo\",\n\t\t\tdata:        `mongodb+srv://<user>:<password>@myMongoCluster.mongocluster.cosmos.azure.com`,\n\t\t\tshouldMatch: false,\n\t\t},\n\t\t{\n\t\t\tname:        \"placeholders_x+single_host\",\n\t\t\tdata:        `mongodb://xxxx:xxxxx@xxxxxxx:3717/zkquant?replicaSet=mgset-3017917`,\n\t\t\tshouldMatch: false,\n\t\t},\n\t\t{\n\t\t\tname:        \"placeholders_x+multiple_hosts\",\n\t\t\tdata:        `mongodb://xxxx:xxxxx@xxxxxxx:3717,xxxxxxx:3717/zkquant?replicaSet=mgset-3017917`,\n\t\t\tshouldMatch: false,\n\t\t},\n\t}\n\n\tfor _, test := range tests {\n\t\tt.Run(test.name, func(t *testing.T) {\n\t\t\tif test.skip {\n\t\t\t\tt.SkipNow()\n\t\t\t}\n\t\t\ts := Scanner{}\n\n\t\t\tresults, err := s.FromData(context.Background(), false, []byte(test.data))\n\t\t\tif err != nil {\n\t\t\t\tt.Errorf(\"MongoDB.FromData() error = %v\", err)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tif test.shouldMatch {\n\t\t\t\tif len(results) == 0 {\n\t\t\t\t\tt.Errorf(\"%s: did not receive a match for '%v' when one was expected\", test.name, test.data)\n\t\t\t\t\treturn\n\t\t\t\t}\n\t\t\t\texpected := test.data\n\t\t\t\tif test.match != \"\" {\n\t\t\t\t\texpected = test.match\n\t\t\t\t}\n\t\t\t\tresult := string(results[0].Raw)\n\t\t\t\tif result != expected {\n\t\t\t\t\tt.Errorf(\"%s: did not receive expected match.\\n\\texpected: '%s'\\n\\t  actual: '%s'\", test.name, expected, result)\n\t\t\t\t\treturn\n\t\t\t\t}\n\t\t\t} else {\n\t\t\t\tif len(results) > 0 {\n\t\t\t\t\tt.Errorf(\"%s: received a match for '%v' when one wasn't wanted\", test.name, test.data)\n\t\t\t\t\treturn\n\t\t\t\t}\n\t\t\t}\n\t\t})\n\t}\n}\n",
+      "results": [
+        {
+          "raw": "mongodb+srv://root:randompassword@cluster0.ab1cd.mongodb.net/mydb?retryWrites=true&w=majority",
+          "extra_data": {
+            "database": "mydb",
+            "host": "cluster0.ab1cd.mongodb.net",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "root"
+          },
+          "secret_parts": {
+            "key": "mongodb+srv://root:randompassword@cluster0.ab1cd.mongodb.net/mydb?retryWrites=true&w=majority"
+          }
+        },
+        {
+          "raw": "mongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS",
+          "extra_data": {
+            "host": "localhost:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "AKIAAAAAAAAAAAA"
+          },
+          "secret_parts": {
+            "key": "mongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS"
+          }
+        },
+        {
+          "raw": "mongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS&authsource=%24external",
+          "extra_data": {
+            "host": "localhost:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "AKIAAAAAAAAAAAA"
+          },
+          "secret_parts": {
+            "key": "mongodb://AKIAAAAAAAAAAAA:t9t2mawssecretkey@localhost:27017/?authMechanism=MONGODB-AWS&authsource=%24external"
+          }
+        },
+        {
+          "raw": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255",
+          "extra_data": {
+            "host": "agenda-live.mongo.cosmos.azure.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "agenda-live"
+          },
+          "secret_parts": {
+            "key": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255"
+          }
+        },
+        {
+          "raw": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/?appName=%40agenda-live&maxIdleTimeMS=120000&replicaSet=globaldb&retryWrites=false&ssl=true",
+          "extra_data": {
+            "host": "agenda-live.mongo.cosmos.azure.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "agenda-live"
+          },
+          "secret_parts": {
+            "key": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/?appName=%40agenda-live&maxIdleTimeMS=120000&replicaSet=globaldb&retryWrites=false&ssl=true"
+          }
+        },
+        {
+          "raw": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/csb-db?appName=%40agenda-live&maxIdleTimeMS=120000&replicaSet=globaldb&retryWrites=false&ssl=true",
+          "extra_data": {
+            "database": "csb-db",
+            "host": "agenda-live.mongo.cosmos.azure.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "agenda-live"
+          },
+          "secret_parts": {
+            "key": "mongodb://agenda-live:m21w7PFfRXQwfHZU1Fgx0rTX29ZBQaWMODLeAjsmyslVcMmcmy6CnLyu3byVDtdLYcCokze8lIE4KyAgSCGZxQ==@agenda-live.mongo.cosmos.azure.com:10255/csb-db?appName=%40agenda-live&maxIdleTimeMS=120000&replicaSet=globaldb&retryWrites=false&ssl=true"
+          }
+        },
+        {
+          "raw": "mongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255",
+          "extra_data": {
+            "host": "amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "amsdfasfsadfdfdfpshot"
+          },
+          "secret_parts": {
+            "key": "mongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255"
+          }
+        },
+        {
+          "raw": "mongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255/?appName=%40amssadfasdfdbsnsdfadfapshot&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true",
+          "extra_data": {
+            "host": "amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "amsdfasfsadfdfdfpshot"
+          },
+          "secret_parts": {
+            "key": "mongodb://amsdfasfsadfdfdfpshot:6xNRRsdfsdfafd9NodO8vAFFBEHidfdfdfa87QDKXdCMubACDbhfQH1g==@amssdfafdafdadbsnapshot.mongo.cosmos.azure.com:10255/?appName=%40amssadfasdfdbsnsdfadfapshot&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true"
+          }
+        },
+        {
+          "raw": "mongodb://cefapp:MdTc8Kc8DzlTE1RUl1JVDGS4zw1U1t6145sPWqeStWA50xEUKPfUCGlnk3ACkfqH6qLAwpnm9awpY1m8dg0YlQ==@cefapp.documents.azure.com:10250/?ssl=true&sslverifycertificate=false",
+          "extra_data": {
+            "host": "cefapp.documents.azure.com:10250",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "cefapp"
+          },
+          "secret_parts": {
+            "key": "mongodb://cefapp:MdTc8Kc8DzlTE1RUl1JVDGS4zw1U1t6145sPWqeStWA50xEUKPfUCGlnk3ACkfqH6qLAwpnm9awpY1m8dg0YlQ==@cefapp.documents.azure.com:10250/?ssl=true&sslverifycertificate=false"
+          }
+        },
+        {
+          "raw": "mongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894",
+          "extra_data": {
+            "database": "csb-db0230eada-2354-4c73-b3e4-8a1aaa996894",
+            "host": "csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "csb0230eada-2354-4c73-b3e4-8a1aaa996894"
+          },
+          "secret_parts": {
+            "key": "mongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894"
+          }
+        },
+        {
+          "raw": "mongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894?appName=%40csb0230eada-2354-4c73-b3e4-8a1aaa996894&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true",
+          "extra_data": {
+            "database": "csb-db0230eada-2354-4c73-b3e4-8a1aaa996894",
+            "host": "csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "csb0230eada-2354-4c73-b3e4-8a1aaa996894"
+          },
+          "secret_parts": {
+            "key": "mongodb://csb0230eada-2354-4c73-b3e4-8a1aaa996894:AiNtEyASbdXR5neJmTStMzKGItX2xvKuyEkcy65rviKD0ggZR19E1iVFIJ5ZAIY1xvvAiS5tOXsmACDbKDJIhQ==@csb0230eada-2354-4c73-b3e4-8a1aaa996894.mongo.cosmos.cloud-hostname.com:10255/csb-db0230eada-2354-4c73-b3e4-8a1aaa996894?appName=%40csb0230eada-2354-4c73-b3e4-8a1aaa996894&maxIdleTimeMS=120000&replicaSet=globaldb&retrywrites=false&ssl=true"
+          }
+        },
+        {
+          "raw": "mongodb://dave:password@localhost:27017/?authMechanism=DEFAULT&authSource=db&ssl=true",
+          "extra_data": {
+            "host": "localhost:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "dave"
+          },
+          "secret_parts": {
+            "key": "mongodb://dave:password@localhost:27017/?authMechanism=DEFAULT&authSource=db&ssl=true"
+          }
+        },
+        {
+          "raw": "mongodb://db-user:db-password@mongodb-instance:27017/db-name",
+          "extra_data": {
+            "database": "db-name",
+            "host": "mongodb-instance:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "db-user"
+          },
+          "secret_parts": {
+            "key": "mongodb://db-user:db-password@mongodb-instance:27017/db-name"
+          }
+        },
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143",
+          "extra_data": {
+            "host": "192.168.74.143",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143"
+          }
+        },
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143:27017",
+          "extra_data": {
+            "host": "192.168.74.143:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@192.168.74.143:27017"
+          }
+        },
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com",
+          "extra_data": {
+            "host": "mongodb0.example.com",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com"
+          }
+        },
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017",
+          "extra_data": {
+            "host": "mongodb0.example.com:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017"
+          }
+        },
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017,mongodb0.example.com:27017,mongodb0.example.com:27017/?authSource=admin",
+          "extra_data": {
+            "host": "mongodb0.example.com:27017,mongodb0.example.com:27017,mongodb0.example.com:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017,mongodb0.example.com:27017,mongodb0.example.com:27017/?authSource=admin"
+          }
+        },
+        {
+          "raw": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017/?authSource=admin",
+          "extra_data": {
+            "host": "mongodb0.example.com:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "myDBReader"
+          },
+          "secret_parts": {
+            "key": "mongodb://myDBReader:D1fficultP%40ssw0rd@mongodb0.example.com:27017/?authSource=admin"
+          }
+        },
+        {
+          "raw": "mongodb://prisma:risima@srv1.bu2lt.mongodb.net:27017,srv2.bu2lt.mongodb.net:27017,srv3.bu2lt.mongodb.net:27017/test?retryWrites=true&w=majority",
+          "extra_data": {
+            "database": "test",
+            "host": "srv1.bu2lt.mongodb.net:27017,srv2.bu2lt.mongodb.net:27017,srv3.bu2lt.mongodb.net:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "prisma"
+          },
+          "secret_parts": {
+            "key": "mongodb://prisma:risima@srv1.bu2lt.mongodb.net:27017,srv2.bu2lt.mongodb.net:27017,srv3.bu2lt.mongodb.net:27017/test?retryWrites=true&w=majority"
+          }
+        },
+        {
+          "raw": "mongodb://root:8b6zfr4b@fastgpt-mongo-mongodb.ns-hti44k5d.svc:27017",
+          "extra_data": {
+            "host": "fastgpt-mongo-mongodb.ns-hti44k5d.svc:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "root"
+          },
+          "secret_parts": {
+            "key": "mongodb://root:8b6zfr4b@fastgpt-mongo-mongodb.ns-hti44k5d.svc:27017"
+          }
+        },
+        {
+          "raw": "mongodb://root:randompassword@cluster0.ab1cd.mongodb.net/mydb?retryWrites=true&w=majority",
+          "extra_data": {
+            "database": "mydb",
+            "host": "cluster0.ab1cd.mongodb.net",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "root"
+          },
+          "secret_parts": {
+            "key": "mongodb://root:randompassword@cluster0.ab1cd.mongodb.net/mydb?retryWrites=true&w=majority"
+          }
+        },
+        {
+          "raw": "mongodb://root:root@192.168.74.143:27018,192.168.74.143:27019",
+          "extra_data": {
+            "host": "192.168.74.143:27018,192.168.74.143:27019",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "root"
+          },
+          "secret_parts": {
+            "key": "mongodb://root:root@192.168.74.143:27018,192.168.74.143:27019"
+          }
+        },
+        {
+          "raw": "mongodb://username:password@0.0.0.0:27017/?authSource=admin",
+          "extra_data": {
+            "host": "0.0.0.0:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@0.0.0.0:27017/?authSource=admin"
+          }
+        },
+        {
+          "raw": "mongodb://username:password@127.0.0.1:27017/?authSource=admin",
+          "extra_data": {
+            "host": "127.0.0.1:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@127.0.0.1:27017/?authSource=admin"
+          }
+        },
+        {
+          "raw": "mongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true",
+          "extra_data": {
+            "host": "host.docker.internal:27018",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true"
+          }
+        },
+        {
+          "raw": "mongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true&tlsCaFile=%2Fetc%2Fcerts%2FrootCA-cert.pem&tlsCertificateKeyFile=%2Fetc%2Fcerts%2Fclient.pem",
+          "extra_data": {
+            "host": "host.docker.internal:27018",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@host.docker.internal:27018/?authMechanism=PLAIN&tls=true&tlsCaFile=%2Fetc%2Fcerts%2FrootCA-cert.pem&tlsCertificateKeyFile=%2Fetc%2Fcerts%2Fclient.pem"
+          }
+        },
+        {
+          "raw": "mongodb://username:password@localhost:27017/?authSource=admin",
+          "extra_data": {
+            "host": "localhost:27017",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@localhost:27017/?authSource=admin"
+          }
+        },
+        {
+          "raw": "mongodb://username:password@mongodb1.example.com:27317,mongodb2.example.com,mongodb2.example.com:270/?authSource=aDifferentAuthDB&connectTimeoutMS=300000&replicaSet=mySet",
+          "extra_data": {
+            "host": "mongodb1.example.com:27317,mongodb2.example.com,mongodb2.example.com:270",
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
+            "username": "username"
+          },
+          "secret_parts": {
+            "key": "mongodb://username:password@mongodb1.example.com:27317,mongodb2.example.com,mongodb2.example.com:270/?authSource=aDifferentAuthDB&connectTimeoutMS=300000&replicaSet=mySet"
+          }
+        }
+      ]
+    }
+  ]
+}

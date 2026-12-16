@@ -1,0 +1,15 @@
+{
+  "Geocodify": [
+    {
+      "input": "geocodify = xgfu00jv0d9oz8svj9uvmuzqveuesdkfafthbxsj",
+      "results": [
+        {
+          "raw": "xgfu00jv0d9oz8svj9uvmuzqveuesdkfafthbxsj",
+          "secret_parts": {
+            "key": "xgfu00jv0d9oz8svj9uvmuzqveuesdkfafthbxsj"
+          }
+        }
+      ]
+    }
+  ]
+}

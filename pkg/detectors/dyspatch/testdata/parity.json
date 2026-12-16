@@ -1,0 +1,15 @@
+{
+  "Dyspatch": [
+    {
+      "input": "dyspatch = RLZTXG010RHW7FCSAEX72TPRJS1JU1PU0PVSWFF6HZQOUEVY5MFN",
+      "results": [
+        {
+          "raw": "RLZTXG010RHW7FCSAEX72TPRJS1JU1PU0PVSWFF6HZQOUEVY5MFN",
+          "secret_parts": {
+            "key": "RLZTXG010RHW7FCSAEX72TPRJS1JU1PU0PVSWFF6HZQOUEVY5MFN"
+          }
+        }
+      ]
+    }
+  ]
+}

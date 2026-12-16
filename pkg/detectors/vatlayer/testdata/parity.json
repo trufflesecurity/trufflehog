@@ -1,0 +1,15 @@
+{
+  "VatLayer": [
+    {
+      "input": "vatlayer = uj05sglnibecnutz4ky665kpjcqgyara",
+      "results": [
+        {
+          "raw": "uj05sglnibecnutz4ky665kpjcqgyara",
+          "secret_parts": {
+            "key": "uj05sglnibecnutz4ky665kpjcqgyara"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "Brandfetch/v2": [
+    {
+      "input": "brandfetch = 0mWrufake4X1dRfake0mxS+E48ofakesTlyl55raNOs=",
+      "results": [
+        {
+          "raw": "0mWrufake4X1dRfake0mxS+E48ofakesTlyl55raNOs=",
+          "extra_data": {
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "0mWrufake4X1dRfake0mxS+E48ofakesTlyl55raNOs="
+          }
+        }
+      ]
+    },
+    {
+      "input": "brandfetch = 0mWrufake4X1dRfake0mxS+E48ofakesTlyl55rfake=",
+      "results": [
+        {
+          "raw": "0mWrufake4X1dRfake0mxS+E48ofakesTlyl55rfake=",
+          "extra_data": {
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "0mWrufake4X1dRfake0mxS+E48ofakesTlyl55rfake="
+          }
+        }
+      ]
+    },
+    {
+      "input": "brandfetch = ZUfake+eKo3qNxLDfake/6vqjOtr4fa6u5wShfakes8=",
+      "results": [
+        {
+          "raw": "ZUfake+eKo3qNxLDfake/6vqjOtr4fa6u5wShfakes8=",
+          "extra_data": {
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "ZUfake+eKo3qNxLDfake/6vqjOtr4fa6u5wShfakes8="
+          }
+        }
+      ]
+    },
+    {
+      "input": "brandfetch = msCwufakeod43s2ad/D0em/LbIBpZqFAKE9P+H3UTno=",
+      "results": [
+        {
+          "raw": "msCwufakeod43s2ad/D0em/LbIBpZqFAKE9P+H3UTno=",
+          "extra_data": {
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "msCwufakeod43s2ad/D0em/LbIBpZqFAKE9P+H3UTno="
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\nbrandfetch credentials: ZUfake+eKo3qNxLDfake/6vqjOtr4fa6u5wShfakes8=\nZUfake+eKo3qNxLDfake/6vqjOtr4fa6u5wShfakes8=\nvalid pattern - assignment format\nBRANDFETCH_API_KEY=msCwufakeod43s2ad/D0em/LbIBpZqFAKE9P+H3UTno=\nmsCwufakeod43s2ad/D0em/LbIBpZqFAKE9P+H3UTno=\nvalid pattern - complex\n\n\t\t\tfunc main() {\n\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\tif err != nil {\n\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\treturn\n\t\t\t\t}\n\t\t\t\t\n\t\t\t\tbrandfetchAPIKey := \"0mWrufake4X1dRfake0mxS+E48ofakesTlyl55raNOs=\"\n\t\t\t\treq.Header.Set(\"x-api-key\", brandfetchAPIKey) // brandfetch secret\n\n\t\t\t\t// Perform the request\n\t\t\t\tclient := &http.Client{}\n\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\n\t\t\t\t// Check response status\n\t\t\t\tif resp.StatusCode == http.StatusOK {\n\t\t\t\t\tfmt.Println(\"Request successful!\")\n\t\t\t\t} else {\n\t\t\t\t\tfmt.Println(\"Request failed with status:\", resp.Status)\n\t\t\t\t}\n\t\t\t}\n\t\t\t\n0mWrufake4X1dRfake0mxS+E48ofakesTlyl55raNOs=\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{uSiXZ-NMpDW-ZJQFSN-5wkT7SqQ8-mDbr9K2pl}</id>\n  \t\t\t\t\t<secret>{brandfetch AQAAABAAA 0mWrufake4X1dRfake0mxS+E48ofakesTlyl55rfake=}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\n0mWrufake4X1dRfake0mxS+E48ofakesTlyl55rfake=\ninvalid pattern - wrong length\nbrandfetch credentials: yUeIqnFwILOIlEPyBt+=JOAdwfQ7sD2uHOAdwf2U\ninvalid pattern - invalid characters\nbrandfetch credentials: yUeIqnFwILOIlEPyBt+=JOAdwfQ7sD2uHOAdwf2U[qy]UeIqnFwILOIlEPyBtJ^fakes=\ninvalid pattern\n\n\t\t\t\tfunc main() {\n\t\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\t\tif err != nil {\n\t\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\t\treturn\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t\tbrandfetchAPIKey := \"yUeIqnFwILOIlEPyBt+=JOAdwfQ7sD2uHOAdwf2U[qy]UeIqnFwILOIlEPyBtJ^\"\n\t\t\t\t\treq.Header.Set(\"x-api-key\", brandfetchAPIKey) // brandfetch secret\n\n\t\t\t\t\t// Perform the request\n\t\t\t\t\tclient := &http.Client{}\n\t\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\t\t\t\t}\n\t\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "0mWrufake4X1dRfake0mxS+E48ofakesTlyl55raNOs=",
+          "extra_data": {
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "0mWrufake4X1dRfake0mxS+E48ofakesTlyl55raNOs="
+          }
+        },
+        {
+          "raw": "0mWrufake4X1dRfake0mxS+E48ofakesTlyl55rfake=",
+          "extra_data": {
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "0mWrufake4X1dRfake0mxS+E48ofakesTlyl55rfake="
+          }
+        },
+        {
+          "raw": "ZUfake+eKo3qNxLDfake/6vqjOtr4fa6u5wShfakes8=",
+          "extra_data": {
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "ZUfake+eKo3qNxLDfake/6vqjOtr4fa6u5wShfakes8="
+          }
+        },
+        {
+          "raw": "msCwufakeod43s2ad/D0em/LbIBpZqFAKE9P+H3UTno=",
+          "extra_data": {
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "msCwufakeod43s2ad/D0em/LbIBpZqFAKE9P+H3UTno="
+          }
+        }
+      ]
+    }
+  ]
+}

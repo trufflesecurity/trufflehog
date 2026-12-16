@@ -19,6 +19,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	client = common.SaneHttpClient()
@@ -80,4 +81,52 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Verifier is a service used to verify the authenticity of a credential. The tokens can be used to validate user identities."
+}
+
+// Detect finds Verifier secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
+
+	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
+
+	uniqueEmailMatches := make(map[string]struct{})
+	for _, match := range emailPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueEmailMatches[strings.TrimSpace(match[1])] = struct{}{}
+	}
+
+	for _, match := range matches {
+		resMatch := strings.TrimSpace(match[1])
+
+		for emailMatch := range uniqueEmailMatches {
+			s1 := detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_Verifier,
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:         map[string]string{"key": resMatch},
+				VerificationContext: map[string]string{"emailMatch": emailMatch},
+			}
+
+			candidates = append(candidates, s1)
+		}
+	}
+	return candidates, nil
+}
+
+// Verify checks whether a Verifier candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	emailMatch := candidate.VerificationContext["emailMatch"]
+	var verification detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://verifier.meetchopra.com/verify/%s?token=%s", emailMatch, resMatch), nil)
+	if err != nil {
+		return verification, err
+	}
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			verification.Verified = true
+		}
+	}
+	return verification, nil
 }

@@ -1,0 +1,15 @@
+{
+  "MailJetSMS": [
+    {
+      "input": "mailjet = EGeBEbLBwAdeY9ectt6hwNKAu2rUEeBw",
+      "results": [
+        {
+          "raw": "EGeBEbLBwAdeY9ectt6hwNKAu2rUEeBw",
+          "secret_parts": {
+            "key": "EGeBEbLBwAdeY9ectt6hwNKAu2rUEeBw"
+          }
+        }
+      ]
+    }
+  ]
+}

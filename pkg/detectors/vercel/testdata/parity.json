@@ -1,0 +1,15 @@
+{
+  "Vercel": [
+    {
+      "input": "vercel = gGP4GJRR3TOpU7wzTY9UiSTQ",
+      "results": [
+        {
+          "raw": "gGP4GJRR3TOpU7wzTY9UiSTQ",
+          "secret_parts": {
+            "key": "gGP4GJRR3TOpU7wzTY9UiSTQ"
+          }
+        }
+      ]
+    }
+  ]
+}

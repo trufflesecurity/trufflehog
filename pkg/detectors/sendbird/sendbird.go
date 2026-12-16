@@ -40,9 +40,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"sendbird"}
 }
 
-// FromData will find and optionally verify Sendbird secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Sendbird secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	appIdMatches := appIdPat.FindAllStringSubmatch(dataStr, -1)
@@ -53,59 +55,65 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, match := range matches {
 			resMatch := strings.TrimSpace(match[1])
 
-			s1 := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_Sendbird,
-				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
+			s1 := detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_Sendbird,
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:         map[string]string{"key": resMatch},
+				VerificationContext: map[string]string{"resAppIdMatch": resAppIdMatch},
 			}
 			s1.ExtraData = map[string]string{
 				"rotation_guide": "https://howtorotate.com/docs/tutorials/sendbird/",
 			}
 
-			if verify {
-				req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://api-%s.sendbird.com/v3/users", resAppIdMatch), nil)
-				if err != nil {
-					continue
-				}
-				req.Header.Add("Api-Token", resMatch)
-
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					} else if res.StatusCode == 400 { // Sendbird returns 400 for all errors
-						var userResp userResp
-						err := json.NewDecoder(res.Body).Decode(&userResp)
-						if err != nil {
-							err = fmt.Errorf("error decoding json response body: %w", err)
-							s1.SetVerificationError(err, resMatch)
-						} else if userResp.Code != 400401 {
-							// https://sendbird.com/docs/chat/platform-api/v3/error-codes
-							// Sendbird always includes its own error codes with 400 responses
-							// 400401 (InvalidApiToken) is the only one that indicates a bad token
-							err = fmt.Errorf("unexpected response code: %d", userResp.Code)
-							s1.SetVerificationError(err, resMatch)
-						}
-					} else {
-						err = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
-						s1.SetVerificationError(err, resMatch)
-					}
-				} else {
-					s1.SetVerificationError(err, resMatch)
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Sendbird candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resAppIdMatch := candidate.VerificationContext["resAppIdMatch"]
+	resMatch := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://api-%s.sendbird.com/v3/users", resAppIdMatch), nil)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	req.Header.Add("Api-Token", resMatch)
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			verification.Verified = true
+		} else if res.StatusCode == 400 { // Sendbird returns 400 for all errors
+			var userResp userResp
+			err := json.NewDecoder(res.Body).Decode(&userResp)
+			if err != nil {
+				err = fmt.Errorf("error decoding json response body: %w", err)
+				verification.VerificationError = err
+			} else if userResp.Code != 400401 {
+				// https://sendbird.com/docs/chat/platform-api/v3/error-codes
+				// Sendbird always includes its own error codes with 400 responses
+				// 400401 (InvalidApiToken) is the only one that indicates a bad token
+				err = fmt.Errorf("unexpected response code: %d", userResp.Code)
+				verification.VerificationError = err
+			}
+		} else {
+			err = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
+			verification.VerificationError = err
+		}
+	} else {
+		verification.VerificationError = err
+	}
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

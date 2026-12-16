@@ -34,9 +34,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"xai-"}
 }
 
-// FromData will find and optionally verify Xai secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Xai secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	keyMatches := make(map[string]struct{})
 	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
@@ -44,28 +45,32 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for match := range keyMatches {
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_XAI,
-			Raw:          []byte(match),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": match},
 		}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			isVerified, extraData, verificationErr := verifyMatch(ctx, client, match)
-			s1.Verified = isVerified
-			s1.ExtraData = extraData
-			s1.SetVerificationError(verificationErr, match)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify checks whether a Xai candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	match := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, extraData, verificationErr := verifyMatch(ctx, client, match)
+	verification.Verified = isVerified
+	verification.ExtraData = extraData
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, apiKey string) (bool, map[string]string, error) {

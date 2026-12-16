@@ -34,38 +34,33 @@ func (s Scanner) Keywords() []string {
 	return []string{"deepseek"}
 }
 
-// FromData will find and optionally verify DeepSeek secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
-
+// Detect finds unique DeepSeek keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	uniqueMatches := make(map[string]struct{})
-	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, match := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		uniqueMatches[match[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueMatches))
 	for token := range uniqueMatches {
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_DeepSeek,
-			Raw:          []byte(token),
 			SecretParts:  map[string]string{"key": token},
-		}
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+		})
+	}
+	return candidates, nil
+}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			verified, extraData, verificationErr := verifyToken(ctx, client, token)
-			s1.Verified = verified
-			s1.ExtraData = extraData
-			s1.SetVerificationError(verificationErr)
-		}
-
-		results = append(results, s1)
+// Verify checks a DeepSeek key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
 	}
 
-	return
+	verified, extraData, err := verifyToken(ctx, client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: verified, ExtraData: extraData, VerificationError: err}, nil
 }
 
 func verifyToken(ctx context.Context, client *http.Client, token string) (bool, map[string]string, error) {

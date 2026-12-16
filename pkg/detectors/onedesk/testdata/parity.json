@@ -1,0 +1,32 @@
+{
+  "Onedesk": [
+    {
+      "input": "onedesk = testuser1005@example.com",
+      "results": [
+        {
+          "raw": "testuser1005@example.com",
+          "secret_parts": {
+            "key": "testuser1005@example.com"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nabc123!@#^()def456GHijk$% / testuser1005@example.com\nabcde/testing@go\nvalid pattern\nonedesk: %s\ntestuser1005@example.com\ninvalid pattern\nonedesk: %s\nkeywords '%v' not matched by: %s\nerror = %v\nexpected %d results, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "testuser1005@example.com",
+          "secret_parts": {
+            "key": "testuser1005@example.com"
+          }
+        },
+        {
+          "raw": "testuser1005@example.com",
+          "secret_parts": {
+            "key": "testuser1005@example.com"
+          }
+        }
+      ]
+    }
+  ]
+}

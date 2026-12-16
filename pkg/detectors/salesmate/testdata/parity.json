@@ -1,0 +1,15 @@
+{
+  "Salesmate": [
+    {
+      "input": "salesmate = 398A3699-a4ae-5e7d-ae08-48ef223f1c45",
+      "results": [
+        {
+          "raw": "398A3699-a4ae-5e7d-ae08-48ef223f1c45",
+          "secret_parts": {
+            "key": "398A3699-a4ae-5e7d-ae08-48ef223f1c45"
+          }
+        }
+      ]
+    }
+  ]
+}

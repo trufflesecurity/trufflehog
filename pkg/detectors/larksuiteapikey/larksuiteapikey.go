@@ -37,9 +37,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"lark", "larksuite", "cli_"}
 }
 
-// FromData will find and optionally verify larksuite secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds larksuite secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	// find for app id + secrets
 	idMatches := make(map[string]struct{})
@@ -56,31 +58,36 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			resMatch := strings.TrimSpace(appId)
 			resSecretMatch := strings.TrimSpace(appSecret)
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_LarkSuiteApiKey,
-				Raw:          []byte(resMatch),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"key":    resMatch,
 					"secret": resSecretMatch,
 				},
-				RawV2: []byte(resMatch + resSecretMatch),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "secret"}},
 			}
 
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-				isVerified, verificationErr := verifyCredentials(ctx, client, resMatch, resSecretMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resMatch)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a larksuite secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	resSecretMatch := candidate.SecretParts["secret"]
+	var result detectors.VerificationResult
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	isVerified, verificationErr := verifyCredentials(ctx, client, resMatch, resSecretMatch)
+	result.Verified = isVerified
+	result.VerificationError = verificationErr
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

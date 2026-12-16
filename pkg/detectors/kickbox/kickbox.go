@@ -30,39 +30,45 @@ func (s Scanner) Keywords() []string {
 	return []string{"kickbox"}
 }
 
-// FromData will find and optionally verify Kickbox secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Kickbox secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Kickbox,
-			Raw:          []byte(resMatch),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": resMatch},
 		}
 
-		if verify {
-			req, err := http.NewRequestWithContext(ctx, "GET", "https://api.kickbox.com/v2/verify?email=kickbox@example.com&apikey="+resMatch, nil)
-			if err != nil {
-				continue
-			}
-			res, err := client.Do(req)
-			if err == nil {
-				defer func() { _ = res.Body.Close() }()
-				if res.StatusCode >= 200 && res.StatusCode < 300 {
-					s1.Verified = true
-				}
-			}
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Kickbox secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	var result detectors.VerificationResult
+
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.kickbox.com/v2/verify?email=kickbox@example.com&apikey="+resMatch, nil)
+	if err != nil {
+		return result, nil
+	}
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			result.Verified = true
+		}
+	}
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

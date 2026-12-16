@@ -1,0 +1,43 @@
+{
+  "APITemplate": [
+    {
+      "input": "apitemplate = EeOPHL7PyBlUk0qkJX72sDtdNL3WLdpxg1czllR",
+      "results": [
+        {
+          "raw": "EeOPHL7PyBlUk0qkJX72sDtdNL3WLdpxg1czllR",
+          "secret_parts": {
+            "key": "EeOPHL7PyBlUk0qkJX72sDtdNL3WLdpxg1czllR"
+          }
+        }
+      ]
+    },
+    {
+      "input": "apitemplate = oVqX8yfzlUtzudNnvlWKNI4pNKTKTwlaKmxlcX5",
+      "results": [
+        {
+          "raw": "oVqX8yfzlUtzudNnvlWKNI4pNKTKTwlaKmxlcX5",
+          "secret_parts": {
+            "key": "oVqX8yfzlUtzudNnvlWKNI4pNKTKTwlaKmxlcX5"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\tfunc validateKey() bool {\n\t\t\t\t\tapiTemplate := \"EeOPHL7PyBlUk0qkJX72sDtdNL3WLdpxg1czllR\"\n\n\t\t\t\t\t// isActive check if the key is active or not\n\t\t\t\t\treturn isActive(apiTemplate)\n\t\t\t\t}\nEeOPHL7PyBlUk0qkJX72sDtdNL3WLdpxg1czllR\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{apitemplate}</id>\n  \t\t\t\t\t<secret>{AQAAABAAA oVqX8yfzlUtzudNnvlWKNI4pNKTKTwlaKmxlcX5}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\noVqX8yfzlUtzudNnvlWKNI4pNKTKTwlaKmxlcX5\ninvalid pattern\n\n\t\t\t\tfunc validateKey() bool {\n\t\t\t\t\tapiTemplate := \"EeOPHL7PyBlUk0qkJAX72sDtdNL3WLdpxg1czllR\"\n\n\t\t\t\t\t// isActive check if the key is active or not\n\t\t\t\t\treturn isActive(apiTemplate)\n\t\t\t\t}\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "EeOPHL7PyBlUk0qkJX72sDtdNL3WLdpxg1czllR",
+          "secret_parts": {
+            "key": "EeOPHL7PyBlUk0qkJX72sDtdNL3WLdpxg1czllR"
+          }
+        },
+        {
+          "raw": "oVqX8yfzlUtzudNnvlWKNI4pNKTKTwlaKmxlcX5",
+          "secret_parts": {
+            "key": "oVqX8yfzlUtzudNnvlWKNI4pNKTKTwlaKmxlcX5"
+          }
+        }
+      ]
+    }
+  ]
+}

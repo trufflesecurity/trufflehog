@@ -1,0 +1,18 @@
+{
+  "Unkey": [
+    {
+      "input": "unkey_111thX6Lunkeyv1ZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE18n8B8",
+      "results": [
+        {
+          "raw": "unkey_111thX6Lunkeyv1ZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE18n8B8",
+          "extra_data": {
+            "rotation_guide": "https://www.unkey.com/docs/security/root-keys"
+          },
+          "secret_parts": {
+            "key": "unkey_111thX6Lunkeyv1ZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE18n8B8"
+          }
+        }
+      ]
+    }
+  ]
+}

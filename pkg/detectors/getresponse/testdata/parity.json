@@ -1,0 +1,15 @@
+{
+  "Getresponse": [
+    {
+      "input": "getresponse = d5ru70ibb2c63a1z7vh5l6b9ou8rot29",
+      "results": [
+        {
+          "raw": "d5ru70ibb2c63a1z7vh5l6b9ou8rot29",
+          "secret_parts": {
+            "key": "d5ru70ibb2c63a1z7vh5l6b9ou8rot29"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "PlanetScaleDb": [
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\n82mygyuh2y23aw1k8lzv\n8?mygyuh2y23aw1k8lzv\npscale_pw_iAhKQKjU8nUrHagaygAubhM6x0LTaBz6kOyqx9AIS6V\npscale_pw_iAhKQKjU8nUrHaga?gAubhM6x0LTaBz6kOyqx9AIS6V\ngcp.connect.psdb.cloud\ngcp?connect.psdb.cloud\nplanetscaledb\nvalid pattern - with keyword planetscaledb\n%s token - '%s'\n%s token - '%s'\n%s token - '%s'\n\ninvalid pattern\n%s token - '%s'\n%s token - '%s'\n%s token - '%s'\n\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "gcp.connect.psdb.cloud\t82mygyuh2y23aw1k8lzv\tpscale_pw_iAhKQKjU8nUrHagaygAubhM6x0LTaBz6kOyqx9AIS6V",
+          "secret_parts": {
+            "host": "gcp.connect.psdb.cloud",
+            "password": "pscale_pw_iAhKQKjU8nUrHagaygAubhM6x0LTaBz6kOyqx9AIS6V",
+            "username": "82mygyuh2y23aw1k8lzv"
+          }
+        }
+      ]
+    }
+  ]
+}

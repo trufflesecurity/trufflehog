@@ -1,0 +1,15 @@
+{
+  "SupabaseToken": [
+    {
+      "input": "sbp_6corwd8ltv0m2hx5av0bqswrldi43hk8qdtnxcs7",
+      "results": [
+        {
+          "raw": "sbp_6corwd8ltv0m2hx5av0bqswrldi43hk8qdtnxcs7",
+          "secret_parts": {
+            "key": "sbp_6corwd8ltv0m2hx5av0bqswrldi43hk8qdtnxcs7"
+          }
+        }
+      ]
+    }
+  ]
+}

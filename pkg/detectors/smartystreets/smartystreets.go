@@ -34,9 +34,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"smartystreets"}
 }
 
-// FromData will find and optionally verify SmartyStreets secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds SmartyStreets secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
 
@@ -47,31 +49,37 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 			resIdMatch := strings.TrimSpace(idMatch[1])
 
-			s1 := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_SmartyStreets,
-				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
+			s1 := detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_SmartyStreets,
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:         map[string]string{"key": resMatch},
+				VerificationContext: map[string]string{"resIdMatch": resIdMatch},
 			}
 
-			if verify {
-				req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://us-zipcode.api.smartystreets.com/lookup?auth-id=%s&auth-token=%s&state=CA&zipcode=94035", resIdMatch, resMatch), nil)
-				if err != nil {
-					continue
-				}
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					}
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a SmartyStreets candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resIdMatch := candidate.VerificationContext["resIdMatch"]
+	resMatch := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://us-zipcode.api.smartystreets.com/lookup?auth-id=%s&auth-token=%s&state=CA&zipcode=94035", resIdMatch, resMatch), nil)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			verification.Verified = true
+		}
+	}
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

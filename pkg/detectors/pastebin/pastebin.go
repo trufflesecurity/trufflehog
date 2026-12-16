@@ -33,67 +33,74 @@ func (s Scanner) Keywords() []string {
 	return []string{"pastebin"}
 }
 
-// FromData will find and optionally verify Pastebin secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Pastebin,
-			Raw:          []byte(resMatch),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": resMatch},
 		}
 
-		if verify {
-			body := &bytes.Buffer{}
-			writer := multipart.NewWriter(body)
-			fw, err := writer.CreateFormField("api_dev_key")
-			if err != nil {
-				continue
-			}
-			_, err = io.Copy(fw, strings.NewReader(resMatch))
-			if err != nil {
-				continue
-			}
-			fw, err = writer.CreateFormField("api_paste_code")
-			if err != nil {
-				continue
-			}
-			_, err = io.Copy(fw, strings.NewReader("test"))
-			if err != nil {
-				continue
-			}
-			fw, err = writer.CreateFormField("api_option")
-			if err != nil {
-				continue
-			}
-			_, err = io.Copy(fw, strings.NewReader("paste"))
-			if err != nil {
-				continue
-			}
-			_ = writer.Close()
-			req, err := http.NewRequestWithContext(ctx, "POST", "https://pastebin.com/api/api_post.php", bytes.NewReader(body.Bytes()))
-			if err != nil {
-				continue
-			}
-			req.Header.Add("Content-Type", writer.FormDataContentType())
-			res, err := client.Do(req)
-			if err == nil {
-				defer func() { _ = res.Body.Close() }()
-				if res.StatusCode >= 200 && res.StatusCode < 300 {
-					s1.Verified = true
-				}
-			}
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	resMatch := candidate.SecretParts["key"]
+
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+	fw, err := writer.CreateFormField("api_dev_key")
+	if err != nil {
+		return s1, err
+	}
+	_, err = io.Copy(fw, strings.NewReader(resMatch))
+	if err != nil {
+		return s1, err
+	}
+	fw, err = writer.CreateFormField("api_paste_code")
+	if err != nil {
+		return s1, err
+	}
+	_, err = io.Copy(fw, strings.NewReader("test"))
+	if err != nil {
+		return s1, err
+	}
+	fw, err = writer.CreateFormField("api_option")
+	if err != nil {
+		return s1, err
+	}
+	_, err = io.Copy(fw, strings.NewReader("paste"))
+	if err != nil {
+		return s1, err
+	}
+	_ = writer.Close()
+	req, err := http.NewRequestWithContext(ctx, "POST", "https://pastebin.com/api/api_post.php", bytes.NewReader(body.Bytes()))
+	if err != nil {
+		return s1, err
+	}
+	req.Header.Add("Content-Type", writer.FormDataContentType())
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			s1.Verified = true
+		}
+	}
+
+	return s1, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

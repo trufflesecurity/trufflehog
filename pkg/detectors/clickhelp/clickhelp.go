@@ -19,6 +19,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	client = common.SaneHttpClient()
@@ -116,4 +117,60 @@ func verifyClickHelp(ctx context.Context, client *http.Client, portalLink, email
 	default:
 		return false, fmt.Errorf("unexpected status code: %d", resp.StatusCode)
 	}
+}
+
+// Detect finds ClickHelp secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
+
+	var uniquePortalLinks, uniqueEmails, uniqueAPIKeys = make(map[string]struct{}), make(map[string]struct{}), make(map[string]struct{})
+
+	for _, match := range portalPat.FindAllStringSubmatch(dataStr, -1) {
+		uniquePortalLinks[match[1]] = struct{}{}
+	}
+
+	for _, match := range emailPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueEmails[match[1]] = struct{}{}
+	}
+
+	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueAPIKeys[match[1]] = struct{}{}
+	}
+
+	for portalLink := range uniquePortalLinks {
+		for email := range uniqueEmails {
+			for apiKey := range uniqueAPIKeys {
+				s1 := detectors.Candidate{
+					DetectorType: detector_typepb.DetectorType_ClickHelp,
+					RawSpec:      detectors.RawSpec{Keys: []string{"url"}},
+					SecretParts: map[string]string{
+						"url":   portalLink,
+						"email": email,
+					},
+					RawV2Spec: &detectors.RawSpec{Keys: []string{"url", "email"}},
+					// The API key is not a secret part, so it rides along for Verify.
+					VerificationContext: map[string]string{"api_key": apiKey},
+					PrimarySecret:       apiKey, // line number will point to api key
+				}
+
+				candidates = append(candidates, s1)
+			}
+		}
+	}
+
+	return candidates, nil
+}
+
+// Verify checks a ClickHelp secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	portalLink := candidate.SecretParts["url"]
+	email := candidate.SecretParts["email"]
+	apiKey := candidate.VerificationContext["api_key"]
+	var result detectors.VerificationResult
+	isVerified, verificationErr := verifyClickHelp(ctx, client, portalLink, email, apiKey)
+	result.Verified = isVerified
+	result.VerificationError = verificationErr
+	return result, nil
 }

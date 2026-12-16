@@ -1,0 +1,60 @@
+{
+  "DigitalOceanV2": [
+    {
+      "input": "doo_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d",
+      "results": [
+        {
+          "raw": "doo_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d",
+          "secret_parts": {
+            "key": "doo_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d"
+          }
+        }
+      ]
+    },
+    {
+      "input": "dop_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d",
+      "results": [
+        {
+          "raw": "dop_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d",
+          "secret_parts": {
+            "key": "dop_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d"
+          }
+        }
+      ]
+    },
+    {
+      "input": "dor_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d",
+      "results": [
+        {
+          "raw": "dor_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d",
+          "secret_parts": {
+            "key": "dor_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tauth_type: \"API-Key\"\n\t\t\tin: \"Path\"\n\t\t\tdigitalocean_secret1: \"doo_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d\"\n\t\t\tdigitalocean_secret2: \"dop_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d\"\n\t\t\tdigitalocean_secret3: \"dor_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d\"\n\t\t\tbase_url: \"https://api.example.com/v1/example?refresh_token=$digitalocean_secret1\"\n\t\t\tresponse_code: 200\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t",
+      "results": [
+        {
+          "raw": "doo_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d",
+          "secret_parts": {
+            "key": "doo_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d"
+          }
+        },
+        {
+          "raw": "dop_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d",
+          "secret_parts": {
+            "key": "dop_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d"
+          }
+        },
+        {
+          "raw": "dor_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d",
+          "secret_parts": {
+            "key": "dor_v1_997deb722a2cf8f14a2eef30e41ed96e08268603b7877a595504e4367ca58e3d"
+          }
+        }
+      ]
+    }
+  ]
+}

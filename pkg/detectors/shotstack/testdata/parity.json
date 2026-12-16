@@ -1,0 +1,15 @@
+{
+  "Shotstack": [
+    {
+      "input": "shotstack = 3gGdjBjen4jcmMPJa2RJfg5suw47SHihtAznQd4X",
+      "results": [
+        {
+          "raw": "3gGdjBjen4jcmMPJa2RJfg5suw47SHihtAznQd4X",
+          "secret_parts": {
+            "key": "3gGdjBjen4jcmMPJa2RJfg5suw47SHihtAznQd4X"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,7 @@ package signable
 
 import (
 	"context"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"testing"
 )
 
@@ -123,7 +124,7 @@ void&nbsp;</td><td class="memItemRight" valign="bottom"><b>constraints</b> ()</t
 		t.Run(test.name, func(t *testing.T) {
 			s := Scanner{}
 
-			results, err := s.FromData(context.Background(), false, []byte(test.data))
+			results, err := detectors.DetectAndVerify(context.Background(), s, false, []byte(test.data))
 			if err != nil {
 				t.Errorf("Signable.FromData() error = %v", err)
 				return

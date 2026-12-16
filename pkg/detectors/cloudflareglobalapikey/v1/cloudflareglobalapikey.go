@@ -37,9 +37,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"cloudflare"}
 }
 
-// FromData will find and optionally verify CloudflareGlobalApiKey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds CloudflareGlobalApiKey secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	apiKeyMatches := apiKeyPat.FindAllStringSubmatch(dataStr, -1)
 
@@ -52,28 +54,33 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		apiKeyRes := strings.TrimSpace(apiKeyMatch[1])
 
 		for emailMatch := range uniqueEmailMatches {
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_CloudflareGlobalApiKey,
 				Redacted:     emailMatch,
-				Raw:          []byte(apiKeyRes),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"key":   apiKeyRes,
 					"email": emailMatch,
 				},
-				RawV2: []byte(apiKeyRes + emailMatch),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "email"}},
 			}
 
-			if verify {
-				isVerified, verificationErr := cfglobalapikey.VerifyGlobalAPIKey(ctx, client, apiKeyRes, emailMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, apiKeyRes)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a CloudflareGlobalApiKey secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	apiKeyRes := candidate.SecretParts["key"]
+	emailMatch := candidate.SecretParts["email"]
+	var result detectors.VerificationResult
+	isVerified, verificationErr := cfglobalapikey.VerifyGlobalAPIKey(ctx, client, apiKeyRes, emailMatch)
+	result.Verified = isVerified
+	result.VerificationError = verificationErr
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

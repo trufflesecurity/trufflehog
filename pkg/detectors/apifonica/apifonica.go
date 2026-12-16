@@ -34,9 +34,9 @@ func (s Scanner) Keywords() []string {
 	return []string{"apifonica"}
 }
 
-// FromData will find and optionally verify Apifonica secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every Apifonica key in the input with every token.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var uniqueKeys, uniqueTokens = make(map[string]struct{}), make(map[string]struct{})
 
@@ -48,30 +48,29 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueTokens[matches[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueKeys)*len(uniqueTokens))
 	for key := range uniqueKeys {
 		for token := range uniqueTokens {
-			s1 := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_ApiFonica,
-				Raw:          []byte(key),
-				SecretParts:  map[string]string{"key": key},
-			}
-
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-
-				isVerified, verificationErr := verifyApifonicaSecret(ctx, client, key, token)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_ApiFonica,
+				SecretParts:         map[string]string{"key": key},
+				VerificationContext: map[string]string{"token": token},
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks an Apifonica key and token pair against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, err := verifyApifonicaSecret(ctx, client, candidate.SecretParts["key"], candidate.VerificationContext["token"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyApifonicaSecret(ctx context.Context, client *http.Client, key string, token string) (bool, error) {

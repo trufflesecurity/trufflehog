@@ -37,49 +37,57 @@ func (s Scanner) Keywords() []string {
 	return []string{"onelogin"}
 }
 
-// FromData will find and optionally verify Onelogin secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	for _, clientID := range oauthClientIDPat.FindAllStringSubmatch(dataStr, -1) {
 		for _, clientSecret := range oauthClientSecretPat.FindAllStringSubmatch(dataStr, -1) {
 
-			result := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_OneLogin,
-				Raw:          []byte(clientID[1]),
+				RawSpec:      detectors.RawSpec{Keys: []string{"client_id"}},
 				SecretParts: map[string]string{
 					"client_id":     clientID[1],
 					"client_secret": clientSecret[1],
 				},
-				RawV2:    []byte(fmt.Sprintf("%s:%s", clientID[1], clientSecret[1])),
-				Redacted: clientID[1],
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"client_id", "client_secret"}, Delimiter: ":"},
+				Redacted:  clientID[1],
 			}
 
-			if verify {
-				for _, domain := range apiDomains {
-					tokenURL := fmt.Sprintf("https://%s/auth/oauth2/v2/token", domain)
-					req, err := http.NewRequestWithContext(ctx, "POST", tokenURL, strings.NewReader(`{"grant_type":"client_credentials"}`))
-					if err != nil {
-						continue
-					}
-					req.Header.Add("Authorization", fmt.Sprintf("client_id:%s, client_secret:%s", clientID[1], clientSecret[1]))
-					req.Header.Add("Content-Type", "application/json; charset=utf-8")
-					res, err := client.Do(req)
-					if err == nil {
-						_ = res.Body.Close() // The request body is unused.
-
-						if res.StatusCode >= 200 && res.StatusCode < 300 {
-							result.Verified = true
-						}
-					}
-				}
-			}
-
-			results = append(results, result)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	clientID := candidate.SecretParts["client_id"]
+	clientSecret := candidate.SecretParts["client_secret"]
+
+	for _, domain := range apiDomains {
+		tokenURL := fmt.Sprintf("https://%s/auth/oauth2/v2/token", domain)
+		req, err := http.NewRequestWithContext(ctx, "POST", tokenURL, strings.NewReader(`{"grant_type":"client_credentials"}`))
+		if err != nil {
+			continue
+		}
+		req.Header.Add("Authorization", fmt.Sprintf("client_id:%s, client_secret:%s", clientID, clientSecret))
+		req.Header.Add("Content-Type", "application/json; charset=utf-8")
+		res, err := client.Do(req)
+		if err == nil {
+			_ = res.Body.Close() // The request body is unused.
+
+			if res.StatusCode >= 200 && res.StatusCode < 300 {
+				s1.Verified = true
+			}
+		}
+	}
+
+	return s1, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

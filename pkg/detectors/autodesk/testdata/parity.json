@@ -1,0 +1,67 @@
+{
+  "Autodesk": [
+    {
+      "input": "\n\t\t\t\t[INFO] Sending request to the API\n\t\t\t\t[DEBUG] Using autodesk Key=2j8Rl67MjoMruYfyIBgGzy2pxcxIQfet\n\t\t\t\t[DEBUG] Using autodesk Secret=rHfzZhsSRruLM3Fn\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t",
+      "results": [
+        {
+          "raw": "2j8Rl67MjoMruYfyIBgGzy2pxcxIQfet",
+          "raw_v2": "2j8Rl67MjoMruYfyIBgGzy2pxcxIQfetrHfzZhsSRruLM3Fn",
+          "secret_parts": {
+            "key": "2j8Rl67MjoMruYfyIBgGzy2pxcxIQfet",
+            "secret": "rHfzZhsSRruLM3Fn"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{autodesk 0xjHuuRZc8n0YS6MGd8e3OakAySlK27q}</id>\n  \t\t\t\t\t<secret>{autodesk AQAAABAAA 0TvJm15Ew8KADWTN}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t",
+      "results": [
+        {
+          "raw": "0xjHuuRZc8n0YS6MGd8e3OakAySlK27q",
+          "raw_v2": "0xjHuuRZc8n0YS6MGd8e3OakAySlK27q0TvJm15Ew8KADWTN",
+          "secret_parts": {
+            "key": "0xjHuuRZc8n0YS6MGd8e3OakAySlK27q",
+            "secret": "0TvJm15Ew8KADWTN"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\t[INFO] Sending request to the API\n\t\t\t\t[DEBUG] Using autodesk Key=2j8Rl67MjoMruYfyIBgGzy2pxcxIQfet\n\t\t\t\t[DEBUG] Using autodesk Secret=rHfzZhsSRruLM3Fn\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\n2j8Rl67MjoMruYfyIBgGzy2pxcxIQfetrHfzZhsSRruLM3Fn\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{autodesk 0xjHuuRZc8n0YS6MGd8e3OakAySlK27q}</id>\n  \t\t\t\t\t<secret>{autodesk AQAAABAAA 0TvJm15Ew8KADWTN}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\n0xjHuuRZc8n0YS6MGd8e3OakAySlK27q0TvJm15Ew8KADWTN\ninvalid pattern\n\n\t\t\t\t[INFO] Sending request to the API\n\t\t\t\t[DEBUG] Using autodesk Key=2mm8Rl67MjoMruYfyIBg5#zy2pxcxIQfet\n\t\t\t\t[DEBUG] Using autodesk Secret=RHGklpa\n\t\t\t\t[ERROR] Response received: 401 UnAuthorized\n\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "0xjHuuRZc8n0YS6MGd8e3OakAySlK27q",
+          "raw_v2": "0xjHuuRZc8n0YS6MGd8e3OakAySlK27q0TvJm15Ew8KADWTN",
+          "secret_parts": {
+            "key": "0xjHuuRZc8n0YS6MGd8e3OakAySlK27q",
+            "secret": "0TvJm15Ew8KADWTN"
+          }
+        },
+        {
+          "raw": "0xjHuuRZc8n0YS6MGd8e3OakAySlK27q",
+          "raw_v2": "0xjHuuRZc8n0YS6MGd8e3OakAySlK27qrHfzZhsSRruLM3Fn",
+          "secret_parts": {
+            "key": "0xjHuuRZc8n0YS6MGd8e3OakAySlK27q",
+            "secret": "rHfzZhsSRruLM3Fn"
+          }
+        },
+        {
+          "raw": "2j8Rl67MjoMruYfyIBgGzy2pxcxIQfet",
+          "raw_v2": "2j8Rl67MjoMruYfyIBgGzy2pxcxIQfet0TvJm15Ew8KADWTN",
+          "secret_parts": {
+            "key": "2j8Rl67MjoMruYfyIBgGzy2pxcxIQfet",
+            "secret": "0TvJm15Ew8KADWTN"
+          }
+        },
+        {
+          "raw": "2j8Rl67MjoMruYfyIBgGzy2pxcxIQfet",
+          "raw_v2": "2j8Rl67MjoMruYfyIBgGzy2pxcxIQfetrHfzZhsSRruLM3Fn",
+          "secret_parts": {
+            "key": "2j8Rl67MjoMruYfyIBgGzy2pxcxIQfet",
+            "secret": "rHfzZhsSRruLM3Fn"
+          }
+        }
+      ]
+    }
+  ]
+}

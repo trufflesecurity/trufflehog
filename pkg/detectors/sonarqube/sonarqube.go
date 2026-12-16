@@ -63,67 +63,76 @@ func findEndpoints(data string) []string {
 	return endpoints
 }
 
-// FromData will find and optionally verify SonarQube secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+// Detect finds SonarQube tokens in the input. Each candidate carries the hosts found in the input, for Verify.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	data := input.Data
 	uniqueMatches := make(map[string]struct{})
 	for _, match := range keyPat.FindAllStringSubmatch(string(data), -1) {
 		uniqueMatches[match[1]] = struct{}{}
 	}
 
-	configured := s.Endpoints()
-	endpoints := s.Endpoints(findEndpoints(string(data))...)
+	found := findEndpoints(string(data))
+	endpoints := s.Endpoints(found...)
 
+	var candidates []detectors.Candidate
 	for match := range uniqueMatches {
-		result := detectors.Result{
-			DetectorType: detector_typepb.DetectorType_SonarQube,
-			Raw:          []byte(match),
-			SecretParts:  map[string]string{"key": match},
+		candidate := detectors.Candidate{
+			DetectorType:        detector_typepb.DetectorType_SonarQube,
+			RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+			SecretParts:         map[string]string{"key": match},
+			VerificationContext: map[string]string{"found_endpoints": strings.Join(found, "\n")},
 		}
 
 		// nowhere to verify, tell the user how to fix that
 		if len(endpoints) == 0 {
-			result.ExtraData = map[string]string{
+			candidate.ExtraData = map[string]string{
 				"message": "No SonarQube Server URL was found or configured. To verify this token, set the server URL as a custom endpoint, e.g. --verifier SonarQube=https://sonar.example.com",
 			}
 		}
 
-		if verify {
-			// try each endpoint, stop at the first one that accepts the token
-			var verifyErr error
-			for _, endpoint := range endpoints {
-				// Hosts found in scanned data are not trusted, so they get a client
-				// that refuses local and private addresses.
-				client := s.client
-				if client == nil {
-					client = s.VerificationClient(defaultClient)
-					if !slices.Contains(configured, endpoint) {
-						client = detectors.DetectorHttpClientWithNoLocalAddresses
-					}
-				}
-
-				isVerified, extraData, err := verifyMatch(ctx, client, endpoint, match)
-				// a found host like localhost is the developer's machine, not ours, skip it
-				if errors.Is(err, ssrf.ErrEgressBlocked) {
-					continue
-				}
-				if err != nil {
-					verifyErr = err
-					continue
-				}
-				if isVerified {
-					result.Verified = true
-					result.ExtraData = extraData
-					verifyErr = nil
-					break
-				}
-			}
-			result.SetVerificationError(verifyErr, match)
-		}
-
-		results = append(results, result)
+		candidates = append(candidates, candidate)
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify tries a SonarQube token against each configured and found endpoint, stopping at the first that accepts it.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	match := candidate.SecretParts["key"]
+	var found []string
+	if f := candidate.VerificationContext["found_endpoints"]; f != "" {
+		found = strings.Split(f, "\n")
+	}
+	configured := s.Endpoints()
+	endpoints := s.Endpoints(found...)
+
+	// try each endpoint, stop at the first one that accepts the token
+	var verifyErr error
+	for _, endpoint := range endpoints {
+		// Hosts found in scanned data are not trusted, so they get a client
+		// that refuses local and private addresses.
+		client := s.client
+		if client == nil {
+			client = s.VerificationClient(defaultClient)
+			if !slices.Contains(configured, endpoint) {
+				client = detectors.DetectorHttpClientWithNoLocalAddresses
+			}
+		}
+
+		isVerified, extraData, err := verifyMatch(ctx, client, endpoint, match)
+		// a found host like localhost is the developer's machine, not ours, skip it
+		if errors.Is(err, ssrf.ErrEgressBlocked) {
+			continue
+		}
+		if err != nil {
+			verifyErr = err
+			continue
+		}
+		if isVerified {
+			return detectors.VerificationResult{Verified: true, ExtraData: extraData}, nil
+		}
+	}
+	return detectors.VerificationResult{VerificationError: verifyErr}, nil
 }
 
 type currentUserResponse struct {

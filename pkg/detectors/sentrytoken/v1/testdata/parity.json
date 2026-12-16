@@ -1,0 +1,15 @@
+{
+  "SentryToken/v1": [
+    {
+      "input": "sentry = ad00eba0e2b5b057146e1b2b9373f86dbb0e712d106529111d97cb13f081de20",
+      "results": [
+        {
+          "raw": "ad00eba0e2b5b057146e1b2b9373f86dbb0e712d106529111d97cb13f081de20",
+          "secret_parts": {
+            "key": "ad00eba0e2b5b057146e1b2b9373f86dbb0e712d106529111d97cb13f081de20"
+          }
+        }
+      ]
+    }
+  ]
+}

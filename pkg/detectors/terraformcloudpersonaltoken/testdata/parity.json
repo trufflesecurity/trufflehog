@@ -1,0 +1,15 @@
+{
+  "TerraformCloudPersonalToken": [
+    {
+      "input": "HMu97kXVPMUVOv.atlasv1.RjI0iSluLRxMTVU9x04xUV5iwpgGkHXnLtyVgNg2v7iedttRzvjMNuvisQob0OVaDLH",
+      "results": [
+        {
+          "raw": "HMu97kXVPMUVOv.atlasv1.RjI0iSluLRxMTVU9x04xUV5iwpgGkHXnLtyVgNg2v7iedttRzvjMNuvisQob0OVaDLH",
+          "secret_parts": {
+            "key": "HMu97kXVPMUVOv.atlasv1.RjI0iSluLRxMTVU9x04xUV5iwpgGkHXnLtyVgNg2v7iedttRzvjMNuvisQob0OVaDLH"
+          }
+        }
+      ]
+    }
+  ]
+}

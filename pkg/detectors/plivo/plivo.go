@@ -33,9 +33,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"plivo"}
 }
 
-// FromData will find and optionally verify Plivo secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
@@ -45,40 +46,46 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, idMatch := range idMatches {
 			id := strings.TrimSpace(idMatch[1])
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Plivo,
 				Redacted:     id,
-				Raw:          []byte(resMatch),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"key": resMatch,
 					"id":  id,
 				},
-				RawV2: []byte(resMatch + id),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "id"}},
 			}
-			stringResMatch := fmt.Sprintf("%s:%s", id, resMatch)
-			decodeSecret := b64.StdEncoding.EncodeToString([]byte(stringResMatch))
-			if verify {
-				req, err := http.NewRequestWithContext(ctx, "GET", "https://api.plivo.com/v1/Account/"+id+"/Number/", nil)
-				if err != nil {
-					continue
-				}
-				req.Header.Add("Accept", "application/json")
-				req.Header.Add("Authorization", fmt.Sprintf("Basic %s", decodeSecret))
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					}
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	id := candidate.SecretParts["id"]
+	stringResMatch := fmt.Sprintf("%s:%s", id, candidate.SecretParts["key"])
+	decodeSecret := b64.StdEncoding.EncodeToString([]byte(stringResMatch))
+
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.plivo.com/v1/Account/"+id+"/Number/", nil)
+	if err != nil {
+		return s1, err
+	}
+	req.Header.Add("Accept", "application/json")
+	req.Header.Add("Authorization", fmt.Sprintf("Basic %s", decodeSecret))
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			s1.Verified = true
+		}
+	}
+
+	return s1, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

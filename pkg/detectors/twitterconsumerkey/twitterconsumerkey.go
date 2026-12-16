@@ -38,9 +38,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"twitter"}
 }
 
-// FromData will find and optionally verify Twitter secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Twitter secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	// find for consumer key + secrets
 	keyMatches := make(map[string]struct{})
@@ -57,35 +58,41 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			key := strings.TrimSpace(key)
 			secret := strings.TrimSpace(secret)
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_TwitterConsumerkey,
-				Raw:          []byte(key),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"key":    key,
 					"secret": secret,
 				},
-				RawV2: []byte(key + secret),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "secret"}},
 			}
 
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-				bearerToken, err := fetchBearerToken(ctx, client, key, secret)
-				if err == nil {
-					isVerified, err := verifyBearerToken(ctx, client, bearerToken)
-					s1.Verified = isVerified
-					s1.SetVerificationError(err, key)
-				} else {
-					s1.SetVerificationError(err, key)
-				}
-			}
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks whether a Twitter candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	key := candidate.SecretParts["key"]
+	secret := candidate.SecretParts["secret"]
+	var verification detectors.VerificationResult
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	bearerToken, err := fetchBearerToken(ctx, client, key, secret)
+	if err == nil {
+		isVerified, err := verifyBearerToken(ctx, client, bearerToken)
+		verification.Verified = isVerified
+		verification.VerificationError = err
+	} else {
+		verification.VerificationError = err
+	}
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

@@ -57,47 +57,43 @@ func (s Scanner) Description() string {
 	return "CircleCI is a continuous integration and delivery platform used to build, test, and deploy software. CircleCI tokens can be used to interact with the CircleCI API and access various resources and functionalities."
 }
 
-// FromData will find and optionally verify Circle secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
-
+// Detect finds CircleCI tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	var uniqueTokens = make(map[string]struct{})
 
-	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, match := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		uniqueTokens[match[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueTokens))
 	for token := range uniqueTokens {
-		result := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Circle,
-			Raw:          []byte(token),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": token},
 			ExtraData: map[string]string{
 				"Version": strconv.Itoa(s.Version()),
 			},
-		}
-
-		if verify {
-			// https://circleci.com/docs/api/#authentication
-			var verificationErr error
-			for _, endpoint := range s.Endpoints() {
-				isVerified, endpointErr := VerifyCircleCIToken(ctx, s.getClient(), endpoint, token)
-				if isVerified {
-					result.Verified = true
-					verificationErr = nil
-					break
-				}
-				if verificationErr == nil && endpointErr != nil {
-					verificationErr = endpointErr
-				}
-			}
-			result.SetVerificationError(verificationErr, token)
-		}
-
-		results = append(results, result)
+		})
 	}
+	return candidates, nil
+}
 
-	return
+// Verify checks a CircleCI token against each configured endpoint.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	token := candidate.SecretParts["key"]
+	// https://circleci.com/docs/api/#authentication
+	var verificationErr error
+	for _, endpoint := range s.Endpoints() {
+		isVerified, endpointErr := VerifyCircleCIToken(ctx, s.getClient(), endpoint, token)
+		if isVerified {
+			return detectors.VerificationResult{Verified: true}, nil
+		}
+		if verificationErr == nil && endpointErr != nil {
+			verificationErr = endpointErr
+		}
+	}
+	return detectors.VerificationResult{VerificationError: verificationErr}, nil
 }
 
 func VerifyCircleCIToken(ctx context.Context, client *http.Client, baseURL string, token string) (bool, error) {

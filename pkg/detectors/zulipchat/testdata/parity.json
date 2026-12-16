@@ -1,0 +1,61 @@
+{
+  "ZulipChat": [
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nzwoltpBbfT4QjuNst0Gms4TXnK4rMMKX\nz?oltpBbfT4QjuNst0Gms4TXnK4rMMKX\naE5f.L1CIrn4WwIq_YB1DsB-E11p_8azu7x@aujstMgjEY5.com\naE5f.L1?Irn4WwIq_YB1DsB-E11p_8azu7x@aujstMgjEY5.com\ndwj7s0gr-uedt0sg-ll.zulipchat.com\nd?j7s0gr-uedt0sg-ll.zulipchat.com\nzulipchat\nvalid pattern - with keyword zulipchat\n%s token - '%s'\n%s token - '%s'\n%s token - '%s'\n\ninvalid pattern\n%s token - '%s'\n%s token - '%s'\n%s token - '%s'\n\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "zwoltpBbfT4QjuNst0Gms4TXnK4rMMKX",
+          "raw_v2": "zwoltpBbfT4QjuNst0Gms4TXnK4rMMKX:Irn4WwIq_YB1DsB-E11p_8azu7x@aujstMgjEY5.com:dwj7s0gr-uedt0sg-ll.zulipchat.com",
+          "extra_data": {
+            "Domain": "dwj7s0gr-uedt0sg-ll.zulipchat.com",
+            "Id": "Irn4WwIq_YB1DsB-E11p_8azu7x@aujstMgjEY5.com"
+          },
+          "secret_parts": {
+            "domain": "dwj7s0gr-uedt0sg-ll.zulipchat.com",
+            "id": "Irn4WwIq_YB1DsB-E11p_8azu7x@aujstMgjEY5.com",
+            "key": "zwoltpBbfT4QjuNst0Gms4TXnK4rMMKX"
+          }
+        },
+        {
+          "raw": "zwoltpBbfT4QjuNst0Gms4TXnK4rMMKX",
+          "raw_v2": "zwoltpBbfT4QjuNst0Gms4TXnK4rMMKX:Irn4WwIq_YB1DsB-E11p_8azu7x@aujstMgjEY5.com:j7s0gr-uedt0sg-ll.zulipchat.com",
+          "extra_data": {
+            "Domain": "j7s0gr-uedt0sg-ll.zulipchat.com",
+            "Id": "Irn4WwIq_YB1DsB-E11p_8azu7x@aujstMgjEY5.com"
+          },
+          "secret_parts": {
+            "domain": "j7s0gr-uedt0sg-ll.zulipchat.com",
+            "id": "Irn4WwIq_YB1DsB-E11p_8azu7x@aujstMgjEY5.com",
+            "key": "zwoltpBbfT4QjuNst0Gms4TXnK4rMMKX"
+          }
+        },
+        {
+          "raw": "zwoltpBbfT4QjuNst0Gms4TXnK4rMMKX",
+          "raw_v2": "zwoltpBbfT4QjuNst0Gms4TXnK4rMMKX:aE5f.L1CIrn4WwIq_YB1DsB-E11p_8azu7x@aujstMgjEY5.com:dwj7s0gr-uedt0sg-ll.zulipchat.com",
+          "extra_data": {
+            "Domain": "dwj7s0gr-uedt0sg-ll.zulipchat.com",
+            "Id": "aE5f.L1CIrn4WwIq_YB1DsB-E11p_8azu7x@aujstMgjEY5.com"
+          },
+          "secret_parts": {
+            "domain": "dwj7s0gr-uedt0sg-ll.zulipchat.com",
+            "id": "aE5f.L1CIrn4WwIq_YB1DsB-E11p_8azu7x@aujstMgjEY5.com",
+            "key": "zwoltpBbfT4QjuNst0Gms4TXnK4rMMKX"
+          }
+        },
+        {
+          "raw": "zwoltpBbfT4QjuNst0Gms4TXnK4rMMKX",
+          "raw_v2": "zwoltpBbfT4QjuNst0Gms4TXnK4rMMKX:aE5f.L1CIrn4WwIq_YB1DsB-E11p_8azu7x@aujstMgjEY5.com:j7s0gr-uedt0sg-ll.zulipchat.com",
+          "extra_data": {
+            "Domain": "j7s0gr-uedt0sg-ll.zulipchat.com",
+            "Id": "aE5f.L1CIrn4WwIq_YB1DsB-E11p_8azu7x@aujstMgjEY5.com"
+          },
+          "secret_parts": {
+            "domain": "j7s0gr-uedt0sg-ll.zulipchat.com",
+            "id": "aE5f.L1CIrn4WwIq_YB1DsB-E11p_8azu7x@aujstMgjEY5.com",
+            "key": "zwoltpBbfT4QjuNst0Gms4TXnK4rMMKX"
+          }
+        }
+      ]
+    }
+  ]
+}

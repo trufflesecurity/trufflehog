@@ -1,0 +1,15 @@
+{
+  "SimFin": [
+    {
+      "input": "simfin = Y28WVaw01VjEEZQ6zn4HvmfpEWT70nPC",
+      "results": [
+        {
+          "raw": "Y28WVaw01VjEEZQ6zn4HvmfpEWT70nPC",
+          "secret_parts": {
+            "key": "Y28WVaw01VjEEZQ6zn4HvmfpEWT70nPC"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "Ethplorer": [
+    {
+      "input": "ethplorer = QGp6JMwswjqb5FJFGuslKQ",
+      "results": [
+        {
+          "raw": "QGp6JMwswjqb5FJFGuslKQ",
+          "secret_parts": {
+            "key": "QGp6JMwswjqb5FJFGuslKQ"
+          }
+        }
+      ]
+    }
+  ]
+}

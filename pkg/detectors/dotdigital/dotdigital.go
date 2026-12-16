@@ -21,6 +21,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	defaultClient = common.SaneHttpClient()
@@ -124,4 +125,41 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Dotdigital is an email marketing automation platform. API keys can be used to access and manage email campaigns and related data."
+}
+
+// Detect pairs every unique Dotdigital email in the input with every unique password.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	var uniqueEmails, uniquePasswords = make(map[string]struct{}), make(map[string]struct{})
+
+	for _, matches := range emailPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueEmails[matches[1]] = struct{}{}
+	}
+	for _, matches := range passPat.FindAllStringSubmatch(dataStr, -1) {
+		uniquePasswords[matches[1]] = struct{}{}
+	}
+
+	candidates := make([]detectors.Candidate, 0, len(uniqueEmails)*len(uniquePasswords))
+	for email := range uniqueEmails {
+		for password := range uniquePasswords {
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_Dotdigital,
+				SecretParts: map[string]string{
+					"email":    email,
+					"password": password,
+				},
+				RawSpec:   detectors.RawSpec{Keys: []string{"email"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"email", "password"}},
+			})
+		}
+	}
+	return candidates, nil
+}
+
+// Verify checks a Dotdigital email / password pair against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.getClient()
+	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["email"], candidate.SecretParts["password"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }

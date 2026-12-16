@@ -94,7 +94,7 @@ func TestLambdaCloud_Pattern(t *testing.T) {
 			if len(tt.want) > 0 && len(core.FindDetectorMatches([]byte(tt.input))) == 0 {
 				t.Fatal("keyword prefilter missed the credential")
 			}
-			results, err := s.FromData(context.Background(), false, []byte(tt.input))
+			results, err := detectors.DetectAndVerify(context.Background(), s, false, []byte(tt.input))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -113,7 +113,7 @@ func TestLambdaCloud_Pattern(t *testing.T) {
 			found := make(map[string]struct{})
 			for _, detectorMatch := range core.FindDetectorMatches([]byte(tt.input)) {
 				for _, span := range detectorMatch.Matches() {
-					spanResults, err := detectorMatch.FromData(context.Background(), false, span)
+					spanResults, err := detectors.DetectAndVerify(context.Background(), detectorMatch, false, span)
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -150,7 +150,7 @@ func TestLambdaCloud_FromData(t *testing.T) {
 					return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(testIdentityJSON))}, nil
 				})},
 			}
-			results, err := s.FromData(context.Background(), verify, []byte(testToken+"\n"+testToken))
+			results, err := detectors.DetectAndVerify(context.Background(), s, verify, []byte(testToken+"\n"+testToken))
 			if err != nil || len(results) != 1 || results[0].Verified != verify || results[0].VerificationError() != nil {
 				t.Fatalf("unexpected detector result: count=%d, error=%v", len(results), err)
 			}
@@ -187,7 +187,7 @@ func TestLambdaCloud_VerificationResults(t *testing.T) {
 				}
 				return &http.Response{StatusCode: tt.status, Body: io.NopCloser(strings.NewReader(tt.body))}, nil
 			})}}
-			results, err := s.FromData(context.Background(), true, []byte(testToken))
+			results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte(testToken))
 			if err != nil || len(results) != 1 {
 				t.Fatalf("expected one finding: count=%d, error=%v", len(results), err)
 			}
@@ -208,7 +208,7 @@ func TestLambdaCloud_VerificationErrorRedaction(t *testing.T) {
 			return nil, errors.New("transport error containing " + testToken)
 		})},
 	}
-	results, err := s.FromData(context.Background(), true, []byte(testToken))
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte(testToken))
 	if err != nil || len(results) != 1 || results[0].Verified || results[0].VerificationError() == nil {
 		t.Fatal("transport error should retain an indeterminate finding")
 	}
@@ -228,7 +228,7 @@ func TestLambdaCloud_ConcurrentUse(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			results, err := s.FromData(context.Background(), true, []byte(testToken))
+			results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte(testToken))
 			if err != nil || len(results) != 1 || !results[0].Verified {
 				t.Error("concurrent verification failed")
 			}

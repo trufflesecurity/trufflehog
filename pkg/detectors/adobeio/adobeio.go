@@ -35,9 +35,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"adobe"}
 }
 
-// FromData will find and optionally verify AdobeIO secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds AdobeIO secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	var candidates []detectors.Candidate
 
 	var uniqueKeys, uniqueIds = make(map[string]struct{}), make(map[string]struct{})
 
@@ -51,33 +53,35 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	for key := range uniqueKeys {
 		for id := range uniqueIds {
-			s1 := detectors.Result{
+			candidate := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AdobeIO,
-				Raw:          []byte(key),
-				RawV2:        []byte(key + id),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec:    &detectors.RawSpec{Keys: []string{"key", "id"}},
 				SecretParts: map[string]string{
 					"key": key,
 					"id":  id,
 				},
 			}
 
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-
-				isVerified, verificationErr := verifyAdobeIOSecret(ctx, client, key, id)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, candidate)
 		}
 
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a candidate against the AdobeIO API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	key := candidate.SecretParts["key"]
+	id := candidate.SecretParts["id"]
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, verificationErr := verifyAdobeIOSecret(ctx, client, key, id)
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func verifyAdobeIOSecret(ctx context.Context, client *http.Client, key string, id string) (bool, error) {

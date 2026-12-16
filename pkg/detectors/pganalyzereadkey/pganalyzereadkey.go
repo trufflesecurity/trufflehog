@@ -47,14 +47,10 @@ func (s Scanner) getClient() *http.Client {
 	return defaultClient
 }
 
-// FromData scans for pganalyze API tokens and optionally verifies them.
-func (s Scanner) FromData(
-	ctx context.Context,
-	verify bool,
-	data []byte,
-) (results []detectors.Result, err error) {
-
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	uniqueTokens := make(map[string]struct{})
 
@@ -64,30 +60,36 @@ func (s Scanner) FromData(
 	}
 
 	for token := range uniqueTokens {
-		result := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_PgAnalyzeReadKey,
-			Raw:          []byte(token),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts: map[string]string{
 				"key":         token,
 				"access_type": "read",
 			},
 		}
 
-		if verify {
-			verified, verificationErr := verifyPganalyzeToken(
-				ctx,
-				s.getClient(),
-				token,
-			)
-
-			result.SetVerificationError(verificationErr, token)
-			result.Verified = verified
-		}
-
-		results = append(results, result)
+		candidates = append(candidates, s1)
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	token := candidate.SecretParts["key"]
+
+	verified, verificationErr := verifyPganalyzeToken(
+		ctx,
+		s.getClient(),
+		token,
+	)
+
+	s1.VerificationError = verificationErr
+	s1.Verified = verified
+
+	return s1, nil
 }
 
 func verifyPganalyzeToken(

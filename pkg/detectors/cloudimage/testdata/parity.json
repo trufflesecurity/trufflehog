@@ -1,0 +1,15 @@
+{
+  "CloudImage": [
+    {
+      "input": "cloudimage = d__9rvli8sm4jo18v5q0q4n7vhkwbv",
+      "results": [
+        {
+          "raw": "d__9rvli8sm4jo18v5q0q4n7vhkwbv",
+          "secret_parts": {
+            "key": "d__9rvli8sm4jo18v5q0q4n7vhkwbv"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -42,9 +42,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"kraken"}
 }
 
-// FromData will find and optionally verify Kraken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Kraken secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	privKeyMatches := privKeyPat.FindAllStringSubmatch(dataStr, -1)
@@ -55,51 +56,56 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, privKeyMatch := range privKeyMatches {
 			resPrivKeyMatch := strings.TrimSpace(privKeyMatch[1])
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Kraken,
-				Raw:          []byte(resMatch),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"key":         resMatch,
 					"private_key": resPrivKeyMatch,
 				},
-				RawV2: []byte(resMatch + resPrivKeyMatch),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "private_key"}},
 			}
 
-			if verify {
-
-				// Increasing 64-bit integer, for each request that is made with a particular API key.
-				apiNonce := strconv.FormatInt(time.Now().Unix(), 10)
-
-				payload := url.Values{}
-				payload.Add("nonce", apiNonce)
-
-				b64DecodedSecret, _ := base64.StdEncoding.DecodeString(resPrivKeyMatch)
-				signature := getKrakenSignature("/0/private/Balance", payload, b64DecodedSecret)
-
-				req, err := http.NewRequestWithContext(ctx, "POST", "https://api.kraken.com/0/private/Balance", strings.NewReader(payload.Encode()))
-				if err != nil {
-					continue
-				}
-				req.Header.Add("Content-Type", "application/x-www-form-urlencoded")
-				req.Header.Add("API-Key", resMatch)
-				req.Header.Add("API-Sign", signature)
-
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					out, _ := io.ReadAll(res.Body)
-					if !strings.Contains(string(out), "Invalid key") {
-						s1.Verified = true
-					}
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Kraken secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	resPrivKeyMatch := candidate.SecretParts["private_key"]
+	var result detectors.VerificationResult
+
+	// Increasing 64-bit integer, for each request that is made with a particular API key.
+	apiNonce := strconv.FormatInt(time.Now().Unix(), 10)
+
+	payload := url.Values{}
+	payload.Add("nonce", apiNonce)
+
+	b64DecodedSecret, _ := base64.StdEncoding.DecodeString(resPrivKeyMatch)
+	signature := getKrakenSignature("/0/private/Balance", payload, b64DecodedSecret)
+
+	req, err := http.NewRequestWithContext(ctx, "POST", "https://api.kraken.com/0/private/Balance", strings.NewReader(payload.Encode()))
+	if err != nil {
+		return result, nil
+	}
+	req.Header.Add("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Add("API-Key", resMatch)
+	req.Header.Add("API-Sign", signature)
+
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		out, _ := io.ReadAll(res.Body)
+		if !strings.Contains(string(out), "Invalid key") {
+			result.Verified = true
+		}
+	}
+	return result, nil
 }
 
 // Code from https://docs.kraken.com/rest/#section/Authentication/Headers-and-Signature

@@ -1,0 +1,15 @@
+{
+  "GetGeoAPI": [
+    {
+      "input": "getgeoapi = yxpckx30ido57mz9uboa3k8nf0kfv8cz858kxavh",
+      "results": [
+        {
+          "raw": "yxpckx30ido57mz9uboa3k8nf0kfv8cz858kxavh",
+          "secret_parts": {
+            "key": "yxpckx30ido57mz9uboa3k8nf0kfv8cz858kxavh"
+          }
+        }
+      ]
+    }
+  ]
+}

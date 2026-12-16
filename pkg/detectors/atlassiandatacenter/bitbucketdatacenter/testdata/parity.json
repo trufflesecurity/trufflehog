@@ -1,0 +1,414 @@
+{
+  "BitbucketDataCenter": [
+    {
+      "input": "\n\t\t\t\tatlassian bitbucket running at https://git.company.com:7990/projects/PROJ/repos/app\n\t\t\t\tBBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A\n\t\t\t",
+      "results": [
+        {
+          "raw": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A",
+          "raw_v2": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A:https://git.company.com:7990",
+          "extra_data": {
+            "URL": "https://git.company.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A",
+            "url": "https://git.company.com:7990"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\tbitbucket server at https://git.company.com:7990/scm/proj/repo.git\n\n\t\t\t\tBBDC-1111111111111111111111111111111111111111\n\t\t\t\tBBDC-2222222222222222222222222222222222222222\n\t\t\t",
+      "results": [
+        {
+          "raw": "BBDC-1111111111111111111111111111111111111111",
+          "raw_v2": "BBDC-1111111111111111111111111111111111111111:https://git.company.com:7990",
+          "extra_data": {
+            "URL": "https://git.company.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-1111111111111111111111111111111111111111",
+            "url": "https://git.company.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-2222222222222222222222222222222222222222",
+          "raw_v2": "BBDC-2222222222222222222222222222222222222222:https://git.company.com:7990",
+          "extra_data": {
+            "URL": "https://git.company.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-2222222222222222222222222222222222222222",
+            "url": "https://git.company.com:7990"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\tatlassian bitbucket instance:\n\t\t\t\tBBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n\t\t\t\tbitbucket = https://git.company.com:7990/scm/proj/repo.git\n\t\t\t\tbitbucket = https://git.company2.com:7990/scm/proj/repo.git\n\t\t\t",
+      "results": [
+        {
+          "raw": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "raw_v2": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:https://git.company.com:7990",
+          "extra_data": {
+            "URL": "https://git.company.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "url": "https://git.company.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "raw_v2": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:https://git.company2.com:7990",
+          "extra_data": {
+            "URL": "https://git.company2.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "url": "https://git.company2.com:7990"
+          }
+        }
+      ]
+    },
+    {
+      "input": "net/http\ngithub.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/assert\ngithub.com/stretchr/testify/require\ngopkg.in/h2non/gock.v1\ngithub.com/trufflesecurity/trufflehog/v3/pkg/common\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\ngithub.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb\ninvalid - pat only no url\n\n\t\t\t\tBBDC-MTM5NDkzNDI3MTgzOrTObCIIEXN0tpQYAc4bhG+RUqwz\n\t\t\t\ninvalid - pat and unrelated url\n\n\t\t\t\tBBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n\t\t\t\thttps://example.com/api\n\t\t\t\nvalid - single pat single url\n\n\t\t\t\tatlassian bitbucket running at https://git.company.com:7990/projects/PROJ/repos/app\n\t\t\t\tBBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A\n\t\t\t\nBBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A:https://git.company.com:7990\nvalid - multiple pats single url\n\n\t\t\t\tbitbucket server at https://git.company.com:7990/scm/proj/repo.git\n\n\t\t\t\tBBDC-1111111111111111111111111111111111111111\n\t\t\t\tBBDC-2222222222222222222222222222222222222222\n\t\t\t\nBBDC-1111111111111111111111111111111111111111:https://git.company.com:7990\nBBDC-2222222222222222222222222222222222222222:https://git.company.com:7990\nvalid - single pat multiple urls\n\n\t\t\t\tatlassian bitbucket instance:\n\t\t\t\tBBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n\t\t\t\tbitbucket = https://git.company.com:7990/scm/proj/repo.git\n\t\t\t\tbitbucket = https://git.company2.com:7990/scm/proj/repo.git\n\t\t\t\nBBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:https://git.company.com:7990\nBBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:https://git.company2.com:7990\ninvalid - short pat\n\n\t\t\t\tBBDC-1234\n\t\t\t\thttps://git.company.com:7990\n\t\t\t\ninvalid - uppercase pat\n\n\t\t\t\tBBDC-MTM5NDKZNDI3MTgzORTOBCCIIEXN0TPQYAC4BHG\n\t\t\t\thttps://git.company.com:7990\n\t\t\t\ntest %q failed: expected keywords %v to be found\n%s diff (-want +got):\n%s\nhttps://git.company.com\nBBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj\nfound, verified with confiured endpoint\n/rest/api/1.0/projects\nAuthorization\nBearer %s\nisLastPage\nbitbucket token: %s\nfound, unverified (401)\n/rest/api/1.0/projects\nAuthorization\nBearer %s\nbitbucket token: %s\nnot found\nbitbucket config: nothing here\nfound, verification error on unexpected status\n/rest/api/1.0/projects\nAuthorization\nBearer %s\nbitbucket token: %s\nfound, verification error on timeout\n/rest/api/1.0/projects\nAuthorization\nBearer %s\nbitbucket token: %s\nfound, no verify\nbitbucket token: %s\nhttps://git.company.com\nBBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj\nfound, verified with confiured endpoint\n/rest/api/1.0/projects\nAuthorization\nBearer %s\nisLastPage\nbitbucket url %s token: %s\nfound, unverified (401)\n/rest/api/1.0/projects\nAuthorization\nBearer %s\nbitbucket url %s token: %s\nnot found\nbitbucket config: nothing here\nfound, verification error on unexpected status\n/rest/api/1.0/projects\nAuthorization\nBearer %s\nbitbucket url %s token: %s\nfound, verification error on timeout\n/rest/api/1.0/projects\nAuthorization\nBearer %s\nbitbucket url %s token: %s\nfound, no verify\nbitbucket url %s token: %s",
+      "results": [
+        {
+          "raw": "BBDC-1111111111111111111111111111111111111111",
+          "raw_v2": "BBDC-1111111111111111111111111111111111111111:https://git.company.com",
+          "extra_data": {
+            "URL": "https://git.company.com"
+          },
+          "secret_parts": {
+            "secret": "BBDC-1111111111111111111111111111111111111111",
+            "url": "https://git.company.com"
+          }
+        },
+        {
+          "raw": "BBDC-1111111111111111111111111111111111111111",
+          "raw_v2": "BBDC-1111111111111111111111111111111111111111:https://git.company.com:7990",
+          "extra_data": {
+            "URL": "https://git.company.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-1111111111111111111111111111111111111111",
+            "url": "https://git.company.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-1111111111111111111111111111111111111111",
+          "raw_v2": "BBDC-1111111111111111111111111111111111111111:https://git.company2.com:7990",
+          "extra_data": {
+            "URL": "https://git.company2.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-1111111111111111111111111111111111111111",
+            "url": "https://git.company2.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-2222222222222222222222222222222222222222",
+          "raw_v2": "BBDC-2222222222222222222222222222222222222222:https://git.company.com",
+          "extra_data": {
+            "URL": "https://git.company.com"
+          },
+          "secret_parts": {
+            "secret": "BBDC-2222222222222222222222222222222222222222",
+            "url": "https://git.company.com"
+          }
+        },
+        {
+          "raw": "BBDC-2222222222222222222222222222222222222222",
+          "raw_v2": "BBDC-2222222222222222222222222222222222222222:https://git.company.com:7990",
+          "extra_data": {
+            "URL": "https://git.company.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-2222222222222222222222222222222222222222",
+            "url": "https://git.company.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-2222222222222222222222222222222222222222",
+          "raw_v2": "BBDC-2222222222222222222222222222222222222222:https://git.company2.com:7990",
+          "extra_data": {
+            "URL": "https://git.company2.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-2222222222222222222222222222222222222222",
+            "url": "https://git.company2.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "raw_v2": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:https://git.company.com",
+          "extra_data": {
+            "URL": "https://git.company.com"
+          },
+          "secret_parts": {
+            "secret": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "url": "https://git.company.com"
+          }
+        },
+        {
+          "raw": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "raw_v2": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:https://git.company.com:7990",
+          "extra_data": {
+            "URL": "https://git.company.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "url": "https://git.company.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "raw_v2": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:https://git.company2.com:7990",
+          "extra_data": {
+            "URL": "https://git.company2.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "url": "https://git.company2.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-MTM5NDkzNDI3MTgzOrTObCIIEXN0tpQYAc4bhG+RUqwz",
+          "raw_v2": "BBDC-MTM5NDkzNDI3MTgzOrTObCIIEXN0tpQYAc4bhG+RUqwz:https://git.company.com",
+          "extra_data": {
+            "URL": "https://git.company.com"
+          },
+          "secret_parts": {
+            "secret": "BBDC-MTM5NDkzNDI3MTgzOrTObCIIEXN0tpQYAc4bhG+RUqwz",
+            "url": "https://git.company.com"
+          }
+        },
+        {
+          "raw": "BBDC-MTM5NDkzNDI3MTgzOrTObCIIEXN0tpQYAc4bhG+RUqwz",
+          "raw_v2": "BBDC-MTM5NDkzNDI3MTgzOrTObCIIEXN0tpQYAc4bhG+RUqwz:https://git.company.com:7990",
+          "extra_data": {
+            "URL": "https://git.company.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-MTM5NDkzNDI3MTgzOrTObCIIEXN0tpQYAc4bhG+RUqwz",
+            "url": "https://git.company.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-MTM5NDkzNDI3MTgzOrTObCIIEXN0tpQYAc4bhG+RUqwz",
+          "raw_v2": "BBDC-MTM5NDkzNDI3MTgzOrTObCIIEXN0tpQYAc4bhG+RUqwz:https://git.company2.com:7990",
+          "extra_data": {
+            "URL": "https://git.company2.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-MTM5NDkzNDI3MTgzOrTObCIIEXN0tpQYAc4bhG+RUqwz",
+            "url": "https://git.company2.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A",
+          "raw_v2": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A:https://git.company.com",
+          "extra_data": {
+            "URL": "https://git.company.com"
+          },
+          "secret_parts": {
+            "secret": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A",
+            "url": "https://git.company.com"
+          }
+        },
+        {
+          "raw": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A",
+          "raw_v2": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A:https://git.company.com:7990",
+          "extra_data": {
+            "URL": "https://git.company.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A",
+            "url": "https://git.company.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A",
+          "raw_v2": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A:https://git.company2.com:7990",
+          "extra_data": {
+            "URL": "https://git.company2.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A",
+            "url": "https://git.company2.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj",
+          "raw_v2": "BBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj:https://git.company.com",
+          "extra_data": {
+            "URL": "https://git.company.com"
+          },
+          "secret_parts": {
+            "secret": "BBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj",
+            "url": "https://git.company.com"
+          }
+        },
+        {
+          "raw": "BBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj",
+          "raw_v2": "BBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj:https://git.company.com:7990",
+          "extra_data": {
+            "URL": "https://git.company.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj",
+            "url": "https://git.company.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj",
+          "raw_v2": "BBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj:https://git.company2.com:7990",
+          "extra_data": {
+            "URL": "https://git.company2.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj",
+            "url": "https://git.company2.com:7990"
+          }
+        }
+      ]
+    },
+    {
+      "input": "package bitbucketdatacenter\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"net/http\"\n\t\"testing\"\n\t\"time\"\n\n\t\"github.com/google/go-cmp/cmp\"\n\t\"github.com/stretchr/testify/assert\"\n\t\"github.com/stretchr/testify/require\"\n\t\"gopkg.in/h2non/gock.v1\"\n\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/common\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/detectors\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb\"\n)\n\nfunc TestBitbucketDataCenter_Pattern(t *testing.T) {\n\td := Scanner{}\n\td.UseCloudEndpoint(true)\n\td.UseFoundEndpoints(true)\n\n\tahoCorasickCore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})\n\n\ttests := []struct {\n\t\tname  string\n\t\tinput string\n\t\twant  []string\n\t}{\n\t\t{\n\t\t\tname: \"invalid - pat only no url\",\n\t\t\tinput: `\n\t\t\t\tBBDC-MTM5NDkzNDI3MTgzOrTObCIIEXN0tpQYAc4bhG+RUqwz\n\t\t\t`,\n\t\t\twant: nil,\n\t\t},\n\t\t{\n\t\t\tname: \"invalid - pat and unrelated url\",\n\t\t\tinput: `\n\t\t\t\tBBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n\t\t\t\thttps://example.com/api\n\t\t\t`,\n\t\t\twant: nil,\n\t\t},\n\t\t{\n\t\t\tname: \"valid - single pat single url\",\n\t\t\tinput: `\n\t\t\t\tatlassian bitbucket running at https://git.company.com:7990/projects/PROJ/repos/app\n\t\t\t\tBBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A\n\t\t\t`,\n\t\t\twant: []string{\n\t\t\t\t\"BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A:https://git.company.com:7990\",\n\t\t\t},\n\t\t},\n\t\t{\n\t\t\tname: \"valid - multiple pats single url\",\n\t\t\tinput: `\n\t\t\t\tbitbucket server at https://git.company.com:7990/scm/proj/repo.git\n\n\t\t\t\tBBDC-1111111111111111111111111111111111111111\n\t\t\t\tBBDC-2222222222222222222222222222222222222222\n\t\t\t`,\n\t\t\twant: []string{\n\t\t\t\t\"BBDC-1111111111111111111111111111111111111111:https://git.company.com:7990\",\n\t\t\t\t\"BBDC-2222222222222222222222222222222222222222:https://git.company.com:7990\",\n\t\t\t},\n\t\t},\n\t\t{\n\t\t\tname: \"valid - single pat multiple urls\",\n\t\t\tinput: `\n\t\t\t\tatlassian bitbucket instance:\n\t\t\t\tBBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n\t\t\t\tbitbucket = https://git.company.com:7990/scm/proj/repo.git\n\t\t\t\tbitbucket = https://git.company2.com:7990/scm/proj/repo.git\n\t\t\t`,\n\t\t\twant: []string{\n\t\t\t\t\"BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:https://git.company.com:7990\",\n\t\t\t\t\"BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:https://git.company2.com:7990\",\n\t\t\t},\n\t\t},\n\t\t{\n\t\t\tname: \"invalid - short pat\",\n\t\t\tinput: `\n\t\t\t\tBBDC-1234\n\t\t\t\thttps://git.company.com:7990\n\t\t\t`,\n\t\t\twant: nil,\n\t\t},\n\t\t{\n\t\t\tname: \"invalid - uppercase pat\",\n\t\t\tinput: `\n\t\t\t\tBBDC-MTM5NDKZNDI3MTgzORTOBCCIIEXN0TPQYAC4BHG\n\t\t\t\thttps://git.company.com:7990\n\t\t\t`,\n\t\t\twant: nil,\n\t\t},\n\t}\n\n\tfor _, test := range tests {\n\t\tt.Run(test.name, func(t *testing.T) {\n\n\t\t\tmatchedDetectors := ahoCorasickCore.FindDetectorMatches([]byte(test.input))\n\t\t\tif len(matchedDetectors) == 0 {\n\t\t\t\tt.Errorf(\n\t\t\t\t\t\"test %q failed: expected keywords %v to be found\",\n\t\t\t\t\ttest.name,\n\t\t\t\t\td.Keywords(),\n\t\t\t\t)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tresults, err := d.FromData(context.Background(), false, []byte(test.input))\n\t\t\trequire.NoError(t, err)\n\n\t\t\tactual := make(map[string]struct{})\n\t\t\tfor _, r := range results {\n\t\t\t\tactual[string(r.RawV2)] = struct{}{}\n\t\t\t}\n\n\t\t\texpected := make(map[string]struct{})\n\t\t\tfor _, v := range test.want {\n\t\t\t\texpected[v] = struct{}{}\n\t\t\t}\n\n\t\t\tif diff := cmp.Diff(expected, actual); diff != \"\" {\n\t\t\t\tt.Errorf(\"%s diff (-want +got):\\n%s\", test.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n\nfunc TestBitbucketDataCenterPAT_FromData(t *testing.T) {\n\tclient := common.SaneHttpClient()\n\n\td := Scanner{client: client}\n\ttestEndpoint := \"https://git.company.com\"\n\ttestToken := \"BBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj\"\n\t_ = d.SetConfiguredEndpoints(testEndpoint)\n\td.UseFoundEndpoints(false)\n\n\tdefer gock.Off()\n\tdefer gock.RestoreClient(client)\n\tgock.InterceptClient(client)\n\n\ttests := []struct {\n\t\tname                string\n\t\tsetup               func()\n\t\tdata                string\n\t\tverify              bool\n\t\twantResults         int\n\t\twantVerified        bool\n\t\twantVerificationErr bool\n\t}{\n\t\t{\n\t\t\tname: \"found, verified with confiured endpoint\",\n\t\t\tsetup: func() {\n\t\t\t\tgock.New(testEndpoint).\n\t\t\t\t\tGet(\"/rest/api/1.0/projects\").\n\t\t\t\t\tMatchHeader(\"Authorization\", fmt.Sprintf(\"Bearer %s\", testToken)).\n\t\t\t\t\tReply(http.StatusOK).\n\t\t\t\t\tJSON(map[string]any{\n\t\t\t\t\t\t\"size\":       0,\n\t\t\t\t\t\t\"limit\":      1,\n\t\t\t\t\t\t\"isLastPage\": true,\n\t\t\t\t\t\t\"values\":     \"\",\n\t\t\t\t\t\t\"start\":      0,\n\t\t\t\t\t})\n\t\t\t},\n\t\t\tdata:         fmt.Sprintf(\"bitbucket token: %s\", testToken),\n\t\t\tverify:       true,\n\t\t\twantResults:  1,\n\t\t\twantVerified: true,\n\t\t},\n\t\t{\n\t\t\tname: \"found, unverified (401)\",\n\t\t\tsetup: func() {\n\t\t\t\tgock.New(testEndpoint).\n\t\t\t\t\tGet(\"/rest/api/1.0/projects\").\n\t\t\t\t\tMatchHeader(\"Authorization\", fmt.Sprintf(\"Bearer %s\", testToken)).\n\t\t\t\t\tReply(http.StatusUnauthorized)\n\t\t\t},\n\t\t\tdata:         fmt.Sprintf(\"bitbucket token: %s\", testToken),\n\t\t\tverify:       true,\n\t\t\twantResults:  1,\n\t\t\twantVerified: false,\n\t\t},\n\t\t{\n\t\t\tname:        \"not found\",\n\t\t\tsetup:       func() {},\n\t\t\tdata:        \"bitbucket config: nothing here\",\n\t\t\tverify:      true,\n\t\t\twantResults: 0,\n\t\t},\n\t\t{\n\t\t\tname: \"found, verification error on unexpected status\",\n\t\t\tsetup: func() {\n\t\t\t\tgock.New(testEndpoint).\n\t\t\t\t\tGet(\"/rest/api/1.0/projects\").\n\t\t\t\t\tMatchHeader(\"Authorization\", fmt.Sprintf(\"Bearer %s\", testToken)).\n\t\t\t\t\tReply(http.StatusInternalServerError)\n\t\t\t},\n\t\t\tdata:                fmt.Sprintf(\"bitbucket token: %s\", testToken),\n\t\t\tverify:              true,\n\t\t\twantResults:         1,\n\t\t\twantVerified:        false,\n\t\t\twantVerificationErr: true,\n\t\t},\n\t\t{\n\t\t\tname: \"found, verification error on timeout\",\n\t\t\tsetup: func() {\n\t\t\t\tgock.New(testEndpoint).\n\t\t\t\t\tGet(\"/rest/api/1.0/projects\").\n\t\t\t\t\tMatchHeader(\"Authorization\", fmt.Sprintf(\"Bearer %s\", testToken)).\n\t\t\t\t\tReply(http.StatusOK).\n\t\t\t\t\tDelay(2 * time.Second)\n\t\t\t},\n\t\t\tdata:                fmt.Sprintf(\"bitbucket token: %s\", testToken),\n\t\t\tverify:              true,\n\t\t\twantResults:         1,\n\t\t\twantVerified:        false,\n\t\t\twantVerificationErr: true,\n\t\t},\n\t\t{\n\t\t\tname:         \"found, no verify\",\n\t\t\tsetup:        func() {},\n\t\t\tdata:         fmt.Sprintf(\"bitbucket token: %s\", testToken),\n\t\t\tverify:       false,\n\t\t\twantResults:  1,\n\t\t\twantVerified: false,\n\t\t},\n\t}\n\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tgock.Flush()\n\t\t\ttt.setup()\n\n\t\t\tctx := context.Background()\n\t\t\tif tt.wantVerificationErr {\n\t\t\t\tvar cancel context.CancelFunc\n\t\t\t\tctx, cancel = context.WithTimeout(ctx, 100*time.Millisecond)\n\t\t\t\tdefer cancel()\n\t\t\t}\n\n\t\t\tresults, err := d.FromData(ctx, tt.verify, []byte(tt.data))\n\t\t\trequire.NoError(t, err)\n\t\t\trequire.Len(t, results, tt.wantResults)\n\n\t\t\tfor _, result := range results {\n\t\t\t\tassert.Equal(t, detector_typepb.DetectorType_BitbucketDataCenter, result.DetectorType)\n\t\t\t\tassert.NotEmpty(t, result.Raw)\n\t\t\t\tassert.Equal(t, tt.wantVerified, result.Verified)\n\t\t\t\tassert.Equal(t, tt.wantVerificationErr, result.VerificationError() != nil)\n\t\t\t}\n\t\t})\n\t}\n}\n\nfunc TestBitbucketDataCenterPAT_FromData_WithoutConfiguredEndpoint(t *testing.T) {\n\tclient := common.SaneHttpClient()\n\n\td := Scanner{client: client}\n\ttestEndpoint := \"https://git.company.com\"\n\ttestToken := \"BBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj\"\n\td.UseFoundEndpoints(true)\n\n\tdefer gock.Off()\n\tdefer gock.RestoreClient(client)\n\tgock.InterceptClient(client)\n\n\ttests := []struct {\n\t\tname                string\n\t\tsetup               func()\n\t\tdata                string\n\t\tverify              bool\n\t\twantResults         int\n\t\twantVerified        bool\n\t\twantVerificationErr bool\n\t}{\n\t\t{\n\t\t\tname: \"found, verified with confiured endpoint\",\n\t\t\tsetup: func() {\n\t\t\t\tgock.New(testEndpoint).\n\t\t\t\t\tGet(\"/rest/api/1.0/projects\").\n\t\t\t\t\tMatchHeader(\"Authorization\", fmt.Sprintf(\"Bearer %s\", testToken)).\n\t\t\t\t\tReply(http.StatusOK).\n\t\t\t\t\tJSON(map[string]any{\n\t\t\t\t\t\t\"size\":       0,\n\t\t\t\t\t\t\"limit\":      1,\n\t\t\t\t\t\t\"isLastPage\": true,\n\t\t\t\t\t\t\"values\":     \"\",\n\t\t\t\t\t\t\"start\":      0,\n\t\t\t\t\t})\n\t\t\t},\n\t\t\tdata:         fmt.Sprintf(\"bitbucket url %s token: %s\", testEndpoint, testToken),\n\t\t\tverify:       true,\n\t\t\twantResults:  1,\n\t\t\twantVerified: true,\n\t\t},\n\t\t{\n\t\t\tname: \"found, unverified (401)\",\n\t\t\tsetup: func() {\n\t\t\t\tgock.New(testEndpoint).\n\t\t\t\t\tGet(\"/rest/api/1.0/projects\").\n\t\t\t\t\tMatchHeader(\"Authorization\", fmt.Sprintf(\"Bearer %s\", testToken)).\n\t\t\t\t\tReply(http.StatusUnauthorized)\n\t\t\t},\n\t\t\tdata:         fmt.Sprintf(\"bitbucket url %s token: %s\", testEndpoint, testToken),\n\t\t\tverify:       true,\n\t\t\twantResults:  1,\n\t\t\twantVerified: false,\n\t\t},\n\t\t{\n\t\t\tname:        \"not found\",\n\t\t\tsetup:       func() {},\n\t\t\tdata:        \"bitbucket config: nothing here\",\n\t\t\tverify:      true,\n\t\t\twantResults: 0,\n\t\t},\n\t\t{\n\t\t\tname: \"found, verification error on unexpected status\",\n\t\t\tsetup: func() {\n\t\t\t\tgock.New(testEndpoint).\n\t\t\t\t\tGet(\"/rest/api/1.0/projects\").\n\t\t\t\t\tMatchHeader(\"Authorization\", fmt.Sprintf(\"Bearer %s\", testToken)).\n\t\t\t\t\tReply(http.StatusInternalServerError)\n\t\t\t},\n\t\t\tdata:                fmt.Sprintf(\"bitbucket url %s token: %s\", testEndpoint, testToken),\n\t\t\tverify:              true,\n\t\t\twantResults:         1,\n\t\t\twantVerified:        false,\n\t\t\twantVerificationErr: true,\n\t\t},\n\t\t{\n\t\t\tname: \"found, verification error on timeout\",\n\t\t\tsetup: func() {\n\t\t\t\tgock.New(testEndpoint).\n\t\t\t\t\tGet(\"/rest/api/1.0/projects\").\n\t\t\t\t\tMatchHeader(\"Authorization\", fmt.Sprintf(\"Bearer %s\", testToken)).\n\t\t\t\t\tReply(http.StatusOK).\n\t\t\t\t\tDelay(2 * time.Second)\n\t\t\t},\n\t\t\tdata:                fmt.Sprintf(\"bitbucket url %s token: %s\", testEndpoint, testToken),\n\t\t\tverify:              true,\n\t\t\twantResults:         1,\n\t\t\twantVerified:        false,\n\t\t\twantVerificationErr: true,\n\t\t},\n\t\t{\n\t\t\tname:         \"found, no verify\",\n\t\t\tsetup:        func() {},\n\t\t\tdata:         fmt.Sprintf(\"bitbucket url %s token: %s\", testEndpoint, testToken),\n\t\t\tverify:       false,\n\t\t\twantResults:  1,\n\t\t\twantVerified: false,\n\t\t},\n\t}\n\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tgock.Flush()\n\t\t\ttt.setup()\n\n\t\t\tctx := context.Background()\n\t\t\tif tt.wantVerificationErr {\n\t\t\t\tvar cancel context.CancelFunc\n\t\t\t\tctx, cancel = context.WithTimeout(ctx, 100*time.Millisecond)\n\t\t\t\tdefer cancel()\n\t\t\t}\n\n\t\t\tresults, err := d.FromData(ctx, tt.verify, []byte(tt.data))\n\t\t\trequire.NoError(t, err)\n\t\t\trequire.Len(t, results, tt.wantResults)\n\n\t\t\tfor _, result := range results {\n\t\t\t\tassert.Equal(t, detector_typepb.DetectorType_BitbucketDataCenter, result.DetectorType)\n\t\t\t\tassert.NotEmpty(t, result.Raw)\n\t\t\t\tassert.Equal(t, tt.wantVerified, result.Verified)\n\t\t\t\tassert.Equal(t, tt.wantVerificationErr, result.VerificationError() != nil)\n\t\t\t}\n\t\t})\n\t}\n}\n",
+      "results": [
+        {
+          "raw": "BBDC-1111111111111111111111111111111111111111",
+          "raw_v2": "BBDC-1111111111111111111111111111111111111111:https://git.company.com:7990",
+          "extra_data": {
+            "URL": "https://git.company.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-1111111111111111111111111111111111111111",
+            "url": "https://git.company.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-1111111111111111111111111111111111111111",
+          "raw_v2": "BBDC-1111111111111111111111111111111111111111:https://git.company2.com:7990",
+          "extra_data": {
+            "URL": "https://git.company2.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-1111111111111111111111111111111111111111",
+            "url": "https://git.company2.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-2222222222222222222222222222222222222222",
+          "raw_v2": "BBDC-2222222222222222222222222222222222222222:https://git.company.com:7990",
+          "extra_data": {
+            "URL": "https://git.company.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-2222222222222222222222222222222222222222",
+            "url": "https://git.company.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-2222222222222222222222222222222222222222",
+          "raw_v2": "BBDC-2222222222222222222222222222222222222222:https://git.company2.com:7990",
+          "extra_data": {
+            "URL": "https://git.company2.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-2222222222222222222222222222222222222222",
+            "url": "https://git.company2.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "raw_v2": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:https://git.company.com:7990",
+          "extra_data": {
+            "URL": "https://git.company.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "url": "https://git.company.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "raw_v2": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:https://git.company2.com:7990",
+          "extra_data": {
+            "URL": "https://git.company2.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "url": "https://git.company2.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-MTM5NDkzNDI3MTgzOrTObCIIEXN0tpQYAc4bhG+RUqwz",
+          "raw_v2": "BBDC-MTM5NDkzNDI3MTgzOrTObCIIEXN0tpQYAc4bhG+RUqwz:https://git.company.com:7990",
+          "extra_data": {
+            "URL": "https://git.company.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-MTM5NDkzNDI3MTgzOrTObCIIEXN0tpQYAc4bhG+RUqwz",
+            "url": "https://git.company.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-MTM5NDkzNDI3MTgzOrTObCIIEXN0tpQYAc4bhG+RUqwz",
+          "raw_v2": "BBDC-MTM5NDkzNDI3MTgzOrTObCIIEXN0tpQYAc4bhG+RUqwz:https://git.company2.com:7990",
+          "extra_data": {
+            "URL": "https://git.company2.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-MTM5NDkzNDI3MTgzOrTObCIIEXN0tpQYAc4bhG+RUqwz",
+            "url": "https://git.company2.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A",
+          "raw_v2": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A:https://git.company.com:7990",
+          "extra_data": {
+            "URL": "https://git.company.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A",
+            "url": "https://git.company.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A",
+          "raw_v2": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A:https://git.company2.com:7990",
+          "extra_data": {
+            "URL": "https://git.company2.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-MTk4MDE0MzAyMDIzOvvP+lDf5edYvDgggvyzpmiXkF0A",
+            "url": "https://git.company2.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj",
+          "raw_v2": "BBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj:https://git.company.com:7990",
+          "extra_data": {
+            "URL": "https://git.company.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj",
+            "url": "https://git.company.com:7990"
+          }
+        },
+        {
+          "raw": "BBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj",
+          "raw_v2": "BBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj:https://git.company2.com:7990",
+          "extra_data": {
+            "URL": "https://git.company2.com:7990"
+          },
+          "secret_parts": {
+            "secret": "BBDC-OTE2MTAxMzgwNTgxOs8VegSPPzv+A9lGK3bbnwOFCkhj",
+            "url": "https://git.company2.com:7990"
+          }
+        }
+      ]
+    }
+  ]
+}

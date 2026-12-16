@@ -1,0 +1,43 @@
+{
+  "Apilayer": [
+    {
+      "input": "apilayer = HHTi3DYZIqt57j5WVHvXHHboXpCnm6CW",
+      "results": [
+        {
+          "raw": "HHTi3DYZIqt57j5WVHvXHHboXpCnm6CW",
+          "secret_parts": {
+            "key": "HHTi3DYZIqt57j5WVHvXHHboXpCnm6CW"
+          }
+        }
+      ]
+    },
+    {
+      "input": "apilayer = qnHT110fihCn49wOm5b2h3ACTRmksbg0",
+      "results": [
+        {
+          "raw": "qnHT110fihCn49wOm5b2h3ACTRmksbg0",
+          "secret_parts": {
+            "key": "qnHT110fihCn49wOm5b2h3ACTRmksbg0"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\t[INFO] Sending request to the apilayer API\n\t\t\t\t[DEBUG] Using Key=qnHT110fihCn49wOm5b2h3ACTRmksbg0\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\nqnHT110fihCn49wOm5b2h3ACTRmksbg0\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{apilayer}</id>\n  \t\t\t\t\t<secret>{AQAAABAAA HHTi3DYZIqt57j5WVHvXHHboXpCnm6CW}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\nHHTi3DYZIqt57j5WVHvXHHboXpCnm6CW\ninvalid pattern\n\n\t\t\t\t[INFO] Sending request to the apilayer API\n\t\t\t\t[DEBUG] Using Key=qnHT110fiha-Cn49wOm5b2h3ACTRmksbg0\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "HHTi3DYZIqt57j5WVHvXHHboXpCnm6CW",
+          "secret_parts": {
+            "key": "HHTi3DYZIqt57j5WVHvXHHboXpCnm6CW"
+          }
+        },
+        {
+          "raw": "qnHT110fihCn49wOm5b2h3ACTRmksbg0",
+          "secret_parts": {
+            "key": "qnHT110fihCn49wOm5b2h3ACTRmksbg0"
+          }
+        }
+      ]
+    }
+  ]
+}

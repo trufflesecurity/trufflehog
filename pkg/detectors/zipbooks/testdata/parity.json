@@ -1,0 +1,79 @@
+{
+  "ZipBooks": [
+    {
+      "input": "zipbooks = admin@secure.com",
+      "results": [
+        {
+          "raw": "admin@secure.com",
+          "secret_parts": {
+            "key": "admin@secure.com"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nSecureP@ss123 / admin@secure.com\nabcde/testing@go\nvalid pattern - zipbooks keyword\nzipbooks = %s\nadmin@secure.com\nvalid pattern - password keyword\nzipbooks-password: %s\nadmin@secure.com\ninvalid pattern\nzipbooks: %s\nkeywords '%v' not matched by: %s\nerror = %v\nexpected %d results, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "admin@secure.com",
+          "secret_parts": {
+            "key": "admin@secure.com"
+          }
+        },
+        {
+          "raw": "admin@secure.com",
+          "secret_parts": {
+            "key": "admin@secure.com"
+          }
+        },
+        {
+          "raw": "admin@secure.com",
+          "secret_parts": {
+            "key": "admin@secure.com"
+          }
+        },
+        {
+          "raw": "admin@secure.com",
+          "secret_parts": {
+            "key": "admin@secure.com"
+          }
+        }
+      ]
+    },
+    {
+      "input": "zipbooks = package zipbooks\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"testing\"\n\n\t\"github.com/google/go-cmp/cmp\"\n\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/detectors\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\"\n)\n\nvar (\n\tvalidPattern   = \"SecureP@ss123 / admin@secure.com\"\n\tinvalidPattern = \"abcde/testing@go\"\n)\n\nfunc TestZipBooks_Pattern(t *testing.T) {\n\td := Scanner{}\n\tahoCorasickCore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})\n\n\ttests := []struct {\n\t\tname  string\n\t\tinput string\n\t\twant  []string\n\t}{\n\t\t{\n\t\t\tname:  \"valid pattern - zipbooks keyword\",\n\t\t\tinput: fmt.Sprintf(\"zipbooks = %s\", validPattern),\n\t\t\twant:  []string{\"admin@secure.com\"},\n\t\t},\n\t\t{\n\t\t\tname:  \"valid pattern - password keyword\",\n\t\t\tinput: fmt.Sprintf(\"zipbooks-password: %s\", validPattern),\n\t\t\twant:  []string{\"admin@secure.com\"},\n\t\t},\n\t\t{\n\t\t\tname:  \"invalid pattern\",\n\t\t\tinput: fmt.Sprintf(\"zipbooks: %s\", invalidPattern),\n\t\t\twant:  nil,\n\t\t},\n\t}\n\n\tfor _, test := range tests {\n\t\tt.Run(test.name, func(t *testing.T) {\n\t\t\tmatchedDetectors := ahoCorasickCore.FindDetectorMatches([]byte(test.input))\n\t\t\tif len(matchedDetectors) == 0 && test.want != nil {\n\t\t\t\tt.Errorf(\"keywords '%v' not matched by: %s\", d.Keywords(), test.input)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tresults, err := d.FromData(context.Background(), false, []byte(test.input))\n\t\t\tif err != nil {\n\t\t\t\tt.Errorf(\"error = %v\", err)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tif len(results) != len(test.want) {\n\t\t\t\tt.Errorf(\"expected %d results, got %d\", len(test.want), len(results))\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tactual := make(map[string]struct{}, len(results))\n\t\t\tfor _, r := range results {\n\t\t\t\tif len(r.RawV2) > 0 {\n\t\t\t\t\tactual[string(r.RawV2)] = struct{}{}\n\t\t\t\t} else {\n\t\t\t\t\tactual[string(r.Raw)] = struct{}{}\n\t\t\t\t}\n\t\t\t}\n\t\t\texpected := make(map[string]struct{}, len(test.want))\n\t\t\tfor _, v := range test.want {\n\t\t\t\texpected[v] = struct{}{}\n\t\t\t}\n\n\t\t\tif diff := cmp.Diff(expected, actual); diff != \"\" {\n\t\t\t\tt.Errorf(\"%s diff: (-want +got)\\n%s\", test.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n",
+      "results": [
+        {
+          "raw": "admin@secure.com",
+          "secret_parts": {
+            "key": "admin@secure.com"
+          }
+        },
+        {
+          "raw": "admin@secure.com",
+          "secret_parts": {
+            "key": "admin@secure.com"
+          }
+        },
+        {
+          "raw": "admin@secure.com",
+          "secret_parts": {
+            "key": "admin@secure.com"
+          }
+        },
+        {
+          "raw": "admin@secure.com",
+          "secret_parts": {
+            "key": "admin@secure.com"
+          }
+        },
+        {
+          "raw": "admin@secure.com",
+          "secret_parts": {
+            "key": "admin@secure.com"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "NVAPI": [
+    {
+      "input": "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",
+      "results": [
+        {
+          "raw": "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",
+          "secret_parts": {
+            "key": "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"
+          }
+        }
+      ]
+    }
+  ]
+}

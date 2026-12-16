@@ -3,6 +3,7 @@ package verificationcache
 import (
 	"context"
 	"errors"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -23,37 +24,39 @@ type testDetector struct {
 	fromDataErr error
 }
 
-func (t *testDetector) FromData(_ context.Context, verify bool, _ []byte) ([]detectors.Result, error) {
+// Detect stands in for FromData's detection: it counts as one detector run, and returns a candidate per declared
+// result, carrying the result's index so Verify can find its declared verdict.
+func (t *testDetector) Detect(_ context.Context, _ detectors.DetectInput) ([]detectors.Candidate, error) {
 	t.fromDataCallCount = t.fromDataCallCount + 1
-	var results []detectors.Result
-	for _, r := range t.results {
-		copy := detectors.Result{
-			Redacted:     r.Redacted,
-			Raw:          r.Raw,
-			RawV2:        r.RawV2,
-			DetectorType: r.DetectorType,
-			SecretParts:  r.SecretParts,
-		}
-		if v := r.GetPrimarySecretValue(); v != "" {
-			copy.SetPrimarySecretValue(v)
-		}
-		if verify {
-			copy.CopyVerificationInfo(&r)
-		}
-		results = append(results, copy)
-	}
 
 	// The metric timing resolution is 1 ms, so the detector needs to artificially slow down so that it can actually be
 	// monitored.
 	time.Sleep(2 * time.Millisecond)
 
-	// Failing after the sleep keeps the elapsed time observable, which is what the error-path timing
-	// test needs to assert.
 	if t.fromDataErr != nil {
 		return nil, t.fromDataErr
 	}
 
-	return results, nil
+	candidates := make([]detectors.Candidate, 0, len(t.results))
+	for i, r := range t.results {
+		candidates = append(candidates, detectors.Candidate{
+			Redacted:            r.Redacted,
+			RawBytes:            r.Raw,
+			RawV2Bytes:          r.RawV2,
+			DetectorType:        r.DetectorType,
+			SecretParts:         r.SecretParts,
+			PrimarySecret:       r.GetPrimarySecretValue(),
+			VerificationContext: map[string]string{"index": strconv.Itoa(i)},
+		})
+	}
+	return candidates, nil
+}
+
+// Verify returns the verdict the test declared for the candidate's result.
+func (t *testDetector) Verify(_ context.Context, c detectors.Candidate) (detectors.VerificationResult, error) {
+	i, _ := strconv.Atoi(c.VerificationContext["index"])
+	r := t.results[i]
+	return detectors.VerificationResult{Verified: r.Verified, VerificationError: r.VerificationError()}, nil
 }
 
 func (t *testDetector) Keywords() []string                 { return nil }

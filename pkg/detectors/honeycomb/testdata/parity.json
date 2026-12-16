@@ -1,0 +1,15 @@
+{
+  "Honeycomb": [
+    {
+      "input": "Honeycomb = kZKcr8xUYHJQajRYQLuT8x",
+      "results": [
+        {
+          "raw": "kZKcr8xUYHJQajRYQLuT8x",
+          "secret_parts": {
+            "key": "kZKcr8xUYHJQajRYQLuT8x"
+          }
+        }
+      ]
+    }
+  ]
+}

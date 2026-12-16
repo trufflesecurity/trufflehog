@@ -25,6 +25,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 // regionEndpoints are the public API hosts of Serval's cloud regions. Regions
 // are isolated, so a key issued in one is unknown to the other and every
@@ -210,4 +211,79 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Serval is a workflow automation platform for IT and security teams. API keys pair a client ID with a secret and can call the Serval public API or run self-hosted workers."
+}
+
+// Detect finds Serval API key secrets in the input and pairs each with every client ID found.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	secrets := make(map[string]string)
+	for _, match := range secretPat.FindAllStringSubmatch(dataStr, -1) {
+		tag, random, checksum := match[2], match[3], match[4]
+		// A failed checksum means the match is not a Serval-issued secret.
+		if secretChecksum(tag, random) != checksum {
+			continue
+		}
+		secrets[match[1]] = tag
+	}
+	if len(secrets) == 0 {
+		return nil, nil
+	}
+
+	ids := make(map[string]struct{})
+	for _, match := range idPat.FindAllStringSubmatch(dataStr, -1) {
+		ids[strings.ToLower(match[1])] = struct{}{}
+	}
+
+	var candidates []detectors.Candidate
+	for secret, tag := range secrets {
+		// Verification needs the client ID, so a secret found without one
+		// is still reported, unverified.
+		if len(ids) == 0 {
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_Serval,
+				RawSpec:      detectors.RawSpec{Keys: []string{"client_secret"}},
+				SecretParts:  map[string]string{"client_secret": secret},
+				ExtraData:    map[string]string{"key_type": keyTypes[tag]},
+			})
+			continue
+		}
+
+		for id := range ids {
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_Serval,
+				RawSpec:             detectors.RawSpec{Keys: []string{"client_secret"}},
+				RawV2Spec:           &detectors.RawSpec{Keys: []string{"client_id", "client_secret"}, Delimiter: ":"},
+				SecretParts:         map[string]string{"client_id": id, "client_secret": secret},
+				ExtraData:           map[string]string{"key_type": keyTypes[tag]},
+				VerificationContext: map[string]string{"tag": tag},
+			})
+		}
+	}
+
+	return candidates, nil
+}
+
+// Verify checks a Serval client ID / secret pair in every region.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	id, secret := candidate.SecretParts["client_id"], candidate.SecretParts["client_secret"]
+	// Only public API keys can exchange credentials at the public
+	// token endpoint. It rejects worker keys with the same 401 as a
+	// wrong secret, so verifying them would report live keys as
+	// invalid.
+	if id == "" || candidate.VerificationContext["tag"] != "pk" {
+		return detectors.VerificationResult{}, nil
+	}
+
+	client := cmp.Or(s.client, defaultClient)
+	endpoints := s.endpoints
+	if len(endpoints) == 0 {
+		endpoints = regionEndpoints
+	}
+	isVerified, endpoint, vErr := verifyInRegions(ctx, client, endpoints, id, secret)
+	verification := detectors.VerificationResult{Verified: isVerified, VerificationError: vErr}
+	if isVerified {
+		verification.ExtraData = map[string]string{"endpoint": endpoint}
+	}
+	return verification, nil
 }

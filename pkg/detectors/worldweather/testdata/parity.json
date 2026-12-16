@@ -1,0 +1,15 @@
+{
+  "WorldWeather": [
+    {
+      "input": "worldweather = ld9oqdefulr8099jt5tdejksjz7aivh",
+      "results": [
+        {
+          "raw": "ld9oqdefulr8099jt5tdejksjz7aivh",
+          "secret_parts": {
+            "key": "ld9oqdefulr8099jt5tdejksjz7aivh"
+          }
+        }
+      ]
+    }
+  ]
+}

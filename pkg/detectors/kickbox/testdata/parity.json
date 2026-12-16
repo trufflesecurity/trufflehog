@@ -1,0 +1,15 @@
+{
+  "Kickbox": [
+    {
+      "input": "kickbox = _DN4IVERUcAbdO2ibFCriJAyfyuaDys7u08ilesdQxON2oUsobOusDu1UFkclGq8P",
+      "results": [
+        {
+          "raw": "_DN4IVERUcAbdO2ibFCriJAyfyuaDys7u08ilesdQxON2oUsobOusDu1UFkclGq8P",
+          "secret_parts": {
+            "key": "_DN4IVERUcAbdO2ibFCriJAyfyuaDys7u08ilesdQxON2oUsobOusDu1UFkclGq8P"
+          }
+        }
+      ]
+    }
+  ]
+}

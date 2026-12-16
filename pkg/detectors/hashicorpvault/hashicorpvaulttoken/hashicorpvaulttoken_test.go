@@ -68,7 +68,7 @@ func TestVaultToken_PatternWithURL(t *testing.T) {
 				return
 			}
 			d.UseFoundEndpoints(true)
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			require.NoError(t, err)
 
 			if len(results) != len(test.want) {

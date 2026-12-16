@@ -1,0 +1,15 @@
+{
+  "Groovehq": [
+    {
+      "input": "groovehq = EvzL6XcOKE8B6xgNmjKTuMEY7ArutucifFovqGBvIGzJkujaSXNP9LNZc76u1aHw",
+      "results": [
+        {
+          "raw": "EvzL6XcOKE8B6xgNmjKTuMEY7ArutucifFovqGBvIGzJkujaSXNP9LNZc76u1aHw",
+          "secret_parts": {
+            "key": "EvzL6XcOKE8B6xgNmjKTuMEY7ArutucifFovqGBvIGzJkujaSXNP9LNZc76u1aHw"
+          }
+        }
+      ]
+    }
+  ]
+}

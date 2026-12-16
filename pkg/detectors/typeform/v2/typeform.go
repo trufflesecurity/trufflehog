@@ -50,38 +50,44 @@ type TypeFormResponse struct {
 	Language string `json:"language,omitempty"`
 }
 
-// FromData will find and optionally verify Typeform secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Typeform secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllString(dataStr, -1)
 
 	for _, match := range matches {
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Typeform,
-			Raw:          []byte(match),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": match},
 		}
 
-		if verify {
-			verified, typeformResponse, requestErr := verifyMatch(ctx, s.getClient(), match)
-			s1.Verified = verified
-			s1.SetVerificationError(requestErr)
-
-			if typeformResponse != nil {
-				s1.ExtraData = map[string]string{
-					"UserId":   typeformResponse.UserID,
-					"Email":    typeformResponse.Email,
-					"Alias":    typeformResponse.Alias,
-					"Language": typeformResponse.Language,
-				}
-			}
-		}
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks whether a Typeform candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	match := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	verified, typeformResponse, requestErr := verifyMatch(ctx, s.getClient(), match)
+	verification.Verified = verified
+	verification.VerificationError = requestErr
+
+	if typeformResponse != nil {
+		verification.ExtraData = map[string]string{
+			"UserId":   typeformResponse.UserID,
+			"Email":    typeformResponse.Email,
+			"Alias":    typeformResponse.Alias,
+			"Language": typeformResponse.Language,
+		}
+	}
+	return verification, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, secret string) (bool, *TypeFormResponse, error) {

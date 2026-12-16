@@ -1,0 +1,15 @@
+{
+  "Vyte": [
+    {
+      "input": "vyte = ii86dga95chsw6qe6dt0oh7nqn5udhqsk3fhaizktnv770zk81",
+      "results": [
+        {
+          "raw": "ii86dga95chsw6qe6dt0oh7nqn5udhqsk3fhaizktnv770zk81",
+          "secret_parts": {
+            "key": "ii86dga95chsw6qe6dt0oh7nqn5udhqsk3fhaizktnv770zk81"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "Humanity": [
+    {
+      "input": "humanity = ys64ge0rcytbpzccvgat1p9ja2g94oe5ofnrkp5f",
+      "results": [
+        {
+          "raw": "ys64ge0rcytbpzccvgat1p9ja2g94oe5ofnrkp5f",
+          "secret_parts": {
+            "key": "ys64ge0rcytbpzccvgat1p9ja2g94oe5ofnrkp5f"
+          }
+        }
+      ]
+    }
+  ]
+}

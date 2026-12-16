@@ -1,0 +1,15 @@
+{
+  "Rawg": [
+    {
+      "input": "rawg = 43zgwcor66n9phsxAxxfi7j81fpaecwy",
+      "results": [
+        {
+          "raw": "43zgwcor66n9phsxAxxfi7j81fpaecwy",
+          "secret_parts": {
+            "key": "43zgwcor66n9phsxAxxfi7j81fpaecwy"
+          }
+        }
+      ]
+    }
+  ]
+}

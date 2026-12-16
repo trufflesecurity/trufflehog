@@ -1,0 +1,15 @@
+{
+  "ScrutinizerCi": [
+    {
+      "input": "scrutinizer = tj8dzw8on7hw5j5wtiphzc4hv5wfvb2kbk4djyz8r1oxqes8otd3ms0mrqw8jlwt",
+      "results": [
+        {
+          "raw": "tj8dzw8on7hw5j5wtiphzc4hv5wfvb2kbk4djyz8r1oxqes8otd3ms0mrqw8jlwt",
+          "secret_parts": {
+            "key": "tj8dzw8on7hw5j5wtiphzc4hv5wfvb2kbk4djyz8r1oxqes8otd3ms0mrqw8jlwt"
+          }
+        }
+      ]
+    }
+  ]
+}

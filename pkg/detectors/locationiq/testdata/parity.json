@@ -1,0 +1,15 @@
+{
+  "LocationIQ": [
+    {
+      "input": "pk.yRfkay-UQ1g6ywFnbsJT3IhS1U-Rdhtf",
+      "results": [
+        {
+          "raw": "pk.yRfkay-UQ1g6ywFnbsJT3IhS1U-Rdhtf",
+          "secret_parts": {
+            "key": "pk.yRfkay-UQ1g6ywFnbsJT3IhS1U-Rdhtf"
+          }
+        }
+      ]
+    }
+  ]
+}

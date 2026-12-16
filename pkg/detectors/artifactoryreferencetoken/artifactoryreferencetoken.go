@@ -25,6 +25,7 @@ type Scanner struct {
 var (
 	// Ensure the Scanner satisfies the interface at compile time.
 	_ detectors.Detector           = (*Scanner)(nil)
+	_ detectors.LegacyDetector     = (*Scanner)(nil)
 	_ detectors.EndpointCustomizer = (*Scanner)(nil)
 
 	defaultClient = detectors.DetectorHttpClientWithNoLocalAddresses
@@ -157,4 +158,59 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "JFrog Artifactory is a binary repository manager. Reference tokens are 64-character access tokens that can be used to authenticate API requests, providing access to repositories, builds, and artifacts."
+}
+
+// Detect pairs every reference token in the input with every found or configured host.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	var uniqueTokens, uniqueUrls = make(map[string]struct{}), make(map[string]struct{})
+
+	for _, match := range tokenPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueTokens[match[1]] = struct{}{}
+	}
+
+	foundUrls := make([]string, 0)
+	for _, match := range urlPat.FindAllStringSubmatch(dataStr, -1) {
+		foundUrls = append(foundUrls, match[1])
+	}
+
+	// Add found + configured endpoints to the list
+	for _, endpoint := range s.Endpoints(foundUrls...) {
+		// If any configured endpoint has `https://` remove it because we append that during verification
+		endpoint = strings.TrimPrefix(endpoint, "https://")
+		uniqueUrls[endpoint] = struct{}{}
+	}
+
+	var candidates []detectors.Candidate
+	for token := range uniqueTokens {
+		for url := range uniqueUrls {
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_ArtifactoryReferenceToken,
+				SecretParts: map[string]string{
+					"domain": url,
+					"token":  token,
+				},
+				RawSpec:   detectors.RawSpec{Keys: []string{"token"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"token", "domain"}},
+			})
+		}
+	}
+
+	return candidates, nil
+}
+
+// Verify checks a reference token against its host. A host already known not to resolve is reported as a
+// verification error instead of being looked up again.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	url := candidate.SecretParts["domain"]
+	if invalidHosts.Exists(url) {
+		return detectors.VerificationResult{VerificationError: errNoHost}, nil
+	}
+
+	isVerified, verificationErr := verifyToken(ctx, s.getClient(), url, candidate.SecretParts["token"])
+	if errors.Is(verificationErr, errNoHost) {
+		invalidHosts.Set(url, struct{}{})
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }

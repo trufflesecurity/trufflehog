@@ -1,0 +1,15 @@
+{
+  "Detectify": [
+    {
+      "input": "detectify = eg90srff9v6cxk794kr2k56l5q5s9wx2",
+      "results": [
+        {
+          "raw": "eg90srff9v6cxk794kr2k56l5q5s9wx2",
+          "secret_parts": {
+            "key": "eg90srff9v6cxk794kr2k56l5q5s9wx2"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "YouNeedABudget": [
+    {
+      "input": "youneedabudget = 1f80bdfa73f8e9e50445de3a5a52fbe585fafe0e26d6fccf090b11153775c43d",
+      "results": [
+        {
+          "raw": "1f80bdfa73f8e9e50445de3a5a52fbe585fafe0e26d6fccf090b11153775c43d",
+          "secret_parts": {
+            "key": "1f80bdfa73f8e9e50445de3a5a52fbe585fafe0e26d6fccf090b11153775c43d"
+          }
+        }
+      ]
+    }
+  ]
+}

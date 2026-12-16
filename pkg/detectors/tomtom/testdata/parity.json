@@ -1,0 +1,15 @@
+{
+  "Tomtom": [
+    {
+      "input": "tomtom = M9g89QjhYpjXUjMwHEUNLz1C9t58osdF",
+      "results": [
+        {
+          "raw": "M9g89QjhYpjXUjMwHEUNLz1C9t58osdF",
+          "secret_parts": {
+            "key": "M9g89QjhYpjXUjMwHEUNLz1C9t58osdF"
+          }
+        }
+      ]
+    }
+  ]
+}

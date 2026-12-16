@@ -64,7 +64,7 @@ func TestNetsuite_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -137,7 +137,7 @@ func TestNetsuite_TokenDenseInput(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	results, err := Scanner{}.FromData(ctx, false, tokenDenseInput(values))
+	results, err := detectors.DetectAndVerify(ctx, Scanner{}, false, tokenDenseInput(values))
 	if err != nil {
 		t.Fatalf("error = %v", err)
 	}
@@ -200,7 +200,7 @@ func TestNetsuite_Verification(t *testing.T) {
 				cancel()
 			}
 
-			results, err := Scanner{client: client}.FromData(ctx, true, tokenDenseInput(tt.values))
+			results, err := detectors.DetectAndVerify(ctx, Scanner{client: client}, true, tokenDenseInput(tt.values))
 			if err != nil {
 				t.Fatalf("error = %v", err)
 			}
@@ -240,7 +240,7 @@ func TestNetsuite_VerificationFindsTheAcceptedCombination(t *testing.T) {
 		return http.StatusUnauthorized
 	})
 
-	results, err := Scanner{client: client}.FromData(context.Background(), true, tokenDenseInput(4))
+	results, err := detectors.DetectAndVerify(context.Background(), Scanner{client: client}, true, tokenDenseInput(4))
 	if err != nil {
 		t.Fatalf("error = %v", err)
 	}
@@ -278,7 +278,7 @@ func TestNetsuite_VerificationMissingHost(t *testing.T) {
 
 	// Scan twice, as if the data were split across two chunks. A missing host is unverified, as before.
 	for range 2 {
-		results, err := s.FromData(context.Background(), true, tokenDenseInput(4))
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, tokenDenseInput(4))
 		if err != nil {
 			t.Fatalf("error = %v", err)
 		}

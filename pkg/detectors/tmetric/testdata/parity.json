@@ -1,0 +1,15 @@
+{
+  "Tmetric": [
+    {
+      "input": "tmetric = 379NU836GQGRFS7Q6MBPKY5GX8F16AF2EKSUB3X4KA2RWKZPU3I3S7R7QVJPPMG5",
+      "results": [
+        {
+          "raw": "379NU836GQGRFS7Q6MBPKY5GX8F16AF2EKSUB3X4KA2RWKZPU3I3S7R7QVJPPMG5",
+          "secret_parts": {
+            "key": "379NU836GQGRFS7Q6MBPKY5GX8F16AF2EKSUB3X4KA2RWKZPU3I3S7R7QVJPPMG5"
+          }
+        }
+      ]
+    }
+  ]
+}

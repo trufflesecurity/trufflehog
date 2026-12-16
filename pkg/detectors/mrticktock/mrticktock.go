@@ -35,9 +35,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"mrticktock"}
 }
 
-// FromData will find and optionally verify Mrticktock secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Mrticktock secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	passwordMatches := pwordPat.FindAllStringSubmatch(dataStr, -1)
 
@@ -50,22 +52,29 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, passwordMatch := range passwordMatches {
 			resPassword := strings.TrimSpace(passwordMatch[1])
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Mrticktock,
-				Raw:          []byte(emailMatch),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts:  map[string]string{"key": emailMatch},
+				// The password is not a secret part, so carry it to Verify separately.
+				VerificationContext: map[string]string{"password": resPassword},
 			}
 
-			if verify {
-				isVerified, verificationErr := verifyMatch(ctx, client, emailMatch, resPassword)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, emailMatch, resPassword)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Mrticktock secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	emailMatch := candidate.SecretParts["key"]
+	resPassword := candidate.VerificationContext["password"]
+	var result detectors.VerificationResult
+	isVerified, verificationErr := verifyMatch(ctx, client, emailMatch, resPassword)
+	result.Verified = isVerified
+	result.VerificationError = verificationErr
+	return result, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, emailMatch string, resPassword string) (bool, error) {

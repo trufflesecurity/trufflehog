@@ -1,0 +1,67 @@
+{
+  "Aylien": [
+    {
+      "input": "\n\t\t\t\t# do not share these credentials\n\t\t\t\taylien credentials:\n\t\t\t\t\taylien key: cr479du2l9pkmhar8gw5hufofvwp86q9\n\t\t\t\t\taylien id: y3ejw028\n\t\t\t\t# valid till Dec 2025\n\t\t\t\t",
+      "results": [
+        {
+          "raw": "cr479du2l9pkmhar8gw5hufofvwp86q9",
+          "raw_v2": "cr479du2l9pkmhar8gw5hufofvwp86q9y3ejw028",
+          "secret_parts": {
+            "id": "y3ejw028",
+            "key": "cr479du2l9pkmhar8gw5hufofvwp86q9"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{aylien wmxv7ckn}</id>\n  \t\t\t\t\t<secret>{aylien AQAAABAAA i09t8rb5r7otvq8sdrfjunakcso157mh}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t",
+      "results": [
+        {
+          "raw": "i09t8rb5r7otvq8sdrfjunakcso157mh",
+          "raw_v2": "i09t8rb5r7otvq8sdrfjunakcso157mhwmxv7ckn",
+          "secret_parts": {
+            "id": "wmxv7ckn",
+            "key": "i09t8rb5r7otvq8sdrfjunakcso157mh"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\t# do not share these credentials\n\t\t\t\taylien credentials:\n\t\t\t\t\taylien key: cr479du2l9pkmhar8gw5hufofvwp86q9\n\t\t\t\t\taylien id: y3ejw028\n\t\t\t\t# valid till Dec 2025\n\t\t\t\t\ncr479du2l9pkmhar8gw5hufofvwp86q9y3ejw028\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{aylien wmxv7ckn}</id>\n  \t\t\t\t\t<secret>{aylien AQAAABAAA i09t8rb5r7otvq8sdrfjunakcso157mh}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\ni09t8rb5r7otvq8sdrfjunakcso157mhwmxv7ckn\ninvalid pattern\n\n\t\t\t\t# do not share these credentials\n\t\t\t\taylien credentials:\n\t\t\t\t\taylien key: cr4U9du2l9pkmhar8gw5hufofvWp86q9\n\t\t\t\t\taylien id: y3ejwA8\n\t\t\t\t# valid till Dec 2025\n\t\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "cr479du2l9pkmhar8gw5hufofvwp86q9",
+          "raw_v2": "cr479du2l9pkmhar8gw5hufofvwp86q9wmxv7ckn",
+          "secret_parts": {
+            "id": "wmxv7ckn",
+            "key": "cr479du2l9pkmhar8gw5hufofvwp86q9"
+          }
+        },
+        {
+          "raw": "cr479du2l9pkmhar8gw5hufofvwp86q9",
+          "raw_v2": "cr479du2l9pkmhar8gw5hufofvwp86q9y3ejw028",
+          "secret_parts": {
+            "id": "y3ejw028",
+            "key": "cr479du2l9pkmhar8gw5hufofvwp86q9"
+          }
+        },
+        {
+          "raw": "i09t8rb5r7otvq8sdrfjunakcso157mh",
+          "raw_v2": "i09t8rb5r7otvq8sdrfjunakcso157mhwmxv7ckn",
+          "secret_parts": {
+            "id": "wmxv7ckn",
+            "key": "i09t8rb5r7otvq8sdrfjunakcso157mh"
+          }
+        },
+        {
+          "raw": "i09t8rb5r7otvq8sdrfjunakcso157mh",
+          "raw_v2": "i09t8rb5r7otvq8sdrfjunakcso157mhy3ejw028",
+          "secret_parts": {
+            "id": "y3ejw028",
+            "key": "i09t8rb5r7otvq8sdrfjunakcso157mh"
+          }
+        }
+      ]
+    }
+  ]
+}

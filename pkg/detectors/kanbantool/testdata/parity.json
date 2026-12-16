@@ -1,0 +1,15 @@
+{
+  "Kanbantool": [
+    {
+      "input": "kanbantool = H1EC2BUPZ22S",
+      "results": [
+        {
+          "raw": "H1EC2BUPZ22S",
+          "secret_parts": {
+            "key": "H1EC2BUPZ22S"
+          }
+        }
+      ]
+    }
+  ]
+}

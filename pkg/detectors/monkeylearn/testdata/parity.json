@@ -1,0 +1,15 @@
+{
+  "MonkeyLearn": [
+    {
+      "input": "monkeylearn = 39b75e2230941948df43ecc2a05feb437a2a367d",
+      "results": [
+        {
+          "raw": "39b75e2230941948df43ecc2a05feb437a2a367d",
+          "secret_parts": {
+            "key": "39b75e2230941948df43ecc2a05feb437a2a367d"
+          }
+        }
+      ]
+    }
+  ]
+}

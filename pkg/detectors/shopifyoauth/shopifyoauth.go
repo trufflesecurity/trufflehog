@@ -46,9 +46,9 @@ func (s Scanner) getClient() *http.Client {
 	return defaultClient
 }
 
-// FromData will find and optionally verify ShopifyOAuth secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every ShopifyOAuth domain, client ID and client secret in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	// Extract all three components into unique maps
 	uniqueSecrets := make(map[string]struct{})
@@ -71,32 +71,31 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		return nil, nil
 	}
 
+	var candidates []detectors.Candidate
 	for domain := range uniqueDomains {
 		for clientId := range uniqueClientIds {
 			for secret := range uniqueSecrets {
-				s1 := detectors.Result{
+				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_ShopifyOAuth,
-					Raw:          []byte(secret),
-					RawV2:        fmt.Appendf(nil, "%s:%s:%s", domain, clientId, secret),
+					RawSpec:      detectors.RawSpec{Keys: []string{"client_secret"}},
+					RawV2Spec:    &detectors.RawSpec{Keys: []string{"domain", "client_id", "client_secret"}, Delimiter: ":"},
 					SecretParts: map[string]string{
 						"domain":        domain,
 						"client_id":     clientId,
 						"client_secret": secret,
 					},
-				}
-
-				if verify {
-					isVerified, verificationErr := s.verifyMatch(ctx, s.getClient(), domain, clientId, secret)
-					s1.Verified = isVerified
-					s1.SetVerificationError(verificationErr, secret)
-				}
-
-				results = append(results, s1)
+				})
 			}
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a ShopifyOAuth domain, client ID and client secret.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := s.verifyMatch(ctx, s.getClient(), candidate.SecretParts["domain"], candidate.SecretParts["client_id"], candidate.SecretParts["client_secret"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 // verifyMatch attempts to validate Shopify OAuth credentials using the client_credentials grant.

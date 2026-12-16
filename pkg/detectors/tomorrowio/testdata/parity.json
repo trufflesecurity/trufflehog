@@ -1,0 +1,15 @@
+{
+  "TomorrowIO": [
+    {
+      "input": "tomorrow = Ha1FtSsu5YhtFJixA3j5cIzgooDbVzz1",
+      "results": [
+        {
+          "raw": "Ha1FtSsu5YhtFJixA3j5cIzgooDbVzz1",
+          "secret_parts": {
+            "key": "Ha1FtSsu5YhtFJixA3j5cIzgooDbVzz1"
+          }
+        }
+      ]
+    }
+  ]
+}

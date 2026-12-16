@@ -21,6 +21,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	defaultClient = common.SaneHttpClient()
@@ -130,4 +131,46 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Anypoint is a unified platform that allows organizations to build and manage APIs and integrations. Anypoint credentials can be used to access and manipulate these integrations and API data."
+}
+
+// Detect pairs every Anypoint client ID in the input with every client secret.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	var uniqueIDs, uniqueSecrets = make(map[string]struct{}), make(map[string]struct{})
+
+	for _, matches := range idPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueIDs[matches[1]] = struct{}{}
+	}
+
+	for _, matches := range secretPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueSecrets[matches[1]] = struct{}{}
+	}
+
+	candidates := make([]detectors.Candidate, 0, len(uniqueIDs)*len(uniqueSecrets))
+	for id := range uniqueIDs {
+		for secret := range uniqueSecrets {
+			if id == secret {
+				// Avoid processing the same string for both id and secret.
+				continue
+			}
+
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_AnypointOAuth2,
+				SecretParts: map[string]string{
+					"client_id":     id,
+					"client_secret": secret,
+				},
+				RawSpec:   detectors.RawSpec{Keys: []string{"client_secret"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"client_id", "client_secret"}, Delimiter: ":"},
+			})
+		}
+	}
+	return candidates, nil
+}
+
+// Verify checks an Anypoint client ID and secret pair.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyMatch(ctx, s.getClient(), candidate.SecretParts["client_id"], candidate.SecretParts["client_secret"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }

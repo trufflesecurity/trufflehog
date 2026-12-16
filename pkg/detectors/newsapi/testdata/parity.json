@@ -1,0 +1,15 @@
+{
+  "Newsapi": [
+    {
+      "input": "newsapi = kxbj4b6u2iazvhc8n6b3oz0j5x6nrpyy",
+      "results": [
+        {
+          "raw": "kxbj4b6u2iazvhc8n6b3oz0j5x6nrpyy",
+          "secret_parts": {
+            "key": "kxbj4b6u2iazvhc8n6b3oz0j5x6nrpyy"
+          }
+        }
+      ]
+    }
+  ]
+}

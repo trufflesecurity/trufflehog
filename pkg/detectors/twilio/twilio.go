@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"maps"
 	"net/http"
 
 	regexp "github.com/wasilibs/go-re2"
@@ -53,9 +52,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"sid", "twilio"}
 }
 
-// FromData will find and optionally verify Twilio secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Twilio secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	uniqueKeys := make(map[string]struct{})
 	for _, k := range keyPat.FindAllString(dataStr, -1) {
@@ -68,10 +68,10 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	for sid := range uniqueSIDs {
 		for key := range uniqueKeys {
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Twilio,
-				Raw:          []byte(sid),
-				RawV2:        []byte(sid + key),
+				RawSpec:      detectors.RawSpec{Keys: []string{"sid"}},
+				RawV2Spec:    &detectors.RawSpec{Keys: []string{"sid", "key"}},
 				Redacted:     sid,
 				SecretParts:  map[string]string{"key": key, "sid": sid},
 			}
@@ -80,19 +80,24 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				"rotation_guide": "https://howtorotate.com/docs/tutorials/twilio/",
 			}
 
-			if verify {
-				extraData, isVerified, verificationErr := verifyTwilio(ctx, s.getClient(), key, sid)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr)
-
-				maps.Copy(s1.ExtraData, extraData)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks whether a Twilio candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	key := candidate.SecretParts["key"]
+	sid := candidate.SecretParts["sid"]
+	var verification detectors.VerificationResult
+	extraData, isVerified, verificationErr := verifyTwilio(ctx, s.getClient(), key, sid)
+	verification.Verified = isVerified
+	verification.VerificationError = verificationErr
+
+	verification.ExtraData = extraData
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

@@ -1,0 +1,15 @@
+{
+  "HelloSign": [
+    {
+      "input": "hellosign = GKo-dMdrgu6KKy0eE8pwoDEQ2P9zQmuQQrPLNXg6FL5qeB-MVpBhesz6y6bZqu5t",
+      "results": [
+        {
+          "raw": "GKo-dMdrgu6KKy0eE8pwoDEQ2P9zQmuQQrPLNXg6FL5qeB-MVpBhesz6y6bZqu5t",
+          "secret_parts": {
+            "key": "GKo-dMdrgu6KKy0eE8pwoDEQ2P9zQmuQQrPLNXg6FL5qeB-MVpBhesz6y6bZqu5t"
+          }
+        }
+      ]
+    }
+  ]
+}

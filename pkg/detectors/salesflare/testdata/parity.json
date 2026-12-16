@@ -1,0 +1,15 @@
+{
+  "Salesflare": [
+    {
+      "input": "salesflare = 7dgVfsiOYJhYmw5aQc9DfE6V5jLPuhN2LzsTkhn32KRaZ",
+      "results": [
+        {
+          "raw": "7dgVfsiOYJhYmw5aQc9DfE6V5jLPuhN2LzsTkhn32KRaZ",
+          "secret_parts": {
+            "key": "7dgVfsiOYJhYmw5aQc9DfE6V5jLPuhN2LzsTkhn32KRaZ"
+          }
+        }
+      ]
+    }
+  ]
+}

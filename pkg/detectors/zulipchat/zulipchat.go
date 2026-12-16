@@ -37,9 +37,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"zulip"}
 }
 
-// FromData will find and optionally verify ZulipChat secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds ZulipChat secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	keyMatches := make(map[string]struct{})
 	for _, m := range keyPat.FindAllStringSubmatch(dataStr, -1) {
@@ -57,37 +58,43 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	for key := range keyMatches {
 		for id := range idMatches {
 			for domain := range domainMatches {
-				s1 := detectors.Result{
+				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_ZulipChat,
-					Raw:          []byte(key),
+					RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 					SecretParts: map[string]string{
 						"key":    key,
 						"id":     id,
 						"domain": domain,
 					},
-					RawV2: []byte(fmt.Sprintf("%s:%s:%s", key, id, domain)),
+					RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "id", "domain"}, Delimiter: ":"},
 					ExtraData: map[string]string{
 						"Domain": domain,
 						"Id":     id,
 					},
 				}
 
-				if verify {
-					client := s.client
-					if client == nil {
-						client = defaultClient
-					}
-					verified, verificationErr := verifyResult(ctx, client, domain, id, key)
-					s1.Verified = verified
-					s1.SetVerificationError(verificationErr)
-				}
-
-				results = append(results, s1)
+				candidates = append(candidates, s1)
 			}
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks whether a ZulipChat candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	key := candidate.SecretParts["key"]
+	id := candidate.SecretParts["id"]
+	domain := candidate.SecretParts["domain"]
+	var verification detectors.VerificationResult
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	verified, verificationErr := verifyResult(ctx, client, domain, id, key)
+	verification.Verified = verified
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 func verifyResult(ctx context.Context, client *http.Client, domain, id, key string) (bool, error) {

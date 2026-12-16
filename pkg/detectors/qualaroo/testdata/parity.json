@@ -1,0 +1,15 @@
+{
+  "Qualaroo": [
+    {
+      "input": "qualaroo = w82SrLORVOsr4VMrPhDG4fih0rYGw86vxGBZch99TVvTfiSBSlpWF6f42BVtf0jI",
+      "results": [
+        {
+          "raw": "w82SrLORVOsr4VMrPhDG4fih0rYGw86vxGBZch99TVvTfiSBSlpWF6f42BVtf0jI",
+          "secret_parts": {
+            "key": "w82SrLORVOsr4VMrPhDG4fih0rYGw86vxGBZch99TVvTfiSBSlpWF6f42BVtf0jI"
+          }
+        }
+      ]
+    }
+  ]
+}

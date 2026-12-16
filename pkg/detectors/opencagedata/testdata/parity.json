@@ -1,0 +1,15 @@
+{
+  "OpenCageData": [
+    {
+      "input": "opencagedata = dc07kkpxqkraj009u95s7ay7wpgfjt4j",
+      "results": [
+        {
+          "raw": "dc07kkpxqkraj009u95s7ay7wpgfjt4j",
+          "secret_parts": {
+            "key": "dc07kkpxqkraj009u95s7ay7wpgfjt4j"
+          }
+        }
+      ]
+    }
+  ]
+}

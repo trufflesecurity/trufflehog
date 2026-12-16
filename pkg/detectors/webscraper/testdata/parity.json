@@ -1,0 +1,15 @@
+{
+  "WebScraper": [
+    {
+      "input": "webscraper = XEOnTTxcYkZqSEpTs8DVKLahmlp7YtnSfkoCmwI3Wbn5AmlM5TPhaVWxV2Ql",
+      "results": [
+        {
+          "raw": "XEOnTTxcYkZqSEpTs8DVKLahmlp7YtnSfkoCmwI3Wbn5AmlM5TPhaVWxV2Ql",
+          "secret_parts": {
+            "key": "XEOnTTxcYkZqSEpTs8DVKLahmlp7YtnSfkoCmwI3Wbn5AmlM5TPhaVWxV2Ql"
+          }
+        }
+      ]
+    }
+  ]
+}

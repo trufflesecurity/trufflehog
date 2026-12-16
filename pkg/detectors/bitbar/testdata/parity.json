@@ -1,0 +1,43 @@
+{
+  "Bitbar": [
+    {
+      "input": "bitbar = 64pq66z15thg8fh3acd00l35lpyg7c82",
+      "results": [
+        {
+          "raw": "64pq66z15thg8fh3acd00l35lpyg7c82",
+          "secret_parts": {
+            "key": "64pq66z15thg8fh3acd00l35lpyg7c82"
+          }
+        }
+      ]
+    },
+    {
+      "input": "bitbar = EJEpftl3MtqwEvE9nwiJhw2rWgjrhP1q",
+      "results": [
+        {
+          "raw": "EJEpftl3MtqwEvE9nwiJhw2rWgjrhP1q",
+          "secret_parts": {
+            "key": "EJEpftl3MtqwEvE9nwiJhw2rWgjrhP1q"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\tfunc main() {\n\t\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\t\tif err != nil {\n\t\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\t\treturn\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t\tbitBarSecret := os.GetEnv(\"BITBAR_SECRET\")\n\t\t\t\t\tif bitBarSecret == \"\"{\n\t\t\t\t\t\tbitBarSecret = \"64pq66z15thg8fh3acd00l35lpyg7c82\"\n\t\t\t\t\t}\n\t\t\t\t\treq.Header.Set(\"Authorization\", \"Basic \" + bitBarSecret)\n\n\t\t\t\t\t// Perform the request\n\t\t\t\t\tclient := &http.Client{}\n\t\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\t\t\t\t}\n\t\t\t\t\n64pq66z15thg8fh3acd00l35lpyg7c82\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{bitbar}</id>\n  \t\t\t\t\t<secret>{bitbar AQAAABAAA EJEpftl3MtqwEvE9nwiJhw2rWgjrhP1q}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\nEJEpftl3MtqwEvE9nwiJhw2rWgjrhP1q\ninvalid pattern\n\n\t\t\t\tfunc main() {\n\t\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\t\tif err != nil {\n\t\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\t\treturn\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t\tbitBarSecret := os.GetEnv(\"BITBAR_SECRET\")\n\t\t\t\t\tif bitBarSecret == \"\"{\n\t\t\t\t\t\tbitBarSecret = \"DyV64pq66z15thg8fh3&cd00l35lpyg7c82$\"\n\t\t\t\t\t}\n\t\t\t\t\treq.Header.Set(\"Authorization\", \"Basic \" + bitBarSecret)\n\n\t\t\t\t\t// Perform the request\n\t\t\t\t\tclient := &http.Client{}\n\t\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\t\t\t\t}\n\t\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "64pq66z15thg8fh3acd00l35lpyg7c82",
+          "secret_parts": {
+            "key": "64pq66z15thg8fh3acd00l35lpyg7c82"
+          }
+        },
+        {
+          "raw": "EJEpftl3MtqwEvE9nwiJhw2rWgjrhP1q",
+          "secret_parts": {
+            "key": "EJEpftl3MtqwEvE9nwiJhw2rWgjrhP1q"
+          }
+        }
+      ]
+    }
+  ]
+}

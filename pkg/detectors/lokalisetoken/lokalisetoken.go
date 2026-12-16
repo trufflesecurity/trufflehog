@@ -41,35 +41,41 @@ func (s Scanner) Description() string {
 	return "Lokalise is a translation management system that helps teams to manage and automate their localization process. Lokalise tokens can be used to access its API and modify project data."
 }
 
-// FromData will find and optionally verify LokaliseToken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds LokaliseToken secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_LokaliseToken,
-			Raw:          []byte(resMatch),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": resMatch},
 			ExtraData:    make(map[string]string),
 		}
 
-		if verify {
-			projectCreators, isVerified, verificationErr := verifyLokaliseKey(ctx, client, resMatch)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr, resMatch)
-			if len(projectCreators) > 0 {
-				s1.ExtraData["project creators"] = strings.Join(projectCreators, ", ")
-			}
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a LokaliseToken secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	var result detectors.VerificationResult
+	projectCreators, isVerified, verificationErr := verifyLokaliseKey(ctx, client, resMatch)
+	result.Verified = isVerified
+	result.VerificationError = verificationErr
+	if len(projectCreators) > 0 {
+		result.ExtraData = map[string]string{"project creators": strings.Join(projectCreators, ", ")}
+	}
+	return result, nil
 }
 
 type projectsResponse struct {

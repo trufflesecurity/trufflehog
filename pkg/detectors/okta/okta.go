@@ -48,9 +48,10 @@ func (s Scanner) Keywords() []string {
 	return []string{".okta"}
 }
 
-// FromData will find and optionally verify Okta secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every SSWS token with every Okta domain, and every OAuth client ID and secret with every domain.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	uniqueTokens := make(map[string]struct{})
 	uniqueDomains := make(map[string]struct{})
@@ -75,64 +76,62 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	for token := range uniqueTokens {
 		for domain := range uniqueDomains {
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Okta,
-				Raw:          []byte(token),
+				RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
 				Redacted:     fmt.Sprintf("%s:%s...%s", domain, token[:4], token[len(token)-4:]),
 				SecretParts: map[string]string{
 					"domain": domain,
 					"token":  token,
 				},
-				RawV2: []byte(fmt.Sprintf("%s:%s", domain, token)),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"domain", "token"}, Delimiter: ":"},
 			}
 
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-
-				isVerified, verificationErr := verifyOktaToken(ctx, client, domain, token)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
 	for clientID := range uniqueClientIDs {
 		for clientSecret := range uniqueClientSecrets {
 			for domain := range uniqueDomains {
-				s2 := detectors.Result{
+				s2 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_Okta,
-					Raw:          []byte(clientSecret),
+					RawSpec:      detectors.RawSpec{Keys: []string{"client_secret"}},
 					Redacted:     fmt.Sprintf("%s:%s", domain, clientID),
 					SecretParts: map[string]string{
 						"domain":        domain,
 						"client_id":     clientID,
 						"client_secret": clientSecret,
 					},
-					RawV2: []byte(fmt.Sprintf("%s:%s:%s", domain, clientID, clientSecret)),
+					RawV2Spec: &detectors.RawSpec{Keys: []string{"domain", "client_id", "client_secret"}, Delimiter: ":"},
 				}
 
-				if verify {
-					client := s.client
-					if client == nil {
-						client = defaultClient
-					}
-
-					isVerified, verificationErr := verifyOktaOAuthClientCredentials(ctx, client, domain, clientID, clientSecret)
-					s2.Verified = isVerified
-					s2.SetVerificationError(verificationErr)
-				}
-
-				results = append(results, s2)
+				candidates = append(candidates, s2)
 			}
 		}
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify checks an SSWS token, or an OAuth client ID and secret, against the candidate's domain.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	domain := candidate.SecretParts["domain"]
+	var (
+		isVerified      bool
+		verificationErr error
+	)
+	if token, ok := candidate.SecretParts["token"]; ok {
+		isVerified, verificationErr = verifyOktaToken(ctx, client, domain, token)
+	} else {
+		isVerified, verificationErr = verifyOktaOAuthClientCredentials(ctx, client, domain, candidate.SecretParts["client_id"], candidate.SecretParts["client_secret"])
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func verifyOktaToken(ctx context.Context, client *http.Client, domain, token string) (bool, error) {

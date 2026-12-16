@@ -1,0 +1,147 @@
+{
+  "AmplitudeApiKey": [
+    {
+      "input": "\n\t\t\t\t[INFO] Sending request to the API\n\t\t\t\t[DEBUG] Using amplitude Key=c2167730016af34b89e200ecf55710e8\n\t\t\t\t[DEBUG] Using amplitude Secret=5488620aa9073c09f1a16e2b1dc357b6\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t",
+      "results": [
+        {
+          "raw": "5488620aa9073c09f1a16e2b1dc357b6",
+          "raw_v2": "5488620aa9073c09f1a16e2b1dc357b6c2167730016af34b89e200ecf55710e8",
+          "secret_parts": {
+            "key": "5488620aa9073c09f1a16e2b1dc357b6",
+            "secret": "c2167730016af34b89e200ecf55710e8"
+          }
+        },
+        {
+          "raw": "c2167730016af34b89e200ecf55710e8",
+          "raw_v2": "c2167730016af34b89e200ecf55710e85488620aa9073c09f1a16e2b1dc357b6",
+          "secret_parts": {
+            "key": "c2167730016af34b89e200ecf55710e8",
+            "secret": "5488620aa9073c09f1a16e2b1dc357b6"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{amplitude aac639f65d80ec2eec96e775f598ce13}</id>\n  \t\t\t\t\t<secret>{amplitude AQAAABAAA 8ac62041353622f9c5e4657807ff1eac}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t",
+      "results": [
+        {
+          "raw": "8ac62041353622f9c5e4657807ff1eac",
+          "raw_v2": "8ac62041353622f9c5e4657807ff1eacaac639f65d80ec2eec96e775f598ce13",
+          "secret_parts": {
+            "key": "8ac62041353622f9c5e4657807ff1eac",
+            "secret": "aac639f65d80ec2eec96e775f598ce13"
+          }
+        },
+        {
+          "raw": "aac639f65d80ec2eec96e775f598ce13",
+          "raw_v2": "aac639f65d80ec2eec96e775f598ce138ac62041353622f9c5e4657807ff1eac",
+          "secret_parts": {
+            "key": "aac639f65d80ec2eec96e775f598ce13",
+            "secret": "8ac62041353622f9c5e4657807ff1eac"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\t[INFO] Sending request to the API\n\t\t\t\t[DEBUG] Using amplitude Key=c2167730016af34b89e200ecf55710e8\n\t\t\t\t[DEBUG] Using amplitude Secret=5488620aa9073c09f1a16e2b1dc357b6\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\nc2167730016af34b89e200ecf55710e85488620aa9073c09f1a16e2b1dc357b6\n5488620aa9073c09f1a16e2b1dc357b6c2167730016af34b89e200ecf55710e8\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{amplitude aac639f65d80ec2eec96e775f598ce13}</id>\n  \t\t\t\t\t<secret>{amplitude AQAAABAAA 8ac62041353622f9c5e4657807ff1eac}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\naac639f65d80ec2eec96e775f598ce138ac62041353622f9c5e4657807ff1eac\n8ac62041353622f9c5e4657807ff1eacaac639f65d80ec2eec96e775f598ce13\ninvalid pattern\n\n\t\t\t\t[INFO] Sending request to the API\n\t\t\t\t[DEBUG] Using amplitude Key=c2167730016rf34b89e200ecf55710e8\n\t\t\t\t[DEBUG] Using amplitude Secret=5488620aa9073q09f1a16e2b1dc357b6\n\t\t\t\t[INFO] Response received: 401 UnAuthorized\n\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "5488620aa9073c09f1a16e2b1dc357b6",
+          "raw_v2": "5488620aa9073c09f1a16e2b1dc357b68ac62041353622f9c5e4657807ff1eac",
+          "secret_parts": {
+            "key": "5488620aa9073c09f1a16e2b1dc357b6",
+            "secret": "8ac62041353622f9c5e4657807ff1eac"
+          }
+        },
+        {
+          "raw": "5488620aa9073c09f1a16e2b1dc357b6",
+          "raw_v2": "5488620aa9073c09f1a16e2b1dc357b6aac639f65d80ec2eec96e775f598ce13",
+          "secret_parts": {
+            "key": "5488620aa9073c09f1a16e2b1dc357b6",
+            "secret": "aac639f65d80ec2eec96e775f598ce13"
+          }
+        },
+        {
+          "raw": "5488620aa9073c09f1a16e2b1dc357b6",
+          "raw_v2": "5488620aa9073c09f1a16e2b1dc357b6c2167730016af34b89e200ecf55710e8",
+          "secret_parts": {
+            "key": "5488620aa9073c09f1a16e2b1dc357b6",
+            "secret": "c2167730016af34b89e200ecf55710e8"
+          }
+        },
+        {
+          "raw": "8ac62041353622f9c5e4657807ff1eac",
+          "raw_v2": "8ac62041353622f9c5e4657807ff1eac5488620aa9073c09f1a16e2b1dc357b6",
+          "secret_parts": {
+            "key": "8ac62041353622f9c5e4657807ff1eac",
+            "secret": "5488620aa9073c09f1a16e2b1dc357b6"
+          }
+        },
+        {
+          "raw": "8ac62041353622f9c5e4657807ff1eac",
+          "raw_v2": "8ac62041353622f9c5e4657807ff1eacaac639f65d80ec2eec96e775f598ce13",
+          "secret_parts": {
+            "key": "8ac62041353622f9c5e4657807ff1eac",
+            "secret": "aac639f65d80ec2eec96e775f598ce13"
+          }
+        },
+        {
+          "raw": "8ac62041353622f9c5e4657807ff1eac",
+          "raw_v2": "8ac62041353622f9c5e4657807ff1eacc2167730016af34b89e200ecf55710e8",
+          "secret_parts": {
+            "key": "8ac62041353622f9c5e4657807ff1eac",
+            "secret": "c2167730016af34b89e200ecf55710e8"
+          }
+        },
+        {
+          "raw": "aac639f65d80ec2eec96e775f598ce13",
+          "raw_v2": "aac639f65d80ec2eec96e775f598ce135488620aa9073c09f1a16e2b1dc357b6",
+          "secret_parts": {
+            "key": "aac639f65d80ec2eec96e775f598ce13",
+            "secret": "5488620aa9073c09f1a16e2b1dc357b6"
+          }
+        },
+        {
+          "raw": "aac639f65d80ec2eec96e775f598ce13",
+          "raw_v2": "aac639f65d80ec2eec96e775f598ce138ac62041353622f9c5e4657807ff1eac",
+          "secret_parts": {
+            "key": "aac639f65d80ec2eec96e775f598ce13",
+            "secret": "8ac62041353622f9c5e4657807ff1eac"
+          }
+        },
+        {
+          "raw": "aac639f65d80ec2eec96e775f598ce13",
+          "raw_v2": "aac639f65d80ec2eec96e775f598ce13c2167730016af34b89e200ecf55710e8",
+          "secret_parts": {
+            "key": "aac639f65d80ec2eec96e775f598ce13",
+            "secret": "c2167730016af34b89e200ecf55710e8"
+          }
+        },
+        {
+          "raw": "c2167730016af34b89e200ecf55710e8",
+          "raw_v2": "c2167730016af34b89e200ecf55710e85488620aa9073c09f1a16e2b1dc357b6",
+          "secret_parts": {
+            "key": "c2167730016af34b89e200ecf55710e8",
+            "secret": "5488620aa9073c09f1a16e2b1dc357b6"
+          }
+        },
+        {
+          "raw": "c2167730016af34b89e200ecf55710e8",
+          "raw_v2": "c2167730016af34b89e200ecf55710e88ac62041353622f9c5e4657807ff1eac",
+          "secret_parts": {
+            "key": "c2167730016af34b89e200ecf55710e8",
+            "secret": "8ac62041353622f9c5e4657807ff1eac"
+          }
+        },
+        {
+          "raw": "c2167730016af34b89e200ecf55710e8",
+          "raw_v2": "c2167730016af34b89e200ecf55710e8aac639f65d80ec2eec96e775f598ce13",
+          "secret_parts": {
+            "key": "c2167730016af34b89e200ecf55710e8",
+            "secret": "aac639f65d80ec2eec96e775f598ce13"
+          }
+        }
+      ]
+    }
+  ]
+}

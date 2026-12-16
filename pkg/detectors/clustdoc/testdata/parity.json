@@ -1,0 +1,15 @@
+{
+  "ClustDoc": [
+    {
+      "input": "clustdoc = yQ7mTTO4eJ4I9GHDEdzF3wq0KVowNKjPMud3q0ZqaEIuoR1qCrARUyLwknNP",
+      "results": [
+        {
+          "raw": "yQ7mTTO4eJ4I9GHDEdzF3wq0KVowNKjPMud3q0ZqaEIuoR1qCrARUyLwknNP",
+          "secret_parts": {
+            "key": "yQ7mTTO4eJ4I9GHDEdzF3wq0KVowNKjPMud3q0ZqaEIuoR1qCrARUyLwknNP"
+          }
+        }
+      ]
+    }
+  ]
+}

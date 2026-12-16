@@ -66,7 +66,7 @@ sumoKey2 = 'Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK21a0LckgRSCL'`,
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -127,7 +127,7 @@ func TestSumoLogicKey_Verification(t *testing.T) {
 			s := Scanner{}
 			_ = s.SetConfiguredEndpoints(ts.URL)
 
-			results, err := s.FromData(context.Background(), true, []byte(verifyInput))
+			results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte(verifyInput))
 			if err != nil {
 				t.Fatalf("FromData error: %v", err)
 			}
@@ -176,7 +176,7 @@ func TestSumoLogicKey_Verification_StaleErrorCleared(t *testing.T) {
 	s := Scanner{}
 	_ = s.SetConfiguredEndpoints(ts500.URL, ts200.URL)
 
-	results, err := s.FromData(context.Background(), true, []byte(verifyInput))
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte(verifyInput))
 	if err != nil {
 		t.Fatalf("FromData error: %v", err)
 	}
@@ -210,7 +210,7 @@ func TestSumoLogicKey_Verification_ErrorPreservedAcross401(t *testing.T) {
 	s := Scanner{}
 	_ = s.SetConfiguredEndpoints(ts500.URL, ts401.URL)
 
-	results, err := s.FromData(context.Background(), true, []byte(verifyInput))
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte(verifyInput))
 	if err != nil {
 		t.Fatalf("FromData error: %v", err)
 	}

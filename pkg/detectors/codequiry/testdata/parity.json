@@ -1,0 +1,15 @@
+{
+  "Codequiry": [
+    {
+      "input": "codequiry = 7cA6eb3AvmlVSqLMP4iKvp7fXtEAADQud11KidjPzbSLcvntAD8CK6P7uGaGdlit",
+      "results": [
+        {
+          "raw": "7cA6eb3AvmlVSqLMP4iKvp7fXtEAADQud11KidjPzbSLcvntAD8CK6P7uGaGdlit",
+          "secret_parts": {
+            "key": "7cA6eb3AvmlVSqLMP4iKvp7fXtEAADQud11KidjPzbSLcvntAD8CK6P7uGaGdlit"
+          }
+        }
+      ]
+    }
+  ]
+}

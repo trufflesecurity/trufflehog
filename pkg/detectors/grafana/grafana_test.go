@@ -54,7 +54,7 @@ func TestGrafana_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -152,7 +152,7 @@ func TestGrafana_Verification(t *testing.T) {
 			s := Scanner{client: common.ConstantResponseHttpClient(test.statusCode, test.body)}
 			data := []byte(fmt.Sprintf("a grafana secret %s here", secret))
 
-			results, err := s.FromData(context.Background(), true, data)
+			results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 			if err != nil {
 				t.Fatalf("FromData() unexpected error = %v", err)
 			}

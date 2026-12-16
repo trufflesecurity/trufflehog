@@ -39,43 +39,49 @@ func (s Scanner) Keywords() []string {
 	return []string{"EAAA"}
 }
 
-// FromData will find and optionally verify Square secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Square secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	// Surprisingly there are still a lot of false positives! So, also doing substring check for square.
 	if !strings.Contains(strings.ToLower(dataStr), "square") {
-		return
+		return candidates, nil
 	}
 
 	secMatches := secretPat.FindAllStringSubmatch(dataStr, -1)
 	for _, secMatch := range secMatches {
 		resMatch := strings.TrimSpace(secMatch[1])
 
-		result := detectors.Result{
+		result := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Square,
-			Raw:          []byte(resMatch),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": resMatch},
 		}
 		result.ExtraData = map[string]string{
 			"rotation_guide": "https://howtorotate.com/docs/tutorials/square/",
 		}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			isVerified, verificationErr := verifyMatch(ctx, client, resMatch)
-			result.Verified = isVerified
-			result.SetVerificationError(verificationErr, resMatch)
-		}
-
-		results = append(results, result)
+		candidates = append(candidates, result)
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify checks a Square candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, verificationErr := verifyMatch(ctx, client, resMatch)
+	verification.Verified = isVerified
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, token string) (bool, error) {

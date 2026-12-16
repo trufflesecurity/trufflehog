@@ -1,0 +1,15 @@
+{
+  "Teletype": [
+    {
+      "input": "teletype = WdEUY8VfTBjpSpHlrhjbsdarYSVf-jXZfwYPCt1ckQLBlJ3GX-p9xs3dBor0ekHT",
+      "results": [
+        {
+          "raw": "WdEUY8VfTBjpSpHlrhjbsdarYSVf-jXZfwYPCt1ckQLBlJ3GX-p9xs3dBor0ekHT",
+          "secret_parts": {
+            "key": "WdEUY8VfTBjpSpHlrhjbsdarYSVf-jXZfwYPCt1ckQLBlJ3GX-p9xs3dBor0ekHT"
+          }
+        }
+      ]
+    }
+  ]
+}

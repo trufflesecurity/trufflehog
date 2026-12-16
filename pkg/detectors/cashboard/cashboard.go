@@ -35,9 +35,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"cashboard"}
 }
 
-// FromData will find and optionally verify Cashboard secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Cashboard secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	userMatches := userPat.FindAllStringSubmatch(dataStr, -1)
@@ -48,38 +50,43 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, userMatch := range userMatches {
 			resUser := strings.TrimSpace(userMatch[1])
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Cashboard,
-				Raw:          []byte(resMatch),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"key":      resMatch,
 					"username": resUser,
 				},
-				RawV2: []byte(resMatch + resUser),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "username"}},
 			}
 
-			if verify {
-				data := fmt.Sprintf("%s:%s", resUser, resMatch)
-				sEnc := b64.StdEncoding.EncodeToString([]byte(data))
-				req, err := http.NewRequestWithContext(ctx, "GET", "https://api.cashboardapp.com/account.xml", nil)
-				if err != nil {
-					continue
-				}
-				req.Header.Add("Authorization", fmt.Sprintf("Basic %s", sEnc))
-
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					}
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Cashboard secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	resUser := candidate.SecretParts["username"]
+	var result detectors.VerificationResult
+	data := fmt.Sprintf("%s:%s", resUser, resMatch)
+	sEnc := b64.StdEncoding.EncodeToString([]byte(data))
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.cashboardapp.com/account.xml", nil)
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+	req.Header.Add("Authorization", fmt.Sprintf("Basic %s", sEnc))
+
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			result.Verified = true
+		}
+	}
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

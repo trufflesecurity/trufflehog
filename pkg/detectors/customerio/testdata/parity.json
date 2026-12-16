@@ -1,0 +1,41 @@
+{
+  "CustomerIO": [
+    {
+      "input": "\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tauth_type: \"Basic\"\n\t\t\tin: \"Header\"\n\t\t\tcustomerio_key: \"bXQLU0kcl0A7kxCErc3L\"\n\t\t\tcustomerio_id: \"tM2JFc8pmKHUmkdwhmgG\"\n\t\t\tbase_url: \"https://api.example.com/v1/user?access_key=$currencylayer_key\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t",
+      "results": [
+        {
+          "raw": "bXQLU0kcl0A7kxCErc3L",
+          "raw_v2": "bXQLU0kcl0A7kxCErc3LbXQLU0kcl0A7kxCErc3L",
+          "secret_parts": {
+            "id": "bXQLU0kcl0A7kxCErc3L",
+            "key": "bXQLU0kcl0A7kxCErc3L"
+          }
+        },
+        {
+          "raw": "bXQLU0kcl0A7kxCErc3L",
+          "raw_v2": "bXQLU0kcl0A7kxCErc3LtM2JFc8pmKHUmkdwhmgG",
+          "secret_parts": {
+            "id": "tM2JFc8pmKHUmkdwhmgG",
+            "key": "bXQLU0kcl0A7kxCErc3L"
+          }
+        },
+        {
+          "raw": "tM2JFc8pmKHUmkdwhmgG",
+          "raw_v2": "tM2JFc8pmKHUmkdwhmgGbXQLU0kcl0A7kxCErc3L",
+          "secret_parts": {
+            "id": "bXQLU0kcl0A7kxCErc3L",
+            "key": "tM2JFc8pmKHUmkdwhmgG"
+          }
+        },
+        {
+          "raw": "tM2JFc8pmKHUmkdwhmgG",
+          "raw_v2": "tM2JFc8pmKHUmkdwhmgGtM2JFc8pmKHUmkdwhmgG",
+          "secret_parts": {
+            "id": "tM2JFc8pmKHUmkdwhmgG",
+            "key": "tM2JFc8pmKHUmkdwhmgG"
+          }
+        }
+      ]
+    }
+  ]
+}

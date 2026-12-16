@@ -25,6 +25,7 @@ func (s Scanner) Version() int { return 1 }
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 var _ detectors.Versioner = (*Scanner)(nil)
 
 var (
@@ -188,4 +189,65 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Docker is a platform used to develop, ship, and run applications. Docker access tokens can be used to authenticate and interact with Docker services."
+}
+
+// Detect pairs every Dockerhub access token in the input with every username or email. A token with no usernames is
+// returned on its own.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	// Deduplicate results.
+	tokens := make(map[string]struct{})
+	for _, matches := range accessTokenPat.FindAllStringSubmatch(dataStr, -1) {
+		tokens[matches[1]] = struct{}{}
+	}
+	if len(tokens) == 0 {
+		return nil, nil
+	}
+	usernames := make(map[string]struct{})
+	for _, matches := range usernamePat.FindAllStringSubmatch(dataStr, -1) {
+		usernames[matches[1]] = struct{}{}
+	}
+	for _, matches := range emailPat.FindAllStringSubmatch(dataStr, -1) {
+		usernames[matches[1]] = struct{}{}
+	}
+
+	var candidates []detectors.Candidate
+	for token := range tokens {
+		for username := range usernames {
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: s.Type(),
+				SecretParts: map[string]string{
+					"pat":      token,
+					"username": username,
+				},
+				RawSpec:   detectors.RawSpec{Keys: []string{"pat"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"username", "pat"}, Delimiter: ":"},
+			})
+		}
+
+		// PAT matches without usernames cannot be verified but might still be useful.
+		if len(usernames) == 0 {
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: s.Type(),
+				SecretParts:  map[string]string{"pat": token},
+				RawSpec:      detectors.RawSpec{Keys: []string{"pat"}},
+			})
+		}
+	}
+	return candidates, nil
+}
+
+// Verify logs in to Dockerhub with a username / access token pair. A candidate with no username is not verified.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	username, ok := candidate.SecretParts["username"]
+	if !ok {
+		return detectors.VerificationResult{}, nil
+	}
+	if s.client == nil {
+		s.client = common.SaneHttpClient()
+	}
+
+	isVerified, extraData, err := s.verifyMatch(ctx, username, candidate.SecretParts["pat"])
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData, VerificationError: err}, nil
 }

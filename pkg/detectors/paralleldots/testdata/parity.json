@@ -1,0 +1,15 @@
+{
+  "ParallelDots": [
+    {
+      "input": "paralleldots = Ki82DlwEBI9dqr4k3cZPH6Z5fP39XgEPktFfgZTM4mW",
+      "results": [
+        {
+          "raw": "Ki82DlwEBI9dqr4k3cZPH6Z5fP39XgEPktFfgZTM4mW",
+          "secret_parts": {
+            "key": "Ki82DlwEBI9dqr4k3cZPH6Z5fP39XgEPktFfgZTM4mW"
+          }
+        }
+      ]
+    }
+  ]
+}

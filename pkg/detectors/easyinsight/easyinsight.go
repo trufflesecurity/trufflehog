@@ -19,6 +19,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	client = common.SaneHttpClient()
@@ -127,4 +128,48 @@ func verifyEasyInsight(ctx context.Context, id, key string) (bool, error) {
 	default:
 		return false, fmt.Errorf("unexpected status code: %d", res.StatusCode)
 	}
+}
+
+// Detect pairs every unique EasyInsight key in the input with every other unique ID.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	var keyMatches, idMatches = make(map[string]struct{}), make(map[string]struct{})
+
+	// get unique key and id matches
+	for _, matches := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+		keyMatches[matches[1]] = struct{}{}
+	}
+
+	for _, matches := range idPat.FindAllStringSubmatch(dataStr, -1) {
+		idMatches[matches[1]] = struct{}{}
+	}
+
+	var candidates []detectors.Candidate
+	for keyMatch := range keyMatches {
+		for idMatch := range idMatches {
+			//as key and id regex are same, the strings captured by both regex will be same.
+			//avoid processing when key is same as id. This will allow detector to process only different combinations
+			if keyMatch == idMatch {
+				continue
+			}
+
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_EasyInsight,
+				SecretParts: map[string]string{
+					"key": keyMatch,
+					"id":  idMatch,
+				},
+				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "id"}},
+			})
+		}
+	}
+	return candidates, nil
+}
+
+// Verify checks an EasyInsight key / ID pair against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	verified, err := verifyEasyInsight(ctx, candidate.SecretParts["id"], candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: verified, VerificationError: err}, nil
 }

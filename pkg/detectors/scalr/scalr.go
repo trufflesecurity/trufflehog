@@ -34,47 +34,49 @@ func (s Scanner) Keywords() []string {
 	return []string{"scalr"}
 }
 
-// FromData will find and optionally verify Scalr secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every Scalr token in the input with every account ID.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idmatches := idPat.FindAllStringSubmatch(dataStr, -1)
 
+	var candidates []detectors.Candidate
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 		for _, idmatch := range idmatches {
 			resIdMatch := strings.TrimSpace(idmatch[1])
-			s1 := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_Scalr,
-				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
-			}
-
-			if verify {
-				url := fmt.Sprintf("https://%s.scalr.io/api/iacp/v3/agents", resIdMatch)
-				req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
-				if err != nil {
-					continue
-				}
-				req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", resMatch))
-				req.Header.Add("Content-Type", "application/vnd.api+json")
-				req.Header.Add("Prefer", "profile=preview")
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					}
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_Scalr,
+				SecretParts:         map[string]string{"key": resMatch},
+				VerificationContext: map[string]string{"id": resIdMatch},
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+			})
 		}
 
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Scalr token against its account.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	url := fmt.Sprintf("https://%s.scalr.io/api/iacp/v3/agents", candidate.VerificationContext["id"])
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", candidate.SecretParts["key"]))
+	req.Header.Add("Content-Type", "application/vnd.api+json")
+	req.Header.Add("Prefer", "profile=preview")
+	var verified bool
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			verified = true
+		}
+	}
+	return detectors.VerificationResult{Verified: verified}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

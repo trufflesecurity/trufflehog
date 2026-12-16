@@ -44,9 +44,11 @@ func (s Scanner) getClient() *http.Client {
 	return defaultClient
 }
 
-// FromData will find and optionally verify Aeroworkflow secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Aeroworkflow secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	var candidates []detectors.Candidate
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idmatches := idPat.FindAllStringSubmatch(dataStr, -1)
@@ -57,29 +59,31 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, idmatch := range idmatches {
 			resIdMatch := strings.TrimSpace(idmatch[1])
 
-			s1 := detectors.Result{
+			candidate := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Aeroworkflow,
-				Raw:          []byte(resMatch),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"key": resMatch,
 					"id":  resIdMatch,
 				},
-				RawV2: []byte(resMatch + resIdMatch),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "id"}},
 			}
 
-			if verify {
-				client := s.getClient()
-				isVerified, verificationErr := verifyAeroworkflow(ctx, client, resMatch, resIdMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resMatch)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, candidate)
 		}
 
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a candidate against the Aeroworkflow API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	resIdMatch := candidate.SecretParts["id"]
+	client := s.getClient()
+	isVerified, verificationErr := verifyAeroworkflow(ctx, client, resMatch, resIdMatch)
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func verifyAeroworkflow(ctx context.Context, client *http.Client, resMatch, resIdMatch string) (bool, error) {

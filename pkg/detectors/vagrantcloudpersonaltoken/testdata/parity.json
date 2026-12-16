@@ -1,0 +1,15 @@
+{
+  "VagrantCloudPersonalToken": [
+    {
+      "input": "vagrant = 3xPXvIQhdxEXQGwatlasv1x1zK093TwRXADtoR720b1kCixmaWWgo8Ivyir5FsMFVUoCQwWYtGXxLChctCi8CRoSk2",
+      "results": [
+        {
+          "raw": "3xPXvIQhdxEXQGwatlasv1x1zK093TwRXADtoR720b1kCixmaWWgo8Ivyir5FsMFVUoCQwWYtGXxLChctCi8CRoSk2",
+          "secret_parts": {
+            "key": "3xPXvIQhdxEXQGwatlasv1x1zK093TwRXADtoR720b1kCixmaWWgo8Ivyir5FsMFVUoCQwWYtGXxLChctCi8CRoSk2"
+          }
+        }
+      ]
+    }
+  ]
+}

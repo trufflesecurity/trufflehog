@@ -1,0 +1,15 @@
+{
+  "SelectPDF": [
+    {
+      "input": "selectpdf = fmajqnwjj-ia1l4in7-4r6ktkn1ikiy89x02",
+      "results": [
+        {
+          "raw": "fmajqnwjj-ia1l4in7-4r6ktkn1ikiy89x02",
+          "secret_parts": {
+            "key": "fmajqnwjj-ia1l4in7-4r6ktkn1ikiy89x02"
+          }
+        }
+      ]
+    }
+  ]
+}

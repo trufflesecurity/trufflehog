@@ -1,0 +1,17 @@
+{
+  "RobinhoodCrypto": [
+    {
+      "input": "\n\t\t\t\tapi_key = \"rh-api-e3bb245e-a45c-4729-8a9b-10201756f8cc\"\n\t\t\t\tprivate_key_base64 = \"aVhXn8ghC9YqSz5RyFuKc6SsDC6SuPIqSW3IXH76ZlMCjOxkazBQjQFucJLk3uNorpBt6TbYpo/D1lHA7s4+hQ==\"\n\t\t\t",
+      "results": [
+        {
+          "raw": "rh-api-e3bb245e-a45c-4729-8a9b-10201756f8cc",
+          "raw_v2": "rh-api-e3bb245e-a45c-4729-8a9b-10201756f8ccaVhXn8ghC9YqSz5RyFuKc6SsDC6SuPIqSW3IXH76ZlMCjOxkazBQjQFucJLk3uNorpBt6TbYpo/D1lHA7s4+hQ==",
+          "secret_parts": {
+            "key": "rh-api-e3bb245e-a45c-4729-8a9b-10201756f8cc",
+            "private_key": "aVhXn8ghC9YqSz5RyFuKc6SsDC6SuPIqSW3IXH76ZlMCjOxkazBQjQFucJLk3uNorpBt6TbYpo/D1lHA7s4+hQ=="
+          }
+        }
+      ]
+    }
+  ]
+}

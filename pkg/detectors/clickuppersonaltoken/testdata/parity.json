@@ -1,0 +1,15 @@
+{
+  "ClickupPersonalToken": [
+    {
+      "input": "clickup = pk_7043602_WIKY22PAKCVC1S5Q2X6119IK7N1UL8VY",
+      "results": [
+        {
+          "raw": "pk_7043602_WIKY22PAKCVC1S5Q2X6119IK7N1UL8VY",
+          "secret_parts": {
+            "key": "pk_7043602_WIKY22PAKCVC1S5Q2X6119IK7N1UL8VY"
+          }
+        }
+      ]
+    }
+  ]
+}

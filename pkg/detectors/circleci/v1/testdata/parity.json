@@ -1,0 +1,18 @@
+{
+  "Circle/v1": [
+    {
+      "input": "circle = 4a4fFEA0Cb7760ee42Bb1Dc82b1E4E5eDCacB9E7",
+      "results": [
+        {
+          "raw": "4a4fFEA0Cb7760ee42Bb1Dc82b1E4E5eDCacB9E7",
+          "extra_data": {
+            "Version": "1"
+          },
+          "secret_parts": {
+            "key": "4a4fFEA0Cb7760ee42Bb1Dc82b1E4E5eDCacB9E7"
+          }
+        }
+      ]
+    }
+  ]
+}

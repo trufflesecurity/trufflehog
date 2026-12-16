@@ -38,34 +38,29 @@ type token struct {
 	Scope     string `json:"scope"`
 }
 
-// FromData will find and optionally verify FastlyPersonalToken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
-
+// Detect finds unique Fastly personal tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	var uniqueMatches = make(map[string]struct{})
 
-	for _, matches := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, matches := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		uniqueMatches[matches[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueMatches))
 	for match := range uniqueMatches {
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_FastlyPersonalToken,
-			Raw:          []byte(match),
 			SecretParts:  map[string]string{"key": match},
-		}
-
-		if verify {
-			extraData, verified, verificationErr := verifyFastlyApiToken(ctx, match)
-			s1.Verified = verified
-			s1.ExtraData = extraData
-			s1.SetVerificationError(verificationErr, match)
-		}
-
-		results = append(results, s1)
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+		})
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Fastly personal token against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	extraData, verified, err := verifyFastlyApiToken(ctx, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: verified, ExtraData: extraData, VerificationError: err}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

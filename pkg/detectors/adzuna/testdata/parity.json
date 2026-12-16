@@ -1,0 +1,131 @@
+{
+  "Adzuna": [
+    {
+      "input": "\n\t\t\t\t[INFO] Sending request to the adzuna API\n\t\t\t\t[DEBUG] Using adzuna KEY=smcud4y6elxx7u6q58ewwv8rq01hpi3f\n\t\t\t\t[DEBUG] Using adzuna ID=cxu9w2g6\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t",
+      "results": [
+        {
+          "raw": "smcud4y6elxx7u6q58ewwv8rq01hpi3f",
+          "raw_v2": "smcud4y6elxx7u6q58ewwv8rq01hpi3fcxu9w2g6",
+          "secret_parts": {
+            "id": "cxu9w2g6",
+            "key": "smcud4y6elxx7u6q58ewwv8rq01hpi3f"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{adzuna svkit0wx}</id>\n  \t\t\t\t\t<secret>{adzuna AQAAABAAA atubvgvpd6jjo0ac1wjianofnpgr24ac}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t",
+      "results": [
+        {
+          "raw": "atubvgvpd6jjo0ac1wjianofnpgr24ac",
+          "raw_v2": "atubvgvpd6jjo0ac1wjianofnpgr24acsvkit0wx",
+          "secret_parts": {
+            "id": "svkit0wx",
+            "key": "atubvgvpd6jjo0ac1wjianofnpgr24ac"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\t[INFO] Sending request to the adzuna API\n\t\t\t\t[DEBUG] Using adzuna KEY=smcud4y6elxx7u6q58ewwv8rq01hpi3f\n\t\t\t\t[DEBUG] Using adzuna ID=cxu9w2g6\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\nsmcud4y6elxx7u6q58ewwv8rq01hpi3fcxu9w2g6\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{adzuna svkit0wx}</id>\n  \t\t\t\t\t<secret>{adzuna AQAAABAAA atubvgvpd6jjo0ac1wjianofnpgr24ac}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\natubvgvpd6jjo0ac1wjianofnpgr24acsvkit0wx\nvalid pattern - out of prefix range\n\n\t\t\t\t[INFO] Sending request to the adzuna API\n\t\t\t\t[DEBUG] Using KEY=smcud4y6elxx7u6q58ewwv8rq01hpi3f\n\t\t\t\t[DEBUG] Using ID=cxu9w2g6\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\nvalid pattern - only key\n\n\t\t\t\t[INFO] Sending request to the adzuna API\n\t\t\t\t[DEBUG] Using KEY=smcud4y6elxx7u6q58ewwv8rq01hpi3f\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\nvalid pattern - only id\n\n\t\t\t\t[INFO] Sending request to the adzuna API\n\t\t\t\t[DEBUG] Using ID=cxu9w2g6\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\ninvalid pattern\n\n\t\t\t\t[INFO] Sending request to the adzuna API\n\t\t\t\t[DEBUG] Using KEY=sxojb6ygb2wsx0o\n\t\t\t\t[DEBUG] Using ID=cxu9w2g6\n\t\t\t\t[ERROR] Response received: 400 BadRequest\n\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "atubvgvpd6jjo0ac1wjianofnpgr24ac",
+          "raw_v2": "atubvgvpd6jjo0ac1wjianofnpgr24accxu9w2g6",
+          "secret_parts": {
+            "id": "cxu9w2g6",
+            "key": "atubvgvpd6jjo0ac1wjianofnpgr24ac"
+          }
+        },
+        {
+          "raw": "atubvgvpd6jjo0ac1wjianofnpgr24ac",
+          "raw_v2": "atubvgvpd6jjo0ac1wjianofnpgr24accxu9w2g6",
+          "secret_parts": {
+            "id": "cxu9w2g6",
+            "key": "atubvgvpd6jjo0ac1wjianofnpgr24ac"
+          }
+        },
+        {
+          "raw": "atubvgvpd6jjo0ac1wjianofnpgr24ac",
+          "raw_v2": "atubvgvpd6jjo0ac1wjianofnpgr24acsvkit0wx",
+          "secret_parts": {
+            "id": "svkit0wx",
+            "key": "atubvgvpd6jjo0ac1wjianofnpgr24ac"
+          }
+        },
+        {
+          "raw": "smcud4y6elxx7u6q58ewwv8rq01hpi3f",
+          "raw_v2": "smcud4y6elxx7u6q58ewwv8rq01hpi3fcxu9w2g6",
+          "secret_parts": {
+            "id": "cxu9w2g6",
+            "key": "smcud4y6elxx7u6q58ewwv8rq01hpi3f"
+          }
+        },
+        {
+          "raw": "smcud4y6elxx7u6q58ewwv8rq01hpi3f",
+          "raw_v2": "smcud4y6elxx7u6q58ewwv8rq01hpi3fcxu9w2g6",
+          "secret_parts": {
+            "id": "cxu9w2g6",
+            "key": "smcud4y6elxx7u6q58ewwv8rq01hpi3f"
+          }
+        },
+        {
+          "raw": "smcud4y6elxx7u6q58ewwv8rq01hpi3f",
+          "raw_v2": "smcud4y6elxx7u6q58ewwv8rq01hpi3fcxu9w2g6",
+          "secret_parts": {
+            "id": "cxu9w2g6",
+            "key": "smcud4y6elxx7u6q58ewwv8rq01hpi3f"
+          }
+        },
+        {
+          "raw": "smcud4y6elxx7u6q58ewwv8rq01hpi3f",
+          "raw_v2": "smcud4y6elxx7u6q58ewwv8rq01hpi3fcxu9w2g6",
+          "secret_parts": {
+            "id": "cxu9w2g6",
+            "key": "smcud4y6elxx7u6q58ewwv8rq01hpi3f"
+          }
+        },
+        {
+          "raw": "smcud4y6elxx7u6q58ewwv8rq01hpi3f",
+          "raw_v2": "smcud4y6elxx7u6q58ewwv8rq01hpi3fcxu9w2g6",
+          "secret_parts": {
+            "id": "cxu9w2g6",
+            "key": "smcud4y6elxx7u6q58ewwv8rq01hpi3f"
+          }
+        },
+        {
+          "raw": "smcud4y6elxx7u6q58ewwv8rq01hpi3f",
+          "raw_v2": "smcud4y6elxx7u6q58ewwv8rq01hpi3fcxu9w2g6",
+          "secret_parts": {
+            "id": "cxu9w2g6",
+            "key": "smcud4y6elxx7u6q58ewwv8rq01hpi3f"
+          }
+        },
+        {
+          "raw": "smcud4y6elxx7u6q58ewwv8rq01hpi3f",
+          "raw_v2": "smcud4y6elxx7u6q58ewwv8rq01hpi3fsvkit0wx",
+          "secret_parts": {
+            "id": "svkit0wx",
+            "key": "smcud4y6elxx7u6q58ewwv8rq01hpi3f"
+          }
+        },
+        {
+          "raw": "smcud4y6elxx7u6q58ewwv8rq01hpi3f",
+          "raw_v2": "smcud4y6elxx7u6q58ewwv8rq01hpi3fsvkit0wx",
+          "secret_parts": {
+            "id": "svkit0wx",
+            "key": "smcud4y6elxx7u6q58ewwv8rq01hpi3f"
+          }
+        },
+        {
+          "raw": "smcud4y6elxx7u6q58ewwv8rq01hpi3f",
+          "raw_v2": "smcud4y6elxx7u6q58ewwv8rq01hpi3fsvkit0wx",
+          "secret_parts": {
+            "id": "svkit0wx",
+            "key": "smcud4y6elxx7u6q58ewwv8rq01hpi3f"
+          }
+        }
+      ]
+    }
+  ]
+}

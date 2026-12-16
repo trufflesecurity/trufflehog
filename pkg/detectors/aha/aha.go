@@ -49,9 +49,11 @@ func (s Scanner) getClient() *http.Client {
 	return defaultClient
 }
 
-// FromData will find and optionally verify Aha secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Aha secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	var candidates []detectors.Candidate
 
 	var uniqueFoundUrls = make(map[string]struct{})
 
@@ -70,28 +72,30 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for url := range uniqueFoundUrls {
 			resMatch := strings.TrimSpace(match[1])
 
-			s1 := detectors.Result{
+			candidate := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Aha,
-				Raw:          []byte(resMatch),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"key": resMatch,
 					"url": url,
 				},
-				RawV2: []byte(resMatch + url),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "url"}},
 			}
 
-			if verify {
-				client := s.getClient()
-				isVerified, verificationErr := verifyAha(ctx, client, resMatch, url)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resMatch)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, candidate)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a candidate against the Aha API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	url := candidate.SecretParts["url"]
+	client := s.getClient()
+	isVerified, verificationErr := verifyAha(ctx, client, resMatch, url)
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func verifyAha(ctx context.Context, client *http.Client, resMatch, resURLMatch string) (bool, error) {

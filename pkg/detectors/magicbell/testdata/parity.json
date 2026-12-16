@@ -1,0 +1,15 @@
+{
+  "MagicBell": [
+    {
+      "input": "magicbell = abcde12345-67890fghijklmnopqrs-tuvwxyzYu/ magicbell_email = testuser1005@example.com",
+      "results": [
+        {
+          "raw": "abcde12345-67890fghijklmnopqrs-tuvwxyzYu",
+          "secret_parts": {
+            "key": "abcde12345-67890fghijklmnopqrs-tuvwxyzYu"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -36,14 +36,15 @@ func (s Scanner) Keywords() []string {
 	return []string{"appcues"}
 }
 
-// FromData will find and optionally verify Appcues secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect combines every Appcues key in the input with every username and account ID.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	userMatches := userPat.FindAllStringSubmatch(dataStr, -1)
 	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(userMatches)*len(idMatches))
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
@@ -55,27 +56,26 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 				resIdMatch := strings.TrimSpace(idMatch[1])
 
-				s1 := detectors.Result{
+				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_Appcues,
-					Raw:          []byte(resMatch),
 					SecretParts: map[string]string{
 						"key":      resMatch,
 						"username": resUserMatch,
 					},
-					RawV2: []byte(resMatch + resUserMatch),
-				}
-				if verify {
-					isVerified, err := verifyMatch(ctx, client, resUserMatch, resMatch, resIdMatch)
-					s1.Verified = isVerified
-					s1.SetVerificationError(err, resUserMatch, resMatch, resIdMatch)
-				}
-
-				results = append(results, s1)
+					VerificationContext: map[string]string{"id": resIdMatch},
+					RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+					RawV2Spec:           &detectors.RawSpec{Keys: []string{"key", "username"}},
+				})
 			}
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks an Appcues key, username and account ID against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["username"], candidate.SecretParts["key"], candidate.VerificationContext["id"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, resUserMatch, resMatch, resIdMatch string) (bool, error) {

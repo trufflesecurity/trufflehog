@@ -2,6 +2,7 @@ package composio
 
 import (
 	"context"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -79,7 +80,7 @@ func TestComposio_Verification_RequestShape(t *testing.T) {
 			ts, captured, _ := newVerifyServer(t, http.StatusOK, `{}`)
 			s := scannerFor(ts)
 
-			results, err := s.FromData(context.Background(), true, []byte("key="+tt.key))
+			results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte("key="+tt.key))
 			if err != nil {
 				t.Fatalf("FromData error: %v", err)
 			}
@@ -167,7 +168,7 @@ func TestComposio_Verification_Outcomes(t *testing.T) {
 			ts, _, _ := newVerifyServer(t, tt.status, tt.body)
 			s := scannerFor(ts)
 
-			results, err := s.FromData(context.Background(), true, []byte("key="+tt.key))
+			results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte("key="+tt.key))
 			if err != nil {
 				t.Fatalf("FromData error: %v", err)
 			}
@@ -198,7 +199,7 @@ func TestComposio_Verification_ErrorNeverContainsKey(t *testing.T) {
 	ts, _, _ := newVerifyServer(t, http.StatusUnauthorized, bodyAccessDenied)
 	s := scannerFor(ts)
 
-	results, err := s.FromData(context.Background(), true, []byte("key="+projectKey))
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte("key="+projectKey))
 	if err != nil || len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d (err %v)", len(results), err)
 	}
@@ -215,7 +216,7 @@ func TestComposio_Verification_SkippedWhenVerifyIsFalse(t *testing.T) {
 	ts, _, calls := newVerifyServer(t, http.StatusOK, `{}`)
 	s := scannerFor(ts)
 
-	results, err := s.FromData(context.Background(), false, []byte("key="+projectKey))
+	results, err := detectors.DetectAndVerify(context.Background(), s, false, []byte("key="+projectKey))
 	if err != nil || len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d (err %v)", len(results), err)
 	}
@@ -233,7 +234,7 @@ func TestComposio_Verification_NoEndpointsNoRequest(t *testing.T) {
 	s.SetCloudEndpoint(ts.URL)
 	s.UseCloudEndpoint(false)
 
-	results, err := s.FromData(context.Background(), true, []byte("key="+projectKey))
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte("key="+projectKey))
 	if err != nil || len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d (err %v)", len(results), err)
 	}
@@ -253,7 +254,7 @@ func TestComposio_Verification_LaterEndpointClearsEarlierError(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	results, err := s.FromData(context.Background(), true, []byte("key="+projectKey))
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte("key="+projectKey))
 	if err != nil || len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d (err %v)", len(results), err)
 	}
@@ -276,7 +277,7 @@ func TestComposio_Verification_DeadOnOneEndpointKeepsEarlierError(t *testing.T) 
 		t.Fatal(err)
 	}
 
-	results, err := s.FromData(context.Background(), true, []byte("key="+projectKey))
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte("key="+projectKey))
 	if err != nil || len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d (err %v)", len(results), err)
 	}
@@ -295,7 +296,7 @@ func TestComposio_CloudEndpoint(t *testing.T) {
 }
 
 func TestComposio_RotationGuideResolves(t *testing.T) {
-	results, err := Scanner{}.FromData(context.Background(), false, []byte(projectKey))
+	results, err := detectors.DetectAndVerify(context.Background(), Scanner{}, false, []byte(projectKey))
 	if err != nil || len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d (err %v)", len(results), err)
 	}
@@ -320,7 +321,7 @@ func TestComposio_Verification_AttachesVerifierAuthToken(t *testing.T) {
 	}
 	s.SetVerifierAuth(verifierauthtest.Config(t, idp, "X-Auth-Proxy-Token"))
 
-	results, err := s.FromData(context.Background(), true, []byte("key="+projectKey))
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte("key="+projectKey))
 	if err != nil {
 		t.Fatalf("FromData error: %v", err)
 	}

@@ -41,10 +41,9 @@ func (s Scanner) Keywords() []string {
 	return []string{".azure-api.net"}
 }
 
-// FromData will find and optionally verify Azure Subscription keys in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	logger := logContext.AddLogger(ctx).Logger().WithName("azureapimanagementsubscriptionkey")
-	dataStr := string(data)
+// Detect pairs every unique API Management URL in the input with every unique subscription key.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	urlMatchesUnique := make(map[string]struct{})
 	for _, urlMatch := range urlPat.FindAllStringSubmatch(dataStr, -1) {
@@ -55,49 +54,51 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		keyMatchesUnique[strings.TrimSpace(keyMatch[1])] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(urlMatchesUnique)*len(keyMatchesUnique))
 	for baseUrl := range urlMatchesUnique {
 		for key := range keyMatchesUnique {
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AzureAPIManagementSubscriptionKey,
-				Raw:          []byte(baseUrl),
 				SecretParts: map[string]string{
 					"url": baseUrl,
 					"key": key,
 				},
-				RawV2: []byte(baseUrl + ":" + key),
-			}
-
-			if verify {
-				if invalidHosts.Exists(baseUrl) {
-					// An earlier candidate already proved this host does not resolve, so the lookup is
-					// skipped. The finding is still reported: dropping it here would make the reported
-					// secrets depend on whether verification was requested, and on the order in which
-					// candidates happened to be processed.
-					logger.V(3).Info("Skipping verification: no such host", "baseUrl", baseUrl)
-					s1.SetVerificationError(errNoSuchHost, baseUrl)
-				} else {
-					client := s.client
-					if client == nil {
-						client = defaultClient
-					}
-
-					isVerified, verificationErr := s.verifyMatch(ctx, client, baseUrl, key)
-					s1.Verified = isVerified
-					if verificationErr != nil {
-						var dnsErr *net.DNSError
-						if errors.As(verificationErr, &dnsErr) && dnsErr.IsNotFound {
-							invalidHosts.Set(baseUrl, struct{}{})
-						}
-						s1.SetVerificationError(verificationErr, baseUrl)
-					}
-				}
-			}
-
-			results = append(results, s1)
+				RawSpec:   detectors.RawSpec{Keys: []string{"url"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"url", "key"}, Delimiter: ":"},
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a subscription key against its API Management URL.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	logger := logContext.AddLogger(ctx).Logger().WithName("azureapimanagementsubscriptionkey")
+	baseUrl := candidate.SecretParts["url"]
+
+	if invalidHosts.Exists(baseUrl) {
+		// An earlier candidate already proved this host does not resolve, so the lookup is
+		// skipped. The finding is still reported: dropping it here would make the reported
+		// secrets depend on whether verification was requested, and on the order in which
+		// candidates happened to be processed.
+		logger.V(3).Info("Skipping verification: no such host", "baseUrl", baseUrl)
+		return detectors.VerificationResult{VerificationError: errNoSuchHost}, nil
+	}
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, verificationErr := s.verifyMatch(ctx, client, baseUrl, candidate.SecretParts["key"])
+	if verificationErr != nil {
+		var dnsErr *net.DNSError
+		if errors.As(verificationErr, &dnsErr) && dnsErr.IsNotFound {
+			invalidHosts.Set(baseUrl, struct{}{})
+		}
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

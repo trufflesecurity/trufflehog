@@ -1,0 +1,15 @@
+{
+  "CryptoCompare": [
+    {
+      "input": "cryptocompare = lx8zzovs5h15zl15mj224zks2v25re59965gz0l1z4jsc0bng33a75m5pf52-bvd",
+      "results": [
+        {
+          "raw": "lx8zzovs5h15zl15mj224zks2v25re59965gz0l1z4jsc0bng33a75m5pf52-bvd",
+          "secret_parts": {
+            "key": "lx8zzovs5h15zl15mj224zks2v25re59965gz0l1z4jsc0bng33a75m5pf52-bvd"
+          }
+        }
+      ]
+    }
+  ]
+}

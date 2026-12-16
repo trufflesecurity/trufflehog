@@ -1,0 +1,55 @@
+{
+  "Buildkite/v2": [
+    {
+      "input": "bkua_hqlh73m51jtho0jh12wcf2758c8fcdbv05z023ly",
+      "results": [
+        {
+          "raw": "bkua_hqlh73m51jtho0jh12wcf2758c8fcdbv05z023ly",
+          "secret_parts": {
+            "key": "bkua_hqlh73m51jtho0jh12wcf2758c8fcdbv05z023ly"
+          }
+        }
+      ]
+    },
+    {
+      "input": "bkua_j8cqyoaodi7z1fzo8u5albtyw4x9gh83yx1m6ien",
+      "results": [
+        {
+          "raw": "bkua_j8cqyoaodi7z1fzo8u5albtyw4x9gh83yx1m6ien",
+          "secret_parts": {
+            "key": "bkua_j8cqyoaodi7z1fzo8u5albtyw4x9gh83yx1m6ien"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\tfunc main() {\n\t\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\t\tif err != nil {\n\t\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\t\treturn\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t\tbuildkite_secret := \"bkua_hqlh73m51jtho0jh12wcf2758c8fcdbv05z023ly\"\n\t\t\t\t\treq.Header.Set(\"Authorization\", \"Bearer \" + buildkite_secret)\n\n\t\t\t\t\t// Perform the request\n\t\t\t\t\tclient := &http.Client{}\n\t\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\t\t\t\t}\n\t\t\t\t\nbkua_hqlh73m51jtho0jh12wcf2758c8fcdbv05z023ly\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{}</id>\n  \t\t\t\t\t<secret>{AQAAABAAA bkua_j8cqyoaodi7z1fzo8u5albtyw4x9gh83yx1m6ien}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\nbkua_j8cqyoaodi7z1fzo8u5albtyw4x9gh83yx1m6ien\ninvalid pattern\n\n\t\t\t\tfunc main() {\n\t\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\t\tif err != nil {\n\t\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\t\treturn\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t\tbuildkite_secret := \"bkua_hqlh73m51jtho0jh12wcf27v05z023ly-jonx-eab8\"\n\t\t\t\t\treq.Header.Set(\"Authorization\", \"Bearer \" + buildkite_secret)\n\n\t\t\t\t\t// Perform the request\n\t\t\t\t\tclient := &http.Client{}\n\t\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\t\t\t\t}\n\t\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "bkua_hqlh73m51jtho0jh12wcf2758c8fcdbv05z023ly",
+          "secret_parts": {
+            "key": "bkua_hqlh73m51jtho0jh12wcf2758c8fcdbv05z023ly"
+          }
+        },
+        {
+          "raw": "bkua_hqlh73m51jtho0jh12wcf2758c8fcdbv05z023ly",
+          "secret_parts": {
+            "key": "bkua_hqlh73m51jtho0jh12wcf2758c8fcdbv05z023ly"
+          }
+        },
+        {
+          "raw": "bkua_j8cqyoaodi7z1fzo8u5albtyw4x9gh83yx1m6ien",
+          "secret_parts": {
+            "key": "bkua_j8cqyoaodi7z1fzo8u5albtyw4x9gh83yx1m6ien"
+          }
+        },
+        {
+          "raw": "bkua_j8cqyoaodi7z1fzo8u5albtyw4x9gh83yx1m6ien",
+          "secret_parts": {
+            "key": "bkua_j8cqyoaodi7z1fzo8u5albtyw4x9gh83yx1m6ien"
+          }
+        }
+      ]
+    }
+  ]
+}

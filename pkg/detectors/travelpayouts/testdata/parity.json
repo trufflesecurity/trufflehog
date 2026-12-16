@@ -1,0 +1,15 @@
+{
+  "TravelPayouts": [
+    {
+      "input": "travelpayouts = au3cjfqsfb1wtolub0py5cayxliubnxg",
+      "results": [
+        {
+          "raw": "au3cjfqsfb1wtolub0py5cayxliubnxg",
+          "secret_parts": {
+            "key": "au3cjfqsfb1wtolub0py5cayxliubnxg"
+          }
+        }
+      ]
+    }
+  ]
+}

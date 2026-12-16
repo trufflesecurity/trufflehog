@@ -1,0 +1,15 @@
+{
+  "IPinfoDB": [
+    {
+      "input": "ipinfodb = 5n2gzgwp07ttl1gsizaxcdkmb0osp0eiqi39nkzqq2mqqe94jrhwvhc2lvgqkta5",
+      "results": [
+        {
+          "raw": "5n2gzgwp07ttl1gsizaxcdkmb0osp0eiqi39nkzqq2mqqe94jrhwvhc2lvgqkta5",
+          "secret_parts": {
+            "key": "5n2gzgwp07ttl1gsizaxcdkmb0osp0eiqi39nkzqq2mqqe94jrhwvhc2lvgqkta5"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "Telnyx": [
+    {
+      "input": "telnyx = KEYAptrcGNPkrkfIifpxSr1PAf5ChNcx-APIMKz9_ImMMXli1w16QD97i5",
+      "results": [
+        {
+          "raw": "KEYAptrcGNPkrkfIifpxSr1PAf5ChNcx-APIMKz9_ImMMXli1w16QD97i5",
+          "secret_parts": {
+            "key": "KEYAptrcGNPkrkfIifpxSr1PAf5ChNcx-APIMKz9_ImMMXli1w16QD97i5"
+          }
+        }
+      ]
+    }
+  ]
+}

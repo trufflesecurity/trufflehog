@@ -1,0 +1,17 @@
+{
+  "ClockworkSMS": [
+    {
+      "input": "\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tauth_type: \"\"\n\t\t\tbase_url: \"https://api.textanywhere.com/v1/user\"\n\t\t\tclockwork_key: \"84473\"\n\t\t\tclockwork_token: \"YROh7NZbZxHwiSc9pMNIAGYs\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t",
+      "results": [
+        {
+          "raw": "84473",
+          "raw_v2": "84473YROh7NZbZxHwiSc9pMNIAGYs",
+          "secret_parts": {
+            "key": "84473",
+            "token": "YROh7NZbZxHwiSc9pMNIAGYs"
+          }
+        }
+      ]
+    }
+  ]
+}

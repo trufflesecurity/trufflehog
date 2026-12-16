@@ -1,0 +1,15 @@
+{
+  "Tickettailor": [
+    {
+      "input": "tickettailor = sk_6551_225099_d9a4d4b7d506fba4d2cbb2ed803d088b",
+      "results": [
+        {
+          "raw": "sk_6551_225099_d9a4d4b7d506fba4d2cbb2ed803d088b",
+          "secret_parts": {
+            "key": "sk_6551_225099_d9a4d4b7d506fba4d2cbb2ed803d088b"
+          }
+        }
+      ]
+    }
+  ]
+}

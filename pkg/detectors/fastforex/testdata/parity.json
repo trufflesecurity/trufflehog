@@ -1,0 +1,32 @@
+{
+  "FastForex": [
+    {
+      "input": "fastforex = jk-qatdz1xcgoz3yssqexstefbtq",
+      "results": [
+        {
+          "raw": "jk-qatdz1xcgoz3yssqexstefbtq",
+          "secret_parts": {
+            "key": "jk-qatdz1xcgoz3yssqexstefbtq"
+          }
+        }
+      ]
+    },
+    {
+      "input": "fastforex = [{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"FastForex\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"fastforex_secret\": \"jk-qatdz1xcgoz3yssqexstefbtq\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]",
+      "results": [
+        {
+          "raw": "-e1a9-4318-bc2f-f5658ab2dcb5",
+          "secret_parts": {
+            "key": "-e1a9-4318-bc2f-f5658ab2dcb5"
+          }
+        },
+        {
+          "raw": "jk-qatdz1xcgoz3yssqexstefbtq",
+          "secret_parts": {
+            "key": "jk-qatdz1xcgoz3yssqexstefbtq"
+          }
+        }
+      ]
+    }
+  ]
+}

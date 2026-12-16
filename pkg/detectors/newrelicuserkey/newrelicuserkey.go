@@ -47,36 +47,44 @@ func (s Scanner) Description() string {
 	return "A New Relic User API Key is an authentication token used to query data from New Relic via the NerdGraph API or REST API, allowing users to access account data and perform read operations securely. It is primarily used for interacting with New Relic’s query and configuration services."
 }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: s.Type(),
-			Raw:          []byte(resMatch),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			Redacted:     resMatch[:8] + "...",
 			SecretParts: map[string]string{
 				"key": resMatch,
 			},
 		}
 
-		if verify {
-			isVerified, extraData, verificationErr := s.verify(ctx, resMatch)
-			s1.Verified = isVerified
-			s1.ExtraData = extraData
-			if extraData != nil {
-				s1.SecretParts["region"] = extraData["region"]
-			}
-			s1.SetVerificationError(verificationErr)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	resMatch := candidate.SecretParts["key"]
+
+	isVerified, extraData, verificationErr := s.verify(ctx, resMatch)
+	s1.Verified = isVerified
+	s1.ExtraData = extraData
+	if extraData != nil {
+		s1.SecretParts = map[string]string{"region": extraData["region"]}
+	}
+	s1.VerificationError = verificationErr
+
+	return s1, nil
 }
 
 type graphqlResponse struct {

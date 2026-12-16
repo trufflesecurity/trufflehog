@@ -1,0 +1,15 @@
+{
+  "Commodities": [
+    {
+      "input": "commodities = 5aJKBqkCyGCT9FIWNUTmowbzqgcm9DUCi60mHwgPQRBSt7dFahv9eY329Dn9",
+      "results": [
+        {
+          "raw": "5aJKBqkCyGCT9FIWNUTmowbzqgcm9DUCi60mHwgPQRBSt7dFahv9eY329Dn9",
+          "secret_parts": {
+            "key": "5aJKBqkCyGCT9FIWNUTmowbzqgcm9DUCi60mHwgPQRBSt7dFahv9eY329Dn9"
+          }
+        }
+      ]
+    }
+  ]
+}

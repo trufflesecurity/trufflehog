@@ -1,0 +1,17 @@
+{
+  "Gengo": [
+    {
+      "input": "[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"Gengo\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"gengo_key\": \"1aBcDeFgHiJkLmNoPqRsTuVwXyZ1234567890abcdefgHIJKLMNOpqRSTUVWXY=~\",\n\t\t\t\"gengo_secret\": \"2bCdEfGGHiJkLmNoPqRsTuVwXyZ1234567890abcdefgH^JKLMNOpq@STUVWXYZ$ \"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]",
+      "results": [
+        {
+          "raw": "2bCdEfGGHiJkLmNoPqRsTuVwXyZ1234567890abcdefgH^JKLMNOpq@STUVWXYZ$",
+          "raw_v2": "2bCdEfGGHiJkLmNoPqRsTuVwXyZ1234567890abcdefgH^JKLMNOpq@STUVWXYZ$2bCdEfGGHiJkLmNoPqRsTuVwXyZ1234567890abcdefgH^JKLMNOpq@STUVWXYZ$",
+          "secret_parts": {
+            "key": "2bCdEfGGHiJkLmNoPqRsTuVwXyZ1234567890abcdefgH^JKLMNOpq@STUVWXYZ$",
+            "secret": "2bCdEfGGHiJkLmNoPqRsTuVwXyZ1234567890abcdefgH^JKLMNOpq@STUVWXYZ$"
+          }
+        }
+      ]
+    }
+  ]
+}

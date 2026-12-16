@@ -1,0 +1,15 @@
+{
+  "Route4me": [
+    {
+      "input": "route4me = WLCO3GIZN6QD2OO9DRNLM4PD7PMH7WH9",
+      "results": [
+        {
+          "raw": "WLCO3GIZN6QD2OO9DRNLM4PD7PMH7WH9",
+          "secret_parts": {
+            "key": "WLCO3GIZN6QD2OO9DRNLM4PD7PMH7WH9"
+          }
+        }
+      ]
+    }
+  ]
+}

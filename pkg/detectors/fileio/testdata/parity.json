@@ -1,0 +1,15 @@
+{
+  "FileIO": [
+    {
+      "input": "fileio = 4N4VTAX5KCE0L6R56HS9778HVC2.KH83JBNN7F3",
+      "results": [
+        {
+          "raw": "4N4VTAX5KCE0L6R56HS9778HVC2.KH83JBNN7F3",
+          "secret_parts": {
+            "key": "4N4VTAX5KCE0L6R56HS9778HVC2.KH83JBNN7F3"
+          }
+        }
+      ]
+    }
+  ]
+}

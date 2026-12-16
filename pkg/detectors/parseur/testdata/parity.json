@@ -1,0 +1,54 @@
+{
+  "Parseur": [
+    {
+      "input": "parseur = 2c65bd981d308d264aa0c07083b2bc914905deb3",
+      "results": [
+        {
+          "raw": "2c65bd981d308d264aa0c07083b2bc914905deb3",
+          "secret_parts": {
+            "key": "2c65bd981d308d264aa0c07083b2bc914905deb3"
+          }
+        }
+      ]
+    },
+    {
+      "input": "parseur = 6813a07afc6b4ed35518635c6fb70abf4e721962",
+      "results": [
+        {
+          "raw": "6813a07afc6b4ed35518635c6fb70abf4e721962",
+          "secret_parts": {
+            "key": "6813a07afc6b4ed35518635c6fb70abf4e721962"
+          }
+        }
+      ]
+    },
+    {
+      "input": "parseur = {\n  \"dist\": {\n    \"shasum\": \"80204a50d4dbb779bfdc6ebe2778d90e4bce320a\",\n    \"tarball\": \"https://registry.npmjs.org/parseuri/-/parseuri-0.0.5.tgz\"\n  },\n  \"gitHead\": \"792c9a63162a4484eb6b4f95fc611ccf224a24b6\",",
+      "results": [
+        {
+          "raw": "80204a50d4dbb779bfdc6ebe2778d90e4bce320a",
+          "secret_parts": {
+            "key": "80204a50d4dbb779bfdc6ebe2778d90e4bce320a"
+          }
+        }
+      ]
+    },
+    {
+      "input": "parseur = commit 6813a07afc6b4ed35518635c6fb70abf4e721962\nAuthor: Stéphane Borel <stef@videolan.org>\nDate:   Thu Dec 30 13:59:59 1999 +0000\n\n    * Modifications de quelques erreurs sur le parseur\n\ncommit 2c65bd981d308d264aa0c07083b2bc914905deb3",
+      "results": [
+        {
+          "raw": "2c65bd981d308d264aa0c07083b2bc914905deb3",
+          "secret_parts": {
+            "key": "2c65bd981d308d264aa0c07083b2bc914905deb3"
+          }
+        },
+        {
+          "raw": "6813a07afc6b4ed35518635c6fb70abf4e721962",
+          "secret_parts": {
+            "key": "6813a07afc6b4ed35518635c6fb70abf4e721962"
+          }
+        }
+      ]
+    }
+  ]
+}

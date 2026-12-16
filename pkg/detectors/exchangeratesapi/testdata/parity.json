@@ -1,0 +1,15 @@
+{
+  "ExchangeRatesAPI": [
+    {
+      "input": "exchangerates = flo7en8mnclsnz50dme89e9vwr3l9jbb",
+      "results": [
+        {
+          "raw": "flo7en8mnclsnz50dme89e9vwr3l9jbb",
+          "secret_parts": {
+            "key": "flo7en8mnclsnz50dme89e9vwr3l9jbb"
+          }
+        }
+      ]
+    }
+  ]
+}

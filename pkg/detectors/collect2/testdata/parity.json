@@ -1,0 +1,15 @@
+{
+  "Collect2": [
+    {
+      "input": "collect2 = 22f39f53-3bd4-d84b-8e29-00402d5c316f",
+      "results": [
+        {
+          "raw": "22f39f53-3bd4-d84b-8e29-00402d5c316f",
+          "secret_parts": {
+            "key": "22f39f53-3bd4-d84b-8e29-00402d5c316f"
+          }
+        }
+      ]
+    }
+  ]
+}

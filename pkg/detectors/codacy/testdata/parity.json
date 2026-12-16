@@ -1,0 +1,15 @@
+{
+  "Codacy": [
+    {
+      "input": "codacy = g73RSmTIzTU1wUA5BXYI",
+      "results": [
+        {
+          "raw": "g73RSmTIzTU1wUA5BXYI",
+          "secret_parts": {
+            "key": "g73RSmTIzTU1wUA5BXYI"
+          }
+        }
+      ]
+    }
+  ]
+}

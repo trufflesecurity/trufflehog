@@ -1,0 +1,15 @@
+{
+  "ZonkaFeedback": [
+    {
+      "input": "zonka = WwpY1WKIBFnxr41nJLLk8nWnCpJ2hFz58Eoa",
+      "results": [
+        {
+          "raw": "WwpY1WKIBFnxr41nJLLk8nWnCpJ2hFz58Eoa",
+          "secret_parts": {
+            "key": "WwpY1WKIBFnxr41nJLLk8nWnCpJ2hFz58Eoa"
+          }
+        }
+      ]
+    }
+  ]
+}

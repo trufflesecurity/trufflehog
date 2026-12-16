@@ -19,6 +19,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	client = common.SaneHttpClient()
@@ -85,4 +86,50 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Mattermost is an open-source, self-hostable online chat service with file sharing, search, and integrations. Mattermost Personal Tokens can be used to authenticate API requests to a Mattermost server."
+}
+
+// Detect pairs every Mattermost personal token in the input with every server URL.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
+	serverMatches := serverPat.FindAllStringSubmatch(dataStr, -1)
+
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(serverMatches))
+	for _, match := range matches {
+		resMatch := strings.TrimSpace(match[1])
+
+		for _, serverMatch := range serverMatches {
+			serverRes := strings.TrimSpace(serverMatch[1])
+
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_MattermostPersonalToken,
+				SecretParts: map[string]string{
+					"key": resMatch,
+					"url": serverRes,
+				},
+				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "url"}},
+			})
+		}
+	}
+	return candidates, nil
+}
+
+// Verify checks a Mattermost personal token against its server.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var result detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://"+candidate.SecretParts["url"]+"/api/v4/users/stats", nil)
+	if err != nil {
+		return result, nil
+	}
+	req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", candidate.SecretParts["key"]))
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			result.Verified = true
+		}
+	}
+	return result, nil
 }

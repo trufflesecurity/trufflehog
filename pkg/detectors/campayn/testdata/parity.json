@@ -1,0 +1,15 @@
+{
+  "Campayn": [
+    {
+      "input": "campayn = z6q8z47eu46wri18ygu6pc68vsizprt83jrlu5ustliyhktzoxbzhf1ycdaka978",
+      "results": [
+        {
+          "raw": "z6q8z47eu46wri18ygu6pc68vsizprt83jrlu5ustliyhktzoxbzhf1ycdaka978",
+          "secret_parts": {
+            "key": "z6q8z47eu46wri18ygu6pc68vsizprt83jrlu5ustliyhktzoxbzhf1ycdaka978"
+          }
+        }
+      ]
+    }
+  ]
+}

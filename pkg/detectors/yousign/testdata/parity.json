@@ -1,0 +1,15 @@
+{
+  "YouSign": [
+    {
+      "input": "yousign = 1opov9oy6ycsi675cyj2gp3jkjt8pw7d",
+      "results": [
+        {
+          "raw": "1opov9oy6ycsi675cyj2gp3jkjt8pw7d",
+          "secret_parts": {
+            "key": "1opov9oy6ycsi675cyj2gp3jkjt8pw7d"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "Mandrill": [
+    {
+      "input": "mandrill = z8A3Owe1WRrHmg4AHQZlwK",
+      "results": [
+        {
+          "raw": "z8A3Owe1WRrHmg4AHQZlwK",
+          "secret_parts": {
+            "key": "z8A3Owe1WRrHmg4AHQZlwK"
+          }
+        }
+      ]
+    }
+  ]
+}

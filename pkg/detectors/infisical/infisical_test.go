@@ -71,7 +71,7 @@ func TestInfisical_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -175,7 +175,7 @@ func fromDataWithEndpoints(t *testing.T, token string, endpoints ...string) []de
 	if err := d.SetConfiguredEndpoints(endpoints...); err != nil {
 		t.Fatalf("SetConfiguredEndpoints: %v", err)
 	}
-	results, err := d.FromData(context.Background(), true, []byte(token))
+	results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(token))
 	if err != nil {
 		t.Fatalf("FromData: %v", err)
 	}

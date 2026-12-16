@@ -1,0 +1,15 @@
+{
+  "Sherpadesk": [
+    {
+      "input": "sherpadesk = g8wjz4xjtdaoswrmbl2ypcu0neq4cvr4",
+      "results": [
+        {
+          "raw": "g8wjz4xjtdaoswrmbl2ypcu0neq4cvr4",
+          "secret_parts": {
+            "key": "g8wjz4xjtdaoswrmbl2ypcu0neq4cvr4"
+          }
+        }
+      ]
+    }
+  ]
+}

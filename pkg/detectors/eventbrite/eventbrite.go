@@ -41,35 +41,30 @@ func (s Scanner) Keywords() []string {
 	return []string{"eventbrite"}
 }
 
-// FromData will find and optionally verify Eventbrite secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
-
+// Detect finds unique Eventbrite tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	uniqueTokenMatches := make(map[string]struct{})
 
-	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, match := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		uniqueTokenMatches[match[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueTokenMatches))
 	for token := range uniqueTokenMatches {
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Eventbrite,
-			Raw:          []byte(token),
 			SecretParts:  map[string]string{"key": token},
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			ExtraData:    map[string]string{},
-		}
-
-		if verify {
-			extraData, isVerified, verificationErr := verifyEventBrite(ctx, s.getClient(), token)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr)
-			s1.ExtraData = extraData
-		}
-
-		results = append(results, s1)
+		})
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks an Eventbrite token against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	extraData, isVerified, err := verifyEventBrite(ctx, s.getClient(), candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData, VerificationError: err}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

@@ -1,0 +1,15 @@
+{
+  "Iexapis": [
+    {
+      "input": "iexapis = sk_d21e2be3622049c7809f95cc02313821",
+      "results": [
+        {
+          "raw": "sk_d21e2be3622049c7809f95cc02313821",
+          "secret_parts": {
+            "key": "sk_d21e2be3622049c7809f95cc02313821"
+          }
+        }
+      ]
+    }
+  ]
+}

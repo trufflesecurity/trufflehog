@@ -1,0 +1,15 @@
+{
+  "ZipCodeAPI": [
+    {
+      "input": "zipcodeapi = 8SOdOO0FIJrmO5iNYhyInMT0Dm81a5MHO9ZKwGlkdX04dBwLmrVZtm4JLaGm2Ulq",
+      "results": [
+        {
+          "raw": "8SOdOO0FIJrmO5iNYhyInMT0Dm81a5MHO9ZKwGlkdX04dBwLmrVZtm4JLaGm2Ulq",
+          "secret_parts": {
+            "key": "8SOdOO0FIJrmO5iNYhyInMT0Dm81a5MHO9ZKwGlkdX04dBwLmrVZtm4JLaGm2Ulq"
+          }
+        }
+      ]
+    }
+  ]
+}

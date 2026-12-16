@@ -1,0 +1,17 @@
+{
+  "PubNubPublishKey": [
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\npub-c-3886bd4t-dwor-vuqm-ond2-4wz4supiwwa2\np?b-c-3886bd4t-dwor-vuqm-ond2-4wz4supiwwa2\nsub-c-adky624g-bux6-lz1j-8yrx-8fvodaul9hu5\nsub-c-adky624g-bux6-l?1j-8yrx-8fvodaul9hu5\npubnubpublishkey\nvalid pattern - with keyword pubnubpublishkey\n%s token - '%s'\n%s token - '%s'\n\ninvalid pattern\n%s token - '%s'\n%s token - '%s'\n\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "pub-c-3886bd4t-dwor-vuqm-ond2-4wz4supiwwa2",
+          "raw_v2": "pub-c-3886bd4t-dwor-vuqm-ond2-4wz4supiwwa2/sub-c-adky624g-bux6-lz1j-8yrx-8fvodaul9hu5",
+          "secret_parts": {
+            "key": "pub-c-3886bd4t-dwor-vuqm-ond2-4wz4supiwwa2",
+            "subscribe_key": "sub-c-adky624g-bux6-lz1j-8yrx-8fvodaul9hu5"
+          }
+        }
+      ]
+    }
+  ]
+}

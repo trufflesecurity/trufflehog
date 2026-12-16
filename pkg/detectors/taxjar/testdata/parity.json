@@ -1,0 +1,15 @@
+{
+  "Taxjar": [
+    {
+      "input": "taxjar = 2jnsyu2ebcnaemws9b2rmh6w6e12i8j7",
+      "results": [
+        {
+          "raw": "2jnsyu2ebcnaemws9b2rmh6w6e12i8j7",
+          "secret_parts": {
+            "key": "2jnsyu2ebcnaemws9b2rmh6w6e12i8j7"
+          }
+        }
+      ]
+    }
+  ]
+}

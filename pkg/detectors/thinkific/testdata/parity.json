@@ -1,0 +1,15 @@
+{
+  "Thinkific": [
+    {
+      "input": "thinkific = 35992abe3b6b861c66d4e1d668ac9367",
+      "results": [
+        {
+          "raw": "35992abe3b6b861c66d4e1d668ac9367",
+          "secret_parts": {
+            "key": "35992abe3b6b861c66d4e1d668ac9367"
+          }
+        }
+      ]
+    }
+  ]
+}

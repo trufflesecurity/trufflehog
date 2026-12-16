@@ -36,9 +36,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"zipapi"}
 }
 
-// FromData will find and optionally verify Zipapi secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Zipapi secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	uniqueEmailMatches, uniqueKeyMatches, uniquePassMatches := make(map[string]struct{}), make(map[string]struct{}), make(map[string]struct{})
 	for _, match := range emailPat.FindAllStringSubmatch(dataStr, -1) {
@@ -56,24 +57,31 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	for keyMatch := range uniqueKeyMatches {
 		for emailMatch := range uniqueEmailMatches {
 			for passMatch := range uniquePassMatches {
-				s1 := detectors.Result{
-					DetectorType: detector_typepb.DetectorType_ZipAPI,
-					Raw:          []byte(keyMatch),
-					SecretParts:  map[string]string{"key": keyMatch},
+				s1 := detectors.Candidate{
+					DetectorType:        detector_typepb.DetectorType_ZipAPI,
+					RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+					SecretParts:         map[string]string{"key": keyMatch},
+					VerificationContext: map[string]string{"emailMatch": emailMatch, "passMatch": passMatch},
 				}
 
-				if verify {
-					isVerified, verificationErr := verifyZipAPI(ctx, client, emailMatch, keyMatch, passMatch)
-					s1.Verified = isVerified
-					s1.SetVerificationError(verificationErr, keyMatch)
-				}
-
-				results = append(results, s1)
+				candidates = append(candidates, s1)
 			}
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks whether a Zipapi candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	keyMatch := candidate.SecretParts["key"]
+	emailMatch := candidate.VerificationContext["emailMatch"]
+	passMatch := candidate.VerificationContext["passMatch"]
+	var verification detectors.VerificationResult
+	isVerified, verificationErr := verifyZipAPI(ctx, client, emailMatch, keyMatch, passMatch)
+	verification.Verified = isVerified
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

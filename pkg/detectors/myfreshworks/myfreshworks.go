@@ -37,9 +37,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"freshworks"}
 }
 
-// FromData will find and optionally verify Myfreshworks secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Myfreshworks secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idmatches := idPat.FindAllStringSubmatch(dataStr, -1)
 
@@ -48,25 +50,31 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, idmatch := range idmatches {
 			resIdMatch := strings.TrimSpace(idmatch[1])
 
-			s1 := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_Myfreshworks,
-				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
+			s1 := detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_Myfreshworks,
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:         map[string]string{"key": resMatch},
+				VerificationContext: map[string]string{"id": resIdMatch},
 			}
 
-			if verify {
-				client := s.getClient()
-				isVerified, verificationErr := verifyMyfreshworks(ctx, client, resMatch, resIdMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resMatch)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Myfreshworks secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	resIdMatch := candidate.VerificationContext["id"]
+	var result detectors.VerificationResult
+	client := s.getClient()
+	isVerified, verificationErr := verifyMyfreshworks(ctx, client, resMatch, resIdMatch)
+	result.Verified = isVerified
+	result.VerificationError = verificationErr
+	return result, nil
 }
 
 func (s Scanner) getClient() *http.Client {

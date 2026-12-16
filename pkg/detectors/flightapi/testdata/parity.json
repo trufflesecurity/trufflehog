@@ -1,0 +1,15 @@
+{
+  "FlightApi": [
+    {
+      "input": "flightapi = 024j4wjk6671d9kvm8a7iouu",
+      "results": [
+        {
+          "raw": "024j4wjk6671d9kvm8a7iouu",
+          "secret_parts": {
+            "key": "024j4wjk6671d9kvm8a7iouu"
+          }
+        }
+      ]
+    }
+  ]
+}

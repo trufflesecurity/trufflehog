@@ -4,9 +4,10 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
-	regexp "github.com/wasilibs/go-re2"
 	"io"
 	"net/http"
+
+	regexp "github.com/wasilibs/go-re2"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
@@ -52,9 +53,9 @@ var (
 	}
 )
 
-// FromData will find and optionally verify Bitbucket App Password secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	dataStr := string(data)
+// Detect finds Bitbucket username and app password pairs in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	uniqueCredentials := make(map[string]string)
 
@@ -77,31 +78,28 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]dete
 		}
 	}
 
-	var results []detectors.Result
+	candidates := make([]detectors.Candidate, 0, len(uniqueCredentials))
 	for username, password := range uniqueCredentials {
-		result := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_BitbucketAppPassword,
-			Raw:          fmt.Appendf(nil, "%s:%s", username, password),
+			RawSpec:      detectors.RawSpec{Keys: []string{"username", "password"}, Delimiter: ":"},
 			SecretParts: map[string]string{
 				"username": username,
 				"password": password,
 			},
-		}
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-			var vErr error
-			result.Verified, vErr = verifyCredential(ctx, client, username, password)
-			if vErr != nil {
-				result.SetVerificationError(vErr, username, password)
-			}
-		}
-		results = append(results, result)
+		})
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Bitbucket username and app password against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	isVerified, err := verifyCredential(ctx, client, candidate.SecretParts["username"], candidate.SecretParts["password"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 // verifyCredential checks if a given username and app password are valid by making a request to the Bitbucket API.

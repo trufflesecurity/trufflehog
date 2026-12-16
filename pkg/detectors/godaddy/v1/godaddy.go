@@ -58,10 +58,11 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 	return detector_typepb.DetectorType_GoDaddy
 }
 
-// FromData will find and optionally verify GoDaddy API Key and secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+// Detect pairs every GoDaddy OTE key in the input with every secret. The secret is not a secret part, so it travels
+// to Verify in the verification context.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	// convert the data to string
-	dataStr := string(data)
+	dataStr := string(input.Data)
 
 	// find all the matching keys and secret in data and make a unique maps of both keys and secret.
 	uniqueKeys, uniqueSecrets := make(map[string]struct{}), make(map[string]struct{})
@@ -74,31 +75,32 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueSecrets[foundSecret[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueKeys)*len(uniqueSecrets))
 	for key := range uniqueKeys {
 		for secret := range uniqueSecrets {
-			result := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_GoDaddy,
-				Raw:          []byte(key),
-				SecretParts:  map[string]string{"key": key},
-				ExtraData:    make(map[string]string),
-			}
-
-			if verify {
-				isVerified, verificationErr := VerifyGoDaddySecret(ctx, s.getClient(), ote, MakeAuthHeaderValue(key, secret))
-
-				result.Verified = isVerified
-				result.SetVerificationError(verificationErr, secret)
-
-				// add the env name in extradata to let user know which env this secret belong to.
-				result.ExtraData["Environment"] = "OTE"
-			}
-
-			results = append(results, result)
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_GoDaddy,
+				SecretParts:         map[string]string{"key": key},
+				ExtraData:           make(map[string]string),
+				VerificationContext: map[string]string{"secret": secret},
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
 
+// Verify checks a GoDaddy OTE key and secret against the OTE API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	key, secret := candidate.SecretParts["key"], candidate.VerificationContext["secret"]
+	isVerified, verificationErr := VerifyGoDaddySecret(ctx, s.getClient(), ote, MakeAuthHeaderValue(key, secret))
+	return detectors.VerificationResult{
+		Verified:          isVerified,
+		VerificationError: verificationErr,
+		// add the env name in extradata to let user know which env this secret belong to.
+		ExtraData: map[string]string{"Environment": "OTE"},
+	}, nil
 }
 
 // VerifyGoDaddySecret make a call to godaddy api with given secret to check if secret is valid or not.

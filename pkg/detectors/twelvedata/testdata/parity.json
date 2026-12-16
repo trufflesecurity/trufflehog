@@ -1,0 +1,15 @@
+{
+  "TwelveData": [
+    {
+      "input": "twelvedata = 8qevq8517nx58ja9e7jrhe4uom3qbo3v",
+      "results": [
+        {
+          "raw": "8qevq8517nx58ja9e7jrhe4uom3qbo3v",
+          "secret_parts": {
+            "key": "8qevq8517nx58ja9e7jrhe4uom3qbo3v"
+          }
+        }
+      ]
+    }
+  ]
+}

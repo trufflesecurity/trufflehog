@@ -1,0 +1,117 @@
+{
+  "SumoLogicKey": [
+    {
+      "input": "sumo = CzrMhR8zzy1eH1F0XlY1tu5ywqa2yaSFoWGg2cqE43XkfnUVCytnPQfv1enUYrzv",
+      "results": [
+        {
+          "raw": "CzrMhR8zzy1eH1F0XlY1tu5ywqa2yaSFoWGg2cqE43XkfnUVCytnPQfv1enUYrzv",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/sumologic/"
+          },
+          "secret_parts": {
+            "key": "CzrMhR8zzy1eH1F0XlY1tu5ywqa2yaSFoWGg2cqE43XkfnUVCytnPQfv1enUYrzv"
+          }
+        }
+      ]
+    },
+    {
+      "input": "sumo = Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK21a0LckgRSCL",
+      "results": [
+        {
+          "raw": "Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK21a0LckgRSCL",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/sumologic/"
+          },
+          "secret_parts": {
+            "key": "Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK21a0LckgRSCL"
+          }
+        }
+      ]
+    },
+    {
+      "input": "{\"accessId\":\"suDkVYKjXZAwsz\",\"accessKey\":\"Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK70a0LckgRSCL\"}",
+      "results": [
+        {
+          "raw": "Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK70a0LckgRSCL",
+          "raw_v2": "{\"accessId\":\"suDkVYKjXZAwsz\",\"accessKey\":\"Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK70a0LckgRSCL\"}",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/sumologic/"
+          },
+          "secret_parts": {
+            "key": "Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK70a0LckgRSCL"
+          }
+        }
+      ]
+    },
+    {
+      "input": "{\"accessId\":\"suDkVYKjXZAwsz\",\"accessKey\":\"Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK70a0LckgRSCL\",\"url\":\"api.us2.sumologic.com\"}",
+      "results": [
+        {
+          "raw": "Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK70a0LckgRSCL",
+          "raw_v2": "{\"accessId\":\"suDkVYKjXZAwsz\",\"accessKey\":\"Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK70a0LckgRSCL\",\"url\":\"api.us2.sumologic.com\"}",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/sumologic/"
+          },
+          "secret_parts": {
+            "key": "Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK70a0LckgRSCL"
+          }
+        }
+      ]
+    },
+    {
+      "input": "sumoId1 = 'suaRYt6iLL8cxl'\nsumoKey1 = 'CzrMhR8zzy1eH1F0XlY1tu5ywqa2yaSFoWGg2cqE43XkfnUVCytnPQfv1enUYrzv'\nsumoId2 = 'suDkVYKjXZBwsz'\nsumoKey2 = 'Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK21a0LckgRSCL'",
+      "results": [
+        {
+          "raw": "CzrMhR8zzy1eH1F0XlY1tu5ywqa2yaSFoWGg2cqE43XkfnUVCytnPQfv1enUYrzv",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/sumologic/"
+          },
+          "secret_parts": {
+            "key": "CzrMhR8zzy1eH1F0XlY1tu5ywqa2yaSFoWGg2cqE43XkfnUVCytnPQfv1enUYrzv"
+          }
+        },
+        {
+          "raw": "Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK21a0LckgRSCL",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/sumologic/"
+          },
+          "secret_parts": {
+            "key": "Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK21a0LckgRSCL"
+          }
+        }
+      ]
+    },
+    {
+      "input": "net/http\nnet/http/httptest\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\ngithub.com/google/go-cmp/cmp\nsumologic:\n  accessId: suDkVYKjXZAwsz\n  accessKey: Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK70a0LckgRSCL\ntypical pattern\nsumologic:\n  accessId: suDkVYKjXZAwsz\n  accessKey: Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK70a0LckgRSCL\n  clusterName: Kubernetes_cluster-2024-10-25T21:34:23.096Z\n{\"accessId\":\"suDkVYKjXZAwsz\",\"accessKey\":\"Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK70a0LckgRSCL\"}\npattern with url\nsumologic:\n  baseUrl: api.us2.sumologic.com\n  accessId: suDkVYKjXZAwsz\n  accessKey: Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK70a0LckgRSCL\n  clusterName: Kubernetes_cluster-2024-10-25T21:34:23.096Z\n{\"accessId\":\"suDkVYKjXZAwsz\",\"accessKey\":\"Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK70a0LckgRSCL\",\"url\":\"api.us2.sumologic.com\"}\nfinds all matches\nsumoId1 = 'suaRYt6iLL8cxl'\nsumoKey1 = 'CzrMhR8zzy1eH1F0XlY1tu5ywqa2yaSFoWGg2cqE43XkfnUVCytnPQfv1enUYrzv'\nsumoId2 = 'suDkVYKjXZBwsz'\nsumoKey2 = 'Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK21a0LckgRSCL'\nCzrMhR8zzy1eH1F0XlY1tu5ywqa2yaSFoWGg2cqE43XkfnUVCytnPQfv1enUYrzv\nKhk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK21a0LckgRSCL\ninvalid pattern\nsumoId = 'doDkVYKjXZAwsz'\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s\n200 - valid key\n401 - invalid key\n500 - server error\nFromData error: %v\nexpected 1 result, got %d\nVerified = %v, want %v\nexpected verification error, got nil\nunexpected verification error: %v\n{\"accessId\":\"suDkVYKjXZAwsz\",\"accessKey\":\"Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK70a0LckgRSCL\"}\nRawV2 = %s, want %s\nendpoint\nExtraData[endpoint] = %q, want %q\nendpoint\naccess_id\nsuDkVYKjXZAwsz\nExtraData[access_id] = %q, want %q\naccess_id\nsuDkVYKjXZAwsz\nFromData error: %v\nexpected 1 result, got %d\nexpected Verified = true after second endpoint succeeded\nstale verification error not cleared: %v\nFromData error: %v\nexpected 1 result, got %d\nexpected Verified = false\nexpected verification error to be preserved after 401 from another endpoint, got nil",
+      "results": [
+        {
+          "raw": "CzrMhR8zzy1eH1F0XlY1tu5ywqa2yaSFoWGg2cqE43XkfnUVCytnPQfv1enUYrzv",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/sumologic/"
+          },
+          "secret_parts": {
+            "key": "CzrMhR8zzy1eH1F0XlY1tu5ywqa2yaSFoWGg2cqE43XkfnUVCytnPQfv1enUYrzv"
+          }
+        },
+        {
+          "raw": "Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK21a0LckgRSCL",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/sumologic/"
+          },
+          "secret_parts": {
+            "key": "Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK21a0LckgRSCL"
+          }
+        },
+        {
+          "raw": "Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK70a0LckgRSCL",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/sumologic/"
+          },
+          "secret_parts": {
+            "key": "Khk3i2ugMxMgkb8bIA2auj4I8juZ3HiimDNssjzYdGqfizPZcxHK70a0LckgRSCL"
+          }
+        }
+      ]
+    }
+  ]
+}

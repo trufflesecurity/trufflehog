@@ -1,0 +1,219 @@
+{
+  "Agora": [
+    {
+      "input": "\n\t\t\t\t[INFO] Sending request to the agora API\n\t\t\t\t[DEBUG] Using Token=6p77f9gjhxx9mwdj86of7y7820bh49vw\n\t\t\t\t[DEBUG] Using Secret=qi6txx6vd0qzn6j01xj9rr6clyejvjw5\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t",
+      "results": [
+        {
+          "raw": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "raw_v2": "6p77f9gjhxx9mwdj86of7y7820bh49vwqi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+          "secret_parts": {
+            "key": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+            "secret": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{agora 3devtbiys8b282kidr9u78kjq8xdtlo1}</id>\n  \t\t\t\t\t<secret>{AQAAABAAA bc7c6tag5jfuhz4y7v6v05dx2wq2z1ua}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t",
+      "results": [
+        {
+          "raw": "3devtbiys8b282kidr9u78kjq8xdtlo1",
+          "raw_v2": "3devtbiys8b282kidr9u78kjq8xdtlo1bc7c6tag5jfuhz4y7v6v05dx2wq2z1ua",
+          "secret_parts": {
+            "key": "3devtbiys8b282kidr9u78kjq8xdtlo1",
+            "secret": "bc7c6tag5jfuhz4y7v6v05dx2wq2z1ua"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\t[INFO] Sending request to the agora API\n\t\t\t\t[DEBUG] Using Token=6p77f9gjhxx9mwdj86of7y7820bh49vw\n\t\t\t\t[DEBUG] Using Secret=qi6txx6vd0qzn6j01xj9rr6clyejvjw5\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\n6p77f9gjhxx9mwdj86of7y7820bh49vwqi6txx6vd0qzn6j01xj9rr6clyejvjw5\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{agora 3devtbiys8b282kidr9u78kjq8xdtlo1}</id>\n  \t\t\t\t\t<secret>{AQAAABAAA bc7c6tag5jfuhz4y7v6v05dx2wq2z1ua}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\n3devtbiys8b282kidr9u78kjq8xdtlo1bc7c6tag5jfuhz4y7v6v05dx2wq2z1ua\nvalid pattern - out of prefix range\n\n\t\t\t\t[INFO] Sending request to the agora API\n\t\t\t\t[DEBUG] Using 6p77f9gjhxx9mwdj86of7y7820bh49vw\n\t\t\t\t[DEBUG] Using qi6txx6vd0qzn6j01xj9rr6clyejvjw5\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\nvalid pattern - only key\n\n\t\t\t\t[INFO] Sending request to the agora API\n\t\t\t\t[DEBUG] Using Key=6p77f9gjhxx9mwdj86of7y7820bh49vw\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\nvalid pattern - only secret\n\n\t\t\t\t[INFO] Sending request to the agora API\n\t\t\t\t[DEBUG] Using Secret=qi6txx6vd0qzn6j01xj9rr6clyejvjw5\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\ninvalid pattern\n\n\t\t\t\t[INFO] Sending request to the agora API\n\t\t\t\t[DEBUG] Using KEY=qi6txx6vd0qzn6j01xj9rr6clyejvjw\n\t\t\t\t[DEBUG] Using ID=qi6txx6vd0qzn6j01xj9rr6clyejvjw5yt\n\t\t\t\t[ERROR] Response received: 400 BadRequest\n\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "3devtbiys8b282kidr9u78kjq8xdtlo1",
+          "raw_v2": "3devtbiys8b282kidr9u78kjq8xdtlo16p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "secret_parts": {
+            "key": "3devtbiys8b282kidr9u78kjq8xdtlo1",
+            "secret": "6p77f9gjhxx9mwdj86of7y7820bh49vw"
+          }
+        },
+        {
+          "raw": "3devtbiys8b282kidr9u78kjq8xdtlo1",
+          "raw_v2": "3devtbiys8b282kidr9u78kjq8xdtlo16p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "secret_parts": {
+            "key": "3devtbiys8b282kidr9u78kjq8xdtlo1",
+            "secret": "6p77f9gjhxx9mwdj86of7y7820bh49vw"
+          }
+        },
+        {
+          "raw": "3devtbiys8b282kidr9u78kjq8xdtlo1",
+          "raw_v2": "3devtbiys8b282kidr9u78kjq8xdtlo16p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "secret_parts": {
+            "key": "3devtbiys8b282kidr9u78kjq8xdtlo1",
+            "secret": "6p77f9gjhxx9mwdj86of7y7820bh49vw"
+          }
+        },
+        {
+          "raw": "3devtbiys8b282kidr9u78kjq8xdtlo1",
+          "raw_v2": "3devtbiys8b282kidr9u78kjq8xdtlo1bc7c6tag5jfuhz4y7v6v05dx2wq2z1ua",
+          "secret_parts": {
+            "key": "3devtbiys8b282kidr9u78kjq8xdtlo1",
+            "secret": "bc7c6tag5jfuhz4y7v6v05dx2wq2z1ua"
+          }
+        },
+        {
+          "raw": "3devtbiys8b282kidr9u78kjq8xdtlo1",
+          "raw_v2": "3devtbiys8b282kidr9u78kjq8xdtlo1qi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+          "secret_parts": {
+            "key": "3devtbiys8b282kidr9u78kjq8xdtlo1",
+            "secret": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5"
+          }
+        },
+        {
+          "raw": "3devtbiys8b282kidr9u78kjq8xdtlo1",
+          "raw_v2": "3devtbiys8b282kidr9u78kjq8xdtlo1qi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+          "secret_parts": {
+            "key": "3devtbiys8b282kidr9u78kjq8xdtlo1",
+            "secret": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5"
+          }
+        },
+        {
+          "raw": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "raw_v2": "6p77f9gjhxx9mwdj86of7y7820bh49vw3devtbiys8b282kidr9u78kjq8xdtlo1",
+          "secret_parts": {
+            "key": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+            "secret": "3devtbiys8b282kidr9u78kjq8xdtlo1"
+          }
+        },
+        {
+          "raw": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "raw_v2": "6p77f9gjhxx9mwdj86of7y7820bh49vw3devtbiys8b282kidr9u78kjq8xdtlo1",
+          "secret_parts": {
+            "key": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+            "secret": "3devtbiys8b282kidr9u78kjq8xdtlo1"
+          }
+        },
+        {
+          "raw": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "raw_v2": "6p77f9gjhxx9mwdj86of7y7820bh49vw3devtbiys8b282kidr9u78kjq8xdtlo1",
+          "secret_parts": {
+            "key": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+            "secret": "3devtbiys8b282kidr9u78kjq8xdtlo1"
+          }
+        },
+        {
+          "raw": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "raw_v2": "6p77f9gjhxx9mwdj86of7y7820bh49vwbc7c6tag5jfuhz4y7v6v05dx2wq2z1ua",
+          "secret_parts": {
+            "key": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+            "secret": "bc7c6tag5jfuhz4y7v6v05dx2wq2z1ua"
+          }
+        },
+        {
+          "raw": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "raw_v2": "6p77f9gjhxx9mwdj86of7y7820bh49vwbc7c6tag5jfuhz4y7v6v05dx2wq2z1ua",
+          "secret_parts": {
+            "key": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+            "secret": "bc7c6tag5jfuhz4y7v6v05dx2wq2z1ua"
+          }
+        },
+        {
+          "raw": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "raw_v2": "6p77f9gjhxx9mwdj86of7y7820bh49vwbc7c6tag5jfuhz4y7v6v05dx2wq2z1ua",
+          "secret_parts": {
+            "key": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+            "secret": "bc7c6tag5jfuhz4y7v6v05dx2wq2z1ua"
+          }
+        },
+        {
+          "raw": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "raw_v2": "6p77f9gjhxx9mwdj86of7y7820bh49vwqi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+          "secret_parts": {
+            "key": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+            "secret": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5"
+          }
+        },
+        {
+          "raw": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "raw_v2": "6p77f9gjhxx9mwdj86of7y7820bh49vwqi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+          "secret_parts": {
+            "key": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+            "secret": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5"
+          }
+        },
+        {
+          "raw": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "raw_v2": "6p77f9gjhxx9mwdj86of7y7820bh49vwqi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+          "secret_parts": {
+            "key": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+            "secret": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5"
+          }
+        },
+        {
+          "raw": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "raw_v2": "6p77f9gjhxx9mwdj86of7y7820bh49vwqi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+          "secret_parts": {
+            "key": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+            "secret": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5"
+          }
+        },
+        {
+          "raw": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "raw_v2": "6p77f9gjhxx9mwdj86of7y7820bh49vwqi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+          "secret_parts": {
+            "key": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+            "secret": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5"
+          }
+        },
+        {
+          "raw": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "raw_v2": "6p77f9gjhxx9mwdj86of7y7820bh49vwqi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+          "secret_parts": {
+            "key": "6p77f9gjhxx9mwdj86of7y7820bh49vw",
+            "secret": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5"
+          }
+        },
+        {
+          "raw": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+          "raw_v2": "qi6txx6vd0qzn6j01xj9rr6clyejvjw53devtbiys8b282kidr9u78kjq8xdtlo1",
+          "secret_parts": {
+            "key": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+            "secret": "3devtbiys8b282kidr9u78kjq8xdtlo1"
+          }
+        },
+        {
+          "raw": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+          "raw_v2": "qi6txx6vd0qzn6j01xj9rr6clyejvjw56p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "secret_parts": {
+            "key": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+            "secret": "6p77f9gjhxx9mwdj86of7y7820bh49vw"
+          }
+        },
+        {
+          "raw": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+          "raw_v2": "qi6txx6vd0qzn6j01xj9rr6clyejvjw56p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "secret_parts": {
+            "key": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+            "secret": "6p77f9gjhxx9mwdj86of7y7820bh49vw"
+          }
+        },
+        {
+          "raw": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+          "raw_v2": "qi6txx6vd0qzn6j01xj9rr6clyejvjw56p77f9gjhxx9mwdj86of7y7820bh49vw",
+          "secret_parts": {
+            "key": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+            "secret": "6p77f9gjhxx9mwdj86of7y7820bh49vw"
+          }
+        },
+        {
+          "raw": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+          "raw_v2": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5bc7c6tag5jfuhz4y7v6v05dx2wq2z1ua",
+          "secret_parts": {
+            "key": "qi6txx6vd0qzn6j01xj9rr6clyejvjw5",
+            "secret": "bc7c6tag5jfuhz4y7v6v05dx2wq2z1ua"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "PlanetScale": [
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nfo57eya1lvvh\nfo57ey?1lvvh\npscale_tkn_toLyJg1LfgY8vDQr9vhfF2HcT410U3q1alxt7012kcV\npscale_tkn_toLyJg1LfgY8vDQr?vhfF2HcT410U3q1alxt7012kcV\nplanetscale\nvalid pattern - with keyword planetscale\n%s token - '%s'\n%s token - '%s'\n\ninvalid pattern\n%s token - '%s'\n%s token - '%s'\n\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "fo57eya1lvvh:pscale_tkn_toLyJg1LfgY8vDQr9vhfF2HcT410U3q1alxt7012kcV",
+          "secret_parts": {
+            "id": "fo57eya1lvvh",
+            "token": "pscale_tkn_toLyJg1LfgY8vDQr9vhfF2HcT410U3q1alxt7012kcV"
+          }
+        }
+      ]
+    }
+  ]
+}

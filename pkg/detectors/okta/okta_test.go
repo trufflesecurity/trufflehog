@@ -168,7 +168,7 @@ func TestOkta_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -262,7 +262,7 @@ func TestOkta_OAuthVerification(t *testing.T) {
 			s := Scanner{client: common.ConstantResponseHttpClient(test.statusCode, test.body)}
 			data := []byte(fmt.Sprintf("%s domain - '%s'\n%s client_id - '%s'\nclient_secret: '%s'\n", keyword, validDomain, keyword, validClientID, validClientSecret))
 
-			results, err := s.FromData(context.Background(), true, data)
+			results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 			if err != nil {
 				t.Fatalf("FromData() unexpected error = %v", err)
 			}
@@ -319,7 +319,7 @@ func TestOkta_FromData_DistinctRedacted(t *testing.T) {
 		keyword, validToken, keyword, validDomain, keyword, validClientID, validClientSecret,
 	))
 
-	results, err := d.FromData(context.Background(), false, data)
+	results, err := detectors.DetectAndVerify(context.Background(), d, false, data)
 	if err != nil {
 		t.Fatalf("FromData() unexpected error = %v", err)
 	}

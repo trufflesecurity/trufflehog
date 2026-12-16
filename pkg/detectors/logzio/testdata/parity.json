@@ -1,0 +1,15 @@
+{
+  "LogzIO": [
+    {
+      "input": "logz = s1k5frmd-hqx6-h27w-oho2-2jv1k7ww5k48",
+      "results": [
+        {
+          "raw": "s1k5frmd-hqx6-h27w-oho2-2jv1k7ww5k48",
+          "secret_parts": {
+            "key": "s1k5frmd-hqx6-h27w-oho2-2jv1k7ww5k48"
+          }
+        }
+      ]
+    }
+  ]
+}

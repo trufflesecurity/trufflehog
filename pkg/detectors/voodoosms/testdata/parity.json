@@ -1,0 +1,15 @@
+{
+  "VoodooSMS": [
+    {
+      "input": "voodoosms = qpbVNj3Fdxc38gIixFqXAndxfSvoafOWztBMIzsl0Y262i",
+      "results": [
+        {
+          "raw": "qpbVNj3Fdxc38gIixFqXAndxfSvoafOWztBMIzsl0Y262i",
+          "secret_parts": {
+            "key": "qpbVNj3Fdxc38gIixFqXAndxfSvoafOWztBMIzsl0Y262i"
+          }
+        }
+      ]
+    }
+  ]
+}

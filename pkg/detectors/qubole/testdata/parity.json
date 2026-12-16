@@ -1,0 +1,15 @@
+{
+  "Qubole": [
+    {
+      "input": "qubole = 8p9tm1c0ejc70n8vpef7nq7agfzq7kks73lwxpo29z25ggxszg22ecl9toewbdob",
+      "results": [
+        {
+          "raw": "8p9tm1c0ejc70n8vpef7nq7agfzq7kks73lwxpo29z25ggxszg22ecl9toewbdob",
+          "secret_parts": {
+            "key": "8p9tm1c0ejc70n8vpef7nq7agfzq7kks73lwxpo29z25ggxszg22ecl9toewbdob"
+          }
+        }
+      ]
+    }
+  ]
+}

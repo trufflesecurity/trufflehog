@@ -41,9 +41,11 @@ func (s Scanner) Description() string {
 			The Storyblok Management API allows you to create, edit, update, and delete content using a common interface`
 }
 
-// FromData will find and optionally verify Storyblok secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Storyblok secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	var uniquePATs = make(map[string]struct{})
 
@@ -52,22 +54,26 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for pat := range uniquePATs {
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_StoryblokPersonalAccessToken,
-			Raw:          []byte(pat),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": pat},
 		}
 
-		if verify {
-			isVerified, verificationErr := verifyStoryBlokPersonalAccessToken(ctx, client, pat)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Storyblok candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	pat := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	isVerified, verificationErr := verifyStoryBlokPersonalAccessToken(ctx, client, pat)
+	verification.Verified = isVerified
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 // docs: http://storyblok.com/docs/api/management/core-resources/spaces/retrieve-multiple-spaces

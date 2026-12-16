@@ -71,7 +71,7 @@ func TestSonarQube_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			require.NoError(t, err)
 
 			if len(results) != len(test.want) {
@@ -127,7 +127,7 @@ func TestSonarQube_NoEndpointMessage(t *testing.T) {
 
 	s := Scanner{}
 	s.UseFoundEndpoints(true) // the engine turns this on by default
-	results, err := s.FromData(context.Background(), true, []byte(input))
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte(input))
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	require.False(t, results[0].Verified)
@@ -135,7 +135,7 @@ func TestSonarQube_NoEndpointMessage(t *testing.T) {
 
 	// with a host in the data there is something to verify, so no message
 	input += "\nsonar.host.url=http://localhost:9999"
-	results, err = s.FromData(context.Background(), false, []byte(input))
+	results, err = detectors.DetectAndVerify(context.Background(), s, false, []byte(input))
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	require.Empty(t, results[0].ExtraData["message"])

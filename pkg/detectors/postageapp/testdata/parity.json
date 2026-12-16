@@ -1,0 +1,15 @@
+{
+  "PostageApp": [
+    {
+      "input": "postageapp = VJhmldVkyWB2bmLumsZzOtJKfxliCAXP",
+      "results": [
+        {
+          "raw": "VJhmldVkyWB2bmLumsZzOtJKfxliCAXP",
+          "secret_parts": {
+            "key": "VJhmldVkyWB2bmLumsZzOtJKfxliCAXP"
+          }
+        }
+      ]
+    }
+  ]
+}

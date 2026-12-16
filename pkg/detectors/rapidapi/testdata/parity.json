@@ -1,0 +1,15 @@
+{
+  "RapidApi": [
+    {
+      "input": "rapidapi = HG_Wv9C_fvjMHOUokbSvUCEw3scqZB1Q4LBgw5u8Nb-Khx8HBi",
+      "results": [
+        {
+          "raw": "HG_Wv9C_fvjMHOUokbSvUCEw3scqZB1Q4LBgw5u8Nb-Khx8HBi",
+          "secret_parts": {
+            "key": "HG_Wv9C_fvjMHOUokbSvUCEw3scqZB1Q4LBgw5u8Nb-Khx8HBi"
+          }
+        }
+      ]
+    }
+  ]
+}

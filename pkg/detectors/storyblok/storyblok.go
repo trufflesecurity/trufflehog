@@ -39,9 +39,11 @@ func (s Scanner) Description() string {
 	return "Storyblok is a headless CMS that allows developers to build flexible and powerful content management solutions. Storyblok tokens can be used to access and modify content within a Storyblok space."
 }
 
-// FromData will find and optionally verify Storyblok secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Storyblok secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	var uniqueAccessTokens = make(map[string]struct{})
 
@@ -51,22 +53,26 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	for accessToken := range uniqueAccessTokens {
 
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_StoryblokAccessToken,
-			Raw:          []byte(accessToken),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": accessToken},
 		}
 
-		if verify {
-			isVerified, verificationErr := verifyStoryBlokAccessToken(ctx, client, accessToken)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Storyblok candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	accessToken := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	isVerified, verificationErr := verifyStoryBlokAccessToken(ctx, client, accessToken)
+	verification.Verified = isVerified
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 // docs: https://www.storyblok.com/docs/api/content-delivery/v2/getting-started/authentication

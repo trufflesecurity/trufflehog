@@ -22,6 +22,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	defaultClient = common.SaneHttpClient()
@@ -128,4 +129,55 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Wiz is a cloud security platform. Wiz credentials can be used to access and manage cloud security configurations."
+}
+
+// Detect finds Wiz secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
+
+	idMatches := make(map[string]struct{})
+	for _, match := range idPat.FindAllStringSubmatch(dataStr, -1) {
+		idMatches[match[1]] = struct{}{}
+	}
+
+	secretMatches := make(map[string]struct{})
+	for _, match := range secretPat.FindAllStringSubmatch(dataStr, -1) {
+		secretMatches[match[1]] = struct{}{}
+	}
+
+	for idMatch := range idMatches {
+		for secretMatch := range secretMatches {
+			s1 := detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_Wiz,
+				RawSpec:      detectors.RawSpec{Keys: []string{"id"}},
+				SecretParts: map[string]string{
+					"id":     idMatch,
+					"secret": secretMatch,
+				},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"id", "secret"}},
+			}
+
+			candidates = append(candidates, s1)
+		}
+	}
+
+	return candidates, nil
+}
+
+// Verify checks whether a Wiz candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	idMatch := candidate.SecretParts["id"]
+	secretMatch := candidate.SecretParts["secret"]
+	var verification detectors.VerificationResult
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, extraData, verificationErr := verifyMatch(ctx, client, idMatch, secretMatch)
+	verification.Verified = isVerified
+	verification.ExtraData = extraData
+	verification.VerificationError = verificationErr
+	return verification, nil
 }

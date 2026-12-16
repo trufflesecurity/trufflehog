@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"io"
 	"net/http"
 	"strings"
@@ -195,7 +196,7 @@ func TestDuo_Verification_Outcomes(t *testing.T) {
 			client, fake := newFakeDuoClient(t, tt.admin, tt.auth)
 			s := Scanner{client: client}
 
-			results, err := s.FromData(context.Background(), true, testData())
+			results, err := detectors.DetectAndVerify(context.Background(), s, true, testData())
 			if err != nil {
 				t.Fatalf("FromData error: %v", err)
 			}
@@ -256,7 +257,7 @@ func TestDuo_Verification_IndeterminateErrorExplainsCodes(t *testing.T) {
 			client, _ := newFakeDuoClient(t, tt.admin, tt.auth)
 			s := Scanner{client: client}
 
-			results, err := s.FromData(context.Background(), true, testData())
+			results, err := detectors.DetectAndVerify(context.Background(), s, true, testData())
 			if err != nil || len(results) != 1 {
 				t.Fatalf("expected 1 result, got %d (err %v)", len(results), err)
 			}
@@ -282,7 +283,7 @@ func TestDuo_Verification_RequestShape(t *testing.T) {
 	client, fake := newFakeDuoClient(t, duoError(40102), okReply)
 	s := Scanner{client: client}
 
-	if _, err := s.FromData(context.Background(), true, testData()); err != nil {
+	if _, err := detectors.DetectAndVerify(context.Background(), s, true, testData()); err != nil {
 		t.Fatalf("FromData error: %v", err)
 	}
 
@@ -321,7 +322,7 @@ func TestDuo_Verification_ErrorNeverContainsSecret(t *testing.T) {
 	client, _ := newFakeDuoClient(t, duoError(40301), duoError(40301))
 	s := Scanner{client: client}
 
-	results, err := s.FromData(context.Background(), true, testData())
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, testData())
 	if err != nil || len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d (err %v)", len(results), err)
 	}
@@ -338,7 +339,7 @@ func TestDuo_Verification_SkippedWhenVerifyIsFalse(t *testing.T) {
 	client, fake := newFakeDuoClient(t, okReply, okReply)
 	s := Scanner{client: client}
 
-	results, err := s.FromData(context.Background(), false, testData())
+	results, err := detectors.DetectAndVerify(context.Background(), s, false, testData())
 	if err != nil || len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d (err %v)", len(results), err)
 	}

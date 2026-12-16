@@ -1,0 +1,67 @@
+{
+  "Amadeus": [
+    {
+      "input": "\n\t\t\t\t[INFO] Sending request to the API\n\t\t\t\t[DEBUG] Using amadeus Key=ttdveNai3Gj6Zrjvgz4fyBEWRLARCG6a\n\t\t\t\t[DEBUG] Using amadeus Secret=9wqrSr2qveaqgQns\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t",
+      "results": [
+        {
+          "raw": "ttdveNai3Gj6Zrjvgz4fyBEWRLARCG6a",
+          "raw_v2": "ttdveNai3Gj6Zrjvgz4fyBEWRLARCG6a9wqrSr2qveaqgQns",
+          "secret_parts": {
+            "key": "ttdveNai3Gj6Zrjvgz4fyBEWRLARCG6a",
+            "secret": "9wqrSr2qveaqgQns"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{amadeus ey6U46qCx26dqzMVWAGiibt6m65mM5w9}</id>\n  \t\t\t\t\t<secret>{amadeus AQAAABAAA Ew3TfmLHYaRjPnYO}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t",
+      "results": [
+        {
+          "raw": "ey6U46qCx26dqzMVWAGiibt6m65mM5w9",
+          "raw_v2": "ey6U46qCx26dqzMVWAGiibt6m65mM5w9Ew3TfmLHYaRjPnYO",
+          "secret_parts": {
+            "key": "ey6U46qCx26dqzMVWAGiibt6m65mM5w9",
+            "secret": "Ew3TfmLHYaRjPnYO"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\t[INFO] Sending request to the API\n\t\t\t\t[DEBUG] Using amadeus Key=ttdveNai3Gj6Zrjvgz4fyBEWRLARCG6a\n\t\t\t\t[DEBUG] Using amadeus Secret=9wqrSr2qveaqgQns\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\nttdveNai3Gj6Zrjvgz4fyBEWRLARCG6a9wqrSr2qveaqgQns\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{amadeus ey6U46qCx26dqzMVWAGiibt6m65mM5w9}</id>\n  \t\t\t\t\t<secret>{amadeus AQAAABAAA Ew3TfmLHYaRjPnYO}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\ney6U46qCx26dqzMVWAGiibt6m65mM5w9Ew3TfmLHYaRjPnYO\nvalid pattern - key out of prefix range\n\n\t\t\t\t[INFO] Sending request to the amadeus API\n\t\t\t\t[DEBUG] Using Key=ttdveNai3Gj6Zrjvgz4fyBEWRLARCG6a\n\t\t\t\t[DEBUG] Using Secret=9wqrSr2qveaqgQns\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\ninvalid pattern\n\n\t\t\t\t[INFO] Sending request to the amadeus API\n\t\t\t\t[DEBUG] Using amadeus Key=tthdveNai3Gj6Zrjvgz4fyBEWRLARCG6a\n\t\t\t\t[DEBUG] Using amadeus Secret=9wqrSr2qveacqgQns\n\t\t\t\t[INFO] Response received: 401 UnAuthorized\n\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "ey6U46qCx26dqzMVWAGiibt6m65mM5w9",
+          "raw_v2": "ey6U46qCx26dqzMVWAGiibt6m65mM5w99wqrSr2qveaqgQns",
+          "secret_parts": {
+            "key": "ey6U46qCx26dqzMVWAGiibt6m65mM5w9",
+            "secret": "9wqrSr2qveaqgQns"
+          }
+        },
+        {
+          "raw": "ey6U46qCx26dqzMVWAGiibt6m65mM5w9",
+          "raw_v2": "ey6U46qCx26dqzMVWAGiibt6m65mM5w9Ew3TfmLHYaRjPnYO",
+          "secret_parts": {
+            "key": "ey6U46qCx26dqzMVWAGiibt6m65mM5w9",
+            "secret": "Ew3TfmLHYaRjPnYO"
+          }
+        },
+        {
+          "raw": "ttdveNai3Gj6Zrjvgz4fyBEWRLARCG6a",
+          "raw_v2": "ttdveNai3Gj6Zrjvgz4fyBEWRLARCG6a9wqrSr2qveaqgQns",
+          "secret_parts": {
+            "key": "ttdveNai3Gj6Zrjvgz4fyBEWRLARCG6a",
+            "secret": "9wqrSr2qveaqgQns"
+          }
+        },
+        {
+          "raw": "ttdveNai3Gj6Zrjvgz4fyBEWRLARCG6a",
+          "raw_v2": "ttdveNai3Gj6Zrjvgz4fyBEWRLARCG6aEw3TfmLHYaRjPnYO",
+          "secret_parts": {
+            "key": "ttdveNai3Gj6Zrjvgz4fyBEWRLARCG6a",
+            "secret": "Ew3TfmLHYaRjPnYO"
+          }
+        }
+      ]
+    }
+  ]
+}

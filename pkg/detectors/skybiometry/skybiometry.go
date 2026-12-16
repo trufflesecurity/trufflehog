@@ -34,9 +34,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"skybiometry"}
 }
 
-// FromData will find and optionally verify SkyBiometry secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds SkyBiometry secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	uniqueKeyMatches, uniqueSecretMatches := make(map[string]struct{}), make(map[string]struct{})
 
@@ -54,23 +56,29 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				continue
 			}
 
-			s1 := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_SkyBiometry,
-				Raw:          []byte(secret),
-				SecretParts:  map[string]string{"key": secret},
+			s1 := detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_SkyBiometry,
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:         map[string]string{"key": secret},
+				VerificationContext: map[string]string{"key": key},
 			}
 
-			if verify {
-				isVerified, verificationErr := verifySkyBiometery(ctx, client, key, secret)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a SkyBiometry candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	key := candidate.VerificationContext["key"]
+	secret := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	isVerified, verificationErr := verifySkyBiometery(ctx, client, key, secret)
+	verification.Verified = isVerified
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

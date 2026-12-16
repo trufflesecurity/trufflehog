@@ -1,0 +1,18 @@
+{
+  "FigmaPersonalAccessToken/v2": [
+    {
+      "input": "figma = figr_EZe7plhYvN92IyiDCjkvTcbNVZsuRVpDcHOwNNP1",
+      "results": [
+        {
+          "raw": "figr_EZe7plhYvN92IyiDCjkvTcbNVZsuRVpDcHOwNNP1",
+          "extra_data": {
+            "version": "2"
+          },
+          "secret_parts": {
+            "token": "figr_EZe7plhYvN92IyiDCjkvTcbNVZsuRVpDcHOwNNP1"
+          }
+        }
+      ]
+    }
+  ]
+}

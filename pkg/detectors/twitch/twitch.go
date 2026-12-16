@@ -39,9 +39,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"twitch"}
 }
 
-// FromData will find and optionally verify Twitch secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Twitch secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	var uniqueIDMatches, uniqueSecretMatches = make(map[string]struct{}), make(map[string]struct{})
 
@@ -60,27 +61,32 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				continue
 			}
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Twitch,
-				Raw:          []byte(id),
+				RawSpec:      detectors.RawSpec{Keys: []string{"id"}},
 				SecretParts: map[string]string{
 					"id":     id,
 					"secret": secret,
 				},
-				RawV2: []byte(id + ":" + secret),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"id", "secret"}, Delimiter: ":"},
 			}
 
-			if verify {
-				client := s.getClient()
-				isVerified, verificationErr := verifyTwitch(ctx, client, secret, id)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, id)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks whether a Twitch candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	id := candidate.SecretParts["id"]
+	secret := candidate.SecretParts["secret"]
+	var verification detectors.VerificationResult
+	client := s.getClient()
+	isVerified, verificationErr := verifyTwitch(ctx, client, secret, id)
+	verification.Verified = isVerified
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 func (s Scanner) getClient() *http.Client {

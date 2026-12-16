@@ -55,7 +55,7 @@ func TestTwilio_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -143,7 +143,7 @@ func TestTwilio_VerificationDeterminacy(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			results, err := Scanner{client: test.client}.FromData(context.Background(), true, data)
+			results, err := detectors.DetectAndVerify(context.Background(), Scanner{client: test.client}, true, data)
 			if err != nil {
 				t.Fatalf("FromData() error = %v", err)
 			}
@@ -186,7 +186,7 @@ func TestTwilio_RetryExhaustionIsIndeterminate(t *testing.T) {
 	}
 
 	data := []byte(fmt.Sprintf("twilio sid %s key %s", validSid, validKey))
-	results, err := Scanner{client: retryClient.StandardClient()}.FromData(context.Background(), true, data)
+	results, err := detectors.DetectAndVerify(context.Background(), Scanner{client: retryClient.StandardClient()}, true, data)
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}

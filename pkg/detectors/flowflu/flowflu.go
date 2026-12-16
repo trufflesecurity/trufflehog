@@ -35,37 +35,35 @@ func (s Scanner) Keywords() []string {
 	return []string{"flowflu"}
 }
 
-// FromData will find and optionally verify FlowFlu secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every FlowFlu key in the input with every account.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
-	accountMatches := accountPat.FindAllStringSubmatch(dataStr, -1)
+	otherMatches := accountPat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(otherMatches))
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		for _, accountMatch := range accountMatches {
-
-			resAccount := strings.TrimSpace(accountMatch[1])
-
-			s1 := detectors.Result{
+		for _, otherMatch := range otherMatches {
+			resAccount := strings.TrimSpace(otherMatch[1])
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_FlowFlu,
-				Raw:          []byte(resMatch),
 				SecretParts:  map[string]string{"key": resMatch},
-			}
-
-			if verify {
-				isVerified, verificationErr := verifyMatch(ctx, client, resAccount, resMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resAccount, resMatch)
-			}
-
-			results = append(results, s1)
+				// The account was never a secret part, so it travels in VerificationContext.
+				VerificationContext: map[string]string{"account": resAccount},
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a FlowFlu account / key pair against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyMatch(ctx, client, candidate.VerificationContext["account"], candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, resAccount string, resMatch string) (bool, error) {

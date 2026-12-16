@@ -1,0 +1,15 @@
+{
+  "InvoiceOcean": [
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nZWd1e2141Q2R1ds23sdX\nZWd.e214-Q2R1ds$3sd=\n4f2a9c.invoiceocean.com\n4f2a9c.invoiceocean.net\ninvoiceocean\nvalid pattern - with keyword invoiceocean\n%s '%s' %s '%s'\nZWd1e2141Q2R1ds23sdX\nvalid pattern - key out of prefix range\n%s keyword is not close to the real key in the data\n = '%s' secret = '%s'\ninvalid pattern\n%s key = '%s' secret = '%s'\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "ZWd1e2141Q2R1ds23sdX",
+          "secret_parts": {
+            "key": "ZWd1e2141Q2R1ds23sdX"
+          }
+        }
+      ]
+    }
+  ]
+}

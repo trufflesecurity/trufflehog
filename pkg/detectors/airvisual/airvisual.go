@@ -33,9 +33,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"airvisual"}
 }
 
-// FromData will find and optionally verify AirVisual secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds AirVisual secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	var candidates []detectors.Candidate
 
 	var uniqueKeys = make(map[string]struct{})
 
@@ -44,27 +46,28 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for key := range uniqueKeys {
-		s1 := detectors.Result{
+		candidate := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_AirVisual,
-			Raw:          []byte(key),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": key},
 		}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			isVerified, verificationErr := verifyAirVisualKey(ctx, client, key)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, candidate)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a candidate against the AirVisual API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	key := candidate.SecretParts["key"]
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, verificationErr := verifyAirVisualKey(ctx, client, key)
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func verifyAirVisualKey(ctx context.Context, client *http.Client, key string) (bool, error) {

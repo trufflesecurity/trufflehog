@@ -1,0 +1,17 @@
+{
+  "LarkSuiteApiKey": [
+    {
+      "input": "{\n\t\t\t\t\"lark_app_id\": \"cli_1234567890123456\",\n\t\t\t\t\"lark_app_secret\": \"2nuq0H1dZUqRpHMzKMvbbwlgNWaJiokl\",\n\t\t\t}",
+      "results": [
+        {
+          "raw": "cli_1234567890123456",
+          "raw_v2": "cli_12345678901234562nuq0H1dZUqRpHMzKMvbbwlgNWaJiokl",
+          "secret_parts": {
+            "key": "cli_1234567890123456",
+            "secret": "2nuq0H1dZUqRpHMzKMvbbwlgNWaJiokl"
+          }
+        }
+      ]
+    }
+  ]
+}

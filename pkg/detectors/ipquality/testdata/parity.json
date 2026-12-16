@@ -1,0 +1,15 @@
+{
+  "IPQuality": [
+    {
+      "input": "ipquality = p1b3ref1b3gzpn15gduecwvhaat0du5k",
+      "results": [
+        {
+          "raw": "p1b3ref1b3gzpn15gduecwvhaat0du5k",
+          "secret_parts": {
+            "key": "p1b3ref1b3gzpn15gduecwvhaat0du5k"
+          }
+        }
+      ]
+    }
+  ]
+}

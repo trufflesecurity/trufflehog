@@ -1,0 +1,15 @@
+{
+  "MessageBird": [
+    {
+      "input": "messagebird = w9BKrNMo9pO-mkKpUr9i7ypGd",
+      "results": [
+        {
+          "raw": "w9BKrNMo9pO-mkKpUr9i7ypGd",
+          "secret_parts": {
+            "key": "w9BKrNMo9pO-mkKpUr9i7ypGd"
+          }
+        }
+      ]
+    }
+  ]
+}

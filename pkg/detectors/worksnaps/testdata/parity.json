@@ -1,0 +1,15 @@
+{
+  "Worksnaps": [
+    {
+      "input": "worksnaps = YrJteqAWhy6iB8sds3g8LOWopzyUqiyoglEaP9zD",
+      "results": [
+        {
+          "raw": "YrJteqAWhy6iB8sds3g8LOWopzyUqiyoglEaP9zD",
+          "secret_parts": {
+            "key": "YrJteqAWhy6iB8sds3g8LOWopzyUqiyoglEaP9zD"
+          }
+        }
+      ]
+    }
+  ]
+}

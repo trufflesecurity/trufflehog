@@ -35,9 +35,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"kontent"}
 }
 
-// FromData will find and optionally verify Kontent secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Kontent secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	var uniqueAPIKeys, uniqueEnvIDs = make(map[string]struct{}), make(map[string]struct{})
 
@@ -59,27 +60,33 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		}
 
 		for apiKey := range uniqueAPIKeys {
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Kontent,
-				Raw:          []byte(envID),
+				RawSpec:      detectors.RawSpec{Keys: []string{"env_id"}},
 				SecretParts: map[string]string{
 					"env_id": envID,
 					"key":    apiKey,
 				},
-				RawV2: []byte(envID + apiKey),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"env_id", "key"}},
 			}
 
-			if verify {
-				isVerified, verificationErr := verifyKontentAPIKey(client, envID, apiKey)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Kontent secret against the API.
+func (s Scanner) Verify(_ context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	envID := candidate.SecretParts["env_id"]
+	apiKey := candidate.SecretParts["key"]
+	var result detectors.VerificationResult
+
+	isVerified, verificationErr := verifyKontentAPIKey(client, envID, apiKey)
+	result.Verified = isVerified
+	result.VerificationError = verificationErr
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

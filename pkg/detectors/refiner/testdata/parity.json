@@ -1,0 +1,15 @@
+{
+  "Refiner": [
+    {
+      "input": "refiner = 2341fb6f-71d4-dbbc-1317-98c28ceb5837",
+      "results": [
+        {
+          "raw": "2341fb6f-71d4-dbbc-1317-98c28ceb5837",
+          "secret_parts": {
+            "key": "2341fb6f-71d4-dbbc-1317-98c28ceb5837"
+          }
+        }
+      ]
+    }
+  ]
+}

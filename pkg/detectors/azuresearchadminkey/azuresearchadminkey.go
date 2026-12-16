@@ -34,60 +34,58 @@ func (s Scanner) Keywords() []string {
 	return []string{"azure"}
 }
 
-// FromData will find and optionally verify AzureSearchAdminKey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every admin key in the input with every search service name.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	serviceMatches := servicePat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(serviceMatches))
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 		for _, serviceMatch := range serviceMatches {
 			resServiceMatch := strings.TrimSpace(serviceMatch[1])
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AzureSearchAdminKey,
-				Raw:          []byte(resMatch),
-				RawV2:        []byte(resMatch + resServiceMatch),
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec:    &detectors.RawSpec{Keys: []string{"key", "service"}},
 				SecretParts: map[string]string{
 					"key":     resMatch,
 					"service": resServiceMatch,
 				},
-			}
-
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-				req, err := http.NewRequestWithContext(ctx, "GET", "https://"+resServiceMatch+".search.windows.net/servicestats?api-version=2023-10-01-Preview", nil)
-				if err != nil {
-					continue
-				}
-				req.Header.Add("api-key", resMatch)
-
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					} else if res.StatusCode == 401 || res.StatusCode == 403 {
-						// The secret is determinately not verified (nothing to do)
-					} else {
-						err = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
-						s1.SetVerificationError(err, resMatch)
-					}
-				} else {
-					s1.SetVerificationError(err, resMatch)
-				}
-			}
-
-			results = append(results, s1)
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks an admin key against its search service.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://"+candidate.SecretParts["service"]+".search.windows.net/servicestats?api-version=2023-10-01-Preview", nil)
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+	req.Header.Add("api-key", candidate.SecretParts["key"])
+
+	res, err := client.Do(req)
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode >= 200 && res.StatusCode < 300 {
+		return detectors.VerificationResult{Verified: true}, nil
+	} else if res.StatusCode == 401 || res.StatusCode == 403 {
+		// The secret is determinately not verified (nothing to do)
+		return detectors.VerificationResult{}, nil
+	}
+	return detectors.VerificationResult{VerificationError: fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

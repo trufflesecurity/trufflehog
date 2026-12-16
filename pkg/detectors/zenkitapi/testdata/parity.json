@@ -1,0 +1,15 @@
+{
+  "ZenkitAPI": [
+    {
+      "input": "zenkit = 6fcehxlk-zTFk2oYJb7YS6Dx2RnU0UIyXHwQ922Ln",
+      "results": [
+        {
+          "raw": "6fcehxlk-zTFk2oYJb7YS6Dx2RnU0UIyXHwQ922Ln",
+          "secret_parts": {
+            "key": "6fcehxlk-zTFk2oYJb7YS6Dx2RnU0UIyXHwQ922Ln"
+          }
+        }
+      ]
+    }
+  ]
+}

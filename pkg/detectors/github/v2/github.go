@@ -72,47 +72,38 @@ func (s Scanner) Keywords() []string {
 	return []string{"ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_"}
 }
 
-// FromData will find and optionally verify GitHub secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds GitHub tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(matches))
 	for _, match := range matches {
 		// First match is entire regex, second is the first group.
 
 		token := match[1]
 
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Github,
-			Raw:          []byte(token),
 			ExtraData: map[string]string{
 				"rotation_guide": "https://howtorotate.com/docs/tutorials/github/",
 				"version":        fmt.Sprintf("%d", s.Version()),
 				"token_type":     githubTokenType(token),
 			},
 			SecretParts: map[string]string{"key": token},
-		}
-
-		if verify {
-			client := s.VerificationClient(common.SaneHttpClient())
-
-			isVerified, userResponse, headers, err := s.VerifyGithub(ctx, client, token)
-			s1.Verified = isVerified
-			s1.SetVerificationError(err, token)
-
-			if userResponse != nil {
-				v1.SetUserResponse(userResponse, &s1)
-			}
-			if headers != nil {
-				v1.SetHeaderInfo(headers, &s1)
-			}
-		}
-
-		results = append(results, s1)
+			RawSpec:     detectors.RawSpec{Keys: []string{"key"}},
+		})
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify checks a GitHub token against the configured endpoints.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.VerificationClient(common.SaneHttpClient())
+	isVerified, userResponse, headers, err := s.VerifyGithub(ctx, client, candidate.SecretParts["key"])
+	return v1.VerificationFromResponse(isVerified, userResponse, headers, err), nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

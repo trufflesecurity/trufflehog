@@ -61,7 +61,7 @@ func TestCircleCI_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -114,7 +114,7 @@ func TestCircleCI_VerifiesAgainstConfiguredEndpoint(t *testing.T) {
 	}
 	d.UseCloudEndpoint(false)
 
-	results, err := d.FromData(context.Background(), true, []byte(validPattern))
+	results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(validPattern))
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}
@@ -141,7 +141,7 @@ func TestCircleCI_Unauthorized(t *testing.T) {
 	}
 	d.UseCloudEndpoint(false)
 
-	results, err := d.FromData(context.Background(), true, []byte(validPattern))
+	results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(validPattern))
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}
@@ -173,7 +173,7 @@ func TestCircleCI_VerifiesAgainstLaterConfiguredEndpoint(t *testing.T) {
 	}
 	d.UseCloudEndpoint(false)
 
-	results, err := d.FromData(context.Background(), true, []byte(validPattern))
+	results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(validPattern))
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}
@@ -205,7 +205,7 @@ func TestCircleCI_PreservesEndpointErrorWhenLaterEndpointUnauthorized(t *testing
 	}
 	d.UseCloudEndpoint(false)
 
-	results, err := d.FromData(context.Background(), true, []byte(validPattern))
+	results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(validPattern))
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}
@@ -258,7 +258,7 @@ func TestCircleCI_ConfiguredEndpointIsAdditiveToCloudEndpoint(t *testing.T) {
 		t.Fatalf("SetConfiguredEndpoints() error = %v", err)
 	}
 
-	results, err := d.FromData(context.Background(), true, []byte(validPattern))
+	results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(validPattern))
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}

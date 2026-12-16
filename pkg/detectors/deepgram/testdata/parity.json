@@ -1,0 +1,15 @@
+{
+  "Deepgram": [
+    {
+      "input": "deepgram = 4y7fjndvwi8bydxfwe0zppeef9n6j44kpizq3zr4",
+      "results": [
+        {
+          "raw": "4y7fjndvwi8bydxfwe0zppeef9n6j44kpizq3zr4",
+          "secret_parts": {
+            "key": "4y7fjndvwi8bydxfwe0zppeef9n6j44kpizq3zr4"
+          }
+        }
+      ]
+    }
+  ]
+}

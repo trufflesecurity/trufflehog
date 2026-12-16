@@ -1,0 +1,15 @@
+{
+  "UptimeRobot": [
+    {
+      "input": "uptimerobot = S0CUf2rZs-SyEiUoQb9g2p6qdwcypE8jjY",
+      "results": [
+        {
+          "raw": "S0CUf2rZs-SyEiUoQb9g2p6qdwcypE8jjY",
+          "secret_parts": {
+            "key": "S0CUf2rZs-SyEiUoQb9g2p6qdwcypE8jjY"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -37,9 +37,9 @@ func (s Scanner) Keywords() []string {
 	return []string{"gocanvas"}
 }
 
-// FromData will find and optionally verify GoCanvas secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every unique GoCanvas email in the input with every API key.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
@@ -48,27 +48,27 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueEmailMatches[strings.TrimSpace(match[1])] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueEmailMatches)*len(matches))
 	for emailMatch := range uniqueEmailMatches {
 		for _, match := range matches {
 			resMatch := strings.TrimSpace(match[1])
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_GoCanvas,
-				Raw:          []byte(resMatch),
 				SecretParts:  map[string]string{"key": resMatch},
-			}
-
-			if verify {
-				isVerified, verificationErr := verifyMatch(ctx, client, emailMatch, resMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, emailMatch, resMatch)
-			}
-
-			results = append(results, s1)
+				// The email is not a secret part, so Verify reads it from here.
+				VerificationContext: map[string]string{"email": emailMatch},
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a GoCanvas email and API key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyMatch(ctx, client, candidate.VerificationContext["email"], candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, emailMatch string, resMatch string) (bool, error) {

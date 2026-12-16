@@ -1,0 +1,78 @@
+{
+  "LarkSuite": [
+    {
+      "input": "lark = a-KkBmh6TUBIcyFAp20XXa",
+      "results": [
+        {
+          "raw": "a-KkBmh6TUBIcyFAp20XXa",
+          "extra_data": {
+            "token_type": "App Access Token"
+          },
+          "secret_parts": {
+            "key": "a-KkBmh6TUBIcyFAp20XXa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "lark = t-KkBmh6TUBIcyFAp20XXa",
+      "results": [
+        {
+          "raw": "t-KkBmh6TUBIcyFAp20XXa",
+          "extra_data": {
+            "token_type": "Tenant Access Token"
+          },
+          "secret_parts": {
+            "key": "t-KkBmh6TUBIcyFAp20XXa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "lark = u-fM_lEWSNhfFqE.dZU6YZ28SRlnWR4hk59Pow05gg00DFA",
+      "results": [
+        {
+          "raw": "u-fM_lEWSNhfFqE.dZU6YZ28SRlnWR4hk59Pow05gg00DFA",
+          "extra_data": {
+            "token_type": "User Access Token"
+          },
+          "secret_parts": {
+            "key": "u-fM_lEWSNhfFqE.dZU6YZ28SRlnWR4hk59Pow05gg00DFA"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\ntenant token pattern\nlarksuite_token = 't-KkBmh6TUBIcyFAp20XXa'\nt-KkBmh6TUBIcyFAp20XXa\nuser token pattern\nlarksuite_token = 'u-fM_lEWSNhfFqE.dZU6YZ28SRlnWR4hk59Pow05gg00DFA'\nu-fM_lEWSNhfFqE.dZU6YZ28SRlnWR4hk59Pow05gg00DFA\napp token pattern\nlarksuite_token = 'a-KkBmh6TUBIcyFAp20XXa'\na-KkBmh6TUBIcyFAp20XXa\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "a-KkBmh6TUBIcyFAp20XXa",
+          "extra_data": {
+            "token_type": "App Access Token"
+          },
+          "secret_parts": {
+            "key": "a-KkBmh6TUBIcyFAp20XXa"
+          }
+        },
+        {
+          "raw": "t-KkBmh6TUBIcyFAp20XXa",
+          "extra_data": {
+            "token_type": "Tenant Access Token"
+          },
+          "secret_parts": {
+            "key": "t-KkBmh6TUBIcyFAp20XXa"
+          }
+        },
+        {
+          "raw": "u-fM_lEWSNhfFqE.dZU6YZ28SRlnWR4hk59Pow05gg00DFA",
+          "extra_data": {
+            "token_type": "User Access Token"
+          },
+          "secret_parts": {
+            "key": "u-fM_lEWSNhfFqE.dZU6YZ28SRlnWR4hk59Pow05gg00DFA"
+          }
+        }
+      ]
+    }
+  ]
+}

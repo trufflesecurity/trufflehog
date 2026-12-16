@@ -34,9 +34,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"graphcms"}
 }
 
-// FromData will find and optionally verify GraphCMS secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds GraphCMS secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+	var candidates []detectors.Candidate
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
@@ -48,35 +49,41 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 			resIdMatch := strings.TrimSpace(idMatch[1])
 
-			s1 := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_GraphCMS,
-				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
+			s1 := detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_GraphCMS,
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:         map[string]string{"key": resMatch},
+				VerificationContext: map[string]string{"id": resIdMatch},
 			}
 
-			if verify {
-				payload := strings.NewReader(`{users {id name}}`)
-				req, err := http.NewRequestWithContext(ctx, "POST", "https://api-ap-northeast-1.graphcms.com/v2/"+resIdMatch+"/master", payload)
-				if err != nil {
-					continue
-				}
-				req.Header.Add("Content-Type", "application/graphql")
-				req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", resMatch))
-
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					}
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a GraphCMS secret against its API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	resIdMatch := candidate.VerificationContext["id"]
+	var s1 detectors.VerificationResult
+	payload := strings.NewReader(`{users {id name}}`)
+	req, err := http.NewRequestWithContext(ctx, "POST", "https://api-ap-northeast-1.graphcms.com/v2/"+resIdMatch+"/master", payload)
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+	req.Header.Add("Content-Type", "application/graphql")
+	req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", resMatch))
+
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			s1.Verified = true
+		}
+	}
+	return s1, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

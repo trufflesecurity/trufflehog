@@ -24,6 +24,7 @@ type Scanner struct {
 }
 
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	defaultClient = detectors.DetectorHttpClientWithNoLocalAddresses
@@ -198,4 +199,72 @@ func (s Scanner) verifyMatch(ctx context.Context, client *http.Client, name stri
 	default:
 		return false, fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
 	}
+}
+
+// Detect pairs every unique storage account name in the input with every unique account key.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	// Deduplicate results.
+	names := make(map[string]struct{})
+	for _, matches := range namePat.FindAllStringSubmatch(dataStr, -1) {
+		var name string
+		if matches[1] != "" {
+			name = matches[1]
+		} else {
+			name = matches[2]
+		}
+		if _, ok := testNames[name]; ok {
+			continue
+		}
+		names[name] = struct{}{}
+	}
+	if len(names) == 0 {
+		return nil, nil
+	}
+
+	keys := make(map[string]struct{})
+	for _, matches := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+		key := matches[1]
+		if _, ok := testKeys[key]; ok {
+			continue
+		}
+		keys[key] = struct{}{}
+	}
+	if len(keys) == 0 {
+		return nil, nil
+	}
+
+	// Check results.
+	candidates := make([]detectors.Candidate, 0, len(names)*len(keys))
+	for name := range names {
+		for key := range keys {
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: s.Type(),
+				RawSpec:      detectors.RawSpec{Keys: []string{"account_key"}},
+				RawV2Bytes:   []byte(fmt.Sprintf(`{"accountName":"%s","accountKey":"%s"}`, name, key)),
+				SecretParts: map[string]string{
+					"account_name": name,
+					"account_key":  key,
+				},
+				ExtraData: map[string]string{
+					"Account_name": name,
+				},
+			})
+		}
+	}
+
+	return candidates, nil
+}
+
+// Verify checks a storage account name and key pair.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	extraData := map[string]string{}
+	isVerified, verificationErr := s.verifyMatch(ctx, client, candidate.SecretParts["account_name"], candidate.SecretParts["account_key"], extraData)
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr, ExtraData: extraData}, nil
 }

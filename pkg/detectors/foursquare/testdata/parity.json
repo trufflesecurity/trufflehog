@@ -1,0 +1,41 @@
+{
+  "FourSquare": [
+    {
+      "input": "[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"FormSquare\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"foursquare_key\": \"NUAL8SFC7DGMAA0V79J57TSMOVZTH5HI5B7IM1BCF4L3IQXG\",\n\t\t\t\"foursquare_secret\": \"CII2183RFI60TZGXHK25A06VWZYE19IBMGJQZAIG3PPJFZ6M\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]",
+      "results": [
+        {
+          "raw": "CII2183RFI60TZGXHK25A06VWZYE19IBMGJQZAIG3PPJFZ6M",
+          "raw_v2": "CII2183RFI60TZGXHK25A06VWZYE19IBMGJQZAIG3PPJFZ6MCII2183RFI60TZGXHK25A06VWZYE19IBMGJQZAIG3PPJFZ6M",
+          "secret_parts": {
+            "key": "CII2183RFI60TZGXHK25A06VWZYE19IBMGJQZAIG3PPJFZ6M",
+            "secret": "CII2183RFI60TZGXHK25A06VWZYE19IBMGJQZAIG3PPJFZ6M"
+          }
+        },
+        {
+          "raw": "CII2183RFI60TZGXHK25A06VWZYE19IBMGJQZAIG3PPJFZ6M",
+          "raw_v2": "CII2183RFI60TZGXHK25A06VWZYE19IBMGJQZAIG3PPJFZ6MNUAL8SFC7DGMAA0V79J57TSMOVZTH5HI5B7IM1BCF4L3IQXG",
+          "secret_parts": {
+            "key": "CII2183RFI60TZGXHK25A06VWZYE19IBMGJQZAIG3PPJFZ6M",
+            "secret": "NUAL8SFC7DGMAA0V79J57TSMOVZTH5HI5B7IM1BCF4L3IQXG"
+          }
+        },
+        {
+          "raw": "NUAL8SFC7DGMAA0V79J57TSMOVZTH5HI5B7IM1BCF4L3IQXG",
+          "raw_v2": "NUAL8SFC7DGMAA0V79J57TSMOVZTH5HI5B7IM1BCF4L3IQXGCII2183RFI60TZGXHK25A06VWZYE19IBMGJQZAIG3PPJFZ6M",
+          "secret_parts": {
+            "key": "NUAL8SFC7DGMAA0V79J57TSMOVZTH5HI5B7IM1BCF4L3IQXG",
+            "secret": "CII2183RFI60TZGXHK25A06VWZYE19IBMGJQZAIG3PPJFZ6M"
+          }
+        },
+        {
+          "raw": "NUAL8SFC7DGMAA0V79J57TSMOVZTH5HI5B7IM1BCF4L3IQXG",
+          "raw_v2": "NUAL8SFC7DGMAA0V79J57TSMOVZTH5HI5B7IM1BCF4L3IQXGNUAL8SFC7DGMAA0V79J57TSMOVZTH5HI5B7IM1BCF4L3IQXG",
+          "secret_parts": {
+            "key": "NUAL8SFC7DGMAA0V79J57TSMOVZTH5HI5B7IM1BCF4L3IQXG",
+            "secret": "NUAL8SFC7DGMAA0V79J57TSMOVZTH5HI5B7IM1BCF4L3IQXG"
+          }
+        }
+      ]
+    }
+  ]
+}

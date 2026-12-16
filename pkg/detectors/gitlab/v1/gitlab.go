@@ -25,6 +25,7 @@ type Scanner struct {
 // Ensure the Scanner satisfies the interfaces at compile time.
 var (
 	_ detectors.Detector           = (*Scanner)(nil)
+	_ detectors.LegacyDetector     = (*Scanner)(nil)
 	_ detectors.EndpointCustomizer = (*Scanner)(nil)
 	_ detectors.Versioner          = (*Scanner)(nil)
 	_ detectors.CloudProvider      = (*Scanner)(nil)
@@ -179,4 +180,48 @@ func VerifyGitlab(ctx context.Context, client *http.Client, baseEndpoint, resMat
 	default:
 		return false, nil, fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
 	}
+}
+
+// Detect finds GitLab tokens in the input and pairs each with every endpoint.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)
+
+	var candidates []detectors.Candidate
+	for _, match := range matches {
+		resMatch := strings.TrimSpace(match[1])
+
+		// ignore v2 detectors which have a prefix of `glpat-`
+		if strings.Contains(match[0], "glpat-") {
+			continue
+		}
+
+		// to avoid false positives
+		if detectors.StringShannonEntropy(resMatch) < 3.6 {
+			continue
+		}
+
+		for _, endpoint := range s.Endpoints() {
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_Gitlab,
+				ExtraData: map[string]string{
+					"rotation_guide": "https://howtorotate.com/docs/tutorials/gitlab/",
+					"version":        fmt.Sprintf("%d", s.Version()),
+				},
+				SecretParts: map[string]string{
+					"key":  resMatch,
+					"host": endpoint,
+				},
+				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "host"}},
+			})
+		}
+	}
+
+	return candidates, nil
+}
+
+// Verify checks a GitLab token against the candidate's host.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, extraData, verificationErr := VerifyGitlab(ctx, s.getClient(), candidate.SecretParts["host"], candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData, VerificationError: verificationErr}, nil
 }

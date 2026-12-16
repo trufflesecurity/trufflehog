@@ -1,0 +1,21 @@
+{
+  "Twilio": [
+    {
+      "input": "net/http\nsync/atomic\ngithub.com/google/go-cmp/cmp\ngithub.com/hashicorp/go-retryablehttp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/common\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nAC1b3f0bddbb6887d68d8454e66c749c6a\nAC1b3f0bddbb?887d68d8454e66c749c6a\ndaf7b3d34b9787f1212316eea62ba186\ndaf7b3d34b9787f1?12316eea62ba186\nvalid pattern - with keyword twilio\n%s token - '%s'\n%s token - '%s'\n\ninvalid pattern\n%s token - '%s'\n%s token - '%s'\n\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s\ntwilio sid %s key %s\nauthenticated rejection is determinate\nsuccess is determinate\n{\"services\":[{\"friendly_name\":\"n\",\"sid\":\"s\",\"account_sid\":\"a\"}]}\nconnection reset is indeterminate\nread: connection reset by peer\ntimeout is indeterminate\nrate limit reaching the switch is indeterminate\nserver error is indeterminate\nFromData() error = %v\nexpected 1 result, got %d\nVerified = %v, want %v\nVerificationError() = %v, want error presence %v\nverification error leaks the credential: %v\ntwilio sid %s key %s\nFromData() error = %v\nexpected 1 result, got %d\nexpected 4 attempts (initial + RetryMax), got %d\nVerified = true, want false\nVerificationError() = nil; a throttled credential would be recorded as rotated",
+      "results": [
+        {
+          "raw": "AC1b3f0bddbb6887d68d8454e66c749c6a",
+          "raw_v2": "AC1b3f0bddbb6887d68d8454e66c749c6adaf7b3d34b9787f1212316eea62ba186",
+          "redacted": "AC1b3f0bddbb6887d68d8454e66c749c6a",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/twilio/"
+          },
+          "secret_parts": {
+            "key": "daf7b3d34b9787f1212316eea62ba186",
+            "sid": "AC1b3f0bddbb6887d68d8454e66c749c6a"
+          }
+        }
+      ]
+    }
+  ]
+}

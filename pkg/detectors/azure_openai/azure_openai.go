@@ -15,6 +15,9 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 
+	"maps"
+	"slices"
+
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 )
 
@@ -26,6 +29,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	// TODO: Investigate custom `azure-api.net` endpoints.
@@ -170,4 +174,67 @@ type deploymentsResponse struct {
 
 type deployment struct {
 	ID string `json:"id"`
+}
+
+// Detect finds unique Azure OpenAI keys in the input, with one candidate per service URL found alongside them. A key
+// with no URL gets one candidate without one.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	// De-duplicate results.
+	tokenSet := make(map[string]struct{})
+	for _, match := range azureKeyPat.FindAllStringSubmatch(dataStr, -1) {
+		tokenSet[match[1]] = struct{}{}
+	}
+	if len(tokenSet) == 0 {
+		return nil, nil
+	}
+	urlSet := make(map[string]struct{})
+	for _, match := range azureUrlPat.FindAllStringSubmatch(dataStr, -1) {
+		urlSet[match[1]] = struct{}{}
+	}
+	tokens := slices.Sorted(maps.Keys(tokenSet))
+	urls := slices.Sorted(maps.Keys(urlSet))
+
+	candidates := make([]detectors.Candidate, 0, len(tokens)*max(len(urls), 1))
+	for _, token := range tokens {
+		if len(urls) == 0 {
+			candidates = append(candidates, s.createCandidate(token, ""))
+			continue
+		}
+		for _, url := range urls {
+			candidates = append(candidates, s.createCandidate(token, url))
+		}
+	}
+	return candidates, nil
+}
+
+func (s Scanner) createCandidate(token, url string) detectors.Candidate {
+	c := detectors.Candidate{
+		DetectorType: s.Type(),
+		Redacted:     token[:3] + "..." + token[25:],
+		SecretParts:  map[string]string{"key": token},
+		RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+	}
+	if url != "" {
+		c.VerificationContext = map[string]string{"url": url}
+		c.RawV2Bytes = []byte(token + ":" + url)
+	}
+	return c
+}
+
+// Verify checks the key against the candidate's service URL. A candidate without a URL can't be verified.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	url := candidate.VerificationContext["url"]
+	if url == "" {
+		return detectors.VerificationResult{}, nil
+	}
+
+	client := s.client
+	if client == nil {
+		client = common.SaneHttpClient()
+	}
+
+	isVerified, extraData, err := verifyAzureToken(logContext.AddLogger(ctx), client, url, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData}, err
 }

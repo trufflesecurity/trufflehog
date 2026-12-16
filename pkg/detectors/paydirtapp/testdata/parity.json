@@ -1,0 +1,15 @@
+{
+  "Paydirtapp": [
+    {
+      "input": "paydirtapp = teboslrqf1lirq5gx0ca6544y3tkzsq0",
+      "results": [
+        {
+          "raw": "teboslrqf1lirq5gx0ca6544y3tkzsq0",
+          "secret_parts": {
+            "key": "teboslrqf1lirq5gx0ca6544y3tkzsq0"
+          }
+        }
+      ]
+    }
+  ]
+}

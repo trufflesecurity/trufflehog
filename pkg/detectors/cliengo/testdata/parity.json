@@ -1,0 +1,15 @@
+{
+  "Cliengo": [
+    {
+      "input": "cliengo = 9e4635bc-28dc-25d3-8546-2b30115d9a7b",
+      "results": [
+        {
+          "raw": "9e4635bc-28dc-25d3-8546-2b30115d9a7b",
+          "secret_parts": {
+            "key": "9e4635bc-28dc-25d3-8546-2b30115d9a7b"
+          }
+        }
+      ]
+    }
+  ]
+}

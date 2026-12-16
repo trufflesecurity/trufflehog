@@ -1,0 +1,17 @@
+{
+  "Censys": [
+    {
+      "input": "\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tcensys_key: \"roLtT01S6znCRhgoSwNNKY8O7AELn8e4\"\n\t\t\tcensys_user: \"p4cuaz9fuonwmbfkc4di5uqsizp4yyttpu-q\"\n\t\t\tauth_type: Basic\n\t\t\tbase_url: \"https://api.example.com/v1/user\"\n\t\t\tauth_token: \"\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t",
+      "results": [
+        {
+          "raw": "roLtT01S6znCRhgoSwNNKY8O7AELn8e4",
+          "raw_v2": "roLtT01S6znCRhgoSwNNKY8O7AELn8e4p4cuaz9fuonwmbfkc4di5uqsizp4yyttpu-q",
+          "secret_parts": {
+            "token": "roLtT01S6znCRhgoSwNNKY8O7AELn8e4",
+            "username": "p4cuaz9fuonwmbfkc4di5uqsizp4yyttpu-q"
+          }
+        }
+      ]
+    }
+  ]
+}

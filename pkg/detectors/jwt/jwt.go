@@ -24,7 +24,7 @@ type Scanner struct{}
 
 // Ensure the Scanner satisfies expected interfaces at compile time.
 var _ interface {
-	detectors.Detector
+	detectors.LegacyDetector
 	detectors.MaxSecretSizeProvider
 } = (*Scanner)(nil)
 
@@ -295,4 +295,94 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "A JSON Web Token (JWT) is an approach to authentication or authorization that does not depend on server-side data. It may allow access to protected resources."
+}
+
+// Detect finds JWTs in the input that aren't HMAC-signed and have a well-formed signature.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	jwtParser := jwt.NewParser(jwtOptions...)
+
+	seenMatches := make(map[string]struct{})
+
+	var candidates []detectors.Candidate
+	for _, matchGroups := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
+		match := matchGroups[1]
+
+		if _, ok := seenMatches[match]; ok {
+			continue
+		}
+		seenMatches[match] = struct{}{}
+
+		claims := jwt.MapClaims{}
+		parsedToken, tokenParts, err := jwtParser.ParseUnverified(match, claims)
+		if err != nil || len(tokenParts) != 3 {
+			// skip malformed tokens; no need to do claims validation or signature verification
+			continue
+		}
+
+		switch parsedToken.Method.Alg() {
+		case "HS256", "HS384", "HS512":
+			// The JWT *might* be valid, but we can't in general do signature verification on HMAC-based algorithms.
+			// We don't have a suitable status to represent this situation in trufflehog.
+			// (The `unknown` status is intended to indicate that an error occurred due to external environmental conditions, like transient network errors.)
+			// So instead, to avoid possible false positives, totally skip HMAC-based JWTs; don't even create results for them.
+			continue
+		}
+
+		// Decode signature
+		parsedToken.Signature, err = jwtParser.DecodeSegment(tokenParts[2])
+		if err != nil {
+			// skip JWTs with malformed signatures
+			continue
+		}
+
+		issString, _ := claims.GetIssuer()
+
+		iatString := ""
+		iat, err := claims.GetIssuedAt()
+		if err == nil && iat != nil {
+			iatString = iat.String()
+		}
+
+		expString := ""
+		exp, err := claims.GetExpirationTime()
+		if err == nil && exp != nil {
+			expString = exp.String()
+		}
+
+		extraData := map[string]string{
+			"alg": parsedToken.Method.Alg(),
+			"iss": issString,
+			"iat": iatString,
+			"exp": expString,
+		}
+
+		candidates = append(candidates, detectors.Candidate{
+			DetectorType: detector_typepb.DetectorType_JWT,
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+			SecretParts:  map[string]string{"key": match},
+			ExtraData:    extraData,
+		})
+	}
+
+	return candidates, nil
+}
+
+// Verify checks a JWT's signature against the issuer's published keys.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	jwtParser := jwt.NewParser(jwtOptions...)
+	client := detectors.DetectorHttpClientWithNoLocalAddresses
+
+	// Detect already parsed the token and decoded its signature, so these can't fail for a candidate it made.
+	claims := jwt.MapClaims{}
+	parsedToken, tokenParts, err := jwtParser.ParseUnverified(candidate.SecretParts["key"], claims)
+	if err != nil || len(tokenParts) != 3 {
+		return detectors.VerificationResult{}, nil
+	}
+	parsedToken.Signature, err = jwtParser.DecodeSegment(tokenParts[2])
+	if err != nil {
+		return detectors.VerificationResult{}, nil
+	}
+
+	isVerified, verificationErr := verifyJWT(ctx, client, tokenParts, parsedToken)
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }

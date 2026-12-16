@@ -1,0 +1,15 @@
+{
+  "Currencyfreaks": [
+    {
+      "input": "currencyfreaks = 6zlrpo4u8z4s72b2nqr54m9ehmqvwe8p",
+      "results": [
+        {
+          "raw": "6zlrpo4u8z4s72b2nqr54m9ehmqvwe8p",
+          "secret_parts": {
+            "key": "6zlrpo4u8z4s72b2nqr54m9ehmqvwe8p"
+          }
+        }
+      ]
+    }
+  ]
+}

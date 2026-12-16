@@ -68,7 +68,7 @@ func TestDigitalOceanV2_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -156,7 +156,7 @@ func TestDigitalOceanV2_AccessTokenVerification(t *testing.T) {
 				return &http.Response{StatusCode: tt.status, Body: io.NopCloser(strings.NewReader(tt.body)), Header: make(http.Header)}, nil
 			})}}
 
-			results, err := s.FromData(context.Background(), !tt.skipVerification, []byte(tt.token))
+			results, err := detectors.DetectAndVerify(context.Background(), s, !tt.skipVerification, []byte(tt.token))
 			if err != nil {
 				t.Fatal(err)
 			}

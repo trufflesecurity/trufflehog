@@ -36,48 +36,47 @@ func (s Scanner) Keywords() []string {
 	return []string{".azconfig.io"}
 }
 
-// FromData will find and optionally verify Azure Management API keys in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds unique App Configuration connection strings in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	keyMatchesUnique := make(map[string][]string)
 	for _, keyMatch := range connectionStringPat.FindAllStringSubmatch(dataStr, -1) {
 		keyMatchesUnique[strings.TrimSpace(keyMatch[0])] = keyMatch // keep all the matched groups for verification
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(keyMatchesUnique))
 	for connectionString, connectionInfo := range keyMatchesUnique {
 		endpoint := connectionInfo[1] // Endpoint
 		id := connectionInfo[2]       //	Id
 		secret := connectionInfo[3]   // Secret
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_AzureAppConfigConnectionString,
-			Raw:          []byte(id),
-			RawV2:        []byte(connectionString),
+			RawSpec:      detectors.RawSpec{Keys: []string{"id"}},
+			RawV2Bytes:   []byte(connectionString),
 			SecretParts: map[string]string{
 				"endpoint": endpoint,
 				"id":       id,
 				"secret":   secret,
 			},
-		}
-
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			isVerified, verificationErr := s.verifyMatch(ctx, client, endpoint, id, secret)
-			s1.Verified = isVerified
-
-			if verificationErr != nil && !strings.Contains(verificationErr.Error(), "no such host") { // ignore no such host errors
-				s1.SetVerificationError(verificationErr, connectionString)
-			}
-		}
-
-		results = append(results, s1)
+		})
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a connection string's credentials against its endpoint.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, verificationErr := s.verifyMatch(ctx, client, candidate.SecretParts["endpoint"], candidate.SecretParts["id"], candidate.SecretParts["secret"])
+	if verificationErr != nil && strings.Contains(verificationErr.Error(), "no such host") { // ignore no such host errors
+		verificationErr = nil
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

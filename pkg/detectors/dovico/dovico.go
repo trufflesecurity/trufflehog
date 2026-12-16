@@ -20,6 +20,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	defaultClient = common.SaneHttpClient()
@@ -124,4 +125,46 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Dovico is a time tracking and project management service. Dovico keys can be used to access and manage time tracking and project data."
+}
+
+// Detect pairs every unique Dovico key in the input with every other unique user key.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	uniqueKeys := make(map[string]struct{})
+	for _, matches := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueKeys[matches[1]] = struct{}{}
+	}
+
+	uniqueUserKeys := make(map[string]struct{})
+	for _, matches := range userPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueUserKeys[matches[1]] = struct{}{}
+	}
+
+	var candidates []detectors.Candidate
+	for key := range uniqueKeys {
+		for userKey := range uniqueUserKeys {
+			if key == userKey {
+				continue // Skip if ID and secret are the same.
+			}
+
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_Dovico,
+				SecretParts: map[string]string{
+					"key":      key,
+					"user_key": userKey,
+				},
+				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "user_key"}, Delimiter: ":"},
+			})
+		}
+	}
+	return candidates, nil
+}
+
+// Verify checks a Dovico key / user key pair against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.getClient()
+	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["key"], candidate.SecretParts["user_key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }

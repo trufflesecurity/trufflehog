@@ -1,0 +1,15 @@
+{
+  "SslMate": [
+    {
+      "input": "sslmate = 4RCKoI9YgcI43rpDbhyYpGdHtNaG1DLcwEYR",
+      "results": [
+        {
+          "raw": "4RCKoI9YgcI43rpDbhyYpGdHtNaG1DLcwEYR",
+          "secret_parts": {
+            "key": "4RCKoI9YgcI43rpDbhyYpGdHtNaG1DLcwEYR"
+          }
+        }
+      ]
+    }
+  ]
+}

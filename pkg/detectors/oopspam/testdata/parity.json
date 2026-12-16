@@ -1,0 +1,15 @@
+{
+  "OOPSpam": [
+    {
+      "input": "oopspam = a9PxCUoI7bCKQogm47qpznV3hu49kO0Qduc4025t",
+      "results": [
+        {
+          "raw": "a9PxCUoI7bCKQogm47qpznV3hu49kO0Qduc4025t",
+          "secret_parts": {
+            "key": "a9PxCUoI7bCKQogm47qpznV3hu49kO0Qduc4025t"
+          }
+        }
+      ]
+    }
+  ]
+}

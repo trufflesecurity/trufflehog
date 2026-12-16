@@ -1,0 +1,15 @@
+{
+  "Pixabay": [
+    {
+      "input": "pixabay = yz4gjwgew94zn73y9ds7hlwob6ytl70827",
+      "results": [
+        {
+          "raw": "yz4gjwgew94zn73y9ds7hlwob6ytl70827",
+          "secret_parts": {
+            "key": "yz4gjwgew94zn73y9ds7hlwob6ytl70827"
+          }
+        }
+      ]
+    }
+  ]
+}

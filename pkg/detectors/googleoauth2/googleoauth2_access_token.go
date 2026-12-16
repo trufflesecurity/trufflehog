@@ -40,36 +40,32 @@ func (s Scanner) Keywords() []string {
 	return []string{"ya29."}
 }
 
-// FromData will find and optionally verify Googleoauth2 secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
-
+// Detect finds Google OAuth2 access tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	tokens := make(map[string]struct{})
-	for _, matches := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, matches := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		tokens[matches[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(tokens))
 	for token := range tokens {
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: s.Type(),
-			Raw:          []byte(token),
 			SecretParts:  map[string]string{"key": token},
-		}
-
-		if verify {
-			if s.client == nil {
-				s.client = defaultClient
-			}
-
-			verified, extraData, vErr := s.verify(ctx, token)
-			s1.Verified = verified
-			s1.ExtraData = extraData
-			s1.SetVerificationError(vErr)
-		}
-
-		results = append(results, s1)
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+		})
 	}
-	return
+	return candidates, nil
+}
+
+// Verify checks a Google OAuth2 access token against the tokeninfo endpoint.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	if s.client == nil {
+		s.client = defaultClient
+	}
+
+	verified, extraData, vErr := s.verify(ctx, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: verified, ExtraData: extraData, VerificationError: vErr}, nil
 }
 
 func (s Scanner) verify(ctx context.Context, token string) (bool, map[string]string, error) {

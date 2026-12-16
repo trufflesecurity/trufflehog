@@ -87,12 +87,13 @@ var ghKnownNonSensitivePrefixes = []string{
 	"ghcr.io/",                                 // GitHub Container Registry
 }
 
-// FromData will find and optionally verify GitHub secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds GitHub tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
+	var candidates []detectors.Candidate
 	for _, match := range matches {
 		// First match is entire regex, second is the first group.
 		matchPrefix := match[0]
@@ -116,36 +117,37 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			continue
 		}
 
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Github,
-			Raw:          []byte(token),
 			ExtraData: map[string]string{
 				"rotation_guide": "https://howtorotate.com/docs/tutorials/github/",
 				"version":        fmt.Sprintf("%d", s.Version()),
 			},
 			SecretParts: map[string]string{"key": token},
-		}
-
-		if verify {
-			client := s.VerificationClient(common.SaneHttpClient())
-
-			isVerified, userResponse, headers, err := s.VerifyGithub(ctx, client, token)
-
-			s1.Verified = isVerified
-			s1.SetVerificationError(err, token)
-
-			if userResponse != nil {
-				SetUserResponse(userResponse, &s1)
-			}
-			if headers != nil {
-				SetHeaderInfo(headers, &s1)
-			}
-		}
-
-		results = append(results, s1)
+			RawSpec:     detectors.RawSpec{Keys: []string{"key"}},
+		})
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a GitHub token against the configured endpoints.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.VerificationClient(common.SaneHttpClient())
+	isVerified, userResponse, headers, err := s.VerifyGithub(ctx, client, candidate.SecretParts["key"])
+	return VerificationFromResponse(isVerified, userResponse, headers, err), nil
+}
+
+// VerificationFromResponse builds a VerificationResult from what VerifyGithub returned.
+func VerificationFromResponse(isVerified bool, userResponse *UserRes, headers *HeaderInfo, err error) detectors.VerificationResult {
+	extraData := map[string]string{}
+	if userResponse != nil {
+		SetUserResponse(userResponse, extraData)
+	}
+	if headers != nil {
+		SetHeaderInfo(headers, extraData)
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err, ExtraData: extraData}
 }
 
 func (s Scanner) VerifyGithub(ctx context.Context, client *http.Client, token string) (bool, *UserRes, *HeaderInfo, error) {
@@ -182,39 +184,39 @@ func (s Scanner) VerifyGithub(ctx context.Context, client *http.Client, token st
 	return false, nil, nil, requestErr
 }
 
-func SetUserResponse(userResponse *UserRes, s1 *detectors.Result) {
-	s1.ExtraData["username"] = userResponse.Login
-	s1.ExtraData["url"] = userResponse.UserURL
-	s1.ExtraData["account_type"] = userResponse.Type
+func SetUserResponse(userResponse *UserRes, extraData map[string]string) {
+	extraData["username"] = userResponse.Login
+	extraData["url"] = userResponse.UserURL
+	extraData["account_type"] = userResponse.Type
 
 	if userResponse.SiteAdmin {
-		s1.ExtraData["site_admin"] = "true"
+		extraData["site_admin"] = "true"
 	}
 	if userResponse.Name != "" {
-		s1.ExtraData["name"] = userResponse.Name
+		extraData["name"] = userResponse.Name
 	}
 	if userResponse.Company != "" {
-		s1.ExtraData["company"] = userResponse.Company
+		extraData["company"] = userResponse.Company
 	}
 	if userResponse.LdapDN != "" {
-		s1.ExtraData["ldap_dn"] = userResponse.LdapDN
+		extraData["ldap_dn"] = userResponse.LdapDN
 	}
 
 	// email & location if user has made them public
 	if userResponse.Email != "" {
-		s1.ExtraData["email"] = userResponse.Email
+		extraData["email"] = userResponse.Email
 	}
 	if userResponse.Location != "" {
-		s1.ExtraData["location"] = userResponse.Location
+		extraData["location"] = userResponse.Location
 	}
 }
 
-func SetHeaderInfo(headers *HeaderInfo, s1 *detectors.Result) {
+func SetHeaderInfo(headers *HeaderInfo, extraData map[string]string) {
 	if headers.Scopes != "" {
-		s1.ExtraData["scopes"] = headers.Scopes
+		extraData["scopes"] = headers.Scopes
 	}
 	if headers.Expiry != "" {
-		s1.ExtraData["expiry"] = headers.Expiry
+		extraData["expiry"] = headers.Expiry
 	}
 }
 

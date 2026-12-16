@@ -35,37 +35,34 @@ func (s Scanner) Keywords() []string {
 	return []string{"apimatic"}
 }
 
-// FromData will find and optionally verify APIMatic secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds APIMatic keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var uniqueKeys = make(map[string]struct{})
 
-	uniqueApiKeys := make(map[string]struct{})
-	for _, matches := range apiKeyPat.FindAllStringSubmatch(dataStr, -1) {
-		uniqueApiKeys[matches[1]] = struct{}{}
+	for _, matches := range apiKeyPat.FindAllStringSubmatch(string(input.Data), -1) {
+		uniqueKeys[matches[1]] = struct{}{}
 	}
 
-	for apiKey := range uniqueApiKeys {
-		s1 := detectors.Result{
+	candidates := make([]detectors.Candidate, 0, len(uniqueKeys))
+	for key := range uniqueKeys {
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_APIMatic,
-			Raw:          []byte(apiKey),
-			SecretParts:  map[string]string{"key": apiKey},
-		}
-
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			isVerified, verificationErr := verifyAPImaticKey(ctx, client, apiKey)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr)
-		}
-
-		results = append(results, s1)
-
+			SecretParts:  map[string]string{"key": key},
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+		})
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a APIMatic key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, err := verifyAPImaticKey(ctx, client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyAPImaticKey(ctx context.Context, client *http.Client, key string) (bool, error) {

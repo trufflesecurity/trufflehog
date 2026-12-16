@@ -1,0 +1,15 @@
+{
+  "Clearbit": [
+    {
+      "input": "clearbit = 9itvicgfiyq3ry6g03qwhwc_0s309dy8woh",
+      "results": [
+        {
+          "raw": "9itvicgfiyq3ry6g03qwhwc_0s309dy8woh",
+          "secret_parts": {
+            "key": "9itvicgfiyq3ry6g03qwhwc_0s309dy8woh"
+          }
+        }
+      ]
+    }
+  ]
+}

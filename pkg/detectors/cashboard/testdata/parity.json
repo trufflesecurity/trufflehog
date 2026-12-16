@@ -1,0 +1,125 @@
+{
+  "Cashboard": [
+    {
+      "input": "\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tcashboard_key: \"F1A-NEI-HY4-PZK\"\n\t\t\tcashboard_user: \"ts7z\"\n\t\t\tauth_type: Basic\n\t\t\tbase_url: \"https://api.example.com/v1/user\"\n\t\t\tauth_token: \"\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t",
+      "results": [
+        {
+          "raw": "F1A-NEI-HY4-PZK",
+          "raw_v2": "F1A-NEI-HY4-PZKts7z",
+          "secret_parts": {
+            "key": "F1A-NEI-HY4-PZK",
+            "username": "ts7z"
+          }
+        }
+      ]
+    },
+    {
+      "input": "cashboard = \n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tcashboard_key: \"F1A-NEI-HY4-PZK\"\n\t\t\tcashboard_user: \"ts7z\"\n\t\t\tauth_type: Basic\n\t\t\tbase_url: \"https://api.example.com/v1/user\"\n\t\t\tauth_token: \"\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t",
+      "results": [
+        {
+          "raw": "F1A-NEI-HY4-PZK",
+          "raw_v2": "F1A-NEI-HY4-PZKconfig",
+          "secret_parts": {
+            "key": "F1A-NEI-HY4-PZK",
+            "username": "config"
+          }
+        },
+        {
+          "raw": "F1A-NEI-HY4-PZK",
+          "raw_v2": "F1A-NEI-HY4-PZKts7z",
+          "secret_parts": {
+            "key": "F1A-NEI-HY4-PZK",
+            "username": "ts7z"
+          }
+        }
+      ]
+    },
+    {
+      "input": "cashboard = github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\n\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tcashboard_key: \"F1A-NEI-HY4-PZK\"\n\t\t\tcashboard_user: \"ts7z\"\n\t\t\tauth_type: Basic\n\t\t\tbase_url: \"https://api.example.com/v1/user\"\n\t\t\tauth_token: \"\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t\nF1A-NEI-HY4-PZKts7z\nvalid pattern\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "F1A-NEI-HY4-PZK",
+          "raw_v2": "F1A-NEI-HY4-PZKgithub",
+          "secret_parts": {
+            "key": "F1A-NEI-HY4-PZK",
+            "username": "github"
+          }
+        },
+        {
+          "raw": "F1A-NEI-HY4-PZK",
+          "raw_v2": "F1A-NEI-HY4-PZKts7z",
+          "secret_parts": {
+            "key": "F1A-NEI-HY4-PZK",
+            "username": "ts7z"
+          }
+        }
+      ]
+    },
+    {
+      "input": "package cashboard\n\nimport (\n\t\"context\"\n\t\"testing\"\n\n\t\"github.com/google/go-cmp/cmp\"\n\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/detectors\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\"\n)\n\nvar (\n\tvalidPattern = `\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tcashboard_key: \"F1A-NEI-HY4-PZK\"\n\t\t\tcashboard_user: \"ts7z\"\n\t\t\tauth_type: Basic\n\t\t\tbase_url: \"https://api.example.com/v1/user\"\n\t\t\tauth_token: \"\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t`\n\tsecret = \"F1A-NEI-HY4-PZKts7z\"\n)\n\nfunc TestCashBoard_Pattern(t *testing.T) {\n\td := Scanner{}\n\tahoCorasickCore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})\n\n\ttests := []struct {\n\t\tname  string\n\t\tinput string\n\t\twant  []string\n\t}{\n\t\t{\n\t\t\tname:  \"valid pattern\",\n\t\t\tinput: validPattern,\n\t\t\twant:  []string{secret},\n\t\t},\n\t}\n\n\tfor _, test := range tests {\n\t\tt.Run(test.name, func(t *testing.T) {\n\t\t\tmatchedDetectors := ahoCorasickCore.FindDetectorMatches([]byte(test.input))\n\t\t\tif len(matchedDetectors) == 0 {\n\t\t\t\tt.Errorf(\"keywords '%v' not matched by: %s\", d.Keywords(), test.input)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tresults, err := d.FromData(context.Background(), false, []byte(test.input))\n\t\t\tif err != nil {\n\t\t\t\tt.Errorf(\"error = %v\", err)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tif len(results) != len(test.want) {\n\t\t\t\tif len(results) == 0 {\n\t\t\t\t\tt.Errorf(\"did not receive result\")\n\t\t\t\t} else {\n\t\t\t\t\tt.Errorf(\"expected %d results, only received %d\", len(test.want), len(results))\n\t\t\t\t}\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tactual := make(map[string]struct{}, len(results))\n\t\t\tfor _, r := range results {\n\t\t\t\tif len(r.RawV2) > 0 {\n\t\t\t\t\tactual[string(r.RawV2)] = struct{}{}\n\t\t\t\t} else {\n\t\t\t\t\tactual[string(r.Raw)] = struct{}{}\n\t\t\t\t}\n\t\t\t}\n\t\t\texpected := make(map[string]struct{}, len(test.want))\n\t\t\tfor _, v := range test.want {\n\t\t\t\texpected[v] = struct{}{}\n\t\t\t}\n\n\t\t\tif diff := cmp.Diff(expected, actual); diff != \"\" {\n\t\t\t\tt.Errorf(\"%s diff: (-want +got)\\n%s\", test.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n",
+      "results": [
+        {
+          "raw": "F1A-NEI-HY4-PZK",
+          "raw_v2": "F1A-NEI-HY4-PZKimport",
+          "secret_parts": {
+            "key": "F1A-NEI-HY4-PZK",
+            "username": "import"
+          }
+        },
+        {
+          "raw": "F1A-NEI-HY4-PZK",
+          "raw_v2": "F1A-NEI-HY4-PZKt",
+          "secret_parts": {
+            "key": "F1A-NEI-HY4-PZK",
+            "username": "t"
+          }
+        },
+        {
+          "raw": "F1A-NEI-HY4-PZK",
+          "raw_v2": "F1A-NEI-HY4-PZKts7z",
+          "secret_parts": {
+            "key": "F1A-NEI-HY4-PZK",
+            "username": "ts7z"
+          }
+        }
+      ]
+    },
+    {
+      "input": "cashboard = package cashboard\n\nimport (\n\t\"context\"\n\t\"testing\"\n\n\t\"github.com/google/go-cmp/cmp\"\n\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/detectors\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\"\n)\n\nvar (\n\tvalidPattern = `\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tcashboard_key: \"F1A-NEI-HY4-PZK\"\n\t\t\tcashboard_user: \"ts7z\"\n\t\t\tauth_type: Basic\n\t\t\tbase_url: \"https://api.example.com/v1/user\"\n\t\t\tauth_token: \"\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t`\n\tsecret = \"F1A-NEI-HY4-PZKts7z\"\n)\n\nfunc TestCashBoard_Pattern(t *testing.T) {\n\td := Scanner{}\n\tahoCorasickCore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})\n\n\ttests := []struct {\n\t\tname  string\n\t\tinput string\n\t\twant  []string\n\t}{\n\t\t{\n\t\t\tname:  \"valid pattern\",\n\t\t\tinput: validPattern,\n\t\t\twant:  []string{secret},\n\t\t},\n\t}\n\n\tfor _, test := range tests {\n\t\tt.Run(test.name, func(t *testing.T) {\n\t\t\tmatchedDetectors := ahoCorasickCore.FindDetectorMatches([]byte(test.input))\n\t\t\tif len(matchedDetectors) == 0 {\n\t\t\t\tt.Errorf(\"keywords '%v' not matched by: %s\", d.Keywords(), test.input)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tresults, err := d.FromData(context.Background(), false, []byte(test.input))\n\t\t\tif err != nil {\n\t\t\t\tt.Errorf(\"error = %v\", err)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tif len(results) != len(test.want) {\n\t\t\t\tif len(results) == 0 {\n\t\t\t\t\tt.Errorf(\"did not receive result\")\n\t\t\t\t} else {\n\t\t\t\t\tt.Errorf(\"expected %d results, only received %d\", len(test.want), len(results))\n\t\t\t\t}\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tactual := make(map[string]struct{}, len(results))\n\t\t\tfor _, r := range results {\n\t\t\t\tif len(r.RawV2) > 0 {\n\t\t\t\t\tactual[string(r.RawV2)] = struct{}{}\n\t\t\t\t} else {\n\t\t\t\t\tactual[string(r.Raw)] = struct{}{}\n\t\t\t\t}\n\t\t\t}\n\t\t\texpected := make(map[string]struct{}, len(test.want))\n\t\t\tfor _, v := range test.want {\n\t\t\t\texpected[v] = struct{}{}\n\t\t\t}\n\n\t\t\tif diff := cmp.Diff(expected, actual); diff != \"\" {\n\t\t\t\tt.Errorf(\"%s diff: (-want +got)\\n%s\", test.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n",
+      "results": [
+        {
+          "raw": "F1A-NEI-HY4-PZK",
+          "raw_v2": "F1A-NEI-HY4-PZKimport",
+          "secret_parts": {
+            "key": "F1A-NEI-HY4-PZK",
+            "username": "import"
+          }
+        },
+        {
+          "raw": "F1A-NEI-HY4-PZK",
+          "raw_v2": "F1A-NEI-HY4-PZKpackage",
+          "secret_parts": {
+            "key": "F1A-NEI-HY4-PZK",
+            "username": "package"
+          }
+        },
+        {
+          "raw": "F1A-NEI-HY4-PZK",
+          "raw_v2": "F1A-NEI-HY4-PZKt",
+          "secret_parts": {
+            "key": "F1A-NEI-HY4-PZK",
+            "username": "t"
+          }
+        },
+        {
+          "raw": "F1A-NEI-HY4-PZK",
+          "raw_v2": "F1A-NEI-HY4-PZKts7z",
+          "secret_parts": {
+            "key": "F1A-NEI-HY4-PZK",
+            "username": "ts7z"
+          }
+        }
+      ]
+    }
+  ]
+}

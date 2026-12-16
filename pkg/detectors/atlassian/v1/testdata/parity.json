@@ -1,0 +1,59 @@
+{
+  "Atlassian/v1": [
+    {
+      "input": "atlassian = aB1cD2eF3gH4iJ5kL6mN7oP8",
+      "results": [
+        {
+          "raw": "aB1cD2eF3gH4iJ5kL6mN7oP8",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/atlassian/",
+            "version": "1"
+          },
+          "secret_parts": {
+            "key": "aB1cD2eF3gH4iJ5kL6mN7oP8"
+          }
+        }
+      ]
+    },
+    {
+      "input": "atlassian = r6RkiQao3PgqY9MOKtonpJdU",
+      "results": [
+        {
+          "raw": "r6RkiQao3PgqY9MOKtonpJdU",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/atlassian/",
+            "version": "1"
+          },
+          "secret_parts": {
+            "key": "r6RkiQao3PgqY9MOKtonpJdU"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\t[INFO] Sending request to the atlassian API\n\t\t\t\t[DEBUG] Using Key=aB1cD2eF3gH4iJ5kL6mN7oP8\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\naB1cD2eF3gH4iJ5kL6mN7oP8\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{atlassian}</id>\n  \t\t\t\t\t<secret>{AQAAABAAA r6RkiQao3PgqY9MOKtonpJdU}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\nr6RkiQao3PgqY9MOKtonpJdU\nconfluence macro-id near atlassian url - no match\n\n\t\t\t\t<a href=\"https://example.atlassian.net/wiki/spaces/X\">link</a>\n\t\t\t\t<ac:structured-macro ac:name=\"jira\" ac:schema-version=\"1\" ac:macro-id=\"11112222-3333-4444-5555-666677778888\">\n\t\t\t\t<ac:structured-macro ac:name=\"roadmap\" ac:schema-version=\"1\" ac:macro-id=\"aaaabbbb-cccc-dddd-eeee-ffff00001111\">\n\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "aB1cD2eF3gH4iJ5kL6mN7oP8",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/atlassian/",
+            "version": "1"
+          },
+          "secret_parts": {
+            "key": "aB1cD2eF3gH4iJ5kL6mN7oP8"
+          }
+        },
+        {
+          "raw": "r6RkiQao3PgqY9MOKtonpJdU",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/atlassian/",
+            "version": "1"
+          },
+          "secret_parts": {
+            "key": "r6RkiQao3PgqY9MOKtonpJdU"
+          }
+        }
+      ]
+    }
+  ]
+}

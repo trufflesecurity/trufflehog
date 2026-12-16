@@ -32,48 +32,53 @@ func (s Scanner) Keywords() []string {
 	return []string{"ipinfodb"}
 }
 
-// FromData will find and optionally verify IPinfoDB secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds IPinfoDB secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+	var candidates []detectors.Candidate
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_IPinfoDB,
-			Raw:          []byte(resMatch),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": resMatch},
 		}
 
-		if verify {
-			req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://api.ipinfodb.com/v3/ip-country/?key=%s&ip=8.8.8.8&format=json", resMatch), nil)
-			if err != nil {
-				continue
-			}
-			res, err := client.Do(req)
-			if err == nil {
-				bodyBytes, err := io.ReadAll(res.Body)
-				if err == nil {
-					bodyString := string(bodyBytes)
-					validResponse := strings.Contains(bodyString, `"statusCode": "OK"`)
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						if validResponse {
-							s1.Verified = true
-						} else {
-							s1.Verified = false
-						}
-					}
+		candidates = append(candidates, s1)
+	}
+
+	return candidates, nil
+}
+
+// Verify checks a IPinfoDB secret against its API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	var s1 detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://api.ipinfodb.com/v3/ip-country/?key=%s&ip=8.8.8.8&format=json", resMatch), nil)
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+	res, err := client.Do(req)
+	if err == nil {
+		bodyBytes, err := io.ReadAll(res.Body)
+		if err == nil {
+			bodyString := string(bodyBytes)
+			validResponse := strings.Contains(bodyString, `"statusCode": "OK"`)
+			defer func() { _ = res.Body.Close() }()
+			if res.StatusCode >= 200 && res.StatusCode < 300 {
+				if validResponse {
+					s1.Verified = true
+				} else {
+					s1.Verified = false
 				}
 			}
 		}
-
-		results = append(results, s1)
 	}
-
-	return results, nil
+	return s1, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

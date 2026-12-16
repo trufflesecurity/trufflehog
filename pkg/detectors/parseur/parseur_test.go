@@ -2,6 +2,7 @@ package parseur
 
 import (
 	"context"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"testing"
 )
 
@@ -78,7 +79,7 @@ commit 2c65bd981d308d264aa0c07083b2bc914905deb3`,
 		t.Run(test.name, func(t *testing.T) {
 			s := Scanner{}
 
-			results, err := s.FromData(context.Background(), false, []byte(test.data))
+			results, err := detectors.DetectAndVerify(context.Background(), s, false, []byte(test.data))
 			if err != nil {
 				t.Errorf("Parseur.FromData() error = %v", err)
 				return

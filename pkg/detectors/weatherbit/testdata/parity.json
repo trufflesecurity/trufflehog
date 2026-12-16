@@ -1,0 +1,15 @@
+{
+  "WeatherBit": [
+    {
+      "input": "weatherbit = zqjxo96wmdi1rdcvohnpu0v3bkypbuti",
+      "results": [
+        {
+          "raw": "zqjxo96wmdi1rdcvohnpu0v3bkypbuti",
+          "secret_parts": {
+            "key": "zqjxo96wmdi1rdcvohnpu0v3bkypbuti"
+          }
+        }
+      ]
+    }
+  ]
+}

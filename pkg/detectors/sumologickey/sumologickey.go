@@ -51,12 +51,17 @@ func (s Scanner) Keywords() []string {
 // given.
 func (Scanner) CloudEndpoint() string { return "https://api.sumologic.com" }
 
-// FromData will find and optionally verify SumoLogicKey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds SumoLogic access keys in the input. Each candidate carries the access IDs and regional endpoints found
+// in the input, for Verify.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	idMatches := make(map[string]struct{})
+	var ids []string
 	for _, match := range idPat.FindAllStringSubmatch(dataStr, -1) {
+		if _, ok := idMatches[match[1]]; !ok {
+			ids = append(ids, match[1])
+		}
 		idMatches[match[1]] = struct{}{}
 	}
 	keyMatches := make(map[string]struct{})
@@ -82,53 +87,63 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	rawV2Id := soleKey(idMatches)
 	rawV2URL := soleKey(hostMatches)
 
+	var candidates []detectors.Candidate
 	for accessKey := range keyMatches {
-		var (
-			verified         bool
-			verifiedId       string
-			verifiedEndpoint string
-			lastErr          error
-		)
-
-		if verify {
-			client := s.VerificationClient(cmp.Or(s.client, defaultClient))
-
-			// Endpoints applies the engine's endpoint configuration:
-			// configured verifier endpoints, the US cloud endpoint, and
-			// regional hosts found in the data, each only when enabled.
-			//
-			// Only non-nil errors overwrite lastErr so that a clean 401 from
-			// the wrong region or access ID doesn't erase a failure (500,
-			// timeout) from a pair that might be authoritative.
-			endpoints := s.Endpoints(foundEndpoints...)
-		verification:
-			for id := range idMatches {
-				for _, baseURL := range endpoints {
-					isVerified, vErr := verifyMatch(ctx, client, baseURL, id, accessKey)
-					if vErr != nil {
-						lastErr = vErr
-					}
-					if isVerified {
-						verified, verifiedId, verifiedEndpoint, lastErr = true, id, baseURL, nil
-						break verification
-					}
-				}
-			}
+		c := createCandidate(rawV2Id, accessKey, rawV2URL)
+		c.VerificationContext = map[string]string{
+			"ids":       strings.Join(ids, "\n"),
+			"endpoints": strings.Join(foundEndpoints, "\n"),
 		}
-
-		r := createResult(rawV2Id, accessKey, rawV2URL, verified, lastErr)
-		// Which access ID and endpoint a key verified with are reported here
-		// rather than in RawV2, so they don't affect the secret's identity.
-		// RawV2 omits the access ID when the data names several, and keys
-		// are managed by access ID, so triage needs it from here.
-		if verified {
-			r.ExtraData["access_id"] = verifiedId
-			r.ExtraData["endpoint"] = verifiedEndpoint
-		}
-		results = append(results, *r)
+		candidates = append(candidates, c)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify tries a SumoLogic access key with each access ID found alongside it, against each endpoint.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	accessKey := candidate.SecretParts["key"]
+	var ids, foundEndpoints []string
+	if v := candidate.VerificationContext["ids"]; v != "" {
+		ids = strings.Split(v, "\n")
+	}
+	if v := candidate.VerificationContext["endpoints"]; v != "" {
+		foundEndpoints = strings.Split(v, "\n")
+	}
+
+	client := s.VerificationClient(cmp.Or(s.client, defaultClient))
+
+	// Endpoints applies the engine's endpoint configuration:
+	// configured verifier endpoints, the US cloud endpoint, and
+	// regional hosts found in the data, each only when enabled.
+	//
+	// Only non-nil errors overwrite lastErr so that a clean 401 from
+	// the wrong region or access ID doesn't erase a failure (500,
+	// timeout) from a pair that might be authoritative.
+	endpoints := s.Endpoints(foundEndpoints...)
+	var lastErr error
+	for _, id := range ids {
+		for _, baseURL := range endpoints {
+			isVerified, vErr := verifyMatch(ctx, client, baseURL, id, accessKey)
+			if vErr != nil {
+				lastErr = vErr
+			}
+			if isVerified {
+				// Which access ID and endpoint a key verified with are reported here
+				// rather than in RawV2, so they don't affect the secret's identity.
+				// RawV2 omits the access ID when the data names several, and keys
+				// are managed by access ID, so triage needs it from here.
+				return detectors.VerificationResult{
+					Verified: true,
+					ExtraData: map[string]string{
+						"access_id": id,
+						"endpoint":  baseURL,
+					},
+				}, nil
+			}
+		}
+	}
+	return detectors.VerificationResult{VerificationError: lastErr}, nil
 }
 
 // soleKey returns the only key in m, or "" when m has zero or several keys.
@@ -174,17 +189,15 @@ func verifyMatch(ctx context.Context, client *http.Client, baseURL string, id st
 	}
 }
 
-func createResult(accessId string, accessKey string, endpoint string, verified bool, err error) *detectors.Result {
-	r := &detectors.Result{
+func createCandidate(accessId string, accessKey string, endpoint string) detectors.Candidate {
+	c := detectors.Candidate{
 		DetectorType: detector_typepb.DetectorType_SumoLogicKey,
-		Raw:          []byte(accessKey),
+		RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 		SecretParts:  map[string]string{"key": accessKey},
-		Verified:     verified,
 		ExtraData: map[string]string{
 			"rotation_guide": "https://howtorotate.com/docs/tutorials/sumologic/",
 		},
 	}
-	r.SetVerificationError(err, accessKey)
 
 	// |endpoint| and |accessId| won't be specified unless there's a confident match.
 	if accessId != "" {
@@ -196,10 +209,10 @@ func createResult(accessId string, accessKey string, endpoint string, verified b
 			sb.WriteString(`,"url":"` + endpoint + `"`)
 		}
 		sb.WriteString(`}`)
-		r.RawV2 = []byte(sb.String())
+		c.RawV2Bytes = []byte(sb.String())
 	}
 
-	return r
+	return c
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

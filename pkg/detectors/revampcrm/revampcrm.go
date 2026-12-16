@@ -33,9 +33,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"revampcrm"}
 }
 
-// FromData will find and optionally verify RevampCRM secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds RevampCRM secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+	var candidates []detectors.Candidate
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
@@ -47,31 +48,38 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 			userPatMatch := strings.TrimSpace(idMatch[1])
 
-			s1 := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_RevampCRM,
-				Raw:          []byte(tokenPatMatch),
-				SecretParts:  map[string]string{"key": tokenPatMatch},
-			}
-			if verify {
-				req, err := http.NewRequestWithContext(ctx, "GET", "https://app.revampcrm.com/api/1.0/User/WhoAmI", nil)
-				if err != nil {
-					continue
-				}
-				req.SetBasicAuth(userPatMatch, tokenPatMatch)
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					}
-				}
+			s1 := detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_RevampCRM,
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:         map[string]string{"key": tokenPatMatch},
+				VerificationContext: map[string]string{"user": userPatMatch},
 			}
 
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a RevampCRM secret.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	tokenPatMatch := candidate.SecretParts["key"]
+	userPatMatch := candidate.VerificationContext["user"]
+	var verified bool
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://app.revampcrm.com/api/1.0/User/WhoAmI", nil)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	req.SetBasicAuth(userPatMatch, tokenPatMatch)
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			verified = true
+		}
+	}
+	return detectors.VerificationResult{Verified: verified}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

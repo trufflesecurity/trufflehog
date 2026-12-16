@@ -1,0 +1,15 @@
+{
+  "Sportsmonk": [
+    {
+      "input": "sportsmonk = GxSYzYakznVR2ZSu7cdIGjj2g3m4VD7vkhToot3WKwEJlgibw4a6akEeV55V",
+      "results": [
+        {
+          "raw": "GxSYzYakznVR2ZSu7cdIGjj2g3m4VD7vkhToot3WKwEJlgibw4a6akEeV55V",
+          "secret_parts": {
+            "key": "GxSYzYakznVR2ZSu7cdIGjj2g3m4VD7vkhToot3WKwEJlgibw4a6akEeV55V"
+          }
+        }
+      ]
+    }
+  ]
+}

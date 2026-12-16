@@ -1,0 +1,67 @@
+{
+  "Bulksms": [
+    {
+      "input": "\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{bulksms fXHnHK&cN8H!1r5ersTDIe6ZJ8j51}</id>\n  \t\t\t\t\t<secret>{bulksms AQAAABAAA 04A1ED4D90D3E17-3968-66B6A571D--2134E}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t",
+      "results": [
+        {
+          "raw": "fXHnHK&cN8H!1r5ersTDIe6ZJ8j51",
+          "raw_v2": "fXHnHK&cN8H!1r5ersTDIe6ZJ8j5104A1ED4D90D3E17-3968-66B6A571D--2134E",
+          "secret_parts": {
+            "id": "04A1ED4D90D3E17-3968-66B6A571D--2134E",
+            "key": "fXHnHK&cN8H!1r5ersTDIe6ZJ8j51"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\tfunc main() {\n\t\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\t\tif err != nil {\n\t\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\t\treturn\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t\tbulksmsKey := \"(QGxPqRyzvt%xEKcV&#ePJGn)k0d9a\"\n\t\t\t\t\tbulksmsID := \"381A26C47380B85F2DB572314-ACBDC267B-8\"\n\n\t\t\t\t\treq.SetBasicAuth(bulksmsKey, bulksmsID)\n\n\t\t\t\t\t// Perform the request\n\t\t\t\t\tclient := &http.Client{}\n\t\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\t\t\t\t}\n\t\t\t\t",
+      "results": [
+        {
+          "raw": "QGxPqRyzvt%xEKcV&#ePJGn)k0d9a",
+          "raw_v2": "QGxPqRyzvt%xEKcV&#ePJGn)k0d9a381A26C47380B85F2DB572314-ACBDC267B-8",
+          "secret_parts": {
+            "id": "381A26C47380B85F2DB572314-ACBDC267B-8",
+            "key": "QGxPqRyzvt%xEKcV&#ePJGn)k0d9a"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\tfunc main() {\n\t\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\t\tif err != nil {\n\t\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\t\treturn\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t\tbulksmsKey := \"(QGxPqRyzvt%xEKcV&#ePJGn)k0d9a\"\n\t\t\t\t\tbulksmsID := \"381A26C47380B85F2DB572314-ACBDC267B-8\"\n\n\t\t\t\t\treq.SetBasicAuth(bulksmsKey, bulksmsID)\n\n\t\t\t\t\t// Perform the request\n\t\t\t\t\tclient := &http.Client{}\n\t\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\t\t\t\t}\n\t\t\t\t\nQGxPqRyzvt%xEKcV&#ePJGn)k0d9a381A26C47380B85F2DB572314-ACBDC267B-8\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{bulksms fXHnHK&cN8H!1r5ersTDIe6ZJ8j51}</id>\n  \t\t\t\t\t<secret>{bulksms AQAAABAAA 04A1ED4D90D3E17-3968-66B6A571D--2134E}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\nfXHnHK&cN8H!1r5ersTDIe6ZJ8j5104A1ED4D90D3E17-3968-66B6A571D--2134E\ninvalid pattern\n\n\t\t\t\tfunc main() {\n\t\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\t\tif err != nil {\n\t\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\t\treturn\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t\tbulksmsKey := \"(QGxPqRyzvt%xEKcV&#ePJGn)k0d9a\"\n\t\t\t\t\tbulksmsID := \"%c^wz9450iu-iewm-jonx-eab8-/F2DB572314-ACBDC267B-8\"\n\n\t\t\t\t\treq.SetBasicAuth(bulksmsKey, bulksmsID)\n\n\t\t\t\t\t// Perform the request\n\t\t\t\t\tclient := &http.Client{}\n\t\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\t\t\t\t}\n\t\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "QGxPqRyzvt%xEKcV&#ePJGn)k0d9a",
+          "raw_v2": "QGxPqRyzvt%xEKcV&#ePJGn)k0d9a04A1ED4D90D3E17-3968-66B6A571D--2134E",
+          "secret_parts": {
+            "id": "04A1ED4D90D3E17-3968-66B6A571D--2134E",
+            "key": "QGxPqRyzvt%xEKcV&#ePJGn)k0d9a"
+          }
+        },
+        {
+          "raw": "QGxPqRyzvt%xEKcV&#ePJGn)k0d9a",
+          "raw_v2": "QGxPqRyzvt%xEKcV&#ePJGn)k0d9a381A26C47380B85F2DB572314-ACBDC267B-8",
+          "secret_parts": {
+            "id": "381A26C47380B85F2DB572314-ACBDC267B-8",
+            "key": "QGxPqRyzvt%xEKcV&#ePJGn)k0d9a"
+          }
+        },
+        {
+          "raw": "fXHnHK&cN8H!1r5ersTDIe6ZJ8j51",
+          "raw_v2": "fXHnHK&cN8H!1r5ersTDIe6ZJ8j5104A1ED4D90D3E17-3968-66B6A571D--2134E",
+          "secret_parts": {
+            "id": "04A1ED4D90D3E17-3968-66B6A571D--2134E",
+            "key": "fXHnHK&cN8H!1r5ersTDIe6ZJ8j51"
+          }
+        },
+        {
+          "raw": "fXHnHK&cN8H!1r5ersTDIe6ZJ8j51",
+          "raw_v2": "fXHnHK&cN8H!1r5ersTDIe6ZJ8j51381A26C47380B85F2DB572314-ACBDC267B-8",
+          "secret_parts": {
+            "id": "381A26C47380B85F2DB572314-ACBDC267B-8",
+            "key": "fXHnHK&cN8H!1r5ersTDIe6ZJ8j51"
+          }
+        }
+      ]
+    }
+  ]
+}

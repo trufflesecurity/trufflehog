@@ -1,0 +1,15 @@
+{
+  "PositionStack": [
+    {
+      "input": "positionstack = iUgwG0nYZt0TY1x5bfyWMJj02PhW7EGX",
+      "results": [
+        {
+          "raw": "iUgwG0nYZt0TY1x5bfyWMJj02PhW7EGX",
+          "secret_parts": {
+            "key": "iUgwG0nYZt0TY1x5bfyWMJj02PhW7EGX"
+          }
+        }
+      ]
+    }
+  ]
+}

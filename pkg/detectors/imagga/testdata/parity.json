@@ -1,0 +1,15 @@
+{
+  "Imagga": [
+    {
+      "input": "imagga = 2Lnr2CqKYvAzUrQ7mv0twEviqSq03Zq=w0F7EOJvY30J8oj5KSQZVxQmW5UYUI7bEEdjhmDK",
+      "results": [
+        {
+          "raw": "2Lnr2CqKYvAzUrQ7mv0twEviqSq03Zq=w0F7EOJvY30J8oj5KSQZVxQmW5UYUI7bEEdjhmDK",
+          "secret_parts": {
+            "key": "2Lnr2CqKYvAzUrQ7mv0twEviqSq03Zq=w0F7EOJvY30J8oj5KSQZVxQmW5UYUI7bEEdjhmDK"
+          }
+        }
+      ]
+    }
+  ]
+}

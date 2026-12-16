@@ -1,0 +1,2333 @@
+{
+  "JDBC": [
+    {
+      "input": "jdbc:mysql://host:3306/db",
+      "results": [
+        {
+          "raw": "jdbc:mysql://host:3306/db",
+          "redacted": "jdbc:mysql://host:3306/db",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://host:3306/db"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:mysql://localhost/db",
+      "results": [
+        {
+          "raw": "jdbc:mysql://localhost/db",
+          "redacted": "jdbc:mysql://localhost/db",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://localhost/db"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:sqlite:/data/test.db",
+      "results": [
+        {
+          "raw": "jdbc:sqlite:/data/test.db",
+          "redacted": "jdbc:sqlite:/data/test.db",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlite:/data/test.db"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:sqlite::secretpattern:",
+      "results": [
+        {
+          "raw": "jdbc:sqlite::secretpattern:",
+          "redacted": "jdbc:sqlite::secretpattern:",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlite::secretpattern:"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:oracle:thin:@host:1521:db",
+      "results": [
+        {
+          "raw": "jdbc:oracle:thin:@host:1521:db",
+          "redacted": "jdbc:oracle:thin:@host:1521:db",
+          "secret_parts": {
+            "connection_string": "jdbc:oracle:thin:@host:1521:db"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:db2://host:50000/db?param=1",
+      "results": [
+        {
+          "raw": "jdbc:db2://host:50000/db?param=1",
+          "redacted": "jdbc:db2://host:50000/db?param=1",
+          "secret_parts": {
+            "connection_string": "jdbc:db2://host:50000/db?param=1"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:mysql://%s:%s@tcp(%s:%s)/%s",
+      "results": [
+        {
+          "raw": "jdbc:mysql://%s:%s@tcp(%s:%s)/%s",
+          "redacted": "jdbc:mysql://%s:**@tcp(%s:%s)/%s",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://%s:%s@tcp(%s:%s)/%s"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:mysql:user:pass@localhost/db",
+      "results": [
+        {
+          "raw": "jdbc:mysql:user:pass@localhost/db",
+          "redacted": "jdbc:mysql:user:****@localhost/db",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql:user:pass@localhost/db"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:mysql://user:pass@dbhost/mydb",
+      "results": [
+        {
+          "raw": "jdbc:mysql://user:pass@dbhost/mydb",
+          "redacted": "jdbc:mysql://user:****@dbhost/mydb",
+          "extra_data": {
+            "database": "mydb",
+            "host": "tcp(dbhost)",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://user:pass@dbhost/mydb"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:mysql:localhost:3306/mydatabase",
+      "results": [
+        {
+          "raw": "jdbc:mysql:localhost:3306/mydatabase",
+          "redacted": "jdbc:mysql:localhost:3306/mydatabase",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql:localhost:3306/mydatabase"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:postgresql://localhost:5432/mydb",
+      "results": [
+        {
+          "raw": "jdbc:postgresql://localhost:5432/mydb",
+          "redacted": "jdbc:postgresql://localhost:5432/mydb",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/mydb"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:postgresql:user:pass@localhost/db",
+      "results": [
+        {
+          "raw": "jdbc:postgresql:user:pass@localhost/db",
+          "redacted": "jdbc:postgresql:user:****@localhost/db",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql:user:pass@localhost/db"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:sqlserver:localhost;database=test",
+      "results": [
+        {
+          "raw": "jdbc:sqlserver:localhost;database=test",
+          "redacted": "jdbc:sqlserver:localhost;database=test",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver:localhost;database=test"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:postgresql://user:pass@dbhost:5433",
+      "results": [
+        {
+          "raw": "jdbc:postgresql://user:pass@dbhost:5433",
+          "redacted": "jdbc:postgresql://user:****@dbhost:5433",
+          "extra_data": {
+            "database": "postgres",
+            "host": "dbhost:5433",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://user:pass@dbhost:5433"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:postgresql://localhost:5432/postgres",
+      "results": [
+        {
+          "raw": "jdbc:postgresql://localhost:5432/postgres",
+          "redacted": "jdbc:postgresql://localhost:5432/postgres",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/postgres"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:postgresql://user:pass@dbhost/testdb",
+      "results": [
+        {
+          "raw": "jdbc:postgresql://user:pass@dbhost/testdb",
+          "redacted": "jdbc:postgresql://user:****@dbhost/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "dbhost",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://user:pass@dbhost/testdb"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:postgresql://user:pass@localhost:5432",
+      "results": [
+        {
+          "raw": "jdbc:postgresql://user:pass@localhost:5432",
+          "redacted": "jdbc:postgresql://user:****@localhost:5432",
+          "extra_data": {
+            "database": "postgres",
+            "host": "localhost:5432",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://user:pass@localhost:5432"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:mysql://myuser:mypass@tcp(myhost)/mydb",
+      "results": [
+        {
+          "raw": "jdbc:mysql://myuser:mypass@tcp(myhost)/mydb",
+          "redacted": "jdbc:mysql://myuser:******@tcp(myhost)/mydb",
+          "extra_data": {
+            "database": "mydb",
+            "host": "tcp(myhost:3306)",
+            "username": "myuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://myuser:mypass@tcp(myhost)/mydb"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:mysql://user:pass@host:3306/db?param=1",
+      "results": [
+        {
+          "raw": "jdbc:mysql://user:pass@host:3306/db?param=1",
+          "redacted": "jdbc:mysql://user:pass@host:3306/db?param=*",
+          "extra_data": {
+            "database": "db",
+            "host": "tcp(host:3306)",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://user:pass@host:3306/db?param=1"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:mysql://root:password@localhost:3306/testdb",
+      "results": [
+        {
+          "raw": "jdbc:mysql://root:password@localhost:3306/testdb",
+          "redacted": "jdbc:mysql://root:********@localhost:3306/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(localhost:3306)",
+            "username": "root"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://root:password@localhost:3306/testdb"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:postgresql://host:5342/testdb?password=******",
+      "results": [
+        {
+          "raw": "jdbc:postgresql://host:5342/testdb?password=******",
+          "redacted": "jdbc:postgresql://host:5342/testdb?password=******",
+          "extra_data": {
+            "database": "testdb",
+            "host": "host:5342"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://host:5342/testdb?password=******"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:postgresql://postgres:secret@dbhost:5432/mydb",
+      "results": [
+        {
+          "raw": "jdbc:postgresql://postgres:secret@dbhost:5432/mydb",
+          "redacted": "jdbc:postgresql://postgres:******@dbhost:5432/mydb",
+          "extra_data": {
+            "database": "mydb",
+            "host": "dbhost:5432",
+            "username": "postgres"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://postgres:secret@dbhost:5432/mydb"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:mysql://myuser:mypass@tcp(localhost:3307)/mydb",
+      "results": [
+        {
+          "raw": "jdbc:mysql://myuser:mypass@tcp(localhost:3307)/mydb",
+          "redacted": "jdbc:mysql://myuser:******@tcp(localhost:3307)/mydb",
+          "extra_data": {
+            "database": "mydb",
+            "host": "tcp(localhost:3307)",
+            "username": "myuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://myuser:mypass@tcp(localhost:3307)/mydb"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:mysql://user:p@ss%23word@localhost:3306/testdb",
+      "results": [
+        {
+          "raw": "jdbc:mysql://user:p@ss%23word@localhost:3306/testdb",
+          "redacted": "jdbc:mysql://user:*@ss%23word@localhost:3306/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(localhost:3306)",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://user:p@ss%23word@localhost:3306/testdb"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:postgresql://postgres:secret@localhost:5432/mydb",
+      "results": [
+        {
+          "raw": "jdbc:postgresql://postgres:secret@localhost:5432/mydb",
+          "redacted": "jdbc:postgresql://postgres:******@localhost:5432/mydb",
+          "extra_data": {
+            "database": "mydb",
+            "host": "localhost:5432",
+            "username": "postgres"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://postgres:secret@localhost:5432/mydb"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:sqlserver://dbhost;user=testuser;password=secret",
+      "results": [
+        {
+          "raw": "jdbc:sqlserver://dbhost;user=testuser;password=secret",
+          "redacted": "jdbc:sqlserver://dbhost;user=testuser;password=******",
+          "extra_data": {
+            "database": "master",
+            "host": "dbhost:1433",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://dbhost;user=testuser;password=secret"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:mysql://root:password@mysql.server.com:3308/database",
+      "results": [
+        {
+          "raw": "jdbc:mysql://root:password@mysql.server.com:3308/database",
+          "redacted": "jdbc:mysql://root:********@mysql.server.com:3308/database",
+          "extra_data": {
+            "database": "database",
+            "host": "tcp(mysql.server.com:3308)",
+            "username": "root"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://root:password@mysql.server.com:3308/database"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:mysql://dbhost:3307/testdb?user=admin&password=secret",
+      "results": [
+        {
+          "raw": "jdbc:mysql://dbhost:3307/testdb?user=admin&password=secret",
+          "redacted": "jdbc:mysql://dbhost:3307/testdb?user=admin&password=******",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(dbhost:3307)",
+            "username": "admin"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://dbhost:3307/testdb?user=admin&password=secret"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:mysql://myuser:mypass@tcp(db.example.com:3306)/testdb",
+      "results": [
+        {
+          "raw": "jdbc:mysql://myuser:mypass@tcp(db.example.com:3306)/testdb",
+          "redacted": "jdbc:mysql://myuser:******@tcp(db.example.com:3306)/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(db.example.com:3306)",
+            "username": "myuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://myuser:mypass@tcp(db.example.com:3306)/testdb"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks",
+      "results": [
+        {
+          "raw": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks",
+          "redacted": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:postgresql://user:pass@dbhost:5432/mydb?sslmode=require",
+      "results": [
+        {
+          "raw": "jdbc:postgresql://user:pass@dbhost:5432/mydb?sslmode=require",
+          "redacted": "jdbc:postgresql://user:pass@dbhost:5432/mydb?sslmode=*******",
+          "extra_data": {
+            "database": "mydb",
+            "host": "dbhost:5432",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://user:pass@dbhost:5432/mydb?sslmode=require"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb",
+      "results": [
+        {
+          "raw": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb",
+          "redacted": "jdbc:mysql://testuser:************@tcp(localhost:1521)/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(localhost:1521)",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s",
+      "results": [
+        {
+          "raw": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s",
+          "redacted": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=**&user=%s",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s",
+      "results": [
+        {
+          "raw": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s",
+          "redacted": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=**",
+          "extra_data": {
+            "database": "%s",
+            "host": "%s:%s",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=********",
+      "results": [
+        {
+          "raw": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=********",
+          "redacted": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=********",
+          "extra_data": {
+            "database": "foo",
+            "host": "localhost:5432"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=********"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=p@ssw04d",
+      "results": [
+        {
+          "raw": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=p@ssw04d",
+          "redacted": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=********",
+          "extra_data": {
+            "database": "foo",
+            "host": "localhost:5432"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=p@ssw04d"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=Pass123",
+      "results": [
+        {
+          "raw": "jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=Pass123",
+          "redacted": "jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=*******",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=Pass123"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc connection string: jdbc:postgresql://host:5342/testdb?password=123456 <-",
+      "results": [
+        {
+          "raw": "jdbc:postgresql://host:5342/testdb?password=123456",
+          "redacted": "jdbc:postgresql://host:5342/testdb?password=******",
+          "extra_data": {
+            "database": "testdb",
+            "host": "host:5342"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://host:5342/testdb?password=123456"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=MyPa$$w0rd...",
+      "results": [
+        {
+          "raw": "jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=MyPa$$w0rd...",
+          "redacted": "jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=*************",
+          "secret_parts": {
+            "connection_string": "jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=MyPa$$w0rd..."
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:sqlserver://server.example.com:1433;database=testdb;user=sa;password=Pass123",
+      "results": [
+        {
+          "raw": "jdbc:sqlserver://server.example.com:1433;database=testdb;user=sa;password=Pass123",
+          "redacted": "jdbc:sqlserver://server.example.com:1433;database=testdb;user=sa;password=*******",
+          "extra_data": {
+            "database": "testdb",
+            "host": "server.example.com:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://server.example.com:1433;database=testdb;user=sa;password=Pass123"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:sqlserver://server.example.com:1434;databaseName=mydb;userId=admin;pwd=admin123",
+      "results": [
+        {
+          "raw": "jdbc:sqlserver://server.example.com:1434;databaseName=mydb;userId=admin;pwd=admin123",
+          "redacted": "jdbc:sqlserver://server.example.com:1434;databaseName=mydb;userId=admin;pwd=admin123",
+          "extra_data": {
+            "database": "mydb",
+            "host": "server.example.com:1434",
+            "username": "admin"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://server.example.com:1434;databaseName=mydb;userId=admin;pwd=admin123"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+      "results": [
+        {
+          "raw": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "redacted": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(hello.test.us-east-1.rds.amazonaws.com:3306)",
+            "username": "root"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+      "results": [
+        {
+          "raw": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "redacted": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "secret_parts": {
+            "connection_string": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser",
+      "results": [
+        {
+          "raw": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser",
+          "redacted": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=************&user=testuser",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1521",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser"
+          }
+        }
+      ]
+    },
+    {
+      "input": "CONN=\"jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword\"",
+      "results": [
+        {
+          "raw": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword",
+          "redacted": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "secret_parts": {
+            "connection_string": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false",
+      "results": [
+        {
+          "raw": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false",
+          "redacted": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=***********;encrypt=false",
+          "extra_data": {
+            "database": "MY-DB",
+            "host": "x.x.x.x:1433",
+            "username": "MY-USER"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************",
+      "results": [
+        {
+          "raw": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************",
+          "redacted": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************",
+          "extra_data": {
+            "database": "database-name",
+            "host": "a.b.c.net:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=super-secret-password",
+      "results": [
+        {
+          "raw": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=super-secret-password",
+          "redacted": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************",
+          "extra_data": {
+            "database": "database-name",
+            "host": "a.b.c.net:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=super-secret-password"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc connection string: jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword <-",
+      "results": [
+        {
+          "raw": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword",
+          "redacted": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(hello.test.us-east-1.rds.amazonaws.com:3306)",
+            "username": "root"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword"
+          }
+        }
+      ]
+    },
+    {
+      "input": "jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=Pass123;encrypt=true;trustServerCertificate=false",
+      "results": [
+        {
+          "raw": "jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=Pass123;encrypt=true;trustServerCertificate=false",
+          "redacted": "jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=*******;encrypt=true;trustServerCertificate=false",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=Pass123;encrypt=true;trustServerCertificate=false"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\t{\n\t\t\t\t\t\"detector\": \"jdbc\",\n\t\t\t\t\t\"potential_matches\": [\n\t\t\t\t\t\t\"jdbc:postgresql://localhost:5432/mydb\",\n\t\t\t\t\t\t\"jdbc:mysql://user:pass@host:3306/db?param=1\",\n\t\t\t\t\t\t\"jdbc:sqlite:/data/test.db\",\n\t\t\t\t\t\t\"jdbc:oracle:thin:@host:1521:db\",\n\t\t\t\t\t\t\"jdbc:mysql://host:3306/db,other_param\",\n\t\t\t\t\t\t\"jdbc:db2://host:50000/db?param=1\"\n\t\t\t\t\t\t\"jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser\"\n\t\t\t\t\t\t\"jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb\"\n\t\t\t\t\t\t]\n\t\t\t\t\t\t}",
+      "results": [
+        {
+          "raw": "jdbc:db2://host:50000/db?param=1",
+          "redacted": "jdbc:db2://host:50000/db?param=1",
+          "secret_parts": {
+            "connection_string": "jdbc:db2://host:50000/db?param=1"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://host:3306/db",
+          "redacted": "jdbc:mysql://host:3306/db",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://host:3306/db"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb",
+          "redacted": "jdbc:mysql://testuser:************@tcp(localhost:1521)/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(localhost:1521)",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://user:pass@host:3306/db?param=1",
+          "redacted": "jdbc:mysql://user:pass@host:3306/db?param=*",
+          "extra_data": {
+            "database": "db",
+            "host": "tcp(host:3306)",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://user:pass@host:3306/db?param=1"
+          }
+        },
+        {
+          "raw": "jdbc:oracle:thin:@host:1521:db",
+          "redacted": "jdbc:oracle:thin:@host:1521:db",
+          "secret_parts": {
+            "connection_string": "jdbc:oracle:thin:@host:1521:db"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser",
+          "redacted": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=************&user=testuser",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1521",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:5432/mydb",
+          "redacted": "jdbc:postgresql://localhost:5432/mydb",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/mydb"
+          }
+        },
+        {
+          "raw": "jdbc:sqlite:/data/test.db",
+          "redacted": "jdbc:sqlite:/data/test.db",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlite:/data/test.db"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\t<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\t\t\t\t\t<project version=\"4\">\n\t\t\t\t\t\t<component name=\"DataSourceManagerImpl\" format=\"xml\" multifile-model=\"true\">\n\t\t\t\t\t\t\t<data-source source=\"LOCAL\" name=\"PostgreSQL - postgres@localhost\" uuid=\"18f0f64d-b804-471d-9351-e98a67c8389f\">\n\t\t\t\t\t\t\t<driver-ref>postgresql</driver-ref>\n\t\t\t\t\t\t\t<synchronize>true</synchronize>\n\t\t\t\t\t\t\t<jdbc-driver>org.postgresql.Driver</jdbc-driver>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:postgresql://localhost:5432/postgres</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:sqlserver:</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:postgresql://#{uri.host}#{uri.path}?user=#{uri.user}</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>postgresql://postgres:postgres@<your-connection-ip-address>:5432</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:mysql:localhost:3306/mydatabase</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>(jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb)</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser&</jdbc-url>\n\t\t\t\t\t\t\t<working-dir>$ProjectFileDir$</working-dir>\n\t\t\t\t\t\t\t</data-source>\n\t\t\t\t\t\t</component>\n\t\t\t\t\t</project>\n\t\t\t",
+      "results": [
+        {
+          "raw": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb",
+          "redacted": "jdbc:mysql://testuser:************@tcp(localhost:1521)/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(localhost:1521)",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql:localhost:3306/mydatabase",
+          "redacted": "jdbc:mysql:localhost:3306/mydatabase",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql:localhost:3306/mydatabase"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser",
+          "redacted": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=************&user=testuser",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1521",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:5432/postgres",
+          "redacted": "jdbc:postgresql://localhost:5432/postgres",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/postgres"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks",
+          "redacted": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false",
+          "redacted": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=***********;encrypt=false",
+          "extra_data": {
+            "database": "MY-DB",
+            "host": "x.x.x.x:1433",
+            "username": "MY-USER"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/stretchr/testify/assert\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/context\nno password - should return nil (nothing to verify)\n//examplehost.net:5432/dbname?user=admin\nno password present\nno host - should return nil (invalid connection)\n///dbname?user=admin&password=secret123\nno host present\nno host and no password - should return nil\n///dbname\nno host or password present\nvalid with host and password - should succeed\n//examplehost.net:5432/dbname?user=admin&password=secret123\nvalid with localhost and password - should succeed\n//localhost/dbname?user=postgres&password=secret123\nparsePostgres() expected nil (%s), got: %v\nparsePostgres() returned nil, expected valid connection. err = %v\nparsePostgres() unexpected error = %v\nuser parameter specified\n//localhost:5432/dbname?user=myuser&password=mypass\nuser and password specified\n//myuser:mypassword@localhost:5432/dbname\nParsePostgres() error = %v\nexpected username '%s', got '%s'\nbasic URL with all parts\njdbc:postgresql://postgres:secret@localhost:5432/mydb\nlocalhost:5432\npostgres\nURL with default port\njdbc:postgresql://user:pass@dbhost/testdb\nURL with default database\njdbc:postgresql://user:pass@dbhost:5433\ndbhost:5433\npostgres\nURL with SSL mode\njdbc:postgresql://user:pass@dbhost:5432/mydb?sslmode=require\ndbhost:5432\ninvalid URL - missing jdbc:postgresql prefix\nmysql://user:pass@localhost/db\ninvalid URL - missing //\njdbc:postgresql:user:pass@localhost/db\nbasic connection\nlocalhost\npostgres\nconnect_timeout\nlocalhost\npostgres\npassword\nconnect_timeout\nwith SSL mode\ndbhost:5433\npassword",
+      "results": [
+        {
+          "raw": "jdbc:postgresql://postgres:secret@localhost:5432/mydb",
+          "redacted": "jdbc:postgresql://postgres:******@localhost:5432/mydb",
+          "extra_data": {
+            "database": "mydb",
+            "host": "localhost:5432",
+            "username": "postgres"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://postgres:secret@localhost:5432/mydb"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://user:pass@dbhost/testdb",
+          "redacted": "jdbc:postgresql://user:****@dbhost/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "dbhost",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://user:pass@dbhost/testdb"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://user:pass@dbhost:5432/mydb?sslmode=require",
+          "redacted": "jdbc:postgresql://user:pass@dbhost:5432/mydb?sslmode=*******",
+          "extra_data": {
+            "database": "mydb",
+            "host": "dbhost:5432",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://user:pass@dbhost:5432/mydb?sslmode=require"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://user:pass@dbhost:5433",
+          "redacted": "jdbc:postgresql://user:****@dbhost:5433",
+          "extra_data": {
+            "database": "postgres",
+            "host": "dbhost:5433",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://user:pass@dbhost:5433"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql:user:pass@localhost/db",
+          "redacted": "jdbc:postgresql:user:****@localhost/db",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql:user:pass@localhost/db"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/stretchr/testify/assert\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/context\nno password - should return nil\n//examplehost.net:3306/dbname?user=admin\nno password present\nno password (tcp format) - should return nil\n//tcp(examplehost.net:3306)/dbname?user=admin\nno password present in tcp format\nno host - should return nil\n///dbname?user=admin&password=secret123\nno host present\nno host and no password - should return nil\n///dbname\nno host or password present\nvalid with host and password - should succeed\n//examplehost.net:3306/dbname?user=root&password=secret123\nvalid with tcp(host:port) format - should succeed\n//root:secret123@tcp(examplehost.net:3306)/dbname\nvalid with localhost - should succeed\n//localhost/dbname?user=root&password=secret123\nparseMySQL() expected nil (%s), got: %v\nparseMySQL() returned nil, expected valid connection. err = %v\nparseMySQL() unexpected error = %v\nuser parameter specified\n//localhost:3306/dbname?user=myuser&password=mypass\nno user specified - default root\n//localhost:3306/dbname?password=mypass\nuser specified (tcp format)\n//myuser:secret123@tcp(localhost:3306)/dbname\nparseMySQL() error = %v\nConnection string does not contain expected username '%s'\nGot: %s\nExpected: %s\nbasic URL with all parts\njdbc:mysql://root:password@localhost:3306/testdb\ntcp(localhost:3306)\npassword\nURL with default port\njdbc:mysql://user:pass@dbhost/mydb\ntcp(dbhost)\nURL with query params for credentials\njdbc:mysql://dbhost:3307/testdb?user=admin&password=secret\ntcp(dbhost:3307)\ninvalid URL - missing jdbc:mysql prefix\npostgresql://user:pass@localhost/db\ninvalid URL - missing //\njdbc:mysql:user:pass@localhost/db\nDSN format with explicit port\njdbc:mysql://myuser:mypass@tcp(localhost:3307)/mydb\ntcp(localhost:3307)\nDSN format with default port\njdbc:mysql://myuser:mypass@tcp(db.example.com:3306)/testdb\ntcp(db.example.com:3306)\nDSN format without port\njdbc:mysql://myuser:mypass@tcp(myhost)/mydb\ntcp(myhost:3306)\nSimple host:port format\njdbc:mysql://root:password@mysql.server.com:3308/database\ntcp(mysql.server.com:3308)\nbasic connection\nlocalhost\nlocalhost",
+      "results": [
+        {
+          "raw": "jdbc:mysql://dbhost:3307/testdb?user=admin&password=secret",
+          "redacted": "jdbc:mysql://dbhost:3307/testdb?user=admin&password=******",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(dbhost:3307)",
+            "username": "admin"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://dbhost:3307/testdb?user=admin&password=secret"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://myuser:mypass@tcp(db.example.com:3306)/testdb",
+          "redacted": "jdbc:mysql://myuser:******@tcp(db.example.com:3306)/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(db.example.com:3306)",
+            "username": "myuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://myuser:mypass@tcp(db.example.com:3306)/testdb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://myuser:mypass@tcp(localhost:3307)/mydb",
+          "redacted": "jdbc:mysql://myuser:******@tcp(localhost:3307)/mydb",
+          "extra_data": {
+            "database": "mydb",
+            "host": "tcp(localhost:3307)",
+            "username": "myuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://myuser:mypass@tcp(localhost:3307)/mydb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://myuser:mypass@tcp(myhost)/mydb",
+          "redacted": "jdbc:mysql://myuser:******@tcp(myhost)/mydb",
+          "extra_data": {
+            "database": "mydb",
+            "host": "tcp(myhost:3306)",
+            "username": "myuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://myuser:mypass@tcp(myhost)/mydb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://root:password@localhost:3306/testdb",
+          "redacted": "jdbc:mysql://root:********@localhost:3306/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(localhost:3306)",
+            "username": "root"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://root:password@localhost:3306/testdb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://root:password@mysql.server.com:3308/database",
+          "redacted": "jdbc:mysql://root:********@mysql.server.com:3308/database",
+          "extra_data": {
+            "database": "database",
+            "host": "tcp(mysql.server.com:3308)",
+            "username": "root"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://root:password@mysql.server.com:3308/database"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://user:pass@dbhost/mydb",
+          "redacted": "jdbc:mysql://user:****@dbhost/mydb",
+          "extra_data": {
+            "database": "mydb",
+            "host": "tcp(dbhost)",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://user:pass@dbhost/mydb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql:user:pass@localhost/db",
+          "redacted": "jdbc:mysql:user:****@localhost/db",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql:user:pass@localhost/db"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/stretchr/testify/assert\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/context\nno password - should return nil (nothing to verify)\n//examplehost.net;databaseName=QRG1;sendStringParametersAsUnicode=false\nno password present\nno host - should return nil (invalid connection)\n//;password=secret123\nno host present\nno host and no password - should return nil\n//;databaseName=QRG1\nno host or password present\ncsm-1584-example\n//examplehost.net;databaseName=QRG1;sendStringParametersAsUnicode=false;loginTimeout=4;applicationName=pdal-cat-hierarchy-loader-v1;\nno password present\nvalid with both host and password - should succeed\n//examplehost.net;password=secret123\nvalid with host:port and password - should succeed\n//examplehost.net:1433;password=secret123\nparseSqlServer() expected nil (%s), but got connection: %v\nparseSqlServer() returned nil, expected valid connection. err = %v\nparseSqlServer() unexpected error = %v\nuser parameter specified\n//localhost:1433;user=myuser;password=mypass\nuser id parameter specified\n//localhost:1433;user id=admin;password=secret\nno user specified - should default to sa\n//localhost:1433;password=mypass\nparseSqlServer() error = %v\nConnection string does not contain expected username '%s'\nGot: %s\nExpected to contain: %s\n//odbc:server=localhost;port=1433;database=testdb;password=testpassword\nlocalhost\ntestpassword\nparseSqlServer() error = %v\nparseSqlServer() returned nil, expected valid connection.\nparseSqlServer() returned unexpected type %T, expected *SqlServerJDBC\nHost mismatch. Got: %s, Want: %s\nPassword mismatch. Got: %s, Want: %s\nDatabase mismatch. Got: %s, Want: %s\nbasic URL with semicolon params\njdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=Pass123\nlocalhost:1433\nURL with default port and database\njdbc:sqlserver://dbhost;user=testuser;password=secret\ndbhost:1433\ntestuser\nURL with port in host\njdbc:sqlserver://server.example.com:1434;databaseName=mydb;userId=admin;pwd=admin123\nserver.example.com:1434\nadmin123\ninvalid URL - missing jdbc:sqlserver prefix\njdbc:mysql://localhost/db\ninvalid URL - missing //\njdbc:sqlserver:localhost;database=test\nbasic connection\nlocalhost\nlocalhost\ndatabase=",
+      "results": [
+        {
+          "raw": "jdbc:mysql://localhost/db",
+          "redacted": "jdbc:mysql://localhost/db",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://localhost/db"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://dbhost;user=testuser;password=secret",
+          "redacted": "jdbc:sqlserver://dbhost;user=testuser;password=******",
+          "extra_data": {
+            "database": "master",
+            "host": "dbhost:1433",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://dbhost;user=testuser;password=secret"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=Pass123",
+          "redacted": "jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=*******",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=Pass123"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://server.example.com:1434;databaseName=mydb;userId=admin;pwd=admin123",
+          "redacted": "jdbc:sqlserver://server.example.com:1434;databaseName=mydb;userId=admin;pwd=admin123",
+          "extra_data": {
+            "database": "mydb",
+            "host": "server.example.com:1434",
+            "username": "admin"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://server.example.com:1434;databaseName=mydb;userId=admin;pwd=admin123"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver:localhost;database=test",
+          "redacted": "jdbc:sqlserver:localhost;database=test",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver:localhost;database=test"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/brianvoe/gofakeit/v7\ngithub.com/kylelemons/godebug/pretty\ngithub.com/stretchr/testify/assert\ngithub.com/testcontainers/testcontainers-go\ngithub.com/testcontainers/testcontainers-go/modules/mssql\ngithub.com/testcontainers/testcontainers-go/modules/mysql\ngithub.com/testcontainers/testcontainers-go/modules/postgres\ngithub.com/testcontainers/testcontainers-go/wait\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb\npostgres:13-alpine\ndatabase system is ready to accept connections\nmysql:8.0.36\nmcr.microsoft.com/azure-sql-edge\npostgres verified\njdbc connection string: jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s\njdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s\nconnection_string\njdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s\nmysql verified\nCONN=\"jdbc:mysql://%s:%s@tcp(%s:%s)/%s\"\njdbc:mysql://%s:%s@tcp(%s:%s)/%s\nconnection_string\njdbc:mysql://%s:%s@tcp(%s:%s)/%s\nsql server verified\njdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s\njdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s\nconnection_string\njdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s\nFORCE_PASS_DIFF\nno raw secret present\nJdbc.FromData() %s diff: (-got +want)\n%s\nfound, unverified\njdbc connection string: jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword <-\njdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************\nfound, unverified numeric password\njdbc connection string: jdbc:postgresql://host:5342/testdb?password=123456 <-\njdbc:postgresql://host:5342/testdb?password=******\nnot found\nYou cannot find the secret within\nfound double quoted string, unverified\nCONN=\"jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword\"\njdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************\nfound single quoted string, unverified\nCONN='jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword'\njdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************\nsqlserver, unverified\njdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=super-secret-password\njdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************\nJdbc.FromData() error = %v, wantErr %v\nFORCE_PASS_DIFF\nno raw secret present\nJdbc.FromData() %s diff: (-got +want)\n%s\nbasic auth'\n//user:secret@tcp(127.0.0.1:3306)/\n//user:******@tcp(127.0.0.1:3306)/\nbasic auth including raw string 'pass'\n//wrongUser:wrongPass@tcp(127.0.0.1:3306)/\n//wrongUser:*********@tcp(127.0.0.1:3306)/\nbasic auth including raw string 'pass' with unfortunate db name\n//wrongUser:wrongPass@tcp(127.0.0.1:3306)/passwords\n//wrongUser:*********@tcp(127.0.0.1:3306)/passwords\nurl param-style\njdbc:postgresql://localhost:5432/foo?sslmode=disable&password=p@ssw04d\njdbc:postgresql://localhost:5432/foo?sslmode=disable&password=********\nodbc-style without server\n//odbc:server=localhost;user id=sa;database=master;password=/p?s=sw&rd\n//odbc:server=localhost;user id=sa;database=master;password=**********\nodbc-style with server\njdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=super-secret-password\njdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************",
+      "results": [
+        {
+          "raw": "jdbc:mysql://%s:%s@tcp(%s:%s)/%s",
+          "redacted": "jdbc:mysql://%s:**@tcp(%s:%s)/%s",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://%s:%s@tcp(%s:%s)/%s"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://%s:%s@tcp(%s:%s)/%s",
+          "redacted": "jdbc:mysql://%s:**@tcp(%s:%s)/%s",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://%s:%s@tcp(%s:%s)/%s"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://%s:%s@tcp(%s:%s)/%s",
+          "redacted": "jdbc:mysql://%s:**@tcp(%s:%s)/%s",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://%s:%s@tcp(%s:%s)/%s"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "redacted": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(hello.test.us-east-1.rds.amazonaws.com:3306)",
+            "username": "root"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword",
+          "redacted": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(hello.test.us-east-1.rds.amazonaws.com:3306)",
+            "username": "root"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword"
+          }
+        },
+        {
+          "raw": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "redacted": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "secret_parts": {
+            "connection_string": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************"
+          }
+        },
+        {
+          "raw": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "redacted": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "secret_parts": {
+            "connection_string": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************"
+          }
+        },
+        {
+          "raw": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword",
+          "redacted": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "secret_parts": {
+            "connection_string": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword"
+          }
+        },
+        {
+          "raw": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword",
+          "redacted": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "secret_parts": {
+            "connection_string": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s",
+          "redacted": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=**&user=%s",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s",
+          "redacted": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=**&user=%s",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s",
+          "redacted": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=**&user=%s",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://host:5342/testdb?password=******",
+          "redacted": "jdbc:postgresql://host:5342/testdb?password=******",
+          "extra_data": {
+            "database": "testdb",
+            "host": "host:5342"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://host:5342/testdb?password=******"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://host:5342/testdb?password=123456",
+          "redacted": "jdbc:postgresql://host:5342/testdb?password=******",
+          "extra_data": {
+            "database": "testdb",
+            "host": "host:5342"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://host:5342/testdb?password=123456"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=********",
+          "redacted": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=********",
+          "extra_data": {
+            "database": "foo",
+            "host": "localhost:5432"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=********"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=p@ssw04d",
+          "redacted": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=********",
+          "extra_data": {
+            "database": "foo",
+            "host": "localhost:5432"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=p@ssw04d"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************",
+          "redacted": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************",
+          "extra_data": {
+            "database": "database-name",
+            "host": "a.b.c.net:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************",
+          "redacted": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************",
+          "extra_data": {
+            "database": "database-name",
+            "host": "a.b.c.net:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=super-secret-password",
+          "redacted": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************",
+          "extra_data": {
+            "database": "database-name",
+            "host": "a.b.c.net:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=super-secret-password"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=super-secret-password",
+          "redacted": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************",
+          "extra_data": {
+            "database": "database-name",
+            "host": "a.b.c.net:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=super-secret-password"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s",
+          "redacted": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=**",
+          "extra_data": {
+            "database": "%s",
+            "host": "%s:%s",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s",
+          "redacted": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=**",
+          "extra_data": {
+            "database": "%s",
+            "host": "%s:%s",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s",
+          "redacted": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=**",
+          "extra_data": {
+            "database": "%s",
+            "host": "%s:%s",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/kylelemons/godebug/pretty\ngithub.com/stretchr/testify/assert\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/context\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid patterns\n\n\t\t\t\t<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\t\t\t\t\t<project version=\"4\">\n\t\t\t\t\t\t<component name=\"DataSourceManagerImpl\" format=\"xml\" multifile-model=\"true\">\n\t\t\t\t\t\t\t<data-source source=\"LOCAL\" name=\"PostgreSQL - postgres@localhost\" uuid=\"18f0f64d-b804-471d-9351-e98a67c8389f\">\n\t\t\t\t\t\t\t<driver-ref>postgresql</driver-ref>\n\t\t\t\t\t\t\t<synchronize>true</synchronize>\n\t\t\t\t\t\t\t<jdbc-driver>org.postgresql.Driver</jdbc-driver>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:postgresql://localhost:5432/postgres</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:sqlserver:</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:postgresql://#{uri.host}#{uri.path}?user=#{uri.user}</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>postgresql://postgres:postgres@<your-connection-ip-address>:5432</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:mysql:localhost:3306/mydatabase</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>(jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb)</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser&</jdbc-url>\n\t\t\t\t\t\t\t<working-dir>$ProjectFileDir$</working-dir>\n\t\t\t\t\t\t\t</data-source>\n\t\t\t\t\t\t</component>\n\t\t\t\t\t</project>\n\t\t\t\njdbc:postgresql://localhost:5432/postgres\njdbc:mysql:localhost:3306/mydatabase\njdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false\njdbc:sqlserver://localhost:1433;databaseName=AdventureWorks\njdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb\njdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser\nvalid pattern - true positives\n\n\t\t\t\t{\n\t\t\t\t\t\"detector\": \"jdbc\",\n\t\t\t\t\t\"potential_matches\": [\n\t\t\t\t\t\t\"jdbc:postgresql://localhost:5432/mydb\",\n\t\t\t\t\t\t\"jdbc:mysql://user:pass@host:3306/db?param=1\",\n\t\t\t\t\t\t\"jdbc:sqlite:/data/test.db\",\n\t\t\t\t\t\t\"jdbc:oracle:thin:@host:1521:db\",\n\t\t\t\t\t\t\"jdbc:mysql://host:3306/db,other_param\",\n\t\t\t\t\t\t\"jdbc:db2://host:50000/db?param=1\"\n\t\t\t\t\t\t\"jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser\"\n\t\t\t\t\t\t\"jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb\"\n\t\t\t\t\t\t]\n\t\t\t\t\t\t}\njdbc:postgresql://localhost:5432/mydb\njdbc:mysql://user:pass@host:3306/db?param=1\njdbc:sqlite:/data/test.db\njdbc:oracle:thin:@host:1521:db\njdbc:mysql://host:3306/db\njdbc:db2://host:50000/db?param=1\njdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser\njdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb\ntrailing non-alphanumeric characters in password\njdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=MyPa$$w0rd...\njdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=MyPa$$w0rd...\ninvalid pattern - false positives\n\n\t\t\t\t{\n\t\t\t\t\t\"detector\": \"jdbc\",\n\t\t\t\t\t\"false_positives\": [\n\t\t\t\t\t\t\"jdbc:xyz:short\",\n\t\t\t\t\t\t\"somejdbc:mysql://host/db\",\n\t\t\t\t\t\t\"jdbc:invalid_driver:test\",\n\t\t\t\t\t\t\"jdbc:mysql://host/db>next\",\n\t\t\t\t\t\t\"adjdbc:mysql://host/db\",\n\t\t\t\t\t\t\"jdbc:my?ql:localhost:3306/my database\"\n\t\t\t\t\t]\n\t\t\t\t}\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s\nmysql with basic auth\njdbc:mysql://root:password@localhost:3306/testdb\ntcp(localhost:3306)\npostgresql with basic auth\njdbc:postgresql://postgres:secret@dbhost:5432/mydb\ndbhost:5432\npostgres\nsqlserver with semicolon params\njdbc:sqlserver://server.example.com:1433;database=testdb;user=sa;password=Pass123\nserver.example.com:1433\nmysql with query params for credentials\njdbc:mysql://dbhost:3307/testdb?user=admin&password=secret\ntcp(dbhost:3307)\npostgresql with query params for credentials\njdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser\nlocalhost:1521\ntestuser\nexpected at least one result\nusername\ndatabase\njdbc:sqlite:/data/test.db\nexpected at least one result\nexpected nil ExtraData for unsupported subprotocol\nnot found\njdbc:sqlite::secretpattern:\n.*secretpattern.*\nJdbc.FromDataWithConfig() error = %v, wantErr %v\nFORCE_PASS_DIFF\nno raw secret present\nJdbc.FromDataWithConfig() %s diff: (-got +want)\n%s\nMySQL with special characters in password\njdbc:mysql://user:p@ss%23word@localhost:3306/testdb\nPostgreSQL with empty database\njdbc:postgresql://user:pass@localhost:5432\npostgres\nSQL Server with multiple semicolon params\njdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=Pass123;encrypt=true;trustServerCertificate=false\nMySQL missing host\njdbc:mysql:/testdb\nexpected host to start with //",
+      "results": [
+        {
+          "raw": "jdbc:db2://host:50000/db?param=1",
+          "redacted": "jdbc:db2://host:50000/db?param=1",
+          "secret_parts": {
+            "connection_string": "jdbc:db2://host:50000/db?param=1"
+          }
+        },
+        {
+          "raw": "jdbc:db2://host:50000/db?param=1",
+          "redacted": "jdbc:db2://host:50000/db?param=1",
+          "secret_parts": {
+            "connection_string": "jdbc:db2://host:50000/db?param=1"
+          }
+        },
+        {
+          "raw": "jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=MyPa$$w0rd...",
+          "redacted": "jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=*************",
+          "secret_parts": {
+            "connection_string": "jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=MyPa$$w0rd..."
+          }
+        },
+        {
+          "raw": "jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=MyPa$$w0rd...",
+          "redacted": "jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=*************",
+          "secret_parts": {
+            "connection_string": "jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=MyPa$$w0rd..."
+          }
+        },
+        {
+          "raw": "jdbc:mysql://dbhost:3307/testdb?user=admin&password=secret",
+          "redacted": "jdbc:mysql://dbhost:3307/testdb?user=admin&password=******",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(dbhost:3307)",
+            "username": "admin"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://dbhost:3307/testdb?user=admin&password=secret"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://host:3306/db",
+          "redacted": "jdbc:mysql://host:3306/db",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://host:3306/db"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://host:3306/db",
+          "redacted": "jdbc:mysql://host:3306/db",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://host:3306/db"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://root:password@localhost:3306/testdb",
+          "redacted": "jdbc:mysql://root:********@localhost:3306/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(localhost:3306)",
+            "username": "root"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://root:password@localhost:3306/testdb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb",
+          "redacted": "jdbc:mysql://testuser:************@tcp(localhost:1521)/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(localhost:1521)",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb",
+          "redacted": "jdbc:mysql://testuser:************@tcp(localhost:1521)/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(localhost:1521)",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb",
+          "redacted": "jdbc:mysql://testuser:************@tcp(localhost:1521)/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(localhost:1521)",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb",
+          "redacted": "jdbc:mysql://testuser:************@tcp(localhost:1521)/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(localhost:1521)",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://user:p@ss%23word@localhost:3306/testdb",
+          "redacted": "jdbc:mysql://user:*@ss%23word@localhost:3306/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(localhost:3306)",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://user:p@ss%23word@localhost:3306/testdb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://user:pass@host:3306/db?param=1",
+          "redacted": "jdbc:mysql://user:pass@host:3306/db?param=*",
+          "extra_data": {
+            "database": "db",
+            "host": "tcp(host:3306)",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://user:pass@host:3306/db?param=1"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://user:pass@host:3306/db?param=1",
+          "redacted": "jdbc:mysql://user:pass@host:3306/db?param=*",
+          "extra_data": {
+            "database": "db",
+            "host": "tcp(host:3306)",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://user:pass@host:3306/db?param=1"
+          }
+        },
+        {
+          "raw": "jdbc:mysql:localhost:3306/mydatabase",
+          "redacted": "jdbc:mysql:localhost:3306/mydatabase",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql:localhost:3306/mydatabase"
+          }
+        },
+        {
+          "raw": "jdbc:mysql:localhost:3306/mydatabase",
+          "redacted": "jdbc:mysql:localhost:3306/mydatabase",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql:localhost:3306/mydatabase"
+          }
+        },
+        {
+          "raw": "jdbc:oracle:thin:@host:1521:db",
+          "redacted": "jdbc:oracle:thin:@host:1521:db",
+          "secret_parts": {
+            "connection_string": "jdbc:oracle:thin:@host:1521:db"
+          }
+        },
+        {
+          "raw": "jdbc:oracle:thin:@host:1521:db",
+          "redacted": "jdbc:oracle:thin:@host:1521:db",
+          "secret_parts": {
+            "connection_string": "jdbc:oracle:thin:@host:1521:db"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser",
+          "redacted": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=************&user=testuser",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1521",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser",
+          "redacted": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=************&user=testuser",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1521",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser",
+          "redacted": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=************&user=testuser",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1521",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser",
+          "redacted": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=************&user=testuser",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1521",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser",
+          "redacted": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=************&user=testuser",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1521",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:5432/mydb",
+          "redacted": "jdbc:postgresql://localhost:5432/mydb",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/mydb"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:5432/mydb",
+          "redacted": "jdbc:postgresql://localhost:5432/mydb",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/mydb"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:5432/postgres",
+          "redacted": "jdbc:postgresql://localhost:5432/postgres",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/postgres"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:5432/postgres",
+          "redacted": "jdbc:postgresql://localhost:5432/postgres",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/postgres"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://postgres:secret@dbhost:5432/mydb",
+          "redacted": "jdbc:postgresql://postgres:******@dbhost:5432/mydb",
+          "extra_data": {
+            "database": "mydb",
+            "host": "dbhost:5432",
+            "username": "postgres"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://postgres:secret@dbhost:5432/mydb"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://user:pass@localhost:5432",
+          "redacted": "jdbc:postgresql://user:****@localhost:5432",
+          "extra_data": {
+            "database": "postgres",
+            "host": "localhost:5432",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://user:pass@localhost:5432"
+          }
+        },
+        {
+          "raw": "jdbc:sqlite:/data/test.db",
+          "redacted": "jdbc:sqlite:/data/test.db",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlite:/data/test.db"
+          }
+        },
+        {
+          "raw": "jdbc:sqlite:/data/test.db",
+          "redacted": "jdbc:sqlite:/data/test.db",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlite:/data/test.db"
+          }
+        },
+        {
+          "raw": "jdbc:sqlite:/data/test.db",
+          "redacted": "jdbc:sqlite:/data/test.db",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlite:/data/test.db"
+          }
+        },
+        {
+          "raw": "jdbc:sqlite::secretpattern:",
+          "redacted": "jdbc:sqlite::secretpattern:",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlite::secretpattern:"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=Pass123;encrypt=true;trustServerCertificate=false",
+          "redacted": "jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=*******;encrypt=true;trustServerCertificate=false",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=Pass123;encrypt=true;trustServerCertificate=false"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks",
+          "redacted": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks",
+          "redacted": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://server.example.com:1433;database=testdb;user=sa;password=Pass123",
+          "redacted": "jdbc:sqlserver://server.example.com:1433;database=testdb;user=sa;password=*******",
+          "extra_data": {
+            "database": "testdb",
+            "host": "server.example.com:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://server.example.com:1433;database=testdb;user=sa;password=Pass123"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false",
+          "redacted": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=***********;encrypt=false",
+          "extra_data": {
+            "database": "MY-DB",
+            "host": "x.x.x.x:1433",
+            "username": "MY-USER"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false",
+          "redacted": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=***********;encrypt=false",
+          "extra_data": {
+            "database": "MY-DB",
+            "host": "x.x.x.x:1433",
+            "username": "MY-USER"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false"
+          }
+        }
+      ]
+    },
+    {
+      "input": "package jdbc\n\nimport (\n\t\"context\"\n\t\"os\"\n\t\"testing\"\n\n\t\"github.com/google/go-cmp/cmp\"\n\t\"github.com/kylelemons/godebug/pretty\"\n\t\"github.com/stretchr/testify/assert\"\n\t\"github.com/stretchr/testify/require\"\n\tlogContext \"github.com/trufflesecurity/trufflehog/v3/pkg/context\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/detectors\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\"\n)\n\nfunc TestJdbc_Pattern(t *testing.T) {\n\td := Scanner{}\n\tahoCorasickCore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})\n\ttests := []struct {\n\t\tname  string\n\t\tinput string\n\t\twant  []string\n\t}{\n\t\t{\n\t\t\t// examples from: https://github.com/trufflesecurity/trufflehog/issues/3704\n\t\t\tname: \"valid patterns\",\n\t\t\tinput: `\n\t\t\t\t<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\t\t\t\t\t<project version=\"4\">\n\t\t\t\t\t\t<component name=\"DataSourceManagerImpl\" format=\"xml\" multifile-model=\"true\">\n\t\t\t\t\t\t\t<data-source source=\"LOCAL\" name=\"PostgreSQL - postgres@localhost\" uuid=\"18f0f64d-b804-471d-9351-e98a67c8389f\">\n\t\t\t\t\t\t\t<driver-ref>postgresql</driver-ref>\n\t\t\t\t\t\t\t<synchronize>true</synchronize>\n\t\t\t\t\t\t\t<jdbc-driver>org.postgresql.Driver</jdbc-driver>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:postgresql://localhost:5432/postgres</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:sqlserver:</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:postgresql://#{uri.host}#{uri.path}?user=#{uri.user}</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>postgresql://postgres:postgres@<your-connection-ip-address>:5432</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:mysql:localhost:3306/mydatabase</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>(jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb)</jdbc-url>\n\t\t\t\t\t\t\t<jdbc-url>jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser&</jdbc-url>\n\t\t\t\t\t\t\t<working-dir>$ProjectFileDir$</working-dir>\n\t\t\t\t\t\t\t</data-source>\n\t\t\t\t\t\t</component>\n\t\t\t\t\t</project>\n\t\t\t`,\n\t\t\twant: []string{\n\t\t\t\t\"jdbc:postgresql://localhost:5432/postgres\",\n\t\t\t\t\"jdbc:mysql:localhost:3306/mydatabase\",\n\t\t\t\t\"jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false\",\n\t\t\t\t\"jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks\",\n\t\t\t\t\"jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb\",\n\t\t\t\t\"jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser\",\n\t\t\t},\n\t\t},\n\t\t{\n\t\t\tname: \"valid pattern - true positives\",\n\t\t\tinput: `\n\t\t\t\t{\n\t\t\t\t\t\"detector\": \"jdbc\",\n\t\t\t\t\t\"potential_matches\": [\n\t\t\t\t\t\t\"jdbc:postgresql://localhost:5432/mydb\",\n\t\t\t\t\t\t\"jdbc:mysql://user:pass@host:3306/db?param=1\",\n\t\t\t\t\t\t\"jdbc:sqlite:/data/test.db\",\n\t\t\t\t\t\t\"jdbc:oracle:thin:@host:1521:db\",\n\t\t\t\t\t\t\"jdbc:mysql://host:3306/db,other_param\",\n\t\t\t\t\t\t\"jdbc:db2://host:50000/db?param=1\"\n\t\t\t\t\t\t\"jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser\"\n\t\t\t\t\t\t\"jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb\"\n\t\t\t\t\t\t]\n\t\t\t\t\t\t}`,\n\t\t\twant: []string{\n\t\t\t\t\"jdbc:postgresql://localhost:5432/mydb\",\n\t\t\t\t\"jdbc:mysql://user:pass@host:3306/db?param=1\",\n\t\t\t\t\"jdbc:sqlite:/data/test.db\",\n\t\t\t\t\"jdbc:oracle:thin:@host:1521:db\",\n\t\t\t\t\"jdbc:mysql://host:3306/db\",\n\t\t\t\t\"jdbc:db2://host:50000/db?param=1\",\n\t\t\t\t\"jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser\",\n\t\t\t\t\"jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb\",\n\t\t\t},\n\t\t},\n\t\t{\n\t\t\tname: \"trailing non-alphanumeric characters in password\",\n\t\t\tinput: `jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=MyPa$$w0rd...`,\n\t\t\twant: []string{\n\t\t\t\t\"jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=MyPa$$w0rd...\",\n\t\t\t},\n\t\t},\n\t\t{\n\t\t\tname: \"invalid pattern - false positives\",\n\t\t\tinput: `\n\t\t\t\t{\n\t\t\t\t\t\"detector\": \"jdbc\",\n\t\t\t\t\t\"false_positives\": [\n\t\t\t\t\t\t\"jdbc:xyz:short\",\n\t\t\t\t\t\t\"somejdbc:mysql://host/db\",\n\t\t\t\t\t\t\"jdbc:invalid_driver:test\",\n\t\t\t\t\t\t\"jdbc:mysql://host/db>next\",\n\t\t\t\t\t\t\"adjdbc:mysql://host/db\",\n\t\t\t\t\t\t\"jdbc:my?ql:localhost:3306/my database\"\n\t\t\t\t\t]\n\t\t\t\t}`,\n\t\t\twant: []string{},\n\t\t},\n\t}\n\n\tfor _, test := range tests {\n\t\tt.Run(test.name, func(t *testing.T) {\n\t\t\tmatchedDetectors := ahoCorasickCore.FindDetectorMatches([]byte(test.input))\n\t\t\tif len(matchedDetectors) == 0 {\n\t\t\t\tt.Errorf(\"keywords '%v' not matched by: %s\", d.Keywords(), test.input)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tresults, err := d.FromData(context.Background(), false, []byte(test.input))\n\t\t\tif err != nil {\n\t\t\t\tt.Errorf(\"error = %v\", err)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tif len(results) != len(test.want) {\n\t\t\t\tif len(results) == 0 {\n\t\t\t\t\tt.Errorf(\"did not receive result\")\n\t\t\t\t} else {\n\t\t\t\t\tt.Errorf(\"expected %d results, only received %d\", len(test.want), len(results))\n\t\t\t\t}\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tactual := make(map[string]struct{}, len(results))\n\t\t\tfor _, r := range results {\n\t\t\t\tif len(r.RawV2) > 0 {\n\t\t\t\t\tactual[string(r.RawV2)] = struct{}{}\n\t\t\t\t} else {\n\t\t\t\t\tactual[string(r.Raw)] = struct{}{}\n\t\t\t\t}\n\t\t\t}\n\t\t\texpected := make(map[string]struct{}, len(test.want))\n\t\t\tfor _, v := range test.want {\n\t\t\t\texpected[v] = struct{}{}\n\t\t\t}\n\n\t\t\tif diff := cmp.Diff(expected, actual); diff != \"\" {\n\t\t\t\tt.Errorf(\"%s diff: (-want +got)\\n%s\", test.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n\nfunc TestJdbc_ExtraData(t *testing.T) {\n\ttests := []struct {\n\t\tname         string\n\t\tdata         string\n\t\twantHost     string\n\t\twantUsername string\n\t\twantDatabase string\n\t}{\n\t\t{\n\t\t\tname:         \"mysql with basic auth\",\n\t\t\tdata:         `jdbc:mysql://root:password@localhost:3306/testdb`,\n\t\t\twantHost:     \"tcp(localhost:3306)\",\n\t\t\twantUsername: \"root\",\n\t\t\twantDatabase: \"testdb\",\n\t\t},\n\t\t{\n\t\t\tname:         \"postgresql with basic auth\",\n\t\t\tdata:         `jdbc:postgresql://postgres:secret@dbhost:5432/mydb`,\n\t\t\twantHost:     \"dbhost:5432\",\n\t\t\twantUsername: \"postgres\",\n\t\t\twantDatabase: \"mydb\",\n\t\t},\n\t\t{\n\t\t\tname:         \"sqlserver with semicolon params\",\n\t\t\tdata:         `jdbc:sqlserver://server.example.com:1433;database=testdb;user=sa;password=Pass123`,\n\t\t\twantHost:     \"server.example.com:1433\",\n\t\t\twantUsername: \"sa\",\n\t\t\twantDatabase: \"testdb\",\n\t\t},\n\t\t{\n\t\t\tname:         \"mysql with query params for credentials\",\n\t\t\tdata:         `jdbc:mysql://dbhost:3307/testdb?user=admin&password=secret`,\n\t\t\twantHost:     \"tcp(dbhost:3307)\",\n\t\t\twantUsername: \"admin\",\n\t\t\twantDatabase: \"testdb\",\n\t\t},\n\t\t{\n\t\t\tname:         \"postgresql with query params for credentials\",\n\t\t\tdata:         `jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser`,\n\t\t\twantHost:     \"localhost:1521\",\n\t\t\twantUsername: \"testuser\",\n\t\t\twantDatabase: \"testdb\",\n\t\t},\n\t}\n\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\ts := Scanner{}\n\t\t\tresults, err := s.FromData(context.Background(), false, []byte(tt.data))\n\t\t\trequire.NoError(t, err)\n\t\t\trequire.NotEmpty(t, results, \"expected at least one result\")\n\n\t\t\tr := results[0]\n\t\t\tassert.Equal(t, tt.wantHost, r.ExtraData[\"host\"])\n\t\t\tassert.Equal(t, tt.wantUsername, r.ExtraData[\"username\"])\n\t\t\tassert.Equal(t, tt.wantDatabase, r.ExtraData[\"database\"])\n\t\t})\n\t}\n}\n\nfunc TestJdbc_ExtraData_UnsupportedSubprotocol(t *testing.T) {\n\t// For unsupported subprotocols (e.g., sqlite), ExtraData should be nil\n\t// because we can't parse connection info, but the result should still be returned.\n\ts := Scanner{}\n\tresults, err := s.FromData(context.Background(), false, []byte(`jdbc:sqlite:/data/test.db`))\n\trequire.NoError(t, err)\n\trequire.NotEmpty(t, results, \"expected at least one result\")\n\tassert.Nil(t, results[0].ExtraData, \"expected nil ExtraData for unsupported subprotocol\")\n}\n\nfunc TestJdbc_FromDataWithIgnorePattern(t *testing.T) {\n\ttype args struct {\n\t\tctx    context.Context\n\t\tdata   []byte\n\t\tverify bool\n\t}\n\ttests := []struct {\n\t\tname           string\n\t\targs           args\n\t\twant           []detectors.Result\n\t\tignorePatterns []string\n\t\twantErr        bool\n\t}{\n\t\t{\n\t\t\tname: \"not found\",\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(\"jdbc:sqlite::secretpattern:\"),\n\t\t\t\tverify: false,\n\t\t\t},\n\t\t\twant: nil,\n\t\t\tignorePatterns: []string{\n\t\t\t\t\".*secretpattern.*\",\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\ts := New(WithIgnorePattern(tt.ignorePatterns))\n\t\t\tgot, err := s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)\n\t\t\tif (err != nil) != tt.wantErr {\n\t\t\t\tt.Errorf(\"Jdbc.FromDataWithConfig() error = %v, wantErr %v\", err, tt.wantErr)\n\t\t\t\treturn\n\t\t\t}\n\t\t\tif os.Getenv(\"FORCE_PASS_DIFF\") == \"true\" {\n\t\t\t\treturn\n\t\t\t}\n\t\t\tfor i := range got {\n\t\t\t\tif len(got[i].Raw) == 0 {\n\t\t\t\t\tt.Fatal(\"no raw secret present\")\n\t\t\t\t}\n\t\t\t\tgot[i].Raw = nil\n\t\t\t}\n\t\t\tif diff := pretty.Compare(got, tt.want); diff != \"\" {\n\t\t\t\tt.Errorf(\"Jdbc.FromDataWithConfig() %s diff: (-got +want)\\n%s\", tt.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n\nfunc TestParseJDBCURL_EdgeCases(t *testing.T) {\n\tt.Run(\"MySQL with special characters in password\", func(t *testing.T) {\n\t\t// Special chars: @ # $ % ^ & * ( )\n\t\tjdbcURL := \"jdbc:mysql://user:p@ss%23word@localhost:3306/testdb\"\n\t\tjdbc, err := NewJDBC(logContext.Background(), jdbcURL)\n\t\trequire.NoError(t, err)\n\n\t\tinfo := jdbc.GetConnectionInfo()\n\t\tassert.NoError(t, err)\n\t\tassert.NotNil(t, info)\n\t\tassert.Equal(t, \"user\", info.User)\n\t\t// URL encoding should be handled by url.Parse\n\t})\n\n\tt.Run(\"PostgreSQL with empty database\", func(t *testing.T) {\n\t\tjdbcURL := \"jdbc:postgresql://user:pass@localhost:5432\"\n\t\tjdbc, err := NewJDBC(logContext.Background(), jdbcURL)\n\t\trequire.NoError(t, err)\n\n\t\tinfo := jdbc.GetConnectionInfo()\n\t\tassert.Equal(t, \"postgres\", info.Database) // default\n\t})\n\n\tt.Run(\"SQL Server with multiple semicolon params\", func(t *testing.T) {\n\t\tjdbcURL := \"jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=Pass123;encrypt=true;trustServerCertificate=false\"\n\t\tjdbc, err := NewJDBC(logContext.Background(), jdbcURL)\n\t\trequire.NoError(t, err)\n\n\t\tinfo := jdbc.GetConnectionInfo()\n\t\tassert.Equal(t, \"testdb\", info.Database)\n\t\tassert.Equal(t, \"sa\", info.User)\n\t\tassert.Equal(t, \"Pass123\", info.Password)\n\t})\n\n\tt.Run(\"MySQL missing host\", func(t *testing.T) {\n\t\t// Missing // after prefix - will trigger error\n\t\tjdbcURL := \"jdbc:mysql:/testdb\"\n\t\t_, err := NewJDBC(logContext.Background(), jdbcURL)\n\t\tassert.Error(t, err)\n\t\tassert.Contains(t, err.Error(), \"expected host to start with //\")\n\t})\n}\n",
+      "results": [
+        {
+          "raw": "jdbc:db2://host:50000/db?param=1",
+          "redacted": "jdbc:db2://host:50000/db?param=1",
+          "secret_parts": {
+            "connection_string": "jdbc:db2://host:50000/db?param=1"
+          }
+        },
+        {
+          "raw": "jdbc:db2://host:50000/db?param=1",
+          "redacted": "jdbc:db2://host:50000/db?param=1",
+          "secret_parts": {
+            "connection_string": "jdbc:db2://host:50000/db?param=1"
+          }
+        },
+        {
+          "raw": "jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=MyPa$$w0rd...",
+          "redacted": "jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=*************",
+          "secret_parts": {
+            "connection_string": "jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=MyPa$$w0rd..."
+          }
+        },
+        {
+          "raw": "jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=MyPa$$w0rd...`",
+          "redacted": "jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=**************",
+          "secret_parts": {
+            "connection_string": "jdbc:hive9://foo.example.com:10191/default;user=MyRoleUser;password=MyPa$$w0rd...`"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://dbhost:3307/testdb?user=admin&password=secret`",
+          "redacted": "jdbc:mysql://dbhost:3307/testdb?user=admin&password=*******",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(dbhost:3307)",
+            "username": "admin"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://dbhost:3307/testdb?user=admin&password=secret`"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://host:3306/db",
+          "redacted": "jdbc:mysql://host:3306/db",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://host:3306/db"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://host:3306/db",
+          "redacted": "jdbc:mysql://host:3306/db",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://host:3306/db"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://root:password@localhost:3306/testdb`",
+          "redacted": "jdbc:mysql://root:********@localhost:3306/testdb`",
+          "extra_data": {
+            "database": "testdb`",
+            "host": "tcp(localhost:3306)",
+            "username": "root"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://root:password@localhost:3306/testdb`"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb",
+          "redacted": "jdbc:mysql://testuser:************@tcp(localhost:1521)/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(localhost:1521)",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb",
+          "redacted": "jdbc:mysql://testuser:************@tcp(localhost:1521)/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(localhost:1521)",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb",
+          "redacted": "jdbc:mysql://testuser:************@tcp(localhost:1521)/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(localhost:1521)",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb",
+          "redacted": "jdbc:mysql://testuser:************@tcp(localhost:1521)/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(localhost:1521)",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://testuser:testpassword@tcp(localhost:1521)/testdb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://user:p@ss%23word@localhost:3306/testdb",
+          "redacted": "jdbc:mysql://user:*@ss%23word@localhost:3306/testdb",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(localhost:3306)",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://user:p@ss%23word@localhost:3306/testdb"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://user:pass@host:3306/db?param=1",
+          "redacted": "jdbc:mysql://user:pass@host:3306/db?param=*",
+          "extra_data": {
+            "database": "db",
+            "host": "tcp(host:3306)",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://user:pass@host:3306/db?param=1"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://user:pass@host:3306/db?param=1",
+          "redacted": "jdbc:mysql://user:pass@host:3306/db?param=*",
+          "extra_data": {
+            "database": "db",
+            "host": "tcp(host:3306)",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://user:pass@host:3306/db?param=1"
+          }
+        },
+        {
+          "raw": "jdbc:mysql:localhost:3306/mydatabase",
+          "redacted": "jdbc:mysql:localhost:3306/mydatabase",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql:localhost:3306/mydatabase"
+          }
+        },
+        {
+          "raw": "jdbc:mysql:localhost:3306/mydatabase",
+          "redacted": "jdbc:mysql:localhost:3306/mydatabase",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql:localhost:3306/mydatabase"
+          }
+        },
+        {
+          "raw": "jdbc:oracle:thin:@host:1521:db",
+          "redacted": "jdbc:oracle:thin:@host:1521:db",
+          "secret_parts": {
+            "connection_string": "jdbc:oracle:thin:@host:1521:db"
+          }
+        },
+        {
+          "raw": "jdbc:oracle:thin:@host:1521:db",
+          "redacted": "jdbc:oracle:thin:@host:1521:db",
+          "secret_parts": {
+            "connection_string": "jdbc:oracle:thin:@host:1521:db"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser",
+          "redacted": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=************&user=testuser",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1521",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser",
+          "redacted": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=************&user=testuser",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1521",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser",
+          "redacted": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=************&user=testuser",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1521",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser",
+          "redacted": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=************&user=testuser",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1521",
+            "username": "testuser"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser`",
+          "redacted": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=************&user=testuser`",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1521",
+            "username": "testuser`"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:1521/testdb?sslmode=disable&password=testpassword&user=testuser`"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:5432/mydb",
+          "redacted": "jdbc:postgresql://localhost:5432/mydb",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/mydb"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:5432/mydb",
+          "redacted": "jdbc:postgresql://localhost:5432/mydb",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/mydb"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:5432/postgres",
+          "redacted": "jdbc:postgresql://localhost:5432/postgres",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/postgres"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:5432/postgres",
+          "redacted": "jdbc:postgresql://localhost:5432/postgres",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/postgres"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://postgres:secret@dbhost:5432/mydb`",
+          "redacted": "jdbc:postgresql://postgres:******@dbhost:5432/mydb`",
+          "extra_data": {
+            "database": "mydb`",
+            "host": "dbhost:5432",
+            "username": "postgres"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://postgres:secret@dbhost:5432/mydb`"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://user:pass@localhost:5432",
+          "redacted": "jdbc:postgresql://user:****@localhost:5432",
+          "extra_data": {
+            "database": "postgres",
+            "host": "localhost:5432",
+            "username": "user"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://user:pass@localhost:5432"
+          }
+        },
+        {
+          "raw": "jdbc:sqlite:/data/test.db",
+          "redacted": "jdbc:sqlite:/data/test.db",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlite:/data/test.db"
+          }
+        },
+        {
+          "raw": "jdbc:sqlite:/data/test.db",
+          "redacted": "jdbc:sqlite:/data/test.db",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlite:/data/test.db"
+          }
+        },
+        {
+          "raw": "jdbc:sqlite:/data/test.db`",
+          "redacted": "jdbc:sqlite:/data/test.db`",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlite:/data/test.db`"
+          }
+        },
+        {
+          "raw": "jdbc:sqlite::secretpattern:",
+          "redacted": "jdbc:sqlite::secretpattern:",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlite::secretpattern:"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=Pass123;encrypt=true;trustServerCertificate=false",
+          "redacted": "jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=*******;encrypt=true;trustServerCertificate=false",
+          "extra_data": {
+            "database": "testdb",
+            "host": "localhost:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://localhost:1433;database=testdb;user=sa;password=Pass123;encrypt=true;trustServerCertificate=false"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks",
+          "redacted": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks",
+          "redacted": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks",
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://localhost:1433;databaseName=AdventureWorks"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://server.example.com:1433;database=testdb;user=sa;password=Pass123`",
+          "redacted": "jdbc:sqlserver://server.example.com:1433;database=testdb;user=sa;password=********",
+          "extra_data": {
+            "database": "testdb",
+            "host": "server.example.com:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://server.example.com:1433;database=testdb;user=sa;password=Pass123`"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false",
+          "redacted": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=***********;encrypt=false",
+          "extra_data": {
+            "database": "MY-DB",
+            "host": "x.x.x.x:1433",
+            "username": "MY-USER"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false",
+          "redacted": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=***********;encrypt=false",
+          "extra_data": {
+            "database": "MY-DB",
+            "host": "x.x.x.x:1433",
+            "username": "MY-USER"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://x.x.x.x:1433;databaseName=MY-DB;user=MY-USER;password=MY-PASSWORD;encrypt=false"
+          }
+        }
+      ]
+    },
+    {
+      "input": "//go:build detectors && integration\n// +build detectors,integration\n\npackage jdbc\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"os\"\n\t\"strings\"\n\t\"testing\"\n\t\"time\"\n\n\t\"github.com/brianvoe/gofakeit/v7\"\n\t\"github.com/kylelemons/godebug/pretty\"\n\t\"github.com/stretchr/testify/assert\"\n\t\"github.com/testcontainers/testcontainers-go\"\n\t\"github.com/testcontainers/testcontainers-go/modules/mssql\"\n\t\"github.com/testcontainers/testcontainers-go/modules/mysql\"\n\t\"github.com/testcontainers/testcontainers-go/modules/postgres\"\n\t\"github.com/testcontainers/testcontainers-go/wait\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/detectors\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb\"\n)\n\nfunc TestJdbcVerified(t *testing.T) {\n\tctx := context.Background()\n\n\tpostgresUser := gofakeit.Username()\n\tpostgresPass := gofakeit.Password(true, true, true, false, false, 10)\n\tpostgresDB := gofakeit.Word()\n\tpostgresContainer, err := postgres.Run(ctx,\n\t\t\"postgres:13-alpine\",\n\t\tpostgres.WithDatabase(postgresDB),\n\t\tpostgres.WithUsername(postgresUser),\n\t\tpostgres.WithPassword(postgresPass),\n\t\ttestcontainers.WithWaitStrategy(\n\t\t\twait.ForLog(\"database system is ready to accept connections\").\n\t\t\t\tWithOccurrence(2).\n\t\t\t\tWithStartupTimeout(5*time.Second)),\n\t)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tdefer postgresContainer.Terminate(ctx)\n\n\tpostgresHost, err := postgresContainer.Host(ctx)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tpostgresPort, err := postgresContainer.MappedPort(ctx, \"5432\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\n\tmysqlUser := gofakeit.Username()\n\tmysqlPass := gofakeit.Password(true, true, true, false, false, 10)\n\tmysqlDatabase := gofakeit.Word()\n\tmysqlC, err := mysql.Run(ctx,\n\t\t\"mysql:8.0.36\",\n\t\tmysql.WithUsername(mysqlUser),\n\t\tmysql.WithPassword(mysqlPass),\n\t)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\n\tdefer mysqlC.Terminate(ctx)\n\n\tmysqlHost, err := mysqlC.Host(ctx)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tmysqlPort, err := mysqlC.MappedPort(ctx, \"3306\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\n\tsqlServerPass := gofakeit.Password(true, true, true, false, false, 10)\n\tsqlServerDatabase := \"master\"\n\n\tmssqlContainer, err := mssql.Run(ctx,\n\t\t\"mcr.microsoft.com/azure-sql-edge\",\n\t\tmssql.WithAcceptEULA(),\n\t\tmssql.WithPassword(sqlServerPass),\n\t)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\n\tdefer mssqlContainer.Terminate(ctx)\n\n\tsqlServerHost, err := mssqlContainer.Host(ctx)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\n\tsqlServerPort, err := mssqlContainer.MappedPort(ctx, \"1433\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\n\ttype args struct {\n\t\tctx    context.Context\n\t\tdata   []byte\n\t\tverify bool\n\t}\n\ttests := []struct {\n\t\tname    string\n\t\targs    args\n\t\twant    []detectors.Result\n\t\twantErr bool\n\t}{\n\t\t{\n\t\t\tname: \"postgres verified\",\n\t\t\targs: args{\n\t\t\t\tctx: context.Background(),\n\t\t\t\tdata: []byte(fmt.Sprintf(\"jdbc connection string: jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s\",\n\t\t\t\t\tpostgresHost, postgresPort.Port(), postgresDB, postgresPass, postgresUser)),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_JDBC,\n\t\t\t\t\tVerified:     true,\n\t\t\t\t\tRedacted: fmt.Sprintf(\"jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s\",\n\t\t\t\t\t\tpostgresHost, postgresPort.Port(), postgresDB, strings.Repeat(\"*\", len(postgresPass)), postgresUser),\n\t\t\t\t\tSecretParts: map[string]string{\n\t\t\t\t\t\t\"connection_string\": fmt.Sprintf(\"jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s\",\n\t\t\t\t\t\t\tpostgresHost, postgresPort.Port(), postgresDB, postgresPass, postgresUser),\n\t\t\t\t\t},\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"mysql verified\",\n\t\t\targs: args{\n\t\t\t\tctx: context.Background(),\n\t\t\t\tdata: []byte(fmt.Sprintf(`CONN=\"jdbc:mysql://%s:%s@tcp(%s:%s)/%s\"`,\n\t\t\t\t\tmysqlUser, mysqlPass, mysqlHost, mysqlPort.Port(), mysqlDatabase)),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_JDBC,\n\t\t\t\t\tVerified:     true,\n\t\t\t\t\tRedacted: fmt.Sprintf(`jdbc:mysql://%s:%s@tcp(%s:%s)/%s`,\n\t\t\t\t\t\tmysqlUser, strings.Repeat(\"*\", len(mysqlPass)), mysqlHost, mysqlPort.Port(), mysqlDatabase),\n\t\t\t\t\tSecretParts: map[string]string{\n\t\t\t\t\t\t\"connection_string\": fmt.Sprintf(`jdbc:mysql://%s:%s@tcp(%s:%s)/%s`,\n\t\t\t\t\t\t\tmysqlUser, mysqlPass, mysqlHost, mysqlPort.Port(), mysqlDatabase),\n\t\t\t\t\t},\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"sql server verified\",\n\t\t\targs: args{\n\t\t\t\tctx: context.Background(),\n\t\t\t\tdata: []byte(fmt.Sprintf(\"jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s\",\n\t\t\t\t\tsqlServerHost, sqlServerPort.Port(), sqlServerDatabase, sqlServerPass)),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_JDBC,\n\t\t\t\t\tVerified:     true,\n\t\t\t\t\tRedacted: fmt.Sprintf(\"jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s\",\n\t\t\t\t\t\tsqlServerHost, sqlServerPort.Port(), sqlServerDatabase, strings.Repeat(\"*\", len(sqlServerPass))),\n\t\t\t\t\tSecretParts: map[string]string{\n\t\t\t\t\t\t\"connection_string\": fmt.Sprintf(\"jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s\",\n\t\t\t\t\t\t\tsqlServerHost, sqlServerPort.Port(), sqlServerDatabase, sqlServerPass),\n\t\t\t\t\t},\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\ts := Scanner{}\n\t\t\tgot, err := s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)\n\t\t\tif tt.wantErr {\n\t\t\t\tassert.Error(t, err)\n\t\t\t\treturn\n\t\t\t}\n\t\t\tassert.NoError(t, err)\n\t\t\tif os.Getenv(\"FORCE_PASS_DIFF\") == \"true\" {\n\t\t\t\treturn\n\t\t\t}\n\t\t\tfor i := range got {\n\t\t\t\tif len(got[i].Raw) == 0 {\n\t\t\t\t\tt.Fatal(\"no raw secret present\")\n\t\t\t\t}\n\t\t\t\tgot[i].Raw = nil\n\t\t\t\tgot[i].ExtraData = nil\n\t\t\t}\n\t\t\tif diff := pretty.Compare(got, tt.want); diff != \"\" {\n\t\t\t\tt.Errorf(\"Jdbc.FromData() %s diff: (-got +want)\\n%s\", tt.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n\nfunc TestJdbc_FromChunk(t *testing.T) {\n\ttype args struct {\n\t\tctx    context.Context\n\t\tdata   []byte\n\t\tverify bool\n\t}\n\ttests := []struct {\n\t\tname    string\n\t\targs    args\n\t\twant    []detectors.Result\n\t\twantErr bool\n\t}{\n\t\t{\n\t\t\tname: \"found, unverified\",\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(`jdbc connection string: jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword <-`),\n\t\t\t\tverify: false,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_JDBC,\n\t\t\t\t\tVerified:     false,\n\t\t\t\t\tRedacted:     \"jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************\",\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"found, unverified numeric password\",\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(`jdbc connection string: jdbc:postgresql://host:5342/testdb?password=123456 <-`),\n\t\t\t\tverify: false,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_JDBC,\n\t\t\t\t\tVerified:     false,\n\t\t\t\t\tRedacted:     \"jdbc:postgresql://host:5342/testdb?password=******\",\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"not found\",\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(\"You cannot find the secret within\"),\n\t\t\t\tverify: false,\n\t\t\t},\n\t\t\twant:    nil,\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"found double quoted string, unverified\",\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(`CONN=\"jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword\"`),\n\t\t\t\tverify: false,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_JDBC,\n\t\t\t\t\tVerified:     false,\n\t\t\t\t\tRedacted:     \"jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************\",\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"found single quoted string, unverified\",\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(`CONN='jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword'`),\n\t\t\t\tverify: false,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_JDBC,\n\t\t\t\t\tVerified:     false,\n\t\t\t\t\tRedacted:     \"jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************\",\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"sqlserver, unverified\",\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(`jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=super-secret-password`),\n\t\t\t\tverify: false,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_JDBC,\n\t\t\t\t\tVerified:     false,\n\t\t\t\t\tRedacted:     \"jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************\",\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\ts := Scanner{}\n\t\t\tgot, err := s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)\n\t\t\tif (err != nil) != tt.wantErr {\n\t\t\t\tt.Errorf(\"Jdbc.FromData() error = %v, wantErr %v\", err, tt.wantErr)\n\t\t\t\treturn\n\t\t\t}\n\t\t\tif os.Getenv(\"FORCE_PASS_DIFF\") == \"true\" {\n\t\t\t\treturn\n\t\t\t}\n\t\t\tfor i := range got {\n\t\t\t\tif len(got[i].Raw) == 0 {\n\t\t\t\t\tt.Fatal(\"no raw secret present\")\n\t\t\t\t}\n\t\t\t\tgot[i].Raw = nil\n\t\t\t\tgot[i].SecretParts = nil\n\t\t\t\tgot[i].ExtraData = nil\n\t\t\t}\n\t\t\tif diff := pretty.Compare(got, tt.want); diff != \"\" {\n\t\t\t\tt.Errorf(\"Jdbc.FromData() %s diff: (-got +want)\\n%s\", tt.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n\nfunc TestJdbc_Redact(t *testing.T) {\n\ttests := []struct {\n\t\tname string\n\t\tconn string\n\t\twant string\n\t}{\n\t\t{\n\t\t\tname: \"basic auth'\",\n\t\t\tconn: \"//user:secret@tcp(127.0.0.1:3306)/\",\n\t\t\twant: \"//user:******@tcp(127.0.0.1:3306)/\",\n\t\t},\n\t\t{\n\t\t\tname: \"basic auth including raw string 'pass'\",\n\t\t\tconn: \"//wrongUser:wrongPass@tcp(127.0.0.1:3306)/\",\n\t\t\twant: \"//wrongUser:*********@tcp(127.0.0.1:3306)/\",\n\t\t},\n\t\t{\n\t\t\tname: \"basic auth including raw string 'pass' with unfortunate db name\",\n\t\t\tconn: \"//wrongUser:wrongPass@tcp(127.0.0.1:3306)/passwords\",\n\t\t\twant: \"//wrongUser:*********@tcp(127.0.0.1:3306)/passwords\",\n\t\t},\n\t\t{\n\t\t\tname: \"url param-style\",\n\t\t\tconn: \"jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=p@ssw04d\",\n\t\t\twant: \"jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=********\",\n\t\t},\n\t\t{\n\t\t\tname: \"odbc-style without server\",\n\t\t\tconn: \"//odbc:server=localhost;user id=sa;database=master;password=/p?s=sw&rd\",\n\t\t\twant: \"//odbc:server=localhost;user id=sa;database=master;password=**********\",\n\t\t},\n\t\t{\n\t\t\tname: \"odbc-style with server\",\n\t\t\tconn: \"jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=super-secret-password\",\n\t\t\twant: \"jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************\",\n\t\t},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tgot := tryRedactAnonymousJDBC(tt.conn)\n\t\t\tassert.Equal(t, tt.want, got)\n\t\t})\n\t}\n}\n\nfunc BenchmarkFromData(benchmark *testing.B) {\n\tctx := context.Background()\n\ts := Scanner{}\n\tfor name, data := range detectors.MustGetBenchmarkData() {\n\t\tbenchmark.Run(name, func(b *testing.B) {\n\t\t\tb.ResetTimer()\n\t\t\tfor n := 0; n < b.N; n++ {\n\t\t\t\t_, err := s.FromData(ctx, false, data)\n\t\t\t\tif err != nil {\n\t\t\t\t\tb.Fatal(err)\n\t\t\t\t}\n\t\t\t}\n\t\t})\n\t}\n}\n",
+      "results": [
+        {
+          "raw": "jdbc:mysql://%s:%s@tcp(%s:%s)/%s",
+          "redacted": "jdbc:mysql://%s:**@tcp(%s:%s)/%s",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://%s:%s@tcp(%s:%s)/%s"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://%s:%s@tcp(%s:%s)/%s`",
+          "redacted": "jdbc:mysql://%s:**@tcp(%s:%s)/%s`",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://%s:%s@tcp(%s:%s)/%s`"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://%s:%s@tcp(%s:%s)/%s`",
+          "redacted": "jdbc:mysql://%s:**@tcp(%s:%s)/%s`",
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://%s:%s@tcp(%s:%s)/%s`"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "redacted": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(hello.test.us-east-1.rds.amazonaws.com:3306)",
+            "username": "root"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************"
+          }
+        },
+        {
+          "raw": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword",
+          "redacted": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "extra_data": {
+            "database": "testdb",
+            "host": "tcp(hello.test.us-east-1.rds.amazonaws.com:3306)",
+            "username": "root"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:mysql://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword"
+          }
+        },
+        {
+          "raw": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "redacted": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "secret_parts": {
+            "connection_string": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************"
+          }
+        },
+        {
+          "raw": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "redacted": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "secret_parts": {
+            "connection_string": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************"
+          }
+        },
+        {
+          "raw": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword",
+          "redacted": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "secret_parts": {
+            "connection_string": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword"
+          }
+        },
+        {
+          "raw": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword",
+          "redacted": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=************",
+          "secret_parts": {
+            "connection_string": "jdbc:postgres://hello.test.us-east-1.rds.amazonaws.com:3306/testdb?password=testpassword"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s",
+          "redacted": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=**&user=%s",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s",
+          "redacted": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=**&user=%s",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s",
+          "redacted": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=**&user=%s",
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://%s:%s/%s?sslmode=disable&password=%s&user=%s"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://host:5342/testdb?password=******",
+          "redacted": "jdbc:postgresql://host:5342/testdb?password=******",
+          "extra_data": {
+            "database": "testdb",
+            "host": "host:5342"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://host:5342/testdb?password=******"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://host:5342/testdb?password=123456",
+          "redacted": "jdbc:postgresql://host:5342/testdb?password=******",
+          "extra_data": {
+            "database": "testdb",
+            "host": "host:5342"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://host:5342/testdb?password=123456"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=********",
+          "redacted": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=********",
+          "extra_data": {
+            "database": "foo",
+            "host": "localhost:5432"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=********"
+          }
+        },
+        {
+          "raw": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=p@ssw04d",
+          "redacted": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=********",
+          "extra_data": {
+            "database": "foo",
+            "host": "localhost:5432"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:postgresql://localhost:5432/foo?sslmode=disable&password=p@ssw04d"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************",
+          "redacted": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************",
+          "extra_data": {
+            "database": "database-name",
+            "host": "a.b.c.net:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************",
+          "redacted": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************",
+          "extra_data": {
+            "database": "database-name",
+            "host": "a.b.c.net:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=super-secret-password",
+          "redacted": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=*********************",
+          "extra_data": {
+            "database": "database-name",
+            "host": "a.b.c.net:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=super-secret-password"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=super-secret-password`",
+          "redacted": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=**********************",
+          "extra_data": {
+            "database": "database-name",
+            "host": "a.b.c.net:1433",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://a.b.c.net;database=database-name;spring.datasource.password=super-secret-password`"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s",
+          "redacted": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=**",
+          "extra_data": {
+            "database": "%s",
+            "host": "%s:%s",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s",
+          "redacted": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=**",
+          "extra_data": {
+            "database": "%s",
+            "host": "%s:%s",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s"
+          }
+        },
+        {
+          "raw": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s",
+          "redacted": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=**",
+          "extra_data": {
+            "database": "%s",
+            "host": "%s:%s",
+            "username": "sa"
+          },
+          "secret_parts": {
+            "connection_string": "jdbc:sqlserver://odbc:server=%s;port=%s;database=%s;password=%s"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "Fetchrss": [
+    {
+      "input": "fetchrss = x3lljmW2KHoljMrcFSTN5nWWAvDjwdQA0ed0QmHL",
+      "results": [
+        {
+          "raw": "x3lljmW2KHoljMrcFSTN5nWWAvDjwdQA0ed0QmHL",
+          "secret_parts": {
+            "key": "x3lljmW2KHoljMrcFSTN5nWWAvDjwdQA0ed0QmHL"
+          }
+        }
+      ]
+    }
+  ]
+}

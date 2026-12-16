@@ -34,14 +34,15 @@ func (s Scanner) Keywords() []string {
 	return []string{"rownd"}
 }
 
-// FromData will find and optionally verify Rownd secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every Rownd app ID with every app key and secret in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
 	keyMatches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	secretMatches := secretPat.FindAllStringSubmatch(dataStr, -1)
 
+	var candidates []detectors.Candidate
 	for _, idMatch := range idMatches {
 		resId := strings.TrimSpace(idMatch[1])
 
@@ -52,38 +53,39 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 				secretMatch := strings.TrimSpace(secret[1])
 
-				s1 := detectors.Result{
+				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_Rownd,
-					Raw:          []byte(keyMatch),
 					SecretParts: map[string]string{
 						"key":    keyMatch,
 						"secret": secretMatch,
 					},
-					RawV2: []byte(keyMatch + secretMatch),
-				}
-
-				if verify {
-					req, err := http.NewRequestWithContext(ctx, "GET", "https://api.rownd.io/applications/"+resId+"/users/data", nil)
-					if err != nil {
-						continue
-					}
-					req.Header.Add("x-rownd-app-key", keyMatch)
-					req.Header.Add("x-rownd-app-secret", secretMatch)
-					res, err := client.Do(req)
-					if err == nil {
-						defer func() { _ = res.Body.Close() }()
-						if res.StatusCode >= 200 && res.StatusCode < 300 {
-							s1.Verified = true
-						}
-					}
-				}
-
-				results = append(results, s1)
+					VerificationContext: map[string]string{"id": resId},
+					RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+					RawV2Spec:           &detectors.RawSpec{Keys: []string{"key", "secret"}},
+				})
 			}
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a Rownd app key and secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.rownd.io/applications/"+candidate.VerificationContext["id"]+"/users/data", nil)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	req.Header.Add("x-rownd-app-key", candidate.SecretParts["key"])
+	req.Header.Add("x-rownd-app-secret", candidate.SecretParts["secret"])
+	var verified bool
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			verified = true
+		}
+	}
+	return detectors.VerificationResult{Verified: verified}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

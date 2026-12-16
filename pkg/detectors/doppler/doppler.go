@@ -26,6 +26,7 @@ type Scanner struct{}
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	client = common.SaneHttpClient()
@@ -103,4 +104,51 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Doppler is a secrets management platform that allows teams to manage and secure environment variables and secrets. Doppler tokens can be used to access and manage these secrets."
+}
+
+// Detect finds Doppler tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)
+
+	candidates := make([]detectors.Candidate, 0, len(matches))
+	for _, match := range matches {
+		resMatch := strings.TrimSpace(match[1])
+		candidates = append(candidates, detectors.Candidate{
+			DetectorType: detector_typepb.DetectorType_Doppler,
+			SecretParts:  map[string]string{"key": resMatch},
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+			ExtraData:    map[string]string{},
+		})
+	}
+	return candidates, nil
+}
+
+// Verify checks a Doppler token against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	result := detectors.VerificationResult{ExtraData: map[string]string{}}
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.doppler.com/v3/me", nil)
+	if err != nil {
+		return result, err
+	}
+	req.Header.Add("Accept", "application/json")
+	req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", candidate.SecretParts["key"]))
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			result.Verified = true
+			var r response
+			if err := json.NewDecoder(res.Body).Decode(&r); err != nil {
+				result.VerificationError = err
+				return result, nil
+			}
+			if r.Type != "" {
+				result.ExtraData["key type"] = r.Type
+			}
+			if r.Workplace.Name != "" {
+				result.ExtraData["workplace"] = r.Workplace.Name
+			}
+		}
+	}
+	return result, nil
 }

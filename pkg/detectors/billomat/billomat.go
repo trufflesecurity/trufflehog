@@ -21,6 +21,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	client = common.SaneHttpClient()
@@ -138,4 +139,45 @@ func verifyBillomat(ctx context.Context, client *http.Client, id, key string) (b
 	default:
 		return false, fmt.Errorf("unexpected status code: %d", resp.StatusCode)
 	}
+}
+
+// Detect pairs every Billomat API key in the input with every account ID.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	var uniqueIDs, uniqueAPIKeys = make(map[string]struct{}), make(map[string]struct{})
+
+	for _, match := range idPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueIDs[match[1]] = struct{}{}
+	}
+
+	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueAPIKeys[match[1]] = struct{}{}
+	}
+
+	candidates := make([]detectors.Candidate, 0, len(uniqueAPIKeys)*len(uniqueIDs))
+	for apiKey := range uniqueAPIKeys {
+		for id := range uniqueIDs {
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_Billomat,
+				SecretParts: map[string]string{
+					"key": apiKey,
+					"id":  id,
+				},
+				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "id"}},
+			})
+		}
+	}
+	return candidates, nil
+}
+
+// Verify checks a Billomat API key and account ID against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyBillomat(ctx, client, candidate.SecretParts["id"], candidate.SecretParts["key"])
+	// An account ID that does not exist can't verify any key; report the pair as unverified.
+	if errors.Is(err, errAccountIDNotFound) {
+		return detectors.VerificationResult{}, nil
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }

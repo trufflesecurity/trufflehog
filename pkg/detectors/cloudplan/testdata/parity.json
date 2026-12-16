@@ -1,0 +1,15 @@
+{
+  "Cloudplan": [
+    {
+      "input": "cloudplan = Y6D1FIS3XZXIJLKD82P6U8IXYV4UEYPP",
+      "results": [
+        {
+          "raw": "Y6D1FIS3XZXIJLKD82P6U8IXYV4UEYPP",
+          "secret_parts": {
+            "key": "Y6D1FIS3XZXIJLKD82P6U8IXYV4UEYPP"
+          }
+        }
+      ]
+    }
+  ]
+}

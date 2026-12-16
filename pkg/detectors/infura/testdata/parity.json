@@ -1,0 +1,15 @@
+{
+  "Infura": [
+    {
+      "input": "infura = 8vr0j5458z4xq57qkozagbt2l6nnjetq",
+      "results": [
+        {
+          "raw": "8vr0j5458z4xq57qkozagbt2l6nnjetq",
+          "secret_parts": {
+            "key": "8vr0j5458z4xq57qkozagbt2l6nnjetq"
+          }
+        }
+      ]
+    }
+  ]
+}

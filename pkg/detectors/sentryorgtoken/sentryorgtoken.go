@@ -39,9 +39,11 @@ func (s Scanner) Description() string {
 	return "Sentry is an error tracking service that helps developers monitor and fix crashes in real time. Sentry Organization Auth Tokens can be used in many places to interact with Sentry programmatically. For example, they can be used for sentry-cli, bundler plugins, or similar use cases."
 }
 
-// FromData will find and optionally verify SentryToken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds SentryToken secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	// find all unique org auth tokens
 	var uniqueOrgTokens = make(map[string]struct{})
@@ -51,26 +53,30 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for orgToken := range uniqueOrgTokens {
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_SentryOrgToken,
-			Raw:          []byte(orgToken),
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": orgToken},
 		}
 
-		if verify {
-			if s.client == nil {
-				s.client = common.SaneHttpClient()
-			}
-
-			isVerified, verificationErr := verifySentryOrgToken(ctx, s.client, orgToken)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr, orgToken)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a SentryToken candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	orgToken := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	if s.client == nil {
+		s.client = common.SaneHttpClient()
+	}
+
+	isVerified, verificationErr := verifySentryOrgToken(ctx, s.client, orgToken)
+	verification.Verified = isVerified
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 // docs: https://docs.sentry.io/account/auth-tokens/#organization-auth-tokens

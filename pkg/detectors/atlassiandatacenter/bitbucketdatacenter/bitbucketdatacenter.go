@@ -3,7 +3,6 @@ package bitbucketdatacenter
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"net/http"
 	"strings"
 
@@ -38,9 +37,9 @@ func (s Scanner) Keywords() []string {
 	return []string{"BBDC-"}
 }
 
-// FromData will find and optionally verify HashiCorp Vault AppRole secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every Bitbucket Data Center token in the input with every found or configured URL.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var uniqueSecretPat = make(map[string]struct{})
 	for _, match := range userPat.FindAllStringSubmatch(dataStr, -1) {
@@ -49,38 +48,38 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	if len(uniqueSecretPat) == 0 {
-		return results, nil
+		return nil, nil
 	}
 
 	endpoints := atlassiandatacenter.FindEndpoints(dataStr, urlPat, s.Endpoints)
 
 	// create combination results that can be verified
+	var candidates []detectors.Candidate
 	for secret := range uniqueSecretPat {
 		for _, bitBucketURL := range endpoints {
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_BitbucketDataCenter,
-				Raw:          []byte(secret),
+				RawSpec:      detectors.RawSpec{Keys: []string{"secret"}},
 				SecretParts: map[string]string{
 					"secret": secret,
 					"url":    bitBucketURL,
 				},
-				RawV2: []byte(fmt.Sprintf("%s:%s", secret, bitBucketURL)),
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"secret", "url"}, Delimiter: ":"},
 				ExtraData: map[string]string{
 					"URL": bitBucketURL,
 				},
-			}
-
-			if verify {
-				client := s.VerificationClient(cmp.Or(s.client, defaultClient))
-
-				isVerified, verificationErr := verifyMatch(ctx, client, secret, bitBucketURL)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, secret, bitBucketURL)
-			}
-			results = append(results, s1)
+			})
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Bitbucket Data Center token against its URL.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.VerificationClient(cmp.Or(s.client, defaultClient))
+
+	isVerified, verificationErr := verifyMatch(ctx, client, candidate.SecretParts["secret"], candidate.SecretParts["url"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, secretPat, baseURL string) (bool, error) {

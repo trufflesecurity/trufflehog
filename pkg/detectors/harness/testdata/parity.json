@@ -1,0 +1,26 @@
+{
+  "Harness": [
+    {
+      "input": "harness = pat.4oXWHvYFRNOGLVpFTZGGTA.68077fc826afe36865614d58.2fFEmr57WO3zPmev3jze",
+      "results": [
+        {
+          "raw": "pat.4oXWHvYFRNOGLVpFTZGGTA.68077fc826afe36865614d58.2fFEmr57WO3zPmev3jze",
+          "secret_parts": {
+            "key": "pat.4oXWHvYFRNOGLVpFTZGGTA.68077fc826afe36865614d58.2fFEmr57WO3zPmev3jze"
+          }
+        }
+      ]
+    },
+    {
+      "input": "harness = pat.YDfcEm2LT_OUZrFZv1WVlg.6a4f91eb79dfb04b036caf48.FrDL8MGzpMygCMzZv1Kq",
+      "results": [
+        {
+          "raw": "pat.YDfcEm2LT_OUZrFZv1WVlg.6a4f91eb79dfb04b036caf48.FrDL8MGzpMygCMzZv1Kq",
+          "secret_parts": {
+            "key": "pat.YDfcEm2LT_OUZrFZv1WVlg.6a4f91eb79dfb04b036caf48.FrDL8MGzpMygCMzZv1Kq"
+          }
+        }
+      ]
+    }
+  ]
+}

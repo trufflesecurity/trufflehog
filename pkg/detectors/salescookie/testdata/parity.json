@@ -1,0 +1,15 @@
+{
+  "Salescookie": [
+    {
+      "input": "salescookie = 4nXYKv]mHDeom5esert30Ea7]4QEfMg6",
+      "results": [
+        {
+          "raw": "4nXYKv]mHDeom5esert30Ea7]4QEfMg6",
+          "secret_parts": {
+            "key": "4nXYKv]mHDeom5esert30Ea7]4QEfMg6"
+          }
+        }
+      ]
+    }
+  ]
+}

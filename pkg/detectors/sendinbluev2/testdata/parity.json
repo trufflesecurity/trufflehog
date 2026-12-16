@@ -1,0 +1,15 @@
+{
+  "SendinBlueV2": [
+    {
+      "input": "xkeysib-C6S1LXk_u4mw_uIss4MGmJpH8yrOwFep2aN5YLALYVpAb4buJ7uvxqYfrb3kZL5ao2JvUEFb1vRk79IXj",
+      "results": [
+        {
+          "raw": "xkeysib-C6S1LXk_u4mw_uIss4MGmJpH8yrOwFep2aN5YLALYVpAb4buJ7uvxqYfrb3kZL5ao2JvUEFb1vRk79IXj",
+          "secret_parts": {
+            "key": "xkeysib-C6S1LXk_u4mw_uIss4MGmJpH8yrOwFep2aN5YLALYVpAb4buJ7uvxqYfrb3kZL5ao2JvUEFb1vRk79IXj"
+          }
+        }
+      ]
+    }
+  ]
+}

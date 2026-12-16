@@ -1,0 +1,55 @@
+{
+  "LaunchDarkly": [
+    {
+      "input": "api-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw",
+      "results": [
+        {
+          "raw": "api-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw",
+          "secret_parts": {
+            "key": "api-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw"
+          }
+        }
+      ]
+    },
+    {
+      "input": "sdk-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw",
+      "results": [
+        {
+          "raw": "sdk-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw",
+          "secret_parts": {
+            "key": "sdk-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern - launchdarkly api key\napi-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw\napi-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw\nvalid pattern - launchdarkly sdk key\nsdk-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw\nsdk-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw\ninvalid pattern - invalid length\nsdk-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcyb\ninvalid pattern - invalid character\napi-5Gykyl1b-Wgrq-41lC-z6q1-h7zn5fdlcybw\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "api-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw",
+          "secret_parts": {
+            "key": "api-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw"
+          }
+        },
+        {
+          "raw": "api-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw",
+          "secret_parts": {
+            "key": "api-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw"
+          }
+        },
+        {
+          "raw": "sdk-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw",
+          "secret_parts": {
+            "key": "sdk-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw"
+          }
+        },
+        {
+          "raw": "sdk-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw",
+          "secret_parts": {
+            "key": "sdk-5gykyl1b-wgrq-41lc-z6q1-h7zn5fdlcybw"
+          }
+        }
+      ]
+    }
+  ]
+}

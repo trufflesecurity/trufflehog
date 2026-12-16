@@ -1,0 +1,15 @@
+{
+  "Parsers": [
+    {
+      "input": "parsers = 3ui8k045w9b9n6c2fuqbr44p1fg64cjsvn2dv2uvkyxfmjler9ddsls6uqtizt7q",
+      "results": [
+        {
+          "raw": "3ui8k045w9b9n6c2fuqbr44p1fg64cjsvn2dv2uvkyxfmjler9ddsls6uqtizt7q",
+          "secret_parts": {
+            "key": "3ui8k045w9b9n6c2fuqbr44p1fg64cjsvn2dv2uvkyxfmjler9ddsls6uqtizt7q"
+          }
+        }
+      ]
+    }
+  ]
+}

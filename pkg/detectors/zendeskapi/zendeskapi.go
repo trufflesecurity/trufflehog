@@ -33,9 +33,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"zendesk"}
 }
 
-// FromData will find and optionally verify ZendeskApi secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds ZendeskApi secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	var uniqueEmails, uniqueTokens, uniqueDomains = make(map[string]struct{}), make(map[string]struct{}), make(map[string]struct{})
 
@@ -54,26 +55,33 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	for token := range uniqueTokens {
 		for email := range uniqueEmails {
 			for domain := range uniqueDomains {
-				s1 := detectors.Result{
-					DetectorType: detector_typepb.DetectorType_ZendeskApi,
-					Raw:          []byte(token),
-					SecretParts:  map[string]string{"key": token},
+				s1 := detectors.Candidate{
+					DetectorType:        detector_typepb.DetectorType_ZendeskApi,
+					RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+					SecretParts:         map[string]string{"key": token},
+					VerificationContext: map[string]string{"email": email, "domain": domain},
 				}
 
-				if verify {
-					isVerified, verificationErr := verifyZendesk(ctx, client, email, token, domain)
-					s1.Verified = isVerified
-					s1.SetVerificationError(verificationErr, token)
-				}
-
-				results = append(results, s1)
+				candidates = append(candidates, s1)
 
 			}
 		}
 
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks whether a ZendeskApi candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	token := candidate.SecretParts["key"]
+	email := candidate.VerificationContext["email"]
+	domain := candidate.VerificationContext["domain"]
+	var verification detectors.VerificationResult
+	isVerified, verificationErr := verifyZendesk(ctx, client, email, token, domain)
+	verification.Verified = isVerified
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

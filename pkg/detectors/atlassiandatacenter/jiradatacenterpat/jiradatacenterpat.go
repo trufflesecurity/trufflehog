@@ -19,6 +19,7 @@ type Scanner struct {
 // Ensure the Scanner satisfies the interfaces at compile time.
 var (
 	_ detectors.Detector                    = (*Scanner)(nil)
+	_ detectors.LegacyDetector              = (*Scanner)(nil)
 	_ detectors.EndpointCustomizer          = (*Scanner)(nil)
 	_ detectors.MultiPartCredentialProvider = (*Scanner)(nil)
 )
@@ -131,4 +132,58 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Jira Data Center is a self-hosted version of Jira. Personal Access Tokens (PATs) are used to authenticate API requests to Jira Data Center instances."
+}
+
+// Detect pairs every Jira Data Center PAT in the input with every found or configured URL. A token with no URL is
+// reported on its own.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	tokens := make(map[string]struct{})
+	for _, match := range patPat.FindAllStringSubmatch(dataStr, -1) {
+		if atlassiandatacenter.IsStructuralPAT(match[1]) {
+			tokens[match[1]] = struct{}{}
+		}
+	}
+
+	endpoints := atlassiandatacenter.FindEndpoints(dataStr, urlPat, s.Endpoints)
+
+	var candidates []detectors.Candidate
+	for token := range tokens {
+		if len(endpoints) == 0 {
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_JiraDataCenterPAT,
+				RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
+				SecretParts:  map[string]string{"token": token},
+				Redacted:     token[:3] + "..." + token[len(token)-3:],
+				ExtraData:    map[string]string{"message": "No Jira Data Center URL was found or configured. To verify this token, set the Jira instance base URL as a custom endpoint."},
+			})
+			continue
+		}
+
+		for _, endpoint := range endpoints {
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_JiraDataCenterPAT,
+				RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
+				SecretParts: map[string]string{
+					"token": token,
+					"url":   endpoint,
+				},
+				RawV2Spec: &detectors.RawSpec{Keys: []string{"token", "url"}, Delimiter: ":"},
+				Redacted:  token[:3] + "..." + token[len(token)-3:],
+			})
+		}
+	}
+
+	return candidates, nil
+}
+
+// Verify checks a PAT against its URL. A token-only candidate has no URL and is left unverified.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	endpoint, ok := candidate.SecretParts["url"]
+	if !ok {
+		return detectors.VerificationResult{}, nil
+	}
+	isVerified, extraData, verificationErr := verifyPAT(ctx, s.getClient(), endpoint, candidate.SecretParts["token"])
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData, VerificationError: verificationErr}, nil
 }

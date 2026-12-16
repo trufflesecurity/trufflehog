@@ -70,15 +70,16 @@ func (s Scanner) Description() string {
 	return "GCP (Google Cloud Platform) is a suite of cloud computing services that runs on the same infrastructure that Google uses internally for its end-user products. GCP keys can be used to access and manage these services."
 }
 
-// FromData will find and optionally verify GCP secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds GCP service account key JSON objects in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	uniqueMatches := make(map[string]struct{})
 	for _, match := range keyPat.FindAllString(dataStr, -1) {
 		uniqueMatches[match] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for match := range uniqueMatches {
 		key := cleanInput(match)
 
@@ -109,11 +110,12 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 		credBytes, _ := json.Marshal(creds)
 
-		result := detectors.Result{
+		candidate := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_GCP,
-			Raw:          raw,
-			RawV2:        credBytes,
-			Redacted:     creds.ClientEmail,
+			// Raw is the client email, which is not a secret part.
+			RawBytes:  raw,
+			RawV2Spec: &detectors.RawSpec{Keys: []string{"key"}},
+			Redacted:  creds.ClientEmail,
 			ExtraData: map[string]string{
 				"rotation_guide": "https://howtorotate.com/docs/tutorials/gcp/",
 				"project":        creds.ProjectID,
@@ -123,45 +125,48 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			},
 		}
 
-		// Populate private_key_id by matching the private key to certificates from the x509 endpoint.
-		// Only do this when verification is enabled to avoid network calls during fast scans/tests.
-		// Falls back to the value present in the found data when fetching fails or is disabled.
-		var privateKeyID string
-		if verify && creds.PrivateKey != "" {
-			certsURL := strings.TrimSpace(creds.ClientX509CertURL)
-			if certsURL == "" && creds.ClientEmail != "" {
-				certsURL = "https://www.googleapis.com/robot/v1/metadata/x509/" + url.PathEscape(creds.ClientEmail)
-			}
-			if certsURL != "" {
-				if matchedKID, err := findMatchingCertificateKID(ctx, certsURL, creds.PrivateKey); err == nil && matchedKID != "" {
-					privateKeyID = matchedKID
-				}
-			}
-		}
-		if privateKeyID == "" {
-			privateKeyID = creds.PrivateKeyID
-		}
-		if result.ExtraData == nil {
-			result.ExtraData = map[string]string{}
-		}
-		if privateKeyID != "" {
-			result.ExtraData["private_key_id"] = privateKeyID
+		// Verify replaces this with the ID of the certificate matching the private key, when it can find one.
+		if creds.PrivateKeyID != "" {
+			candidate.ExtraData["private_key_id"] = creds.PrivateKeyID
 		}
 
 		if creds.Type != "" {
-			result.SecretParts["type"] = creds.Type
+			candidate.SecretParts["type"] = creds.Type
 		}
 
-		if verify {
-			isVerified, verificationErr := verifyMatch(ctx, credBytes)
-			result.Verified = isVerified
-			result.SetVerificationError(verificationErr, match)
-		}
-
-		results = append(results, result)
+		candidates = append(candidates, candidate)
 	}
 
-	return
+	return candidates, nil
+}
+
+// Verify checks a GCP service account key by requesting a token with it.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	credBytes := []byte(candidate.SecretParts["key"])
+	creds := gcpKey{}
+	if err := json.Unmarshal(credBytes, &creds); err != nil {
+		return detectors.VerificationResult{}, err
+	}
+
+	var verification detectors.VerificationResult
+
+	// Populate private_key_id by matching the private key to certificates from the x509 endpoint.
+	// Only do this when verification is enabled to avoid network calls during fast scans/tests.
+	// Falls back to the value present in the found data when fetching fails or is disabled.
+	if creds.PrivateKey != "" {
+		certsURL := strings.TrimSpace(creds.ClientX509CertURL)
+		if certsURL == "" && creds.ClientEmail != "" {
+			certsURL = "https://www.googleapis.com/robot/v1/metadata/x509/" + url.PathEscape(creds.ClientEmail)
+		}
+		if certsURL != "" {
+			if matchedKID, err := findMatchingCertificateKID(ctx, certsURL, creds.PrivateKey); err == nil && matchedKID != "" {
+				verification.ExtraData = map[string]string{"private_key_id": matchedKID}
+			}
+		}
+	}
+
+	verification.Verified, verification.VerificationError = verifyMatch(ctx, credBytes)
+	return verification, nil
 }
 
 func verifyMatch(ctx context.Context, credBytes []byte) (bool, error) {

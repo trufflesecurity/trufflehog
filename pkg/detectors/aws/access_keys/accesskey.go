@@ -21,6 +21,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/aws"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
+	"strconv"
 )
 
 type scanner struct {
@@ -66,7 +67,7 @@ func WithDeniedAccounts(accounts []string) func(*scanner) {
 
 // Ensure the scanner satisfies the interface at compile time.
 var _ interface {
-	detectors.Detector
+	detectors.LegacyDetector
 	detectors.CustomResultsCleaner
 	detectors.MultiPartCredentialProvider
 } = (*scanner)(nil)
@@ -336,4 +337,127 @@ func replaceUserAgentMiddleware(stack *middleware.Stack) error {
 		),
 		middleware.After,
 	)
+}
+
+// Detect pairs every AWS access key ID in the input with every secret access key.
+func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	logger := logContext.AddLogger(ctx).Logger().WithName("aws")
+	dataStr := string(input.Data)
+	dataStr = aws.UrlEncodedReplacer.Replace(dataStr)
+
+	// Filter & deduplicate matches.
+	idMatches := make(map[string]struct{})
+	for _, matches := range idPat.FindAllStringSubmatch(dataStr, -1) {
+		idMatches[matches[1]] = struct{}{}
+	}
+	secretMatches := make(map[string]struct{})
+	for _, matches := range aws.SecretPat.FindAllStringSubmatch(dataStr, -1) {
+		secretMatches[matches[1]] = struct{}{}
+	}
+	retryOn403 := strconv.FormatBool(len(secretMatches) > 1)
+
+	// Process matches.
+	var candidates []detectors.Candidate
+	for idMatch := range idMatches {
+		if detectors.StringShannonEntropy(idMatch) < aws.RequiredIdEntropy {
+			continue
+		}
+		if s.skipIDs != nil {
+			if _, ok := s.skipIDs[idMatch]; ok {
+				continue
+			}
+		}
+
+		for secretMatch := range secretMatches {
+			if detectors.StringShannonEntropy(secretMatch) < aws.RequiredSecretEntropy {
+				continue
+			}
+			c := detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_AWS,
+				RawSpec:      detectors.RawSpec{Keys: []string{"access_key_id"}},
+				Redacted:     idMatch,
+				RawV2Spec:    &detectors.RawSpec{Keys: []string{"access_key_id", "secret_access_key"}, Delimiter: ":"},
+				ExtraData: map[string]string{
+					"resource_type": aws.ResourceTypes[idMatch[:4]],
+				},
+				SecretParts: map[string]string{
+					"access_key_id":     idMatch,
+					"secret_access_key": secretMatch,
+				},
+				VerificationContext: map[string]string{
+					"retry_on_403": retryOn403,
+				},
+			}
+
+			// Decode the AWS Account ID.
+			accountID, err := aws.GetAccountNumFromID(idMatch)
+			isCanary := false
+			if err != nil {
+				logger.V(3).Info("Failed to decode AWS Account ID", "err", err)
+			} else {
+				c.ExtraData["account"] = accountID
+				c.VerificationContext["account"] = accountID
+
+				// Check if this is a canary token
+				if _, ok := thinkstCanaryList[accountID]; ok {
+					isCanary = true
+					c.ExtraData["message"] = thinkstMessage
+				}
+				if _, ok := thinkstKnockoffsCanaryList[accountID]; ok {
+					isCanary = true
+					c.ExtraData["message"] = thinkstKnockoffsMessage
+				}
+
+				if isCanary {
+					c.ExtraData["is_canary"] = "true"
+					c.VerificationContext["is_canary"] = "true"
+				}
+			}
+
+			candidates = append(candidates, c)
+		}
+	}
+	return candidates, nil
+}
+
+// Verify checks an access key ID / secret access key pair, using the canary check for known canary accounts.
+func (s scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	idMatch := candidate.SecretParts["access_key_id"]
+	secretMatch := candidate.SecretParts["secret_access_key"]
+	accountID := candidate.VerificationContext["account"]
+
+	// Check account filtering before verification for ALL secrets (including canaries)
+	if accountID != "" {
+		if s.ShouldSkipAccount(accountID) {
+			var skipReason string
+			if s.IsInDenyList(accountID) {
+				skipReason = aws.VerificationErrAccountIDInDenyList
+			} else {
+				skipReason = aws.VerificationErrAccountIDNotInAllowList
+			}
+			return detectors.VerificationResult{VerificationError: fmt.Errorf("%s", skipReason)}, nil
+		}
+	}
+
+	// Perform verification based on token type
+	if candidate.VerificationContext["is_canary"] == "true" {
+		// Canary verification logic
+		verified, arn, err := s.verifyCanary(ctx, idMatch, secretMatch)
+		result := detectors.VerificationResult{Verified: verified, VerificationError: err}
+		if arn != "" {
+			result.ExtraData = map[string]string{"arn": arn}
+		}
+		return result, nil
+	}
+
+	// Normal verification logic
+	isVerified, extraData, verificationErr := s.verifyMatch(ctx, idMatch, secretMatch, candidate.VerificationContext["retry_on_403"] == "true")
+
+	// Log if the calculated ID does not match the ID value from verification.
+	// Should only be edge cases at most.
+	if accountID != "" && extraData["account"] != "" && extraData["account"] != accountID {
+		logContext.AddLogger(ctx).Logger().WithName("aws").V(2).Info("Calculated account ID does not match actual account ID", "calculated", accountID, "actual", extraData["account"])
+	}
+
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr, ExtraData: extraData}, nil
 }

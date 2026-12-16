@@ -1,0 +1,15 @@
+{
+  "WorldCoinIndex": [
+    {
+      "input": "worldcoinindex = CQ4tKlZUi74jEckzgck4tTdXlLodOqtHdos",
+      "results": [
+        {
+          "raw": "CQ4tKlZUi74jEckzgck4tTdXlLodOqtHdos",
+          "secret_parts": {
+            "key": "CQ4tKlZUi74jEckzgck4tTdXlLodOqtHdos"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "UserStack": [
+    {
+      "input": "userstack = fwtfmlat0nmosek0lgvl9o8y0o1xvazt",
+      "results": [
+        {
+          "raw": "fwtfmlat0nmosek0lgvl9o8y0o1xvazt",
+          "secret_parts": {
+            "key": "fwtfmlat0nmosek0lgvl9o8y0o1xvazt"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -31,6 +31,27 @@ func FromData() detectors.Result {
 			wantLen: 1,
 		},
 		{
+			name: "candidate missing SecretParts is reported",
+			files: map[string]string{
+				"det.go": `package det
+
+import "github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
+
+func Detect() []detectors.Candidate {
+	missing := detectors.Candidate{
+		DetectorType: 1,
+	}
+	set := detectors.Candidate{
+		DetectorType: 1,
+		SecretParts:  map[string]string{"key": "x"},
+	}
+	return []detectors.Candidate{missing, set}
+}
+`,
+			},
+			wantLen: 1,
+		},
+		{
 			name: "SecretParts set in composite literal is accepted",
 			files: map[string]string{
 				"det.go": `package det

@@ -90,10 +90,11 @@ func (s Scanner) Description() string {
 	return "LarkSuite is a collaborative suite that includes chat, calendar, and cloud storage features. The detected token can be used to access and interact with these services."
 }
 
-// FromData will find and optionally verify Larksuite secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Larksuite access tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
+	var candidates []detectors.Candidate
 	for key, tokenPat := range tokenPats {
 		uniqueMatches := make(map[string]struct{})
 		for _, match := range tokenPat.FindAllStringSubmatch(dataStr, -1) {
@@ -101,35 +102,31 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		}
 
 		for token := range uniqueMatches {
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_LarkSuite,
-				Raw:          []byte(token),
 				SecretParts:  map[string]string{"key": token},
-			}
-			s1.ExtraData = map[string]string{
-				"token_type": string(key),
-			}
-			if verify {
-				client := s.client
-				if s.client == nil {
-					client = defaultClient
-				}
-
-				var (
-					isVerified bool
-					err        error
-				)
-
-				isVerified, err = verifyAccessToken(ctx, client, verificationUrls[key], token)
-				s1.Verified = isVerified
-				s1.SetVerificationError(err, token)
-			}
-
-			results = append(results, s1)
+				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+				ExtraData: map[string]string{
+					"token_type": string(key),
+				},
+				VerificationContext: map[string]string{"token_type": string(key)},
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Verify checks a Larksuite access token against the endpoint for its token type.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if s.client == nil {
+		client = defaultClient
+	}
+
+	key := tokenType(candidate.VerificationContext["token_type"])
+	isVerified, err := verifyAccessToken(ctx, client, verificationUrls[key], candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyAccessToken(ctx context.Context, client *http.Client, url string, token string) (bool, error) {

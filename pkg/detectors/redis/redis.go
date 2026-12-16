@@ -19,6 +19,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	keyPat        = regexp.MustCompile(`\bredi[s]{1,2}://[\S]{3,50}:([\S]{3,50})@[-.%\w\/:]+\b`)
@@ -163,4 +164,93 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Redis is an in-memory data structure store, used as a database, cache, and message broker. Redis credentials can be used to access and manipulate stored data."
+}
+
+// Detect finds Redis connection URLs in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+	var candidates []detectors.Candidate
+
+	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
+	azureMatches := azureRedisPat.FindAllStringSubmatch(dataStr, -1)
+
+	for _, match := range azureMatches {
+		host := match[1]
+		password := match[2]
+		urlMatch := fmt.Sprintf("rediss://:%s@%s", password, host)
+
+		// Skip findings where the password only has "*" characters, this is a redacted password
+		if strings.Trim(password, "*") == "" {
+			continue
+		}
+
+		parsedURL, err := url.Parse(urlMatch)
+		if err != nil {
+			continue
+		}
+		if _, ok := parsedURL.User.Password(); !ok {
+			continue
+		}
+
+		redact := strings.TrimSpace(strings.ReplaceAll(urlMatch, password, "*******"))
+
+		s := detectors.Candidate{
+			DetectorType: detector_typepb.DetectorType_Redis,
+			RawBytes:     []byte(urlMatch),
+			SecretParts: map[string]string{
+				"host":     parsedURL.Host,
+				"password": password,
+			},
+			Redacted:            redact,
+			ExtraData:           extraDataFromURL(parsedURL),
+			VerificationContext: map[string]string{"url": urlMatch},
+		}
+
+		candidates = append(candidates, s)
+	}
+
+	for _, match := range matches {
+		urlMatch := match[0]
+		password := match[1]
+
+		// Skip findings where the password only has "*" characters, this is a redacted password
+		if strings.Trim(password, "*") == "" {
+			continue
+		}
+
+		parsedURL, err := url.Parse(urlMatch)
+		if err != nil {
+			continue
+		}
+		if _, ok := parsedURL.User.Password(); !ok {
+			continue
+		}
+
+		redact := strings.TrimSpace(strings.ReplaceAll(urlMatch, password, "*******"))
+
+		s := detectors.Candidate{
+			DetectorType: detector_typepb.DetectorType_Redis,
+			RawBytes:     []byte(urlMatch),
+			SecretParts: map[string]string{
+				"host":     parsedURL.Host,
+				"password": password,
+			},
+			Redacted:            redact,
+			ExtraData:           extraDataFromURL(parsedURL),
+			VerificationContext: map[string]string{"url": urlMatch},
+		}
+
+		candidates = append(candidates, s)
+	}
+
+	return candidates, nil
+}
+
+// Verify checks a Redis connection URL by connecting to it.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	parsedURL, err := url.Parse(candidate.VerificationContext["url"])
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	return detectors.VerificationResult{Verified: verifyRedis(ctx, parsedURL)}, nil
 }

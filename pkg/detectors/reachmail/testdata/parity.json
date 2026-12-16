@@ -1,0 +1,15 @@
+{
+  "Reachmail": [
+    {
+      "input": "reachmail = qFcJR3KhMRWcm1y2O7C1_8pr-VQJgQ8vBvVKmctf8JRr5CFfU6VF9Np2ZMZatF7k",
+      "results": [
+        {
+          "raw": "qFcJR3KhMRWcm1y2O7C1_8pr-VQJgQ8vBvVKmctf8JRr5CFfU6VF9Np2ZMZatF7k",
+          "secret_parts": {
+            "key": "qFcJR3KhMRWcm1y2O7C1_8pr-VQJgQ8vBvVKmctf8JRr5CFfU6VF9Np2ZMZatF7k"
+          }
+        }
+      ]
+    }
+  ]
+}

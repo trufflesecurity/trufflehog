@@ -1,0 +1,15 @@
+{
+  "Newscatcher": [
+    {
+      "input": "newscatcher = vW_6rXfYJcjXRU8Z92B9RR6WRpVUN5ebSX07I8_QQDi",
+      "results": [
+        {
+          "raw": "vW_6rXfYJcjXRU8Z92B9RR6WRpVUN5ebSX07I8_QQDi",
+          "secret_parts": {
+            "key": "vW_6rXfYJcjXRU8Z92B9RR6WRpVUN5ebSX07I8_QQDi"
+          }
+        }
+      ]
+    }
+  ]
+}

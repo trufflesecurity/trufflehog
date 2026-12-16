@@ -1,0 +1,15 @@
+{
+  "LinearAPI": [
+    {
+      "input": "lin_api_AMBNSMuZbO3NIH4EFgpBg9weewxyU8fG0u3RwEDC",
+      "results": [
+        {
+          "raw": "lin_api_AMBNSMuZbO3NIH4EFgpBg9weewxyU8fG0u3RwEDC",
+          "secret_parts": {
+            "key": "lin_api_AMBNSMuZbO3NIH4EFgpBg9weewxyU8fG0u3RwEDC"
+          }
+        }
+      ]
+    }
+  ]
+}

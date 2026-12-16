@@ -1,0 +1,15 @@
+{
+  "Coinlib": [
+    {
+      "input": "coinlib = seugeupfknprstoe",
+      "results": [
+        {
+          "raw": "seugeupfknprstoe",
+          "secret_parts": {
+            "key": "seugeupfknprstoe"
+          }
+        }
+      ]
+    }
+  ]
+}

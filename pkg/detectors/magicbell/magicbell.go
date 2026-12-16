@@ -33,9 +33,9 @@ func (s Scanner) Keywords() []string {
 	return []string{"magicbell"}
 }
 
-// FromData will find and optionally verify MagicBell secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every MagicBell API key in the input with every unique email.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	apiKeyMatches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
@@ -44,37 +44,39 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueEmailMatches[strings.TrimSpace(match[1])] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(apiKeyMatches)*len(uniqueEmailMatches))
 	for _, keyMatch := range apiKeyMatches {
 		apiKeyRes := strings.TrimSpace(keyMatch[1])
 
 		for emailMatch := range uniqueEmailMatches {
-			s1 := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_MagicBell,
-				Raw:          []byte(apiKeyRes),
-				SecretParts:  map[string]string{"key": apiKeyRes},
-			}
-
-			if verify {
-				req, err := http.NewRequestWithContext(ctx, "GET", "https://api.magicbell.com/notification_preferences", nil)
-				if err != nil {
-					continue
-				}
-				req.Header.Add("X-MAGICBELL-API-KEY", apiKeyRes)
-				req.Header.Add("X-MAGICBELL-USER-EMAIL", emailMatch)
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					}
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType:        detector_typepb.DetectorType_MagicBell,
+				SecretParts:         map[string]string{"key": apiKeyRes},
+				VerificationContext: map[string]string{"email": emailMatch},
+				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Verify checks a MagicBell API key and user email against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var result detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.magicbell.com/notification_preferences", nil)
+	if err != nil {
+		return result, nil
+	}
+	req.Header.Add("X-MAGICBELL-API-KEY", candidate.SecretParts["key"])
+	req.Header.Add("X-MAGICBELL-USER-EMAIL", candidate.VerificationContext["email"])
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			result.Verified = true
+		}
+	}
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

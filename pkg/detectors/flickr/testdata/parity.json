@@ -1,0 +1,15 @@
+{
+  "Flickr": [
+    {
+      "input": "flickr = x0b3lyve4dzszjak9afwb1bp3bz9z4z3",
+      "results": [
+        {
+          "raw": "x0b3lyve4dzszjak9afwb1bp3bz9z4z3",
+          "secret_parts": {
+            "key": "x0b3lyve4dzszjak9afwb1bp3bz9z4z3"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "ClickSendsms": [
+    {
+      "input": "\n\t\t# Configuration File for clicksendsms: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tauth_type: Basic\n\t\t\tbase_url: \"https://api.example.com/v1/sms\"\n\t\t\tsms_id: G9TXU2YD-NOYB-LLSX-21NU-5CX5SIA330Z7\n\t\t\tsms_email: user-test@clicksend.sms\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t",
+      "results": [
+        {
+          "raw": "G9TXU2YD-NOYB-LLSX-21NU-5CX5SIA330Z7",
+          "raw_v2": "G9TXU2YD-NOYB-LLSX-21NU-5CX5SIA330Z7user-test@clicksend.sms",
+          "secret_parts": {
+            "id": "user-test@clicksend.sms",
+            "key": "G9TXU2YD-NOYB-LLSX-21NU-5CX5SIA330Z7"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -35,49 +35,50 @@ func (s Scanner) Keywords() []string {
 	return []string{"dop_v1_", "doo_v1_", "dor_v1_"}
 }
 
-// FromData will find and optionally verify DigitalOceanV2 secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
-
+// Detect finds unique DigitalOcean V2 tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	var uniqueTokens = make(map[string]struct{})
 
-	for _, matches := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, matches := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		uniqueTokens[matches[0]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueTokens))
 	for token := range uniqueTokens {
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_DigitalOceanV2,
-			Raw:          []byte(token),
 			SecretParts:  map[string]string{"key": token},
-		}
+			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+		})
+	}
+	return candidates, nil
+}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			// Check if the token is a refresh token or an access token
-			switch {
-			case strings.HasPrefix(token, "dor_v1_"):
-				verified, newAccessToken, verificationErr := verifyRefreshToken(ctx, client, token)
-				s1.SetVerificationError(verificationErr)
-				s1.Verified = verified
-				if s1.Verified {
-					s1.SecretParts["key"] = newAccessToken
-				}
-			case strings.HasPrefix(token, "doo_v1_"), strings.HasPrefix(token, "dop_v1_"):
-				verified, verificationErr := verifyAccessToken(ctx, client, token)
-				s1.Verified = verified
-				s1.SetVerificationError(verificationErr)
-			}
-		}
-
-		results = append(results, s1)
+// Verify checks a DigitalOcean V2 token against the API. A verified refresh token's key part becomes the new access
+// token.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var result detectors.VerificationResult
+	token := candidate.SecretParts["key"]
+	client := s.client
+	if client == nil {
+		client = defaultClient
 	}
 
-	return results, nil
+	// Check if the token is a refresh token or an access token
+	switch {
+	case strings.HasPrefix(token, "dor_v1_"):
+		verified, newAccessToken, verificationErr := verifyRefreshToken(ctx, client, token)
+		result.VerificationError = verificationErr
+		result.Verified = verified
+		if result.Verified {
+			result.SecretParts = map[string]string{"key": newAccessToken}
+		}
+	case strings.HasPrefix(token, "doo_v1_"), strings.HasPrefix(token, "dop_v1_"):
+		verified, verificationErr := verifyAccessToken(ctx, client, token)
+		result.Verified = verified
+		result.VerificationError = verificationErr
+	}
+	return result, nil
 }
 
 // verifyRefreshToken verifies the refresh token by making a request to the DigitalOcean API.

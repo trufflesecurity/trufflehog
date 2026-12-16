@@ -1,0 +1,15 @@
+{
+  "Sigopt": [
+    {
+      "input": "sigopt = GF67UZ5P7UX2A6ELCAE11YDCOYJABCBDYK26O76HRIPU294T",
+      "results": [
+        {
+          "raw": "GF67UZ5P7UX2A6ELCAE11YDCOYJABCBDYK26O76HRIPU294T",
+          "secret_parts": {
+            "key": "GF67UZ5P7UX2A6ELCAE11YDCOYJABCBDYK26O76HRIPU294T"
+          }
+        }
+      ]
+    }
+  ]
+}
