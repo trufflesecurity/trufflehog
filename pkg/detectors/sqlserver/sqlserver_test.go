@@ -100,6 +100,8 @@ func TestSqlServer_FromDataMultiline(t *testing.T) {
 		name  string
 		input string
 		want  int
+		// wantPairs, when set, asserts host -> password pairing per result.
+		wantPairs map[string]string
 	}{
 		{
 			name: "one field per line in triple-quoted string",
@@ -158,6 +160,46 @@ func TestSqlServer_FromDataMultiline(t *testing.T) {
 			want: 0,
 		},
 		{
+			name: "indented Server as first field",
+			input: "conn = pyodbc.connect(\"\"\"\n" +
+				"    Server=db.example.invalid,1444;\n" +
+				"    UID=demo_user;\n" +
+				"    Database=ExampleDB;\n" +
+				"    PWD=FakeOnly7!x;\n" +
+				"\"\"\")",
+			want: 1,
+		},
+		{
+			name: "indented PWD as first field",
+			input: "conn = pyodbc.connect(\"\"\"\n" +
+				"    PWD=FakeOnly7!x;\n" +
+				"    Server=db.example.invalid,1444;\n" +
+				"    UID=demo_user;\n" +
+				"    Database=ExampleDB;\n" +
+				"\"\"\")",
+			want: 1,
+		},
+		{
+			name: "adjacent complete connection strings on consecutive lines stay separate",
+			input: "Server=a.example.invalid;Database=DbA;UID=user_a;PWD=FakeOnly1!a;\n" +
+				"Server=b.example.invalid;Database=DbB;UID=user_b;PWD=FakeOnly2!b;\n",
+			want: 2,
+			wantPairs: map[string]string{
+				"a.example.invalid": "FakeOnly1!a",
+				"b.example.invalid": "FakeOnly2!b",
+			},
+		},
+		{
+			name: "adjacent complete connection strings in quoted literals stay separate",
+			input: "\"Server=a.example.invalid;Database=DbA;UID=user_a;PWD=FakeOnly1!a;\"\n" +
+				"\"Data Source=b.example.invalid;Initial Catalog=DbB;User ID=user_b;Password=FakeOnly2!b;\"\n",
+			want: 2,
+			wantPairs: map[string]string{
+				"a.example.invalid": "FakeOnly1!a",
+				"b.example.invalid": "FakeOnly2!b",
+			},
+		},
+		{
 			name: "unrelated strings are not joined across code",
 			input: "a = \"Server=db.example.invalid;Database=ExampleDB;\"\n" +
 				"b = compute_something()\n" +
@@ -174,6 +216,15 @@ func TestSqlServer_FromDataMultiline(t *testing.T) {
 			}
 			if len(results) != test.want {
 				t.Fatalf("expected %d results, got %d: %+v", test.want, len(results), results)
+			}
+			if test.wantPairs != nil {
+				gotPairs := make(map[string]string, len(results))
+				for _, r := range results {
+					gotPairs[r.SecretParts["host"]] = r.SecretParts["password"]
+				}
+				if diff := cmp.Diff(test.wantPairs, gotPairs); diff != "" {
+					t.Errorf("host/password pairing diff: (-want +got)\n%s", diff)
+				}
 			}
 			if test.want == 1 {
 				parts := results[0].SecretParts
@@ -203,5 +254,21 @@ func TestSqlServer_FromDataWithIgnorePattern(t *testing.T) {
 	}
 	if len(got) != 0 {
 		t.Errorf("expected no results, but got %d", len(got))
+	}
+
+	// An indented first field must not defeat an anchored ignore pattern:
+	// the normalized connection string should not keep the leading indent.
+	got, err = s.FromData(context.Background(), false, []byte("conn = pyodbc.connect(\"\"\"\n"+
+		"    Server=localhost;\n"+
+		"    Database=master;\n"+
+		"    UID=sa;\n"+
+		"    PWD=P@ssw0rd!;\n"+
+		"\"\"\")"))
+	if err != nil {
+		t.Errorf("FromData() error = %v", err)
+		return
+	}
+	if len(got) != 0 {
+		t.Errorf("expected no results for indented ignored connection string, but got %d", len(got))
 	}
 }
