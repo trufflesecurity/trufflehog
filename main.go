@@ -79,8 +79,8 @@ var (
 	// rules = cli.Flag("rules", "Path to file with custom rules.").String()
 	printAvgDetectorTime = cli.Flag("print-avg-detector-time", "Print the average time spent on each detector.").Bool()
 	noUpdate             = cli.Flag("no-update", "Don't check for updates.").Bool()
-	fail                 = cli.Flag("fail", "Exit with code 183 if results are found.").Bool()
-	failOnScanErrors     = cli.Flag("fail-on-scan-errors", "Exit with non-zero error code if an error occurs during the scan.").Bool()
+	fail                 = cli.Flag("fail", "Exit with code 183 if results are found. Scan errors still exit 0 unless --fail-on-scan-errors is also set.").Bool()
+	failOnScanErrors     = cli.Flag("fail-on-scan-errors", "Exit with code 1 if any error occurs during the scan (e.g. a commit or file could not be read).").Bool()
 	verifiers            = cli.Flag("verifier", "Set custom verification endpoints.").StringMap()
 	customVerifiersOnly  = cli.Flag("custom-verifiers-only", "Only use custom verification endpoints.").Bool()
 	detectorTimeout      = cli.Flag("detector-timeout", "Maximum time to spend scanning chunks per detector (e.g., 30s).").Duration()
@@ -211,8 +211,10 @@ var (
 	syslogTLSKey   = syslogScan.Flag("key", "Path to TLS key.").String()
 	syslogFormat   = syslogScan.Flag("format", "Log format. Can be rfc3164 or rfc5424").Required().String()
 
-	circleCiScan      = cli.Command("circleci", "Scan CircleCI")
-	circleCiScanToken = circleCiScan.Flag("token", "CircleCI token. Can also be provided with environment variable").Envar("CIRCLECI_TOKEN").Required().String()
+	circleCiScan           = cli.Command("circleci", "Scan CircleCI")
+	circleCiScanToken      = circleCiScan.Flag("token", "CircleCI token. Can also be provided with environment variable").Envar("CIRCLECI_TOKEN").Required().String()
+	circleCiAllOrgProjects = circleCiScan.Flag("all-org-projects", "Scan every project in your CircleCI orgs, not only the projects you follow.").Bool()
+	circleCiAllHistory     = circleCiScan.Flag("all-history", "Scan all run history, not only the last 90 days.").Bool()
 
 	dockerScan              = cli.Command("docker", "Scan Docker Image")
 	dockerScanImages        = dockerScan.Flag("image", "Docker image to scan. Use the file:// prefix to point to a local tarball, the docker:// prefix to point to the docker daemon, otherwise an image registry is assumed.").Strings()
@@ -602,8 +604,11 @@ func run(state overseer.State, logSync func() error) {
 	feature.SonarQubeDetectorEnabled.Store(true)
 	feature.InfisicalDetectorEnabled.Store(true)
 	feature.ServalDetectorEnabled.Store(true)
+	feature.ProntunoApiKeyDetectorEnabled.Store(true)
+	feature.ProntunoSmtpPasswordDetectorEnabled.Store(true)
 	feature.BasetenDetectorEnabled.Store(true)
 	feature.GitBookDetectorEnabled.Store(true)
+	feature.LoopsDetectorEnabled.Store(true)
 
 	conf := &config.Config{}
 	if *configFilename != "" {
@@ -1099,7 +1104,12 @@ func runSingleScan(ctx context.Context, cmd string, cfg engine.Config) (metrics,
 			refs = []sources.JobProgressRef{ref}
 		}
 	case circleCiScan.FullCommand():
-		if ref, err := eng.ScanCircleCI(ctx, *circleCiScanToken); err != nil {
+		cfg := sources.CircleCIConfig{
+			Token:          *circleCiScanToken,
+			AllOrgProjects: *circleCiAllOrgProjects,
+			AllHistory:     *circleCiAllHistory,
+		}
+		if ref, err := eng.ScanCircleCI(ctx, cfg); err != nil {
 			return scanMetrics, fmt.Errorf("failed to scan CircleCI: %v", err)
 		} else {
 			refs = []sources.JobProgressRef{ref}

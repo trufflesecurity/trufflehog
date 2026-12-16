@@ -488,9 +488,11 @@ Flags:
       --[no-]print-avg-detector-time
                                  Print the average time spent on each detector.
       --[no-]no-update           Don't check for updates.
-      --[no-]fail                Exit with code 183 if results are found.
+      --[no-]fail                Exit with code 183 if results are found. Scan errors still exit 0
+                                 unless --fail-on-scan-errors is also set.
       --[no-]fail-on-scan-errors
-                                 Exit with non-zero error code if an error occurs during the scan.
+                                 Exit with code 1 if any error occurs during the scan (e.g. a commit
+                                 or file could not be read).
       --verifier=VERIFIER ...    Set custom verification endpoints.
       --[no-]custom-verifiers-only
                                  Only use custom verification endpoints.
@@ -590,6 +592,18 @@ For example, to scan a `git` repository, start with
 ```
 trufflehog git https://github.com/trufflesecurity/trufflehog.git
 ```
+
+## Exit codes
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | No results found. This includes scans that hit errors, unless `--fail-on-scan-errors` is set. |
+| `183` | Results found (only with `--fail`). |
+| `1` | Fatal error, such as a repository that couldn't be cloned or opened, or scan errors with `--fail-on-scan-errors`. |
+
+Using TruffleHog as a gate (CI, pre-commit, pre-receive)? Use both `--fail` and
+`--fail-on-scan-errors`. With `--fail` alone, a scan that couldn't read the
+commits exits 0 and looks clean.
 
 ## Configuration
 

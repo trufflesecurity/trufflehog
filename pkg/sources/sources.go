@@ -493,6 +493,15 @@ type ElasticsearchConfig struct {
 	BestEffortScan bool
 }
 
+// CircleCIConfig defines the configuration for a CircleCI source.
+type CircleCIConfig struct {
+	Token string
+	// AllOrgProjects scans every project in the token user's orgs, not only followed ones.
+	AllOrgProjects bool
+	// AllHistory scans all runs, not only the last 90 days.
+	AllHistory bool
+}
+
 // StdinConfig defines the configuration for a stdin source.
 type StdinConfig struct{}
 

@@ -33,7 +33,13 @@ func (a Analyzer) Analyze(ctx context.Context, credInfo map[string]string) (*ana
 
 	info, err := AnalyzePermissions(a.Cfg, apiKey, appKey, endpoint)
 	if err != nil {
-		return nil, analyzers.NewAnalysisError(a.Type().String(), analyzers.OperationAnalyzePermissions, analyzers.ServiceAPI, "", err)
+		analysisErr := analyzers.NewAnalysisError(a.Type().String(), analyzers.OperationAnalyzePermissions, analyzers.ServiceAPI, "", err)
+		if info == nil {
+			return nil, analysisErr
+		}
+		// Some permission tests failed, but the rest of the analysis is
+		// usable, so return it along with the error as a partial result.
+		return secretInfoToAnalyzerResult(info), analysisErr
 	}
 	return secretInfoToAnalyzerResult(info), nil
 }
@@ -114,13 +120,19 @@ func AnalyzePermissions(cfg *config.Config, apiKey, appKey, endpoint string) (*S
 	}
 
 	// capture permissions in secretInfo
-	if err := CapturePermissions(client, baseURL, apiKey, appKey, secretInfo); err != nil {
-		return nil, fmt.Errorf("failed to fetch permissions: %v", err)
+	// Permission tests that got an unexpected status code are left out, and
+	// their errors are returned with secretInfo once the analysis is done.
+	permissionsErr := CapturePermissions(client, baseURL, apiKey, appKey, secretInfo)
+	if permissionsErr != nil && !errors.Is(permissionsErr, errUnexpectedStatus) {
+		return nil, fmt.Errorf("failed to fetch permissions: %v", permissionsErr)
 	}
 
 	// Capture API key permissions
 	if err := CaptureApiKeyPermissions(secretInfo); err != nil {
 		return nil, fmt.Errorf("failed to fetch permissions: %v", err)
+	}
+	if permissionsErr != nil {
+		return secretInfo, fmt.Errorf("failed to fetch some permissions: %w", permissionsErr)
 	}
 	return secretInfo, nil
 }

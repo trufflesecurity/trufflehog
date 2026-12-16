@@ -1082,4 +1082,8 @@ enum DetectorType {
   Serval = 1078;
   Baseten = 1079;
   GitBook = 1080;
+  Loops = 1081;
+  Unkey = 1082;
+  ProntunoApiKey = 1083;
+  ProntunoSmtpPassword = 1084;
 }

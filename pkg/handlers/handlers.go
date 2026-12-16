@@ -213,7 +213,7 @@ type FileHandler interface {
 }
 
 // fileHandlingConfig encapsulates configuration settings that control the behavior of file processing.
-type fileHandlingConfig struct{ skipArchives bool }
+type fileHandlingConfig struct{ skipArchives, archiveOnlyTimeout bool }
 
 // newFileHandlingConfig creates a default fileHandlingConfig with default settings.
 // Optional functional parameters can customize the configuration.
@@ -230,6 +230,13 @@ func newFileHandlingConfig(options ...func(*fileHandlingConfig)) fileHandlingCon
 // If skip is true, the FileHandler will skip archive files.
 func WithSkipArchives(skip bool) func(*fileHandlingConfig) {
 	return func(c *fileHandlingConfig) { c.skipArchives = skip }
+}
+
+// WithArchiveOnlyTimeout applies the archive timeout only to archive input, so
+// plain input that never ends, like a piped log stream, is read until it ends.
+// Plain input is also not buffered after its type is detected.
+func WithArchiveOnlyTimeout() func(*fileHandlingConfig) {
+	return func(c *fileHandlingConfig) { c.archiveOnlyTimeout = true }
 }
 
 type handlerType string
@@ -392,12 +399,18 @@ func HandleFile(
 		return nil
 	}
 
-	processingCtx, cancel := logContext.WithTimeout(ctx, maxTimeout)
+	handler := selectHandler(mimeT, rdr.isGenericArchive)
+
+	processingCtx, cancel := ctx, context.CancelFunc(func() {})
+	if _, plain := handler.(*defaultHandler); plain && config.archiveOnlyTimeout {
+		rdr.DisableBuffering()
+	} else {
+		processingCtx, cancel = logContext.WithTimeout(ctx, maxTimeout)
+	}
 	defer cancel()
 
 	// The handler owns rdr from here and closes it, so HandleFile can return
 	// early without closing a reader the handler is still reading.
-	handler := selectHandler(mimeT, rdr.isGenericArchive)
 	dataOrErrChan := handler.HandleFile(processingCtx, rdr) // Delegate to the specific handler to process the file.
 
 	return handleChunksWithError(processingCtx, dataOrErrChan, chunkSkel, reporter)

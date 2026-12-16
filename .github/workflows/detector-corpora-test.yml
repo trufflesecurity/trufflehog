@@ -30,11 +30,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Install Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        with:
-          go-version: "1.27"
-
       - name: Install dependencies
         run: sudo apt-get install -y zstd jq
 
@@ -77,6 +72,16 @@ jobs:
             echo "any_changed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # Only install Go when there is something to build. The skip path
+      # finishes in seconds, and setup-go would then save an empty module
+      # cache under the shared go.sum-keyed cache. Cache keys are write-once,
+      # so that starves every later Go job on the PR.
+      - name: Install Go
+        if: steps.detect.outputs.any_changed == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: "1.27"
+
       # Sticky comment: find any prior detector-bench comment on the PR by
       # the marker substring and update it in place. The marker — kept in
       # sync with STICKY_COMMENT_MARKER in scripts/test/diff_corpora_results.py —
@@ -108,7 +113,7 @@ jobs:
 
       - name: Configure AWS credentials
         if: steps.detect.outputs.any_changed == 'true'
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}

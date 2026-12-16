@@ -3,8 +3,12 @@ package datadog
 import (
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -327,5 +331,129 @@ func Test_secretInfoToAnalyzerResult_ResourcesAreUnbounded(t *testing.T) {
 func Test_secretInfoToAnalyzerResult_NilInfo(t *testing.T) {
 	if got := secretInfoToAnalyzerResult(nil); got != nil {
 		t.Errorf("secretInfoToAnalyzerResult(nil) = %+v, want nil", got)
+	}
+}
+
+// newPermissionTestServer answers every permission test with 429, which every
+// scope accepts as granted, except failPath, which gets 418. Resource lookups
+// get 403 so the analysis goes on without resources.
+func newPermissionTestServer(t *testing.T, failPath string) *httptest.Server {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path := strings.TrimPrefix(r.URL.Path, "/api")
+		switch {
+		case path == failPath:
+			w.WriteHeader(http.StatusTeapot)
+		case r.Method == http.MethodGet && (path == endpoints[ResourceTypeDashboard] || path == endpoints[ResourceTypeMonitor]):
+			w.WriteHeader(http.StatusForbidden)
+		default:
+			w.WriteHeader(http.StatusTooManyRequests)
+		}
+	}))
+	t.Cleanup(server.Close)
+	return server
+}
+
+func permissionNames(perms []Permission) map[string]bool {
+	names := make(map[string]bool, len(perms))
+	for _, p := range perms {
+		names[p.Name] = true
+	}
+	return names
+}
+
+func TestCapturePermissions_UnexpectedStatusSkipsOnlyThatScope(t *testing.T) {
+	server := newPermissionTestServer(t, "/v2/incidents/does-not-exist")
+
+	scopes, err := readInScopes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Expect every tested scope except the failing one and the two read scopes
+	// that the server answers with 403.
+	var incidentWriteTitle string
+	want := 0
+	for _, scope := range scopes {
+		h := scope.HttpTest
+		if scope.Name == "incident_write" {
+			incidentWriteTitle = scope.Title
+		}
+		if h.Endpoint == "" || scope.Name == "incident_write" ||
+			(h.Method == http.MethodGet && (h.Endpoint == endpoints[ResourceTypeDashboard] || h.Endpoint == endpoints[ResourceTypeMonitor])) {
+			continue
+		}
+		want++
+	}
+
+	info := &SecretInfo{}
+	err = CapturePermissions(server.Client(), server.URL+"/api", "api-key", "app-key", info)
+	if !errors.Is(err, errUnexpectedStatus) {
+		t.Fatalf("CapturePermissions() error = %v, want an unexpected status error", err)
+	}
+	if !strings.Contains(err.Error(), "incident_write") {
+		t.Errorf("CapturePermissions() error = %q, want it to name incident_write", err)
+	}
+
+	names := permissionNames(info.Permissions)
+	if names["incident_write"] {
+		t.Error("incident_write was granted, want it left out")
+	}
+	if got := len(info.Permissions); got != want {
+		t.Errorf("got %d permissions, want %d", got, want)
+	}
+	if incidentWriteTitle == "" {
+		t.Fatal("incident_write scope not found in scopes.json")
+	}
+}
+
+func TestCapturePermissions_RequestErrorStopsTheAnalysis(t *testing.T) {
+	server := newPermissionTestServer(t, "")
+	server.Close()
+
+	err := CapturePermissions(server.Client(), server.URL+"/api", "api-key", "app-key", &SecretInfo{})
+	if err == nil {
+		t.Fatal("CapturePermissions() error = nil, want a request error")
+	}
+	if errors.Is(err, errUnexpectedStatus) {
+		t.Errorf("CapturePermissions() error = %v, want a request error, not an unexpected status", err)
+	}
+}
+
+func TestAnalyzer_Analyze_UnexpectedStatusReturnsPartialResult(t *testing.T) {
+	server := newPermissionTestServer(t, "/v2/incidents/does-not-exist")
+
+	a := Analyzer{Cfg: &config.Config{}}
+	result, analyzeErr := a.Analyze(context.Background(), map[string]string{
+		"api_key":  "api-key",
+		"app_key":  "app-key",
+		"endpoint": server.URL,
+	})
+	if !errors.Is(analyzeErr, errUnexpectedStatus) {
+		t.Fatalf("Analyze() error = %v, want an unexpected status error", analyzeErr)
+	}
+	var info analyzers.AnalysisErrorInfo
+	if !errors.As(analyzeErr, &info) || info.Operation() != analyzers.OperationAnalyzePermissions {
+		t.Errorf("Analyze() error = %v, want an analyze_permissions AnalysisError", analyzeErr)
+	}
+	if result == nil {
+		t.Fatal("Analyze() result = nil, want a partial result")
+	}
+	if len(result.Bindings) == 0 {
+		t.Error("partial result has no bindings, want the permissions that were found")
+	}
+	scopes, err := readInScopes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var incidentWriteTitle string
+	for _, scope := range scopes {
+		if scope.Name == "incident_write" {
+			incidentWriteTitle = scope.Title
+		}
+	}
+	for _, b := range result.Bindings {
+		if b.Permission.Value == incidentWriteTitle {
+			t.Error("partial result grants incident_write, want it left out")
+		}
 	}
 }

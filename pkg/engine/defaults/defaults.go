@@ -466,6 +466,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/loginradius"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/logzio"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/lokalisetoken"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/loops"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/loyverse"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/lunchmoney"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/luno"
@@ -621,6 +622,8 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/privacy"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/privatekey"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/prodpad"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/prontunoapikey"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/prontunosmtppassword"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/prospectcrm"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/protocolsio"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/proxycrawl"
@@ -836,6 +839,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/ubidots"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/uclassify"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/unifyid"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/unkey"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/unplugg"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/unsplash"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/upcdatabase"
@@ -1393,6 +1397,7 @@ func buildDetectorList() []detectors.Detector {
 		&loginradius.Scanner{},
 		&logzio.Scanner{},
 		&lokalisetoken.Scanner{},
+		&loops.Scanner{},
 		&loyverse.Scanner{},
 		&lunchmoney.Scanner{},
 		&luno.Scanner{},
@@ -1553,6 +1558,8 @@ func buildDetectorList() []detectors.Detector {
 		&privacy.Scanner{},
 		&privatekey.Scanner{},
 		&prodpad.Scanner{},
+		&prontunoapikey.Scanner{},
+		&prontunosmtppassword.Scanner{},
 		&prospectcrm.Scanner{},
 		&protocolsio.Scanner{},
 		&proxycrawl.Scanner{},
@@ -1774,6 +1781,7 @@ func buildDetectorList() []detectors.Detector {
 		&ubidots.Scanner{},
 		&uclassify.Scanner{},
 		&unifyid.Scanner{},
+		&unkey.Scanner{},
 		&unplugg.Scanner{},
 		&unsplash.Scanner{},
 		&upcdatabase.Scanner{},
@@ -1934,10 +1942,16 @@ func buildDetectorList() []detectors.Detector {
 			return !feature.InfisicalDetectorEnabled.Load()
 		case *serval.Scanner:
 			return !feature.ServalDetectorEnabled.Load()
+		case *prontunoapikey.Scanner:
+			return !feature.ProntunoApiKeyDetectorEnabled.Load()
+		case *prontunosmtppassword.Scanner:
+			return !feature.ProntunoSmtpPasswordDetectorEnabled.Load()
 		case *basetenv1.Scanner, *basetenv2.Scanner:
 			return !feature.BasetenDetectorEnabled.Load()
 		case *gitbook.Scanner:
 			return !feature.GitBookDetectorEnabled.Load()
+		case *loops.Scanner:
+			return !feature.LoopsDetectorEnabled.Load()
 		default:
 			return false
 		}

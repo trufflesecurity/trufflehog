@@ -13,11 +13,13 @@ import (
 )
 
 // ScanCircleCI scans CircleCI logs.
-func (e *Engine) ScanCircleCI(ctx context.Context, token string) (sources.JobProgressRef, error) {
+func (e *Engine) ScanCircleCI(ctx context.Context, c sources.CircleCIConfig) (sources.JobProgressRef, error) {
 	connection := &sourcespb.CircleCI{
 		Credential: &sourcespb.CircleCI_Token{
-			Token: token,
+			Token: c.Token,
 		},
+		AllOrgProjects: c.AllOrgProjects,
+		AllHistory:     c.AllHistory,
 	}
 
 	var conn anypb.Any
