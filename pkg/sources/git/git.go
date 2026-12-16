@@ -671,9 +671,12 @@ func executeClone(ctx context.Context, params cloneParams) (*git.Repository, err
 		gitArgs = append(gitArgs, "--mirror")
 	} else {
 		if !feature.SkipAdditionalRefs.Load() {
+			// Map additional refs into a disjoint namespace so they cannot
+			// collide with git clone's default +refs/heads/*:refs/remotes/origin/*
+			// (e.g. when both refs/heads/remotes/X and refs/remotes/X exist).
 			gitArgs = append(gitArgs,
 				"-c",
-				"remote.origin.fetch=+refs/*:refs/remotes/origin/*")
+				"remote.origin.fetch=+refs/*:refs/trufflehog/*")
 		}
 	}
 
