@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -341,5 +342,20 @@ func TestMistral_DefaultClientRejectsRedirects(t *testing.T) {
 	}
 	if err := defaultClient.CheckRedirect(req, nil); !errors.Is(err, http.ErrUseLastResponse) {
 		t.Errorf("CheckRedirect() = %v, want %v", err, http.ErrUseLastResponse)
+	}
+}
+
+func TestMistral_VerificationClientUsesCurrentDetectorTimeout(t *testing.T) {
+	base := detectors.DetectorHttpClientWithNoLocalAddresses
+	original := base.Timeout
+	defer func() { base.Timeout = original }()
+
+	base.Timeout = original + 3*time.Second
+	client := Scanner{}.verificationClient()
+	if client.Timeout != base.Timeout {
+		t.Errorf("verification client timeout = %v, want current detector timeout %v", client.Timeout, base.Timeout)
+	}
+	if client.Transport != defaultClient.Transport {
+		t.Error("verification client did not retain the shared deduplication transport")
 	}
 }
