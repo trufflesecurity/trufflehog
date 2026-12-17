@@ -1,7 +1,6 @@
 package mistral
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"io"
@@ -81,11 +80,24 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 // VerifyResult verifies one extracted key. The verification cache uses this
 // method to verify only results that are not cached yet.
 func (s Scanner) VerifyResult(ctx context.Context, result *detectors.Result) {
-	client := cmp.Or(s.client, defaultClient)
+	client := s.verificationClient()
 	key := string(result.Raw)
 	verified, err := verifyMatch(ctx, client, key)
 	result.Verified = verified
 	result.SetVerificationError(err, key)
+}
+
+// verificationClient keeps the shared deduplication transport while reading
+// the current detector timeout. NewClientWithDedup copies the base client's
+// Timeout at construction time, so a later OverrideDetectorTimeout would not
+// otherwise reach the clone.
+func (s Scanner) verificationClient() *http.Client {
+	if s.client != nil {
+		return s.client
+	}
+	client := *defaultClient
+	client.Timeout = detectors.DetectorHttpClientWithNoLocalAddresses.Timeout
+	return &client
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, token string) (bool, error) {
