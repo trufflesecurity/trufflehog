@@ -53,6 +53,20 @@ func TestMistral_FromDataDetection(t *testing.T) {
 			want:  map[string]int{syntheticKey1: 1},
 		},
 		{
+			name:  "authorization header after longer api path",
+			input: "curl https://api.mistral.ai/v1/chat/completions -H \"Authorization: Bearer " + syntheticKey1 + "\"",
+			want:  map[string]int{syntheticKey1: 1},
+		},
+		{
+			name:  "lowercase authorization header after multiline api request",
+			input: "curl https://api.mistral.ai/v1/chat/completions \\\n  -H \"authorization: bearer " + syntheticKey2 + "\"",
+			want:  map[string]int{syntheticKey2: 1},
+		},
+		{
+			name:  "unrelated value after longer api path",
+			input: "curl https://api.mistral.ai/v1/chat/completions -H \"X-Client-Request-Identifier: " + syntheticKey1 + "\"",
+		},
+		{
 			name:  "authorization header before api host",
 			input: "curl -H \"Authorization: Bearer " + syntheticKey2 + "\" https://api.mistral.ai/v1/models",
 			want:  map[string]int{syntheticKey2: 1},
