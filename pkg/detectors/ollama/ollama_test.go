@@ -46,6 +46,11 @@ func TestOllama_Pattern(t *testing.T) {
 			want:  []string{fixtureKey},
 		},
 		{
+			name:  "context keyword immediately before key after newline",
+			input: "ollama\n" + fixtureKey,
+			want:  []string{fixtureKey},
+		},
+		{
 			name:  "issue example - YAML config",
 			input: "ollama:\n    baseUrl: https://ollama.com/v1\n    auth: apiKey\n    apiKey: " + fixtureKey,
 			want:  []string{fixtureKey},
@@ -585,5 +590,20 @@ func TestOllama_DefaultClientRejectsRedirects(t *testing.T) {
 	}
 	if err := defaultClient.CheckRedirect(req, nil); !errors.Is(err, http.ErrUseLastResponse) {
 		t.Errorf("CheckRedirect() = %v, want %v", err, http.ErrUseLastResponse)
+	}
+}
+
+func TestOllama_VerificationClientUsesCurrentDetectorTimeout(t *testing.T) {
+	base := detectors.DetectorHttpClientWithNoLocalAddresses
+	original := base.Timeout
+	defer func() { base.Timeout = original }()
+
+	base.Timeout = original + 3*time.Second
+	client := Scanner{}.verificationClient()
+	if client.Timeout != base.Timeout {
+		t.Errorf("verification client timeout = %v, want current detector timeout %v", client.Timeout, base.Timeout)
+	}
+	if client.Transport != defaultClient.Transport {
+		t.Error("verification client did not retain the shared deduplication transport")
 	}
 }

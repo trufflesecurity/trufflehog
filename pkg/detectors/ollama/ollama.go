@@ -1,7 +1,6 @@
 package ollama
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"io"
@@ -62,8 +61,6 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 	// Only a keyword before the candidate or after it counts as context. A
 	// keyword inside the 57-character candidate must not qualify itself.
-	firstKeywordEnd := keywordSpans[0][1]
-	lastKeywordStart := keywordSpans[len(keywordSpans)-1][0]
 
 	uniqueMatches := make(map[string]struct{})
 	for _, loc := range keyPat.FindAllStringSubmatchIndex(dataStr, -1) {
@@ -71,7 +68,14 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		if !endsAtBoundary(dataStr, end) {
 			continue
 		}
-		if firstKeywordEnd > start && lastKeywordStart < end {
+		hasContext := false
+		for _, span := range keywordSpans {
+			if span[1] <= start || span[0] >= end {
+				hasContext = true
+				break
+			}
+		}
+		if !hasContext {
 			continue
 		}
 		uniqueMatches[dataStr[start:end]] = struct{}{}
@@ -100,11 +104,24 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 // VerifyResult verifies one extracted key. The verification cache uses this
 // method to verify only results that are not cached yet.
 func (s Scanner) VerifyResult(ctx context.Context, result *detectors.Result) {
-	client := cmp.Or(s.client, defaultClient)
+	client := s.verificationClient()
 	key := string(result.Raw)
 	verified, verificationErr := verifyKey(ctx, client, key)
 	result.Verified = verified
 	result.SetVerificationError(verificationErr, key)
+}
+
+// verificationClient keeps the shared deduplication transport while reading
+// the current detector timeout. NewClientWithDedup copies the base client's
+// Timeout at construction time, so a later OverrideDetectorTimeout would not
+// otherwise reach the clone.
+func (s Scanner) verificationClient() *http.Client {
+	if s.client != nil {
+		return s.client
+	}
+	client := *defaultClient
+	client.Timeout = detectors.DetectorHttpClientWithNoLocalAddresses.Timeout
+	return &client
 }
 
 // isKeyAlphabet reports whether b can appear inside an Ollama API key.
