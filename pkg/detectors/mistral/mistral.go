@@ -9,7 +9,6 @@ import (
 
 	regexp "github.com/wasilibs/go-re2"
 
-	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
@@ -21,16 +20,17 @@ const (
 )
 
 var (
-	defaultClient = common.SaneHttpClient()
+	defaultClient = detectors.NewClientWithDedup(detectors.DetectorHttpClientWithNoLocalAddresses)
 
 	// Mistral API keys are 32 alphanumeric characters without a distinctive
 	// prefix. Require the provider keyword within the same 40-character
 	// proximity window used by detectors.PrefixRegex, in either direction.
-	// The forward pattern also covers environment and SDK configurations. The
-	// reverse pattern covers requests where Authorization precedes the
-	// api.mistral.ai base URL.
-	prefixKeyPat = regexp.MustCompile(detectors.PrefixRegex([]string{contextKeyword}) + `\b([A-Za-z0-9]{32})\b`)
-	suffixKeyPat = regexp.MustCompile(`\b([A-Za-z0-9]{32})\b(?:.|\n\r){0,40}?(?i:` + contextKeyword + `)`)
+	// The forward pattern covers environment and SDK configurations. For the
+	// reverse direction only accept the specific api.mistral.ai host, which
+	// covers Authorization preceding the base URL without treating every
+	// 32-character token followed by the word "mistral" as a candidate.
+	prefixKeyPat     = regexp.MustCompile(detectors.PrefixRegex([]string{contextKeyword}) + `\b([A-Za-z0-9]{32})\b`)
+	apiHostSuffixPat = regexp.MustCompile(`\b([A-Za-z0-9]{32})\b(?:.|[\n\r]){0,40}?(?i:api\.mistral\.ai)\b`)
 )
 
 type Scanner struct {
@@ -54,7 +54,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	for _, match := range prefixKeyPat.FindAllStringSubmatch(dataStr, -1) {
 		uniqueMatches[match[1]] = struct{}{}
 	}
-	for _, match := range suffixKeyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, match := range apiHostSuffixPat.FindAllStringSubmatch(dataStr, -1) {
 		uniqueMatches[match[1]] = struct{}{}
 	}
 
@@ -97,7 +97,7 @@ func verifyMatch(ctx context.Context, client *http.Client, token string) (bool, 
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Accept", "application/json")
 
-	res, err := client.Do(req)
+	res, err := detectors.DoWithDedup(client, detector_typepb.DetectorType_MistralAI, token, req)
 	if err != nil {
 		return false, err
 	}

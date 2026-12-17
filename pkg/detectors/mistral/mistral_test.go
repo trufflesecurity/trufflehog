@@ -57,6 +57,11 @@ func TestMistral_FromDataDetection(t *testing.T) {
 			want:  map[string]int{syntheticKey2: 1},
 		},
 		{
+			name:  "authorization header before api host across crlf",
+			input: "Authorization: Bearer " + syntheticKey2 + "\r\nGET https://api.mistral.ai/v1/models",
+			want:  map[string]int{syntheticKey2: 1},
+		},
+		{
 			name:  "duplicate key is reported once",
 			input: "MISTRAL_API_KEY=" + syntheticKey1 + "\nMISTRAL_API_KEY=" + syntheticKey1,
 			want:  map[string]int{syntheticKey1: 1},
@@ -88,13 +93,17 @@ func TestMistral_FromDataDetection(t *testing.T) {
 			input: "mistral" + strings.Repeat("🙂", 41) + syntheticKey1,
 		},
 		{
-			name:  "keyword after forty multibyte characters",
-			input: syntheticKey2 + strings.Repeat("🙂", 39) + " mistral",
+			name:  "api host after forty multibyte characters",
+			input: syntheticKey2 + strings.Repeat("🙂", 39) + " api.mistral.ai",
 			want:  map[string]int{syntheticKey2: 1},
 		},
 		{
-			name:  "keyword after forty-one multibyte characters",
-			input: syntheticKey2 + strings.Repeat("🙂", 40) + " mistral",
+			name:  "api host after forty-one multibyte characters",
+			input: syntheticKey2 + strings.Repeat("🙂", 40) + " api.mistral.ai",
+		},
+		{
+			name:  "key followed only by unrelated mistral text",
+			input: syntheticKey2 + " is mentioned near the word mistral",
 		},
 		{
 			name:  "key without context",
@@ -319,5 +328,18 @@ func TestMistral_Metadata(t *testing.T) {
 	}
 	if strings.TrimSpace(d.Description()) == "" {
 		t.Error("Description() is empty")
+	}
+}
+
+func TestMistral_DefaultClientRejectsRedirects(t *testing.T) {
+	if defaultClient.CheckRedirect == nil {
+		t.Fatal("default client has no redirect policy")
+	}
+	req, err := http.NewRequest(http.MethodGet, verifyURL, nil)
+	if err != nil {
+		t.Fatalf("http.NewRequest() error = %v", err)
+	}
+	if err := defaultClient.CheckRedirect(req, nil); !errors.Is(err, http.ErrUseLastResponse) {
+		t.Errorf("CheckRedirect() = %v, want %v", err, http.ErrUseLastResponse)
 	}
 }
