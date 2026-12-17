@@ -509,11 +509,16 @@ func TestHandleGitCatFile(t *testing.T) {
 			expectedChunks: 5120,
 		},
 		{
-			name:           "UnsupportedType",
+			// Binary content is chunked for detection: the handler no longer
+			// skips files on their sniffed MIME type (see issue 5611).
+			// Filename based skipping happens in the sources and the
+			// archive handler, not here. The ELF fixture is 64 bytes, so
+			// it arrives as a single chunk.
+			name:           "BinaryELF",
 			fileName:       "unsupported.so",
 			fileSize:       1024 * 1024, // 1 MB
 			supportedType:  false,
-			expectedChunks: 0,
+			expectedChunks: 1,
 		},
 	}
 

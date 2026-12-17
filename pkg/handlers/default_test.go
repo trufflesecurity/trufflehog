@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bytes"
 	"os"
 	"strings"
 	"testing"
@@ -35,6 +36,49 @@ func TestHandleNonArchiveFile(t *testing.T) {
 	}
 
 	assert.Equal(t, wantChunkCount, count)
+}
+
+// TestHandleNonArchiveContentScansBinaryHeaders is a regression test for
+// https://github.com/trufflesecurity/trufflehog/issues/5611: a secret on its
+// own line after an image or PDF magic header must still be chunked for
+// detection instead of the whole file being skipped on its sniffed type.
+func TestHandleNonArchiveContentScansBinaryHeaders(t *testing.T) {
+	token := []byte("token = ghp_aB3dF6hJ9kL2mN5pQ8sT1vX4zA7cE0gH3jK6\n")
+
+	testCases := []struct {
+		name   string
+		header []byte
+	}{
+		{"png header", []byte("\x89PNG\r\n\x1a\n")},
+		{"jpeg header", []byte("\xff\xd8\xff\xe0")},
+		{"gif header", []byte("GIF89a")},
+		{"pdf header", []byte("%PDF-1.7\n")},
+		{"nul header", []byte("\x00\x01\x02\x03\x00\x00")},
+		{"no header", nil},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			content := append(append([]byte{}, tc.header...), '\n')
+			content = append(content, token...)
+
+			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			defer cancel()
+
+			rdr, err := newFileReader(ctx, bytes.NewReader(content))
+			require.NoError(t, err)
+			defer func() { _ = rdr.Close() }()
+
+			handler := newDefaultHandler(defaultHandlerType)
+			var got []byte
+			for dataOrErr := range handler.HandleFile(context.AddLogger(ctx), rdr) {
+				require.NoError(t, dataOrErr.Err)
+				got = append(got, dataOrErr.Data...)
+			}
+			assert.Contains(t, string(got), string(token),
+				"token after %s should be chunked for detection", tc.name)
+		})
+	}
 }
 
 // TestHandleFileLineNumbers verifies that line numbers are correctly tracked

@@ -33,16 +33,20 @@ func (d *UTF16) FromChunk(chunk *sources.Chunk) *DecodableChunk {
 }
 
 // utf16ToUTF8 converts a byte slice containing UTF-16 encoded data to a UTF-8 encoded byte slice.
+// Printable characters and ASCII whitespace are kept so that line structure
+// survives decoding: dropping line breaks would run newline-separated
+// assignments together and hide credential pairs from detectors that require
+// a word boundary after each value.
 func utf16ToUTF8(b []byte) ([]byte, error) {
 	var bufBE, bufLE bytes.Buffer
 	for i := 0; i < len(b)-1; i += 2 {
 		if r := rune(binary.BigEndian.Uint16(b[i:])); b[i] == 0 && utf8.ValidRune(r) {
-			if isPrintableByte(byte(r)) {
+			if isPrintableByte(byte(r)) || isWhitespaceByte(byte(r)) {
 				bufBE.WriteRune(r)
 			}
 		}
 		if r := rune(binary.LittleEndian.Uint16(b[i:])); b[i+1] == 0 && utf8.ValidRune(r) {
-			if isPrintableByte(byte(r)) {
+			if isPrintableByte(byte(r)) || isWhitespaceByte(byte(r)) {
 				bufLE.WriteRune(r)
 			}
 		}
