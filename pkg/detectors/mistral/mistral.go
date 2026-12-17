@@ -1,11 +1,11 @@
 package mistral
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io"
 	"net/http"
-	"strings"
 
 	regexp "github.com/wasilibs/go-re2"
 
@@ -15,24 +15,22 @@ import (
 )
 
 const (
-	verifyURL          = "https://api.mistral.ai/v1/models"
-	rotationGuideURL   = "https://docs.mistral.ai/admin/identity-access/api-keys"
-	contextKeyword     = "mistral"
-	maxKeywordDistance = 40
-	// A UTF-8 rune is at most four bytes. Read a bounded byte window and then
-	// count runes so the proximity check matches detectors.PrefixRegex's
-	// character-based {0,40} window without converting an entire chunk per hit.
-	maxContextWindowBytes = (maxKeywordDistance + len(contextKeyword)) * 4
+	verifyURL        = "https://api.mistral.ai/v1/models"
+	rotationGuideURL = "https://docs.mistral.ai/admin/identity-access/api-keys"
+	contextKeyword   = "mistral"
 )
 
 var (
 	defaultClient = common.SaneHttpClient()
 
 	// Mistral API keys are 32 alphanumeric characters without a distinctive
-	// prefix. FromData requires the provider keyword near each candidate to
-	// avoid reporting every 32-character identifier; verification is the
-	// source of truth for whether a candidate is a real key.
-	keyPat = regexp.MustCompile(`\b([A-Za-z0-9]{32})\b`)
+	// prefix. Require the provider keyword within the same 40-character
+	// proximity window used by detectors.PrefixRegex, in either direction.
+	// The forward pattern also covers environment and SDK configurations. The
+	// reverse pattern covers requests where Authorization precedes the
+	// api.mistral.ai base URL.
+	prefixKeyPat = regexp.MustCompile(detectors.PrefixRegex([]string{contextKeyword}) + `\b([A-Za-z0-9]{32})\b`)
+	suffixKeyPat = regexp.MustCompile(`\b([A-Za-z0-9]{32})\b(?:.|\n\r){0,40}?(?i:` + contextKeyword + `)`)
 )
 
 type Scanner struct {
@@ -41,6 +39,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.ResultVerifier = (*Scanner)(nil)
 
 // Keywords are used for efficiently pre-filtering chunks.
 func (s Scanner) Keywords() []string {
@@ -52,12 +51,11 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	dataStr := string(data)
 
 	uniqueMatches := make(map[string]struct{})
-	for _, loc := range keyPat.FindAllStringSubmatchIndex(dataStr, -1) {
-		start, end := loc[2], loc[3]
-		if !hasMistralContext(dataStr, start, end) {
-			continue
-		}
-		uniqueMatches[dataStr[start:end]] = struct{}{}
+	for _, match := range prefixKeyPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueMatches[match[1]] = struct{}{}
+	}
+	for _, match := range suffixKeyPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueMatches[match[1]] = struct{}{}
 	}
 
 	for match := range uniqueMatches {
@@ -71,14 +69,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		}
 
 		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			isVerified, verificationErr := verifyMatch(ctx, client, match)
-			result.Verified = isVerified
-			result.SetVerificationError(verificationErr, match)
+			s.VerifyResult(ctx, &result)
 		}
 
 		results = append(results, result)
@@ -87,35 +78,14 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	return results, nil
 }
 
-// hasMistralContext reports whether the provider keyword is within 40 runes of
-// the candidate, in either direction. The prefix direction matches the window
-// used by detectors.PrefixRegex. Supporting the suffix direction covers
-// configurations where an Authorization header precedes the api.mistral.ai
-// base URL.
-func hasMistralContext(data string, start, end int) bool {
-	windowRunes := maxKeywordDistance + len(contextKeyword)
-
-	prefixStart := start - maxContextWindowBytes
-	if prefixStart < 0 {
-		prefixStart = 0
-	}
-	prefix := []rune(strings.ToLower(data[prefixStart:start]))
-	if len(prefix) > windowRunes {
-		prefix = prefix[len(prefix)-windowRunes:]
-	}
-	if strings.Contains(string(prefix), contextKeyword) {
-		return true
-	}
-
-	suffixEnd := end + maxContextWindowBytes
-	if suffixEnd > len(data) {
-		suffixEnd = len(data)
-	}
-	suffix := []rune(strings.ToLower(data[end:suffixEnd]))
-	if len(suffix) > windowRunes {
-		suffix = suffix[:windowRunes]
-	}
-	return strings.Contains(string(suffix), contextKeyword)
+// VerifyResult verifies one extracted key. The verification cache uses this
+// method to verify only results that are not cached yet.
+func (s Scanner) VerifyResult(ctx context.Context, result *detectors.Result) {
+	client := cmp.Or(s.client, defaultClient)
+	key := string(result.Raw)
+	verified, err := verifyMatch(ctx, client, key)
+	result.Verified = verified
+	result.SetVerificationError(err, key)
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, token string) (bool, error) {
@@ -142,6 +112,10 @@ func verifyMatch(ctx context.Context, client *http.Client, token string) (bool, 
 	case http.StatusUnauthorized:
 		return false, nil
 	default:
+		// TruffleHog's verification contract classifies anything other than
+		// the explicit verified/invalid responses as indeterminate, including
+		// rate limits and server errors. Transient conditions must not be
+		// reported as determinately invalid credentials.
 		return false, fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
 	}
 }
