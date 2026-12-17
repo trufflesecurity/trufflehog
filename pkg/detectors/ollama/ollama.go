@@ -19,11 +19,18 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+
+// Implementing ResultVerifier lets the verification cache verify only the
+// results that missed the cache. This avoids re-verifying every key found in a
+// chunk when only one result is new. The shared default client is safe for
+// concurrent detector workers, and DoWithDedup coalesces in-flight requests
+// for the same detector and credential.
 var _ detectors.ResultVerifier = (*Scanner)(nil)
 
 const (
-	usageURL         = "https://ollama.com/api/usage?range=24h"
-	rotationGuideURL = "https://ollama.com/settings/keys"
+	usageURL              = "https://ollama.com/api/usage?range=24h"
+	rotationGuideURL      = "https://ollama.com/settings/keys"
+	maxResponseDrainBytes = 64 << 10
 )
 
 var (
@@ -131,7 +138,7 @@ func verifyKey(ctx context.Context, client *http.Client, key string) (bool, erro
 		return false, err
 	}
 	defer func() {
-		_, _ = io.Copy(io.Discard, res.Body)
+		_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, maxResponseDrainBytes))
 		_ = res.Body.Close()
 	}()
 
