@@ -24,12 +24,13 @@ var (
 	// Mistral API keys are 32 alphanumeric characters without a distinctive
 	// prefix. Require the provider keyword within the same 40-character
 	// proximity window used by detectors.PrefixRegex, in either direction.
-	// The forward pattern covers environment and SDK configurations. For the
-	// reverse direction only accept the specific api.mistral.ai host, which
-	// covers Authorization preceding the base URL without treating every
-	// 32-character token followed by the word "mistral" as a candidate.
-	prefixKeyPat     = regexp.MustCompile(detectors.PrefixRegex([]string{contextKeyword}) + `\b([A-Za-z0-9]{32})\b`)
-	apiHostSuffixPat = regexp.MustCompile(`\b([A-Za-z0-9]{32})\b(?:.|[\n\r]){0,40}?(?i:api\.mistral\.ai)\b`)
+	// The forward pattern covers environment and SDK configurations. The
+	// reverse direction only accepts the specific api.mistral.ai host, and the
+	// dedicated Authorization pattern covers a Bearer token after a longer API
+	// path such as /v1/chat/completions.
+	prefixKeyPat        = regexp.MustCompile(detectors.PrefixRegex([]string{contextKeyword}) + `\b([A-Za-z0-9]{32})\b`)
+	apiHostSuffixPat    = regexp.MustCompile(`\b([A-Za-z0-9]{32})\b(?:.|[\n\r]){0,40}?(?i:api\.mistral\.ai)\b`)
+	authAfterAPIHostPat = regexp.MustCompile(`(?i)api\.mistral\.ai(?:.|[\n\r]){0,80}?authorization\s*:\s*bearer\s+([A-Za-z0-9]{32})\b`)
 )
 
 type Scanner struct {
@@ -54,6 +55,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueMatches[match[1]] = struct{}{}
 	}
 	for _, match := range apiHostSuffixPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueMatches[match[1]] = struct{}{}
+	}
+	for _, match := range authAfterAPIHostPat.FindAllStringSubmatch(dataStr, -1) {
 		uniqueMatches[match[1]] = struct{}{}
 	}
 
