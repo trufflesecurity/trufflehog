@@ -62,6 +62,9 @@ func TestFromData(t *testing.T) {
 				if r.DetectorType != detector_typepb.DetectorType_Moonshot {
 					t.Errorf("DetectorType = %v, want %v", r.DetectorType, detector_typepb.DetectorType_Moonshot)
 				}
+				if gotKey := r.SecretParts["key"]; gotKey != string(r.Raw) {
+					t.Errorf("SecretParts[key] = %q, want %q", gotKey, r.Raw)
+				}
 				got = append(got, string(r.Raw))
 			}
 			if diff := cmp.Diff(tc.want, got); diff != "" {
@@ -75,48 +78,82 @@ func TestVerifyKey(t *testing.T) {
 	ctx := context.Background()
 	key := "sk-ms-abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKL"
 
-	makeServer := func(status int) *httptest.Server {
+	type mockResp struct {
+		status int
+		body   string
+	}
+
+	makeServer := func(resp mockResp) *httptest.Server {
 		return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if got := r.Header.Get("Authorization"); got != "Bearer "+key {
 				t.Errorf("Authorization header = %q, want %q", got, "Bearer "+key)
 			}
-			w.WriteHeader(status)
+			w.WriteHeader(resp.status)
+			if resp.body != "" {
+				_, _ = w.Write([]byte(resp.body))
+			}
 		}))
 	}
 
+	permDeniedBody := `{"error":{"message":"IP not in allowlist","type":"permission_denied_error"}}`
+
 	tests := []struct {
 		name         string
-		statuses     []int
+		resps        []mockResp
 		wantVerified bool
 		wantErr      bool
 	}{
 		{
 			name:         "200 on first region",
-			statuses:     []int{http.StatusOK, http.StatusUnauthorized},
+			resps:        []mockResp{{status: http.StatusOK}, {status: http.StatusUnauthorized}},
 			wantVerified: true,
 			wantErr:      false,
 		},
 		{
 			name:         "401 on first region, 200 on second",
-			statuses:     []int{http.StatusUnauthorized, http.StatusOK},
+			resps:        []mockResp{{status: http.StatusUnauthorized}, {status: http.StatusOK}},
 			wantVerified: true,
 			wantErr:      false,
 		},
 		{
+			name:         "403 permission_denied_error (IP-restricted key)",
+			resps:        []mockResp{{status: http.StatusForbidden, body: permDeniedBody}, {status: http.StatusUnauthorized}},
+			wantVerified: true,
+			wantErr:      false,
+		},
+		{
+			name:         "401 on first region, 403 permission_denied_error on second",
+			resps:        []mockResp{{status: http.StatusUnauthorized}, {status: http.StatusForbidden, body: permDeniedBody}},
+			wantVerified: true,
+			wantErr:      false,
+		},
+		{
+			name:         "403 with other error type is indeterminate",
+			resps:        []mockResp{{status: http.StatusForbidden, body: `{"error":{"type":"other_error"}}`}, {status: http.StatusUnauthorized}},
+			wantVerified: false,
+			wantErr:      true,
+		},
+		{
+			name:         "403 with non-JSON body is indeterminate",
+			resps:        []mockResp{{status: http.StatusForbidden, body: "<html>Forbidden</html>"}, {status: http.StatusUnauthorized}},
+			wantVerified: false,
+			wantErr:      true,
+		},
+		{
 			name:         "401 on all regions",
-			statuses:     []int{http.StatusUnauthorized, http.StatusUnauthorized},
+			resps:        []mockResp{{status: http.StatusUnauthorized}, {status: http.StatusUnauthorized}},
 			wantVerified: false,
 			wantErr:      false,
 		},
 		{
 			name:         "500 on first region, 401 on second",
-			statuses:     []int{http.StatusInternalServerError, http.StatusUnauthorized},
+			resps:        []mockResp{{status: http.StatusInternalServerError}, {status: http.StatusUnauthorized}},
 			wantVerified: false,
 			wantErr:      true,
 		},
 		{
 			name:         "500 on first region, 200 on second",
-			statuses:     []int{http.StatusInternalServerError, http.StatusOK},
+			resps:        []mockResp{{status: http.StatusInternalServerError}, {status: http.StatusOK}},
 			wantVerified: true,
 			wantErr:      false,
 		},
@@ -125,8 +162,8 @@ func TestVerifyKey(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			var urls []string
-			for _, st := range tc.statuses {
-				srv := makeServer(st)
+			for _, resp := range tc.resps {
+				srv := makeServer(resp)
 				defer srv.Close()
 				urls = append(urls, srv.URL)
 			}

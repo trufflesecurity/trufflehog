@@ -2,6 +2,7 @@ package moonshot
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -54,6 +55,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]dete
 		r := detectors.Result{
 			DetectorType: s.Type(),
 			Raw:          []byte(key),
+			SecretParts:  map[string]string{"key": key},
 		}
 		if verify {
 			client := s.client
@@ -69,8 +71,8 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]dete
 	return results, nil
 }
 
-// 200 on either region => verified. 401 on all => determinately invalid.
-// Anything else => indeterminate (error returned).
+// 200 or 403 permission_denied_error (IP-restricted live key) on either region => verified.
+// 401 on all => determinately invalid. Anything else => indeterminate (error returned).
 func verifyKey(ctx context.Context, client *http.Client, urls []string, key string) (bool, error) {
 	var lastErr error
 	allUnauthorized := true
@@ -87,12 +89,27 @@ func verifyKey(ctx context.Context, client *http.Client, urls []string, key stri
 			lastErr, allUnauthorized = err, false
 			continue
 		}
+
+		var errBody struct {
+			Error struct {
+				Type string `json:"type"`
+			} `json:"error"`
+		}
+		if res.StatusCode == http.StatusForbidden {
+			_ = json.NewDecoder(io.LimitReader(res.Body, 4096)).Decode(&errBody)
+		}
 		_, _ = io.Copy(io.Discard, res.Body)
 		_ = res.Body.Close()
 
 		switch res.StatusCode {
 		case http.StatusOK:
 			return true, nil
+		case http.StatusForbidden:
+			if errBody.Error.Type == "permission_denied_error" {
+				return true, nil
+			}
+			allUnauthorized = false
+			lastErr = fmt.Errorf("unexpected status %d from %s", res.StatusCode, url)
 		case http.StatusUnauthorized:
 			// keep trying the other region
 		default:
