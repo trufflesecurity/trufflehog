@@ -66,7 +66,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 					client = defaultClient
 				}
 
-				isVerified, verificationErr := verifyDatabricksToken(client, domain, token)
+				isVerified, verificationErr := verifyDatabricksToken(ctx, client, domain, token)
 				s1.Verified = isVerified
 				s1.SetVerificationError(verificationErr)
 			}
@@ -85,8 +85,8 @@ func (s Scanner) Description() string {
 	return "Databricks is a cloud data platform. Databricks tokens can be used to authenticate and interact with Databricks services and APIs."
 }
 
-func verifyDatabricksToken(client *http.Client, domain, token string) (bool, error) {
-	req, err := http.NewRequest(http.MethodGet, "https://"+domain+"/api/2.0/preview/scim/v2/Me", nil)
+func verifyDatabricksToken(ctx context.Context, client *http.Client, domain, token string) (bool, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+domain+"/api/2.0/preview/scim/v2/Me", nil)
 	if err != nil {
 		return false, err
 	}
