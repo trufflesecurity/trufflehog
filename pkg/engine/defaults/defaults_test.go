@@ -162,6 +162,7 @@ var excludedFromDefaultList = map[detector_typepb.DetectorType]struct{}{
 	detector_typepb.DetectorType_Baseten:                   {},
 	detector_typepb.DetectorType_GitBook:                   {},
 	detector_typepb.DetectorType_Loops:                     {},
+	detector_typepb.DetectorType_StackRadar:                {},
 	detector_typepb.DetectorType_Composio:                  {},
 
 	// Reserved / special types.
