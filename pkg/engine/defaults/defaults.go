@@ -509,6 +509,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/mongodb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/monkeylearn"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/moonclerk"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/moonshot"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/moosend"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/moralis"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/mrticktock"
@@ -1444,6 +1445,7 @@ func buildDetectorList() []detectors.Detector {
 		&mongodb.Scanner{},
 		&monkeylearn.Scanner{},
 		&moonclerk.Scanner{},
+		&moonshot.Scanner{},
 		&moosend.Scanner{},
 		&moralis.Scanner{},
 		&mrticktock.Scanner{},
