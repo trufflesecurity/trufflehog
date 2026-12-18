@@ -41,6 +41,11 @@ func TestManifest_Pattern(t *testing.T) {
 			want:  []string{},
 		},
 		{
+			name:  "invalid pattern - snake_case identifier",
+			input: `manifest_cache = "PACKAGE_MANIFEST_CACHE_DIRECTORY"`,
+			want:  []string{},
+		},
+		{
 			name:  "invalid pattern",
 			input: fmt.Sprintf("%s = '%s'", keyword, invalidPattern),
 			want:  []string{},
