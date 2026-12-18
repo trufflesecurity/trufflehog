@@ -124,6 +124,8 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		if verified {
 			r.ExtraData["access_id"] = verifiedId
 			r.ExtraData["endpoint"] = verifiedEndpoint
+			r.SecretParts["id"] = verifiedId
+			r.SecretParts["url"] = verifiedEndpoint
 		}
 		results = append(results, *r)
 	}
@@ -188,11 +190,6 @@ func createResult(accessId string, accessKey string, endpoint string, verified b
 
 	// |endpoint| and |accessId| won't be specified unless there's a confident match.
 	if accessId != "" {
-		r.SecretParts["id"] = accessId
-		if endpoint != "" {
-			r.SecretParts["url"] = endpoint
-		}
-
 		var sb strings.Builder
 		sb.WriteString(`{`)
 		sb.WriteString(`"accessId":"` + accessId + `"`)
