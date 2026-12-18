@@ -1084,5 +1084,7 @@ enum DetectorType {
   GitBook = 1080;
   Loops = 1081;
   Unkey = 1082;
-  UpstashQStash = 1085;
+  ProntunoApiKey = 1083;
+  ProntunoSmtpPassword = 1084;
+  UpstashQStash = 1087;
 }
