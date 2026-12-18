@@ -17,10 +17,16 @@ var (
 	// 6-char label, 63-char secret (75 chars total)
 	validKeyLong = "pcsk_T5Afk6_5qU9s3iLVFmaSaJtMat7gTHaT9fXa7ykiBk7iz4uUMuLGLemkdutTgwJevYhqtn"
 	// 5-char label, 63-char secret (74 chars total)
-	validKeyShort  = "pcsk_wtQV4_J9qqVGjiMW81LJ9H59iajZMWMedenyLnGVR3vbCWq6V3oaEvcQYwPFQpupFUth1"
-	invalidKeyNoID = "pcsk__5qU9s3iLVFmaSaJtMat7gTHaT9fXa7ykiBk7iz4uUMuLGLemkdutTgwJevYhqtn"
-	invalidPrefix  = "pineconeT5Afk6_5qU9s3iLVFmaSaJtMat7gTHaT9fXa7ykiBk7iz4uUMuLGLemkdutTgwJevYhqtn"
-	keyword        = "pinecone"
+	validKeyShort = "pcsk_wtQV4_J9qqVGjiMW81LJ9H59iajZMWMedenyLnGVR3vbCWq6V3oaEvcQYwPFQpupFUth1"
+	// 6-char label, 62-char secret (numerically small base58 value)
+	validKey62Secret = "pcsk_Fqtf7N_bgfdHXnr8a9egvJXKJBrwTLZh4gg1X9uHWQVxAxZm7k1RB5mZDfWN7rT9jH8hi"
+	// 4-char label, 63-char secret
+	validKey4Label = "pcsk_fp5L_XxWyBiPSHCpHX9GMfHP3TGRUgVaMKFVY754wAdL7ucnLrW4dJMtC6HA7KZh8SBJ"
+	// 5-char label, 64-char secret (one longer than base58 of 46 bytes allows)
+	invalidKey64Secret = "pcsk_3Umzn_iu6uCBzVMm8hYM2nYd42M24adLkoHcfKJQMUfSyJKh1HBoY2VxDr81Mu5sJi54hQ"
+	invalidKeyNoID     = "pcsk__5qU9s3iLVFmaSaJtMat7gTHaT9fXa7ykiBk7iz4uUMuLGLemkdutTgwJevYhqtn"
+	invalidPrefix      = "pineconeT5Afk6_5qU9s3iLVFmaSaJtMat7gTHaT9fXa7ykiBk7iz4uUMuLGLemkdutTgwJevYhqtn"
+	keyword            = "pinecone"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -63,6 +69,16 @@ func TestPinecone_Pattern(t *testing.T) {
 			want:  []string{validKeyLong, validKeyShort},
 		},
 		{
+			name:  "valid pattern - 62-char secret",
+			input: "PINECONE_API_KEY=" + validKey62Secret,
+			want:  []string{validKey62Secret},
+		},
+		{
+			name:  "valid pattern - 4-char label",
+			input: "PINECONE_API_KEY=" + validKey4Label,
+			want:  []string{validKey4Label},
+		},
+		{
 			name:  "invalid pattern - missing key_id",
 			input: invalidKeyNoID,
 			want:  []string{},
@@ -78,8 +94,13 @@ func TestPinecone_Pattern(t *testing.T) {
 			want:  []string{},
 		},
 		{
-			name:  "invalid pattern - label too short (4 chars)",
-			input: "pcsk_abcd_5qU9s3iLVFmaSaJtMat7gTHaT9fXa7ykiBk7iz4uUMuLGLemkdutTgwJevYhqtn",
+			name:  "invalid pattern - label too short (3 chars)",
+			input: "pcsk_abc_5qU9s3iLVFmaSaJtMat7gTHaT9fXa7ykiBk7iz4uUMuLGLemkdutTgwJevYhqtn",
+			want:  []string{},
+		},
+		{
+			name:  "invalid pattern - secret too long (64 chars)",
+			input: invalidKey64Secret,
 			want:  []string{},
 		},
 		{
