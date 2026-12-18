@@ -199,8 +199,12 @@ MatchLoop:
 			}
 
 			// check for exclude words
+			// The comparison is case-insensitive: the secret is already
+			// lowercased, so the exclude word must be lowercased too.
+			// Otherwise any exclude_words entry containing an uppercase
+			// letter can never match and is silently ignored.
 			for _, excludeWord := range c.GetExcludeWords() {
-				if strings.Contains(strings.ToLower(secret), excludeWord) {
+				if strings.Contains(strings.ToLower(secret), strings.ToLower(excludeWord)) {
 					continue MatchLoop
 				}
 			}
