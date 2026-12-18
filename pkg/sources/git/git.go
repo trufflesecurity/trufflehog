@@ -6,7 +6,6 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	regexp "github.com/wasilibs/go-re2"
 	"io"
 	"net/url"
 	"os"
@@ -16,6 +15,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+
+	regexp "github.com/wasilibs/go-re2"
 
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -130,9 +131,6 @@ func NewGit(config *Config) *Git {
 	parserOpts := []gitparse.Option{}
 	if config.UseCustomContentWriter {
 		parserOpts = append(parserOpts, gitparse.UseCustomContentWriter())
-	}
-	if feature.UseGitLowMemoryScan.Load() {
-		parserOpts = append(parserOpts, gitparse.UseLowMemoryScan())
 	}
 
 	return &Git{
@@ -611,7 +609,7 @@ func createClonePath(gitURL, clonePath string) (string, error) {
 		return path, nil
 	}
 
-	if err := os.MkdirAll(clonePath, 0755); err != nil {
+	if err := os.MkdirAll(clonePath, 0o755); err != nil {
 		return "", fmt.Errorf("failed to create clone path %s: %w", clonePath, err)
 	}
 
@@ -625,7 +623,7 @@ func createClonePath(gitURL, clonePath string) (string, error) {
 	}
 
 	// os.MkdirTemp creates 0700; --clone-path directories are 0755.
-	if err := os.Chmod(path, 0755); err != nil {
+	if err := os.Chmod(path, 0o755); err != nil {
 		return "", fmt.Errorf("failed to set permissions on clone path %s: %w", path, err)
 	}
 	return path, nil
@@ -783,7 +781,6 @@ func PingRepoUsingToken(ctx context.Context, token, gitUrl, user string) error {
 	gitArgs := []string{"ls-remote", lsUrl.String(), "--quiet", fakeRef}
 	cmd := exec.Command("git", gitArgs...)
 	output, err := cmd.CombinedOutput()
-
 	if err != nil {
 		// Record the ping failure with the appropriate reason and exit code
 		failureReason := ClassifyCloneError(string(output))
@@ -936,7 +933,13 @@ func (s *Git) ScanCommits(ctx context.Context, repo *git.Repository, path string
 		gitDir         = getGitDir(path)
 		depth          int64
 		lastCommitHash string
+		blobs          = newBlobReader(repoCtx, gitDir)
 	)
+	defer func() {
+		if err := blobs.close(); err != nil {
+			logger.V(2).Info("git cat-file --batch exited with error", "error", err)
+		}
+	}()
 
 	for diff := range diffChan {
 		if scanOptions.MaxDepth > 0 && depth >= scanOptions.MaxDepth {
@@ -1027,7 +1030,17 @@ func (s *Git) ScanCommits(ctx context.Context, repo *git.Repository, path string
 				SourceVerify:   s.verify,
 			}
 
-			if err := HandleBinary(repoCtx, gitDir, reporter, chunkSkel, commitHash, fileName, s.skipArchives); err != nil {
+			err := errBlobUnavailable
+			if diff.BlobHash != "" {
+				err = handleBinaryBlob(repoCtx, blobs, reporter, chunkSkel, commitHash, diff.BlobHash, fileName, s.skipArchives)
+				if errors.Is(err, errBlobUnavailable) {
+					logger.V(3).Info("reading binary file with its own git cat-file", "commit", commitHash, "path", fileName, "reason", err)
+				}
+			}
+			if errors.Is(err, errBlobUnavailable) {
+				err = HandleBinary(repoCtx, gitDir, reporter, chunkSkel, commitHash, fileName, s.skipArchives)
+			}
+			if err != nil {
 				logger.Error(
 					err,
 					"error handling binary file",
@@ -1437,52 +1450,57 @@ func normalizeConfig(ctx context.Context, scanOptions *ScanOptions, repo *git.Re
 		return nil
 	}
 
-	// Use the same Git history and object database as the parser, including shallow grafts.
-	// Keep this environment in sync with gitparse.prepGitArgs.
-	absPath, err := filepath.Abs(repoPath)
+	base, err := mergeBase(ctx, repoPath, headCommit.Hash.String(), baseCommit.Hash.String())
 	if err != nil {
-		return fmt.Errorf("unable to resolve repository path: %w", err)
+		return err
 	}
-	gitDir := filepath.Join(absPath, gitDirName)
-	isBare := isRepoBare(repoPath)
-	if isBare {
-		gitDir = absPath
-	}
-	cmd := exec.CommandContext(ctx, "git", "-C", repoPath, "merge-base", headCommit.Hash.String(), baseCommit.Hash.String())
-	// Replace the process environment so GIT_DIR or GIT_TRACE cannot redirect or pollute this lookup.
-	cmd.Env = []string{"GIT_DIR=" + gitDir}
-	if isBare {
-		for _, key := range []string{"GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"} {
-			if value := os.Getenv(key); value != "" {
-				cmd.Env = append(cmd.Env, key+"="+value)
-			}
-		}
-	}
-	out, err := cmd.Output()
-	if err != nil {
-		var exitErr *exec.ExitError
-		if errors.As(err, &exitErr) {
-			if exitErr.ExitCode() == 1 && len(exitErr.Stderr) == 0 {
-				message := "unable to resolve merge base: no merge base found"
-				shallowCmd := exec.CommandContext(ctx, "git", "-C", repoPath, "rev-parse", "--is-shallow-repository")
-				shallowCmd.Env = cmd.Env
-				if shallow, shallowErr := shallowCmd.Output(); shallowErr == nil && strings.TrimSpace(string(shallow)) == "true" {
-					message += " (repository is shallow; fetch more history)"
-				}
-				return errors.New(message)
-			}
-			return fmt.Errorf("unable to resolve merge base: %w: %s", err, strings.TrimSpace(string(exitErr.Stderr)))
-		}
-		return fmt.Errorf("unable to resolve merge base: %w", err)
-	}
-	mergeBase := strings.TrimSpace(string(out))
-	if mergeBase == "" {
-		return errors.New("unable to resolve merge base: no merge base found")
-	}
-
-	scanOptions.BaseHash = mergeBase
+	scanOptions.BaseHash = base
 
 	return nil
+}
+
+// mergeBase returns the best common ancestor of head and base. It uses the git
+// CLI with the parser's environment so it sees the same history as the scan,
+// including shallow grafts, which go-git's MergeBase does not respect.
+func mergeBase(ctx context.Context, repoPath, head, base string) (string, error) {
+	env, err := gitparse.CommandEnv(repoPath, isRepoBare(repoPath))
+	if err != nil {
+		return "", err
+	}
+	cmd := exec.CommandContext(ctx, "git", "-C", repoPath, "merge-base", head, base)
+	cmd.Env = env
+	out, err := cmd.Output()
+
+	var exitErr *exec.ExitError
+	switch {
+	case errors.As(err, &exitErr) && exitErr.ExitCode() == 1 && len(exitErr.Stderr) == 0:
+		// git merge-base exits 1 with no output when the commits share no ancestor.
+		out = nil
+	case errors.As(err, &exitErr):
+		return "", fmt.Errorf("unable to resolve merge base: %w: %s", err, strings.TrimSpace(string(exitErr.Stderr)))
+	case err != nil:
+		return "", fmt.Errorf("unable to resolve merge base: %w", err)
+	}
+
+	result := strings.TrimSpace(string(out))
+	if result != "" {
+		return result, nil
+	}
+	message := "unable to resolve merge base: no merge base found"
+	if isShallowRepo(ctx, repoPath, env) {
+		// In a shallow clone the fork point may simply be below the boundary,
+		// which otherwise reads like the histories are unrelated.
+		message += " (repository is shallow; fetch more history)"
+	}
+	return "", errors.New(message)
+}
+
+// isShallowRepo reports whether repoPath is a shallow clone. Any error counts as not shallow.
+func isShallowRepo(ctx context.Context, repoPath string, env []string) bool {
+	cmd := exec.CommandContext(ctx, "git", "-C", repoPath, "rev-parse", "--is-shallow-repository")
+	cmd.Env = env
+	out, err := cmd.Output()
+	return err == nil && strings.TrimSpace(string(out)) == "true"
 }
 
 // resolveAndSetCommit resolves a Git reference to a commit object and updates the reference if it was not a direct hash.
@@ -1693,7 +1711,7 @@ func PrepareRepo(ctx context.Context, uriString, clonePath string, trustLocalGit
 				if err != nil {
 					return path, remote, fmt.Errorf("failed to read index file: %w", err)
 				}
-				if err := os.WriteFile(clonedIndexPath, indexData, 0644); err != nil {
+				if err := os.WriteFile(clonedIndexPath, indexData, 0o644); err != nil {
 					return path, remote, fmt.Errorf("failed to write index file: %w", err)
 				}
 
@@ -1711,8 +1729,8 @@ func PrepareRepo(ctx context.Context, uriString, clonePath string, trustLocalGit
 					sourceObjectsPath = filepath.Join(filepath.Clean(commondir), "objects")
 				}
 				alternatesPath := filepath.Join(path, gitDirName, "objects", "info", "alternates")
-				if err := os.MkdirAll(filepath.Dir(alternatesPath), 0755); err == nil {
-					_ = os.WriteFile(alternatesPath, []byte(sourceObjectsPath+"\n"), 0644)
+				if err := os.MkdirAll(filepath.Dir(alternatesPath), 0o755); err == nil {
+					_ = os.WriteFile(alternatesPath, []byte(sourceObjectsPath+"\n"), 0o644)
 				}
 			}
 		}
