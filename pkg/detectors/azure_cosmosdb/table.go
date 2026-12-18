@@ -1,6 +1,7 @@
 package azure_cosmosdb
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
@@ -11,14 +12,14 @@ import (
 	"time"
 )
 
-func verifyCosmosTableDB(client *http.Client, accountUrl, key string) (bool, error) {
+func verifyCosmosTableDB(ctx context.Context, client *http.Client, accountUrl, key string) (bool, error) {
 	// decode the base64 encoded key
 	decodedKey, err := base64.StdEncoding.DecodeString(key)
 	if err != nil {
 		return false, fmt.Errorf("failed to decode key: %v", err)
 	}
 
-	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("https://%s:443/Tables", accountUrl), nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("https://%s:443/Tables", accountUrl), nil)
 	if err != nil {
 		return false, fmt.Errorf("failed to create request: %v", err)
 	}

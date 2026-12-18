@@ -110,7 +110,7 @@ func (s Scanner) verifyMatch(ctx context.Context, client *http.Client, endpoint,
 	url := fmt.Sprintf("%s%s%s", endpoint, requestPath, query)
 
 	// Prepare request
-	req, err := http.NewRequest(http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return false, fmt.Errorf("failed to create request: %w", err)
 	}
