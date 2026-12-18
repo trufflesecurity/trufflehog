@@ -32,7 +32,7 @@ func (s Scanner) Keywords() []string {
 }
 
 func (s Scanner) MaxSecretSize() int64 {
-	return int64(1000)
+	return int64(1100)
 }
 
 // FromData will find and optionally verify Paperform secrets in a given set of bytes.
