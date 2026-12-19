@@ -107,6 +107,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			if len(uniqueBaseURLMatches) > 0 {
 				// the first host named in the data is the best guess at the credential's region
 				s1.ExtraData["Base URL"] = baseURLs[0]
+				s1.SecretParts["base_url"] = baseURLs[0]
 			}
 
 			if verify {
@@ -115,6 +116,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 					s1.Verified = true
 					// add base url in extradata to know which region the credential belongs to
 					s1.ExtraData["Base URL"] = baseURL
+					s1.SecretParts["base_url"] = baseURL
 				}
 				s1.SetVerificationError(verificationErr, key)
 			}

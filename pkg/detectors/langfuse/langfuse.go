@@ -49,7 +49,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			s1 := detectors.Result{
 				DetectorType: detector_typepb.DetectorType_Langfuse,
 				Raw:          []byte(skMatch),
-				SecretParts:  map[string]string{"key": skMatch},
+				SecretParts:  map[string]string{"key": skMatch, "pkey": pkMatch},
 			}
 
 			if verify {
