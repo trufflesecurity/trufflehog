@@ -52,6 +52,9 @@ func TestPypi_FromChunk(t *testing.T) {
 				{
 					DetectorType: detector_typepb.DetectorType_PyPI,
 					Verified:     true,
+					ExtraData: map[string]string{
+						"host": "upload.pypi.org",
+					},
 				},
 			},
 			wantErr:             false,
@@ -69,6 +72,9 @@ func TestPypi_FromChunk(t *testing.T) {
 				{
 					DetectorType: detector_typepb.DetectorType_PyPI,
 					Verified:     false,
+					ExtraData: map[string]string{
+						"host": "upload.pypi.org",
+					},
 				},
 			},
 			wantErr:             false,
@@ -98,6 +104,9 @@ func TestPypi_FromChunk(t *testing.T) {
 				{
 					DetectorType: detector_typepb.DetectorType_PyPI,
 					Verified:     false,
+					ExtraData: map[string]string{
+						"host": "upload.pypi.org",
+					},
 				},
 			},
 			wantErr:             false,
@@ -115,6 +124,9 @@ func TestPypi_FromChunk(t *testing.T) {
 				{
 					DetectorType: detector_typepb.DetectorType_PyPI,
 					Verified:     false,
+					ExtraData: map[string]string{
+						"host": "upload.pypi.org",
+					},
 				},
 			},
 			wantErr:             false,
