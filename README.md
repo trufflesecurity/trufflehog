@@ -322,6 +322,14 @@ trufflehog postman --token=<postman api token> --workspace-id=<workspace id>
 trufflehog jenkins --url https://jenkins.example.com --username admin --password admin
 ```
 
+### Scan HCP Terraform (Terraform Cloud) state
+
+```bash
+trufflehog terraformcloud --token=$TFE_TOKEN --org=my-org
+```
+
+Add `--all-state-versions` to scan every past state version, not only the current one. See [the source README](pkg/sources/terraformcloud/README.md) for token scopes and Terraform Enterprise.
+
 ## 16: Scan an Elasticsearch server
 
 ### Scan a Local Cluster
@@ -446,6 +454,7 @@ TruffleHog has a sub-command for each source of data that you may want to scan:
 - gcs (Google Cloud Storage)
 - postman
 - jenkins
+- terraformcloud (HCP Terraform / Terraform Enterprise state)
 - elasticsearch
 - stdin
 - multi-scan
@@ -570,6 +579,9 @@ elasticsearch [<flags>]
 
 jenkins --url=URL [<flags>]
     Scan Jenkins
+
+terraformcloud [<flags>]
+    Scan state files in HCP Terraform (Terraform Cloud) or Terraform Enterprise
 
 huggingface [<flags>]
     Find credentials in HuggingFace datasets, models, spaces and buckets.

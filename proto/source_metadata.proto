@@ -234,6 +234,17 @@ message Jenkins {
   string timestamp = 4;
 }
 
+message TerraformCloud {
+  string organization = 1;
+  string workspace = 2;
+  string workspace_id = 3;
+  string state_version_id = 4;
+  int64 serial = 5;
+  string run_id = 6;
+  string created_at = 7;
+  string link = 8;
+}
+
 message Teams {
   string channel_id = 1;
   string channel_name = 2;
@@ -441,5 +452,6 @@ message MetaData {
     SlackContinuous slackContinuous = 35;
     JSONEnumerator jsonEnumerator = 36;
     AWSSecretsManager awsSecretsManager = 37;
+    TerraformCloud terraformCloud = 38;
   }
 }
