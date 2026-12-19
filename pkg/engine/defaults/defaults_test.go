@@ -145,6 +145,24 @@ var excludedFromDefaultList = map[detector_typepb.DetectorType]struct{}{
 	detector_typepb.DetectorType_HashiCorpVaultBatchToken:  {},
 	detector_typepb.DetectorType_HashiCorpVaultToken:       {},
 	detector_typepb.DetectorType_Duo:                       {},
+	detector_typepb.DetectorType_NewRelicLicenseKey:        {},
+	detector_typepb.DetectorType_NewRelicBrowserKey:        {},
+	detector_typepb.DetectorType_NewRelicUserKey:           {},
+	detector_typepb.DetectorType_NewRelicInsightsQueryKey:  {},
+	detector_typepb.DetectorType_NewRelicMobileAppToken:    {},
+	detector_typepb.DetectorType_SolarWindsObservability:   {},
+	detector_typepb.DetectorType_HumioAPIToken:             {},
+	detector_typepb.DetectorType_Resend:                    {},
+	detector_typepb.DetectorType_KongKonnect:               {},
+	detector_typepb.DetectorType_SonarQube:                 {},
+	detector_typepb.DetectorType_Infisical:                 {},
+	detector_typepb.DetectorType_Serval:                    {},
+	detector_typepb.DetectorType_ProntunoApiKey:            {},
+	detector_typepb.DetectorType_ProntunoSmtpPassword:      {},
+	detector_typepb.DetectorType_Baseten:                   {},
+	detector_typepb.DetectorType_GitBook:                   {},
+	detector_typepb.DetectorType_Loops:                     {},
+	detector_typepb.DetectorType_Composio:                  {},
 
 	// Reserved / special types.
 	detector_typepb.DetectorType_CustomRegex: {}, // added dynamically via engine config, not via buildDetectorList()
@@ -154,6 +172,8 @@ var excludedFromDefaultList = map[detector_typepb.DetectorType]struct{}{
 	// no longer exists or has been superseded by a different type.
 	detector_typepb.DetectorType_AirtableApiKey:      {},
 	detector_typepb.DetectorType_ApiScience:          {},
+	detector_typepb.DetectorType_AppOptics:           {},
+	detector_typepb.DetectorType_BingSubscriptionKey: {},
 	detector_typepb.DetectorType_Blablabus:           {},
 	detector_typepb.DetectorType_CoinbaseWaaS:        {},
 	detector_typepb.DetectorType_CoinMarketCap:       {},

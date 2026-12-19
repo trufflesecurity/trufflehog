@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"runtime/debug"
 
 	"github.com/gabriel-vasile/mimetype"
 	"github.com/mholt/archives"
@@ -52,6 +53,20 @@ var (
 	// allowing processing to continue.
 	ErrProcessingWarning = errors.New("error processing file")
 )
+
+// recoveredPanicError converts a value returned by recover() into an error and
+// logs it with the stack of the panicking goroutine. Recovered panics come from
+// archive and file-format libraries that hit malformed input, and the stack is
+// the only record of which frame failed. The stack holds code locations and raw
+// argument words, not file contents.
+func recoveredPanicError(ctx logContext.Context, r any, msg string) error {
+	panicErr, ok := r.(error)
+	if !ok {
+		panicErr = fmt.Errorf("panic occurred: %v", r)
+	}
+	ctx.Logger().Error(panicErr, msg, "stack", string(debug.Stack()))
+	return panicErr
+}
 
 // mimeTypeReader wraps an io.Reader with MIME type information.
 // This type is used to pass content through the processing pipeline
@@ -189,12 +204,16 @@ type DataOrErr struct {
 // FileHandler represents a handler for files.
 // It has a single method, HandleFile, which takes a context and a fileReader as input,
 // and returns a channel of byte slices and an error.
+//
+// HandleFile takes ownership of the reader: it must close it once nothing
+// reads it any more, including when it stops early because ctx is done.
+// The caller must not close it.
 type FileHandler interface {
 	HandleFile(ctx logContext.Context, reader fileReader) chan DataOrErr
 }
 
 // fileHandlingConfig encapsulates configuration settings that control the behavior of file processing.
-type fileHandlingConfig struct{ skipArchives bool }
+type fileHandlingConfig struct{ skipArchives, archiveOnlyTimeout bool }
 
 // newFileHandlingConfig creates a default fileHandlingConfig with default settings.
 // Optional functional parameters can customize the configuration.
@@ -211,6 +230,13 @@ func newFileHandlingConfig(options ...func(*fileHandlingConfig)) fileHandlingCon
 // If skip is true, the FileHandler will skip archive files.
 func WithSkipArchives(skip bool) func(*fileHandlingConfig) {
 	return func(c *fileHandlingConfig) { c.skipArchives = skip }
+}
+
+// WithArchiveOnlyTimeout applies the archive timeout only to archive input, so
+// plain input that never ends, like a piped log stream, is read until it ends.
+// Plain input is also not buffered after its type is detected.
+func WithArchiveOnlyTimeout() func(*fileHandlingConfig) {
+	return func(c *fileHandlingConfig) { c.archiveOnlyTimeout = true }
 }
 
 type handlerType string
@@ -338,7 +364,6 @@ func selectHandler(mimeT mimeType, isGenericArchive bool) FileHandler {
 // The function will return an error in the following cases:
 // - If the reader is nil
 // - If there's an error creating the file reader
-// - If there's an error closing the reader
 // - If a critical error occurs during chunk processing (context cancellation, deadline exceeded, or ErrProcessingFatal)
 // - If there's an error reporting a chunk
 //
@@ -363,16 +388,6 @@ func HandleFile(
 		}
 		return fmt.Errorf("unable to HandleFile, error creating file reader: %w", err)
 	}
-	defer func() {
-		// Ensure all data is read to prevent broken pipe.
-		if closeErr := rdr.Close(); closeErr != nil {
-			if err != nil {
-				err = errors.Join(err, closeErr)
-			} else {
-				err = fmt.Errorf("error closing reader: %w", closeErr)
-			}
-		}
-	}()
 
 	ctx = logContext.WithValues(ctx, "mime", rdr.mime.String())
 
@@ -380,13 +395,22 @@ func HandleFile(
 	config := newFileHandlingConfig(options...)
 	if config.skipArchives && rdr.isGenericArchive {
 		ctx.Logger().V(5).Info("skipping archive file", "mime", mimeT)
+		_ = rdr.Close()
 		return nil
 	}
 
-	processingCtx, cancel := logContext.WithTimeout(ctx, maxTimeout)
+	handler := selectHandler(mimeT, rdr.isGenericArchive)
+
+	processingCtx, cancel := ctx, context.CancelFunc(func() {})
+	if _, plain := handler.(*defaultHandler); plain && config.archiveOnlyTimeout {
+		rdr.DisableBuffering()
+	} else {
+		processingCtx, cancel = logContext.WithTimeout(ctx, maxTimeout)
+	}
 	defer cancel()
 
-	handler := selectHandler(mimeT, rdr.isGenericArchive)
+	// The handler owns rdr from here and closes it, so HandleFile can return
+	// early without closing a reader the handler is still reading.
 	dataOrErrChan := handler.HandleFile(processingCtx, rdr) // Delegate to the specific handler to process the file.
 
 	return handleChunksWithError(processingCtx, dataOrErrChan, chunkSkel, reporter)

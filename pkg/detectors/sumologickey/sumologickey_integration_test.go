@@ -23,9 +23,9 @@ func TestSumoLogicKey_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	id := testSecrets.MustGetField("SUMOLOGIC_ACCESSID")
-	secret := testSecrets.MustGetField("SUMOLOGIC_ACCESSKEY")
-	inactiveId := testSecrets.MustGetField("SUMOLOGIC_ACCESSKEY_INACTIVE")
+	id := testSecrets.MustGetField(t, "SUMOLOGIC_ACCESSID")
+	secret := testSecrets.MustGetField(t, "SUMOLOGIC_ACCESSKEY")
+	inactiveId := testSecrets.MustGetField(t, "SUMOLOGIC_ACCESSKEY_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -86,6 +86,9 @@ func TestSumoLogicKey_FromChunk(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := Scanner{}
+			s.UseCloudEndpoint(true)
+			s.SetCloudEndpoint(s.CloudEndpoint())
+			s.UseFoundEndpoints(true)
 			got, err := s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("SumoLogicKey.FromData() error = %v, wantErr %v", err, tt.wantErr)

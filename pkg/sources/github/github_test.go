@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -22,12 +23,15 @@ import (
 	"github.com/google/go-github/v67/github"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap/zapcore"
+	"go.uber.org/zap/zaptest/observer"
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/protobuf/types/known/anypb"
 	"gopkg.in/h2non/gock.v1"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/cache/simple"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/context"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/log/logtest"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/credentialspb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/source_metadatapb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/sourcespb"
@@ -65,7 +69,7 @@ func initTestSource(src *sourcespb.GitHub) *Source {
 	if err := s.Init(context.Background(), "test - github", 0, 1337, false, conn, 1); err != nil {
 		panic(err)
 	}
-	gock.InterceptClient(s.connector.APIClient().Client())
+	gock.InterceptClient(s.connector.APIClient(context.Background()).Client())
 	if appConnector, ok := s.connector.(*appConnector); ok {
 		gock.InterceptClient(appConnector.InstallationClient().Client())
 	}
@@ -327,7 +331,8 @@ func TestAddMembersByApp(t *testing.T) {
 				InstallationId: "1337",
 				AppId:          "4141",
 			},
-		}})
+		},
+	})
 	err := s.addMembersByApp(context.Background(), s.connector.(*appConnector), noopReporter())
 	assert.Nil(t, err)
 	assert.Equal(t, 3, len(s.memberCache))
@@ -362,6 +367,83 @@ func TestAddReposByApp(t *testing.T) {
 	assert.True(t, ok)
 	ok = s.filteredRepoCache.Exists("ssr2")
 	assert.True(t, ok)
+	assert.False(t, gock.HasUnmatchedRequest())
+	assert.True(t, gock.IsDone())
+}
+
+// TestAppConnector_EnterpriseBaseURL verifies that GitHub App authentication
+// correctly sets the BaseURL on the internal AppsTransport for token refresh.
+// This is critical for GitHub Enterprise Server and GHEC with Data Residency.
+// Without this fix, token refresh requests would go to api.github.com instead
+// of the configured enterprise endpoint.
+func TestAppConnector_EnterpriseBaseURL(t *testing.T) {
+	privateKey := createPrivateKey()
+	enterpriseEndpoint := "https://api.example.ghe.com"
+
+	connector, err := NewAppConnector(context.Background(), enterpriseEndpoint, &credentialspb.GitHubApp{
+		PrivateKey:     privateKey,
+		InstallationId: "1337",
+		AppId:          "4141",
+	}, false)
+	require.NoError(t, err)
+
+	appConn, ok := connector.(*appConnector)
+	require.True(t, ok, "connector should be an appConnector")
+
+	// Get the HTTP client's transport, which should be a ghinstallation.Transport
+	transport := appConn.APIClient(context.Background()).Client().Transport
+
+	// Use reflection to access the Transport's BaseURL field
+	transportVal := reflect.ValueOf(transport).Elem()
+	baseURLField := transportVal.FieldByName("BaseURL")
+	require.True(t, baseURLField.IsValid(), "Transport should have a BaseURL field")
+	assert.Equal(t, enterpriseEndpoint, baseURLField.String(),
+		"Transport.BaseURL should be set to enterprise endpoint")
+
+	// Use reflection to access the internal appsTransport and verify its BaseURL
+	// This is the critical check - the internal AppsTransport is used for token refresh
+	appsTransportField := transportVal.FieldByName("appsTransport")
+	require.True(t, appsTransportField.IsValid(), "Transport should have an appsTransport field")
+
+	// Access the BaseURL of the internal AppsTransport
+	appsTransportVal := appsTransportField.Elem()
+	appsBaseURLField := appsTransportVal.FieldByName("BaseURL")
+	require.True(t, appsBaseURLField.IsValid(), "AppsTransport should have a BaseURL field")
+	assert.Equal(t, enterpriseEndpoint, appsBaseURLField.String(),
+		"AppsTransport.BaseURL should be set to enterprise endpoint")
+}
+
+// TestValidate_ScanAllInstallationsWithoutDefaultInstallation covers the
+// scanAllInstallations-without-githubApp.installationId case: there is no
+// default installation token to call RateLimit with (see
+// appConnector.HasDefaultInstallation), so Validate must fall back to
+// checking App credentials via the app-level (JWT) client instead of
+// erroring against a non-existent installation ID 0.
+func TestValidate_ScanAllInstallationsWithoutDefaultInstallation(t *testing.T) {
+	defer gock.Off()
+
+	gock.New("https://api.github.com").
+		Get("/app/installations").
+		Reply(200).
+		JSON([]map[string]any{})
+	gock.New("https://api.github.com").
+		Get("^/app$").
+		Reply(200).
+		JSON(map[string]any{"id": 4141})
+
+	s := initTestSource(&sourcespb.GitHub{
+		Endpoint:             "https://api.github.com",
+		ScanAllInstallations: true,
+		Credential: &sourcespb.GitHub_GithubApp{
+			GithubApp: &credentialspb.GitHubApp{
+				PrivateKey: createPrivateKey(),
+				AppId:      "4141",
+			},
+		},
+	})
+
+	errs := s.Validate(context.Background())
+	assert.Empty(t, errs)
 	assert.False(t, gock.HasUnmatchedRequest())
 	assert.True(t, gock.IsDone())
 }
@@ -991,6 +1073,61 @@ func TestEnumerateWithAppScanAllInstallationsIncludesConfiguredInstallation(t *t
 	assert.Equal(t, int64(2448), connector.repoInstallationMap["https://github.com/other-org/repo.git"])
 	assert.True(t, s.filteredRepoCache.Exists("default-org/repo"))
 	assert.True(t, s.filteredRepoCache.Exists("other-org/repo"))
+}
+
+func TestEnumerateWithAppScanUsersListsMemberReposButNotGists(t *testing.T) {
+	privateKey := createPrivateKey()
+
+	var (
+		mu    sync.Mutex
+		paths []string
+	)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		paths = append(paths, r.URL.Path)
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+
+		switch {
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/access_tokens"):
+			_, _ = w.Write([]byte(`{"token":"token","expires_at":"2099-01-01T00:00:00Z"}`))
+		case strings.HasSuffix(r.URL.Path, "/installation/repositories"):
+			_, _ = w.Write([]byte(`{"total_count":0,"repositories":[]}`))
+		case strings.HasSuffix(r.URL.Path, "/app/installations"):
+			_, _ = w.Write([]byte(`[{"id":1337,"account":{"login":"default-org","type":"Organization"}}]`))
+		case strings.HasSuffix(r.URL.Path, "/orgs/default-org/members"):
+			_, _ = w.Write([]byte(`[{"login":"alice"}]`))
+		case strings.HasSuffix(r.URL.Path, "/users/alice/repos"):
+			_, _ = w.Write([]byte(`[]`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	s, conn := createTestSource(&sourcespb.GitHub{
+		Endpoint:  server.URL,
+		ScanUsers: true,
+		Credential: &sourcespb.GitHub_GithubApp{
+			GithubApp: &credentialspb.GitHubApp{
+				PrivateKey:     privateKey,
+				InstallationId: "1337",
+				AppId:          "4141",
+			},
+		},
+	})
+	require.NoError(t, s.Init(context.Background(), "test - github", 0, 1337, false, conn, 1))
+	require.False(t, s.ignoreGists)
+
+	err := s.enumerateWithApp(context.Background(), s.connector.(*appConnector), noopReporter())
+	require.NoError(t, err)
+
+	mu.Lock()
+	defer mu.Unlock()
+	assert.Contains(t, paths, "/api/v3/users/alice/repos")
+	for _, path := range paths {
+		assert.NotContains(t, path, "gists")
+	}
 }
 
 func TestEnumerateWithAppScanAllInstallationsMapsExplicitReposBeforeMetadataFetch(t *testing.T) {
@@ -2254,11 +2391,8 @@ func Test_ScanMultipleTargets_MultipleErrors(t *testing.T) {
 
 func TestScanAllInstallationsTargetMappingErrorIsTargetedScanError(t *testing.T) {
 	s := &Source{
-		conn: &sourcespb.GitHub{ScanAllInstallations: true},
-		connector: &appConnector{
-			clientsByInstallationID: make(map[int64]*appInstallationClients),
-			repoInstallationMap:     make(map[string]int64),
-		},
+		conn:      &sourcespb.GitHub{ScanAllInstallations: true},
+		connector: &appConnector{},
 	}
 	ctx := context.Background()
 	chunksChan := make(chan *sources.Chunk)
@@ -2736,4 +2870,315 @@ func TestSource_ExcludeArchivedForkInteraction(t *testing.T) {
 			assert.True(t, gock.IsDone())
 		})
 	}
+}
+
+func TestIsGHECloud(t *testing.T) {
+	tests := []struct {
+		name     string
+		endpoint string
+		want     bool
+	}{
+		// GHE.com endpoints — should return true
+		{"api subdomain", "https://api.company.ghe.com", true},
+		{"web subdomain", "https://company.ghe.com", true},
+		{"api subdomain trailing slash", "https://api.company.ghe.com/", true},
+		{"web subdomain trailing slash", "https://company.ghe.com/", true},
+		{"uppercase", "https://API.company.GHE.COM", true},
+		{"mixed case", "https://Api.company.Ghe.Com/", true},
+		{"deep subdomain", "https://api.team.company.ghe.com", true},
+
+		// GHES endpoints — should return false
+		{"ghes custom domain", "https://github.mycompany.com", false},
+		{"ghes with path", "https://github.mycompany.com/api/v3", false},
+		{"ghes internal", "https://github.internal.corp.com", false},
+
+		// github.com — should return false
+		{"cloud api", "https://api.github.com", false},
+		{"cloud web", "https://github.com", false},
+
+		// Edge cases — should return false
+		{"empty string", "", false},
+		{"localhost", "http://localhost:8080", false},
+		{"malicious suffix", "https://notghe.com", false},
+		{"partial match", "https://api.fakeghe.com.evil.com", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := isGHECloud(tt.endpoint)
+			if got != tt.want {
+				t.Errorf("isGHECloud(%q) = %v, want %v", tt.endpoint, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestNormalizeGHECloudAPIEndpoint(t *testing.T) {
+	tests := []struct {
+		name    string
+		input   string
+		want    string
+		wantErr bool
+	}{
+		{
+			name:  "web URL to API URL",
+			input: "https://company.ghe.com",
+			want:  "https://api.company.ghe.com/",
+		},
+		{
+			name:  "web URL with trailing slash",
+			input: "https://company.ghe.com/",
+			want:  "https://api.company.ghe.com/",
+		},
+		{
+			name:  "api URL already correct",
+			input: "https://api.company.ghe.com",
+			want:  "https://api.company.ghe.com/",
+		},
+		{
+			name:  "api URL with trailing slash",
+			input: "https://api.company.ghe.com/",
+			want:  "https://api.company.ghe.com/",
+		},
+		{
+			name:  "preserves port",
+			input: "http://company.ghe.com:8080",
+			want:  "http://api.company.ghe.com:8080/",
+		},
+		{
+			name:  "api with port",
+			input: "http://api.company.ghe.com:8080",
+			want:  "http://api.company.ghe.com:8080/",
+		},
+		{
+			name:  "strips path",
+			input: "https://company.ghe.com/some/path",
+			want:  "https://api.company.ghe.com/",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := normalizeGHECloudAPIEndpoint(tt.input)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("normalizeGHECloudAPIEndpoint(%q) error = %v, wantErr %v", tt.input, err, tt.wantErr)
+				return
+			}
+			if got != tt.want {
+				t.Errorf("normalizeGHECloudAPIEndpoint(%q) = %q, want %q", tt.input, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestCreateAPIClient_GHECloud_NoAPIV3(t *testing.T) {
+	// The most critical test: GHE.com clients must NOT have /api/v3/ in their BaseURL.
+	endpoints := []string{
+		"https://api.company.ghe.com",
+		"https://company.ghe.com",
+		"https://api.company.ghe.com/",
+		"https://company.ghe.com/",
+	}
+
+	for _, endpoint := range endpoints {
+		t.Run(endpoint, func(t *testing.T) {
+			client, err := createGHECloudClient(http.DefaultClient, endpoint)
+			if err != nil {
+				t.Fatalf("createGHECloudClient(%q) unexpected error: %v", endpoint, err)
+			}
+
+			baseURL := client.BaseURL.String()
+
+			// Must NOT contain /api/v3
+			if strings.Contains(baseURL, "/api/v3") {
+				t.Errorf("GHE.com client BaseURL must not contain /api/v3/, got: %s", baseURL)
+			}
+
+			// Must point to api.company.ghe.com
+			if client.BaseURL.Hostname() != "api.company.ghe.com" {
+				t.Errorf("expected hostname api.company.ghe.com, got: %s", client.BaseURL.Hostname())
+			}
+
+			// Must have trailing slash
+			if !strings.HasSuffix(baseURL, "/") {
+				t.Errorf("BaseURL must have trailing slash, got: %s", baseURL)
+			}
+		})
+	}
+}
+
+func TestCreateGraphqlClient_GHECloud(t *testing.T) {
+	// GHE.com GraphQL should be at /graphql, NOT /api/graphql.
+	// We can't easily inspect the URL from the githubv4.Client,
+	// so we test the URL construction logic indirectly by checking
+	// the normalized endpoint.
+	apiURL, err := normalizeGHECloudAPIEndpoint("https://company.ghe.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	graphqlURL := strings.TrimRight(apiURL, "/") + "/graphql"
+	expected := "https://api.company.ghe.com/graphql"
+
+	if graphqlURL != expected {
+		t.Errorf("GHE.com GraphQL URL = %q, want %q", graphqlURL, expected)
+	}
+}
+
+func TestCreateAPIClient_GHES_HasAPIV3(t *testing.T) {
+	// GHES clients SHOULD have /api/v3/ — make sure we didn't break that.
+	// Note: WithEnterpriseURLs returns an error for invalid URLs, but for
+	// valid ones it appends /api/v3/.
+	client, err := createAPIClient(context.Background(), http.DefaultClient, "https://github.mycompany.com")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if !strings.Contains(client.BaseURL.String(), "/api/v3") {
+		t.Errorf("GHES client BaseURL should contain /api/v3/, got: %s", client.BaseURL.String())
+	}
+}
+
+func TestCreateAPIClient_CloudGitHub(t *testing.T) {
+	// Regular github.com should use the default client (api.github.com).
+	client, err := createAPIClient(context.Background(), http.DefaultClient, cloudV3Endpoint)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if client.BaseURL.String() != "https://api.github.com/" {
+		t.Errorf("expected https://api.github.com/, got: %s", client.BaseURL.String())
+	}
+}
+
+func TestEnumerateWithToken_DebugLogging(t *testing.T) {
+	const testToken = "ghp_TESTTOKENdonotlog1234567890abcdef"
+
+	// mock one page of repos: one to scan, plus one of each kind we skip
+	mockAPI := func() {
+		gock.New("https://api.github.com").
+			Get("/user").
+			Reply(200).
+			JSON(map[string]string{"login": "test-user"})
+
+		gock.New("https://api.github.com").
+			Get("/user/repos").
+			Reply(200).
+			JSON([]map[string]any{
+				{"full_name": "test-user/kept-repo", "clone_url": "https://github.com/test-user/kept-repo.git"},
+				{"full_name": "test-user/forked-repo", "clone_url": "https://github.com/test-user/forked-repo.git", "fork": true},
+				{"full_name": "test-user/archived-repo", "clone_url": "https://github.com/test-user/archived-repo.git", "archived": true},
+				{"full_name": "test-user/ignored-repo", "clone_url": "https://github.com/test-user/ignored-repo.git"},
+			})
+
+		gock.New("https://api.github.com").
+			Get("/user/orgs").
+			Reply(200).
+			JSON(`[]`)
+
+		gock.New("https://api.github.com").
+			Get("/users/test-user/gists").
+			Reply(200).
+			JSON(`[]`)
+	}
+
+	// init the source and list the repos
+	runEnumerate := func(t *testing.T, debug bool) []observer.LoggedEntry {
+		defer gock.Off()
+		mockAPI()
+
+		ctx, logs := logtest.SourceContext(debug)
+		s, conn := createTestSource(&sourcespb.GitHub{
+			Endpoint:        "https://api.github.com",
+			Credential:      &sourcespb.GitHub_Token{Token: testToken},
+			ExcludeArchived: true,
+			IgnoreRepos:     []string{"test-user/ignored-repo"},
+		})
+		assert.NoError(t, s.Init(ctx, "test - github", 1, 1337, false, conn, 1))
+		if debug {
+			logtest.CheckInitLine(t, logs.All())
+		}
+		gock.InterceptClient(s.connector.APIClient(ctx).Client())
+
+		assert.NoError(t, s.enumerateWithToken(ctx, false, noopReporter()))
+		assert.True(t, gock.IsDone())
+		return logs.All()
+	}
+
+	t.Run("debug on", func(t *testing.T) {
+		logtest.CheckSourceLines(t, runEnumerate(t, true), testToken)
+	})
+
+	t.Run("debug off", func(t *testing.T) {
+		logtest.CheckNoDebugLines(t, runEnumerate(t, false))
+	})
+}
+
+func TestScan_LogsResumeAndCancelSkips(t *testing.T) {
+	const testToken = "ghp_TESTTOKENinrepourl1234567890"
+
+	s := initTestSource(&sourcespb.GitHub{
+		Endpoint:   "https://api.github.com",
+		Credential: &sourcespb.GitHub_Token{Token: "token"},
+	})
+	s.repos = []string{
+		"https://github.com/org/a.git",
+		"https://github.com/org/b.git",
+		// a repo from the config with a token in it, which must never be logged
+		"https://user:" + testToken + "@github.com/org/c.git",
+	}
+	// pretend an earlier run stopped while scanning b, so a is already done
+	s.SetProgressComplete(0, 3, "", sources.EncodeResumeInfo([]string{"https://github.com/org/b.git"}))
+
+	// cancel before the scan starts, so no repo is cloned and each one is
+	// skipped with a log line instead
+	debugCtx, logs := logtest.SourceContext(true)
+	ctx, cancel := context.WithCancel(debugCtx)
+	cancel()
+
+	assert.NoError(t, s.scan(ctx, &collectingReporter{}))
+
+	resumeLines := logs.FilterMessage("resuming scan; skipping repos already scanned").All()
+	if assert.Len(t, resumeLines, 1) {
+		assert.Equal(t, int64(1), resumeLines[0].ContextMap()["skipped"])
+		assert.Equal(t, int64(2), resumeLines[0].ContextMap()["remaining"])
+	}
+
+	logtest.CheckSourceLines(t, logs.All(), testToken)
+}
+
+func TestInit_InvalidRepoErrorDoesNotLogToken(t *testing.T) {
+	const testToken = "ghp_TESTTOKENinvalidrepo1234567890"
+
+	// a repo from the config with a token in it and no repo name, so it fails
+	// to normalize and the error repeats the URL
+	s, conn := createTestSource(&sourcespb.GitHub{
+		Endpoint:     "https://api.github.com",
+		Credential:   &sourcespb.GitHub_Token{Token: "token"},
+		Repositories: []string{"https://" + testToken + "@github.com/org"},
+	})
+
+	ctx, logs := logtest.SourceContext(true)
+	assert.NoError(t, s.Init(ctx, "test - github", 0, 1337, false, conn, 1))
+
+	logtest.CheckInitLine(t, logs.All())
+	logtest.CheckSourceLines(t, logs.All(), testToken)
+}
+
+func TestAddReposForMembers_StopsOnCancel(t *testing.T) {
+	s := initTestSource(&sourcespb.GitHub{
+		Endpoint:   "https://api.github.com",
+		Credential: &sourcespb.GitHub_Token{Token: "token"},
+	})
+	s.memberCache = map[string]struct{}{"member1": {}, "member2": {}}
+
+	// cancel before the loop starts, so no member is fetched and no error is logged
+	debugCtx, logs := logtest.SourceContext(true)
+	ctx, cancel := context.WithCancel(debugCtx)
+	cancel()
+
+	s.addReposForMembers(ctx, noopReporter())
+
+	assert.Zero(t, logs.FilterLevelExact(zapcore.ErrorLevel).Len())
+	logtest.CheckSourceLines(t, logs.All())
 }

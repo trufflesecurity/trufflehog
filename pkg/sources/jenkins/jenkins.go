@@ -1,6 +1,7 @@
 package jenkins
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -46,8 +47,12 @@ type header struct {
 	value string
 }
 
-// Ensure the Source satisfies the interface at compile time
-var _ sources.Source = (*Source)(nil)
+// Ensure the Source satisfies the interfaces at compile time.
+var (
+	_ sources.Source                 = (*Source)(nil)
+	_ sources.SourceUnitEnumChunker  = (*Source)(nil)
+	_ sources.SourceUnitUnmarshaller = (*Source)(nil)
+)
 
 // Type returns the type of source.
 // It is used for matching source types in configuration and job input.
@@ -86,7 +91,6 @@ func (s *Source) Init(aCtx context.Context, name string, jobId sources.JobID, so
 
 	const retryDelay = time.Second * 30
 	opts = append(opts,
-		roundtripper.WithLogger(aCtx.Logger()),
 		roundtripper.WithLogging(),
 		roundtripper.WithRetryable(
 			roundtripper.WithShouldRetry5XXDuration(retryDelay),
@@ -127,21 +131,29 @@ func (s *Source) Init(aCtx context.Context, name string, jobId sources.JobID, so
 		return errors.Errorf("unknown or unspecified authentication method provided for Jenkins source %q (unauthenticated scans must be explicitly configured)", name)
 	}
 
+	if unparsedURL == "" {
+		return errors.New("Jenkins source requires an endpoint URL")
+	}
 	s.url, err = url.Parse(unparsedURL)
-	if err != nil || unparsedURL == "" {
-		return errors.WrapPrefix(err, fmt.Sprintf("Invalid endpoint URL given for Jenkins source: %s", unparsedURL), 0)
+	if err != nil {
+		// A *url.Error repeats the raw URL, which can hold a password, so keep only the cause.
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			err = urlErr.Err
+		}
+		return errors.WrapPrefix(err, "Invalid endpoint URL given for Jenkins source", 0)
 	}
 
 	aCtx.Logger().V(1).Info("initialized Jenkins source",
 		"auth_method", authMethod,
-		"url_raw", unparsedURL,
-		"url_parsed", s.url.String())
+		"endpoint", s.url.Redacted(),
+		"insecure_skip_verify_tls", conn.GetInsecureSkipVerifyTls())
 
 	return nil
 }
 
-func (s *Source) NewRequest(method, url string, body io.Reader) (*http.Request, error) {
-	request, err := http.NewRequest(method, url, body)
+func (s *Source) NewRequest(ctx context.Context, method, url string, body io.Reader) (*http.Request, error) {
+	request, err := http.NewRequestWithContext(ctx, method, url, body)
 	if err != nil {
 		return nil, err
 	}
@@ -193,42 +205,91 @@ func (s *Source) GetJenkinsJobs(ctx context.Context) (JenkinsJobResponse, error)
 }
 
 func (s *Source) RecursivelyGetJenkinsObjectsForPath(ctx context.Context, absolutePath string) (JenkinsJobResponse, error) {
-	ctx.Logger().V(3).Info("getting objects",
-		"path", absolutePath)
+	collector := new(jobCollector)
+	err := s.walkJobs(ctx, absolutePath, collector)
+	return JenkinsJobResponse{Jobs: collector.jobs}, err
+}
 
-	jobs := JenkinsJobResponse{}
+// jobCollector is the UnitReporter the non-unit path uses to gather the walk's
+// jobs into a slice. UnitErr returns the error it is given, which aborts the
+// walk, preserving the fail-fast behavior callers of GetJenkinsJobs have always
+// had.
+type jobCollector struct {
+	jobs []JenkinsJob
+}
+
+var _ sources.UnitReporter = (*jobCollector)(nil)
+
+func (c *jobCollector) UnitOk(_ context.Context, unit sources.SourceUnit) error {
+	job, ok := unit.(JenkinsJob)
+	if !ok {
+		return fmt.Errorf("expected JenkinsJob, got %T", unit)
+	}
+	c.jobs = append(c.jobs, job)
+	return nil
+}
+
+func (c *jobCollector) UnitErr(_ context.Context, err error) error { return err }
+
+// walkJobs traverses the Jenkins object tree beneath absolutePath, reporting
+// every scannable job it finds to the UnitReporter. Recursion continues unless
+// the reporter returns an error, which aborts the walk and is returned to the
+// caller.
+func (s *Source) walkJobs(ctx context.Context, absolutePath string, reporter sources.UnitReporter) error {
 	objects, err := s.GetJenkinsObjectsForPath(ctx, absolutePath)
 	if err != nil {
-		return jobs, err
+		return reporter.UnitErr(ctx, errors.WrapPrefix(err, fmt.Sprintf("failed to get Jenkins objects for path %q", absolutePath), 0))
 	}
 	ctx.Logger().V(3).Info("got objects",
 		"path", absolutePath,
 		"count", len(objects.Jobs))
 
 	for _, job := range objects.Jobs {
-		ctx.Logger().V(3).Info("processing object",
+		if common.IsDone(ctx) {
+			return ctx.Err()
+		}
+
+		ctx := context.WithValues(ctx,
 			"object_name", job.Name,
 			"object_class", job.Class,
 			"object_url", job.Url)
+		ctx.Logger().V(3).Info("processing object")
 
 		if job.Class == "com.cloudbees.hudson.plugins.folder.Folder" {
 			u, err := url.Parse(job.Url)
 			if err != nil {
-				return jobs, err
+				if err := reporter.UnitErr(ctx, fmt.Errorf("failed to parse folder URL %q: %w", job.Url, err)); err != nil {
+					return err
+				}
+				continue
 			}
-			objects, err := s.RecursivelyGetJenkinsObjectsForPath(ctx, u.Path)
-			if err != nil {
-				return jobs, err
+			if err := s.walkJobs(ctx, u.Path, reporter); err != nil {
+				return err
 			}
-			jobs.Jobs = append(jobs.Jobs, objects.Jobs...)
-		} else {
-			if job.Class == "hudson.model.FreeStyleProject" ||
-				job.Class == "org.jenkinsci.plugins.workflow.job.WorkflowJob" {
-				jobs.Jobs = append(jobs.Jobs, job)
-			}
+			continue
+		}
+
+		if job.Class != "hudson.model.FreeStyleProject" &&
+			job.Class != "org.jenkinsci.plugins.workflow.job.WorkflowJob" {
+			ctx.Logger().V(4).Info("Skipping object", "reason", "unsupported class")
+			continue
+		}
+
+		parsedUrl, err := url.Parse(job.Url)
+		if err != nil {
+			// Skipped rather than reported, so that Enumerate and the walk
+			// Chunks uses agree on the set of jobs. Chunks skips a job it
+			// cannot parse a URL for too.
+			ctx.Logger().Error(err, "failed to parse job URL; skipping job")
+			continue
+		}
+		job.Path = strings.TrimSuffix(parsedUrl.Path, "/")
+
+		if err := reporter.UnitOk(ctx, job); err != nil {
+			return err
 		}
 	}
-	return jobs, nil
+	return nil
 }
 
 func (s *Source) GetJenkinsObjectsForPath(ctx context.Context, absolutePath string) (JenkinsJobResponse, error) {
@@ -240,8 +301,9 @@ func (s *Source) GetJenkinsObjectsForPath(ctx context.Context, absolutePath stri
 		params.Set("tree", fmt.Sprintf("jobs[name,url]{%d,%d}", i, i+100))
 		baseUrl.RawQuery = params.Encode()
 
-		ctx.Logger().V(4).Info("executing query", "query_url", baseUrl.String())
-		req, err := s.NewRequest(http.MethodGet, baseUrl.String(), nil)
+		// The endpoint URL can hold a password, so log the redacted form.
+		ctx.Logger().V(4).Info("executing query", "query_url", baseUrl.Redacted())
+		req, err := s.NewRequest(ctx, http.MethodGet, baseUrl.String(), nil)
 		if err != nil {
 			return res, errors.WrapPrefix(err, "Failed to create new request to get jenkins jobs", 0)
 		}
@@ -278,8 +340,6 @@ func (s *Source) GetJenkinsBuilds(ctx context.Context, jobAbsolutePath string) (
 	ctx = context.WithValues(ctx,
 		"job_path", jobAbsolutePath)
 
-	ctx.Logger().V(2).Info("getting builds")
-
 	builds := JenkinsBuildResponse{}
 	buildsUrl := *s.url
 	for i := 0; true; i += 100 {
@@ -287,12 +347,13 @@ func (s *Source) GetJenkinsBuilds(ctx context.Context, jobAbsolutePath string) (
 		params := url.Values{}
 		params.Set("tree", fmt.Sprintf("builds[number,url]{%d,%d}", i, i+100))
 		buildsUrl.RawQuery = params.Encode()
-		req, err := s.NewRequest(http.MethodGet, buildsUrl.String(), nil)
+		req, err := s.NewRequest(ctx, http.MethodGet, buildsUrl.String(), nil)
 		if err != nil {
 			return builds, errors.WrapPrefix(err, "Failed to create new request to get jenkins builds", 0)
 		}
 
-		ctx.Logger().V(4).Info("executing query", "query_url", req.URL.String())
+		// The endpoint URL can hold a password, so log the redacted form.
+		ctx.Logger().V(4).Info("executing query", "query_url", req.URL.Redacted())
 		resp, err := s.client.Do(req)
 		if err != nil {
 			return builds, errors.WrapPrefix(err, "Failed to do get jenkins builds request", 0)
@@ -329,46 +390,20 @@ func (s *Source) Chunks(ctx context.Context, chunksChan chan *sources.Chunk, _ .
 	}
 	ctx.Logger().V(1).Info("got jobs", "count", len(jobs.Jobs))
 
+	reporter := sources.ChanReporter{Ch: chunksChan}
 	for i, project := range jobs.Jobs {
 		if common.IsDone(ctx) {
 			return nil
 		}
 
-		ctx := context.WithValues(ctx,
-			"job_name", project.Name,
-			"job_class", project.Class,
-			"job_url", project.Url)
-
 		s.SetProgressComplete(i, len(jobs.Jobs), fmt.Sprintf("Project: %s", project.Name), "")
 
-		parsedUrl, err := url.Parse(project.Url)
-		if err != nil {
-			ctx.Logger().Error(err, "failed to parse job URL; skipping job")
-			continue
-		}
-		projectURL := *s.url
-		projectURL.Path = parsedUrl.Path
-
-		builds, err := s.GetJenkinsBuilds(ctx, projectURL.Path)
-		if err != nil {
-			ctx.Logger().Error(err, "failed to get builds; skipping job")
-			continue
-		}
-		ctx.Logger().V(2).Info("got builds",
-			"count", len(builds.Builds))
-
-		for _, build := range builds.Builds {
+		if err := s.scanJob(ctx, project, reporter); err != nil {
+			// Cancellation ends the scan quietly, as it always has here.
 			if common.IsDone(ctx) {
 				return nil
 			}
-
-			ctx := context.WithValues(ctx,
-				"build_number", build.Number,
-				"build_url", build.Url)
-
-			if err := s.chunkBuild(ctx, build, project.Name, chunksChan); err != nil {
-				ctx.Logger().Error(err, "error scanning build log")
-			}
+			return err
 		}
 	}
 
@@ -376,15 +411,67 @@ func (s *Source) Chunks(ctx context.Context, chunksChan chan *sources.Chunk, _ .
 	return nil
 }
 
-// chunkBuild takes build information and sends it to the chunksChan.
-// It also logs all errors that occur and does not return them, as the parent context expects to continue running.
+// scanJob scans the build logs of a single job. A failure to list the job's
+// builds or to fetch one build's log is sent to the reporter and the scan of
+// the job carries on where it can. It returns an error only when the context
+// is cancelled or the reporter returns one.
+func (s *Source) scanJob(ctx context.Context, job JenkinsJob, reporter sources.ChunkReporter) error {
+	ctx = context.WithValues(ctx,
+		"job_name", job.Name,
+		"job_class", job.Class,
+		"job_url", job.Url)
+
+	// Path is derived from the job URL by the walk, or is the unit ID.
+	builds, err := s.GetJenkinsBuilds(ctx, job.Path)
+	if err != nil {
+		// A request cut short by cancellation is not a fault of the job.
+		if common.IsDone(ctx) {
+			return ctx.Err()
+		}
+		return reporter.ChunkErr(ctx, fmt.Errorf("failed to get builds for job %q: %w", job.Path, err))
+	}
+	ctx.Logger().V(2).Info("got builds",
+		"count", len(builds.Builds))
+
+	// A unit rebuilt from its ID alone carries no name, so fall back to the
+	// name derived from its path.
+	projectName := job.Name
+	if projectName == "" {
+		projectName = job.Display()
+	}
+
+	for _, build := range builds.Builds {
+		if common.IsDone(ctx) {
+			return ctx.Err()
+		}
+
+		ctx := context.WithValues(ctx,
+			"build_number", build.Number,
+			"build_url", build.Url)
+
+		if err := s.chunkBuild(ctx, build, projectName, reporter); err != nil {
+			// A log fetch cut short by cancellation is not a fault of the job.
+			if common.IsDone(ctx) {
+				return ctx.Err()
+			}
+			if err := reporter.ChunkErr(ctx, fmt.Errorf("failed to scan build %d of job %q: %w", build.Number, job.Path, err)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// chunkBuild fetches a build's console log and sends its chunks to the
+// reporter. Errors fetching the log are returned so the caller can attribute
+// them to the job being scanned.
 func (s *Source) chunkBuild(
 	ctx context.Context,
 	build JenkinsBuild,
 	projectName string,
-	chunksChan chan *sources.Chunk,
+	reporter sources.ChunkReporter,
 ) error {
-	ctx.Logger().V(2).Info("chunking build")
+	ctx.Logger().V(3).Info("chunking build")
 
 	parsedUrl, err := url.Parse(build.Url)
 	if err != nil {
@@ -393,23 +480,23 @@ func (s *Source) chunkBuild(
 	buildLogURL := *s.url
 	buildLogURL.Path = path.Join(parsedUrl.Path, "consoleText")
 	ctx = context.WithValues(ctx,
-		"build_log_url", buildLogURL.String())
+		"build_log_url", buildLogURL.Redacted())
 
-	req, err := s.NewRequest(http.MethodGet, buildLogURL.String(), nil)
+	req, err := s.NewRequest(ctx, http.MethodGet, buildLogURL.String(), nil)
 	if err != nil {
-		return fmt.Errorf("failed to create HTTP request to %q: %w", buildLogURL.String(), err)
+		return fmt.Errorf("failed to create HTTP request to %q: %w", buildLogURL.Redacted(), err)
 	}
 
 	resp, err := s.client.Do(req)
 	if err != nil {
-		return fmt.Errorf("could not retrieve build log from %q: %w", buildLogURL.String(), err)
+		return fmt.Errorf("could not retrieve build log from %q: %w", buildLogURL.Redacted(), err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode >= 400 {
 		return fmt.Errorf("got unexpected HTTP status code %v when trying to retrieve build log from %q",
 			resp.StatusCode,
-			buildLogURL.String())
+			buildLogURL.Redacted())
 	}
 
 	chunkSkel := &sources.Chunk{
@@ -429,16 +516,60 @@ func (s *Source) chunkBuild(
 		SourceVerify: s.verify,
 	}
 
-	ctx.Logger().V(4).Info("scanning build log")
-	return handlers.HandleFile(ctx, resp.Body, chunkSkel, sources.ChanReporter{Ch: chunksChan})
+	return handlers.HandleFile(ctx, resp.Body, chunkSkel, reporter)
+}
+
+// Enumerate implements the SourceUnitEnumerator interface. It reports one unit
+// per Jenkins job, walking folders recursively. A folder that cannot be listed
+// is reported to the UnitReporter and the rest of the walk continues.
+func (s *Source) Enumerate(ctx context.Context, reporter sources.UnitReporter) error {
+	baseUrl := *s.url
+	return s.walkJobs(ctx, baseUrl.Path, reporter)
+}
+
+// ChunkUnit implements the SourceUnitChunker interface. It scans the build logs
+// of a single job, reporting any failure against that job's unit so the rest
+// of the scan carries on.
+func (s *Source) ChunkUnit(ctx context.Context, unit sources.SourceUnit, reporter sources.ChunkReporter) error {
+	job, ok := unit.(JenkinsJob)
+	if !ok {
+		return fmt.Errorf("unsupported unit type: %T", unit)
+	}
+	return s.scanJob(ctx, job, reporter)
+}
+
+// UnmarshalSourceUnit implements the SourceUnitUnmarshaller interface. It
+// accepts three shapes: the persisted envelope carrying unit_data (round-trips
+// the unit exactly), the envelope without unit_data (rebuilt from id), and a
+// bare JenkinsJob.
+func (s *Source) UnmarshalSourceUnit(data []byte) (sources.SourceUnit, error) {
+	var envelope unitEnvelope
+	if err := json.Unmarshal(data, &envelope); err == nil && envelope.Kind == string(SourceUnitKindJob) {
+		if envelope.UnitData != "" {
+			if decoded, err := base64.StdEncoding.DecodeString(envelope.UnitData); err == nil {
+				var unit JenkinsJob
+				if json.Unmarshal(decoded, &unit) == nil && unit.Path != "" {
+					return unit, nil
+				}
+			}
+		}
+		if envelope.ID != "" {
+			return JenkinsJob{Path: envelope.ID}, nil
+		}
+	}
+
+	var unit JenkinsJob
+	if err := json.Unmarshal(data, &unit); err != nil {
+		return nil, err
+	}
+	if unit.Path == "" {
+		return nil, errors.New("not a Jenkins job unit")
+	}
+	return unit, nil
 }
 
 type JenkinsJobResponse struct {
-	Jobs []struct {
-		Class string `json:"_class"`
-		Name  string `json:"name"`
-		Url   string `json:"url"`
-	} `json:"jobs"`
+	Jobs []JenkinsJob `json:"jobs"`
 }
 
 type JenkinsBuildResponse struct {

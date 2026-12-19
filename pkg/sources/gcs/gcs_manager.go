@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"runtime"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -21,7 +23,6 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/context"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/sources"
 	"golang.org/x/oauth2/google"
 )
 
@@ -31,6 +32,9 @@ const (
 )
 
 var defaultConcurrency = runtime.NumCPU()
+
+// errObjectSkipped means the object was skipped on purpose, not that reading it failed.
+var errObjectSkipped = errors.New("object skipped")
 
 // bucketManager is a simplified *storage.Client wrapper.
 // It provides only a subset of methods that are needed by the gcsManager.
@@ -144,7 +148,7 @@ func withAPIKey(ctx context.Context, apiKey string) gcsManagerOption {
 
 // withJSONServiceAccount uses the provided JSON service account when creating a new GCS client.
 func withJSONServiceAccount(ctx context.Context, jsonServiceAccount []byte) gcsManagerOption {
-	creds, err := google.CredentialsFromJSON(ctx, jsonServiceAccount, storage.ScopeReadOnly)
+	creds, err := google.CredentialsFromJSONWithType(ctx, jsonServiceAccount, google.ServiceAccount, storage.ScopeReadOnly)
 	if err != nil {
 		return func(m *gcsManager) error {
 			return fmt.Errorf("failed to load credentials: %w", err)
@@ -177,8 +181,8 @@ func withDefaultADC(ctx context.Context) gcsManagerOption {
 
 // withoutAuthentication uses an unauthenticated client when creating a new GCS client.
 // This can ONLY be used for public buckets.
-func withoutAuthentication() gcsManagerOption {
-	client, err := storage.NewClient(aCtx.Background(), option.WithoutAuthentication(), option.WithScopes(storage.ScopeReadOnly))
+func withoutAuthentication(ctx context.Context) gcsManagerOption {
+	client, err := storage.NewClient(ctx, option.WithoutAuthentication(), option.WithScopes(storage.ScopeReadOnly))
 	return func(m *gcsManager) error {
 		if err != nil {
 			return err
@@ -328,7 +332,7 @@ func withBucketOffsets(offsets map[string]offsetInfo) gcsManagerOption {
 	}
 }
 
-func newGCSManager(projectID string, opts ...gcsManagerOption) (*gcsManager, error) {
+func newGCSManager(ctx context.Context, projectID string, opts ...gcsManagerOption) (*gcsManager, error) {
 	// Default values for the manager.
 	gcs := &gcsManager{
 		projectID:     projectID,
@@ -350,7 +354,7 @@ func newGCSManager(projectID string, opts ...gcsManagerOption) (*gcsManager, err
 	// If no client was provided, use the default application credentials.
 	// A client is required to perform any operations.
 	if gcs.client == nil {
-		c, err := defaultADC(context.Background())
+		c, err := defaultADC(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -395,40 +399,43 @@ func (g *gcsManager) Attributes(ctx context.Context) (*attributes, error) {
 }
 
 func (g *gcsManager) enumerate(ctx context.Context, bkts []bucket) (*attributes, error) {
-	logger := ctx.Logger().WithValues("phase", "enumeration")
+	ctx = context.WithValues(ctx, "phase", "enumeration")
 
-	logger.V(5).Info("enumerating buckets", "numBuckets", len(bkts))
+	ctx.Logger().V(1).Info("Enumerating buckets", "buckets", len(bkts))
 	stats := newStats(len(bkts))
 
 	defer func(start time.Time) {
-		logger.V(5).Info("finished enumerating buckets", "duration-seconds", fmt.Sprintf("%.1f", time.Since(start).Seconds()), "num-buckets", len(bkts), "num-objects", stats.numObjects)
+		ctx.Logger().V(1).Info("Finished enumerating buckets", "buckets", len(bkts), "objects", stats.numObjects, "duration", time.Since(start))
 	}(time.Now())
 
 	for _, bkt := range bkts {
 		g.workerPool.Go(func() error {
+			bktCtx := context.WithValues(ctx, "bucket", bkt.name)
 			// List all the objects in the bucket and calculate attributes.
-			g.setupBktHandle(&bkt)
+			g.setupBktHandle(bktCtx, &bkt)
 
 			q, err := setObjectQuery(&bkt)
 			if err != nil {
-				logger.Error(err, "failed to set object query", "bucket", bkt.name)
+				bktCtx.Logger().Error(err, "failed to set object query")
 				return nil
 			}
 
 			var count uint64
-			objs := bkt.Objects(ctx, q)
+			objs := bkt.Objects(bktCtx, q)
 			for {
 				obj, err := objs.Next()
 				if errors.Is(err, iterator.Done) {
-					logger.V(5).Info("finished listing objects in bucket")
+					bktCtx.Logger().V(2).Info("Enumerated bucket", "objects", count)
 					break
 				}
 				if err != nil {
-					logger.V(1).Info("failed to list objects", "bucket", bkt.name, "error", err)
+					if bktCtx.Err() == nil {
+						bktCtx.Logger().Error(err, "Failed to list objects in bucket")
+					}
 					return nil
 				}
 				if obj == nil {
-					logger.V(5).Info("object is nil")
+					bktCtx.Logger().V(5).Info("object is nil")
 					continue
 				}
 
@@ -470,34 +477,41 @@ func (g *gcsManager) ListObjects(ctx context.Context) (chan io.Reader, error) {
 	}
 
 	go func() {
-		gcsErrs := sources.NewScanErrors()
 		for _, bucket := range g.buckets {
 			g.numBuckets++
 			g.workerPool.Go(func() error {
-				objCh, errCh := g.listBucketObjects(ctx, &bucket)
-				for {
-					select {
-					case obj, ok := <-objCh:
-						if !ok {
-							return nil
-						}
-						ch <- obj
-					case err := <-errCh:
-						gcsErrs.Add(err)
-						return nil
-					}
+				for obj := range g.listBucketObjects(ctx, &bucket) {
+					ch <- obj
 				}
+				return nil
 			})
 		}
 
 		_ = g.workerPool.Wait()
-		if gcsErrs.Count() > 0 {
-			ctx.Logger().V(2).Info("encountered gcsErrs while scanning GCS buckets", "error-count", gcsErrs.Count(), "gcsErrs", gcsErrs.String())
-		}
 		close(ch)
 	}()
 
 	return ch, nil
+}
+
+// ListBuckets returns the sorted names of the buckets ListObjects would scan.
+func (g *gcsManager) ListBuckets(ctx context.Context) ([]string, error) {
+	listed, err := g.listBuckets(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list buckets: %w", err)
+	}
+
+	// listBuckets leaves out buckets already in g.buckets, but ListObjects
+	// scans those too.
+	names := make([]string, 0, len(g.buckets)+len(listed))
+	for name := range g.buckets {
+		names = append(names, name)
+	}
+	for _, b := range listed {
+		names = append(names, b.name)
+	}
+	slices.Sort(names)
+	return slices.Compact(names), nil
 }
 
 func (g *gcsManager) listBuckets(ctx context.Context) ([]bucket, error) {
@@ -506,6 +520,7 @@ func (g *gcsManager) listBuckets(ctx context.Context) ([]bucket, error) {
 		for name := range g.includeBuckets {
 			buckets = append(buckets, bucket{name: name})
 		}
+		ctx.Logger().V(1).Info("Using configured buckets, listing needs auth", "buckets", len(buckets))
 		return buckets, nil
 	}
 
@@ -513,7 +528,7 @@ func (g *gcsManager) listBuckets(ctx context.Context) ([]bucket, error) {
 	for {
 		bkt, err := bkts.Next()
 		if errors.Is(err, iterator.Done) {
-			ctx.Logger().V(5).Info("finished listing buckets", "num_buckets", len(buckets))
+			ctx.Logger().V(1).Info("Listed buckets", "buckets", len(buckets))
 			break
 		}
 		if err != nil {
@@ -523,9 +538,11 @@ func (g *gcsManager) listBuckets(ctx context.Context) ([]bucket, error) {
 		// If the bucket is already in the map, skip it, it's already accounted for.
 		// This is used to resume listing objects for a bucket.
 		if _, ok := g.buckets[bkt.Name]; ok {
+			ctx.Logger().V(4).Info("Skipping bucket", "bucket", bkt.Name, "reason", "already queued from saved progress")
 			continue
 		}
 		if !g.shouldIncludeBucket(ctx, bkt.Name) || g.shouldExcludeBucket(ctx, bkt.Name) {
+			ctx.Logger().V(4).Info("Skipping bucket", "bucket", bkt.Name, "reason", "matches filter")
 			continue
 		}
 		buckets = append(buckets, bucket{name: bkt.Name})
@@ -534,29 +551,42 @@ func (g *gcsManager) listBuckets(ctx context.Context) ([]bucket, error) {
 	return buckets, nil
 }
 
-func (g *gcsManager) listBucketObjects(ctx context.Context, bkt *bucket) (chan io.Reader, chan error) {
+// listBucketObjects streams the bucket's objects. A listing error is logged here,
+// before the channel closes, so the caller can't miss it.
+func (g *gcsManager) listBucketObjects(ctx context.Context, bkt *bucket) chan io.Reader {
 	ch := make(chan io.Reader, 100)
-	errCh := make(chan error, 1)
 
 	go func() {
 		defer close(ch)
 
-		logger := ctx.Logger().WithValues("bucket", bkt.name)
-		logger.V(5).Info("listing object(s) in bucket")
+		ctx := context.WithValues(ctx, "bucket", bkt.name)
+		ctx.Logger().V(2).Info("Listing objects in bucket", "start_offset", bkt.startOffset)
 
-		g.setupBktHandle(bkt)
+		g.setupBktHandle(ctx, bkt)
 
 		// TODO (ahrav): Look to extend gcsManager to allow for exact buckets/objects
 		// include filters. This will increase performance substantially
 
-		if err := g.bucketObjects(ctx, bkt, ch); err != nil {
-			errCh <- fmt.Errorf("failed to list bucket objects: %w", err)
+		emit := func(o object) { ch <- o }
+		if err := g.bucketObjects(ctx, bkt, emit); err != nil && ctx.Err() == nil {
+			ctx.Logger().Error(err, "Failed to list bucket objects")
 		}
 	}()
-	return ch, errCh
+	return ch
 }
 
-func (g *gcsManager) setupBktHandle(bkt *bucket) {
+// BucketObjects lists one bucket's objects, starting at the object named
+// startOffset (or the first object when it is empty), and passes each one to
+// emit in listing order. It returns a failed listing as an error. An object
+// that can't be read is logged and skipped.
+func (g *gcsManager) BucketObjects(ctx context.Context, name, startOffset string, emit func(object)) error {
+	bkt := bucket{name: name, startOffset: startOffset}
+	g.setupBktHandle(ctx, &bkt)
+	ctx.Logger().V(2).Info("Listing objects in bucket", "start_offset", startOffset)
+	return g.bucketObjects(ctx, &bkt, emit)
+}
+
+func (g *gcsManager) setupBktHandle(ctx context.Context, bkt *bucket) {
 	b := g.client.Bucket(bkt.name).Retryer(
 		storage.WithBackoff(gax.Backoff{
 			Initial:    2 * time.Second,
@@ -564,21 +594,39 @@ func (g *gcsManager) setupBktHandle(bkt *bucket) {
 			Multiplier: 1.5,
 		}),
 		storage.WithPolicy(storage.RetryAlways),
+		storage.WithErrorFunc(func(err error) bool {
+			retry := storage.ShouldRetry(err)
+			if retry {
+				ctx.Logger().V(4).Info("Retrying GCS request", "error", errWithoutURL(err))
+			}
+			return retry
+		}),
 	)
 	bkt.BucketHandle = b
 }
 
-func (g *gcsManager) bucketObjects(ctx context.Context, bkt *bucket, ch chan<- io.Reader) error {
+// errWithoutURL returns the error text without the request URL, since an API key is
+// sent in the URL query.
+func errWithoutURL(err error) string {
+	var urlErr *url.Error
+	if errors.As(err, &urlErr) {
+		return urlErr.Err.Error()
+	}
+	return err.Error()
+}
+
+func (g *gcsManager) bucketObjects(ctx context.Context, bkt *bucket, emit func(object)) error {
 	q, err := setObjectQuery(bkt)
 	if err != nil {
 		return fmt.Errorf("failed to set object query: %w", err)
 	}
 
+	var listed, skipped int
 	objs := bkt.Objects(ctx, q)
 	for {
 		obj, err := objs.Next()
 		if errors.Is(err, iterator.Done) {
-			ctx.Logger().V(5).Info("finished listing objects in bucket")
+			ctx.Logger().V(2).Info("Finished listing objects in bucket", "objects", listed, "skipped", skipped)
 			break
 		}
 		if err != nil {
@@ -589,16 +637,26 @@ func (g *gcsManager) bucketObjects(ctx context.Context, bkt *bucket, ch chan<- i
 			continue
 		}
 
+		objCtx := context.WithValues(ctx, "object", obj.Name)
 		if !g.shouldIncludeObject(ctx, obj.Name) || g.shouldExcludeObject(ctx, obj.Name) {
+			objCtx.Logger().V(4).Info("Skipping object", "reason", "matches filter")
+			skipped++
 			continue
 		}
 
-		o, err := g.constructObject(ctx, bkt.Object(obj.Name))
-		if err != nil {
-			ctx.Logger().V(1).Info("failed to create object", "object-name", obj.Name, "error", err)
+		o, err := g.constructObject(objCtx, bkt.Object(obj.Name))
+		if errors.Is(err, errObjectSkipped) {
+			skipped++
 			continue
 		}
-		ch <- o
+		if err != nil {
+			if objCtx.Err() == nil {
+				objCtx.Logger().Error(err, "Failed to read object")
+			}
+			continue
+		}
+		listed++
+		emit(o)
 	}
 	return nil
 }
@@ -636,7 +694,7 @@ func (g *gcsManager) constructObject(ctx context.Context, obj *storage.ObjectHan
 	}
 
 	if !isObjectTypeValid(ctx, attrs.Name) || !g.isObjectSizeValid(ctx, attrs.Size) {
-		return o, fmt.Errorf("object is not valid")
+		return o, errObjectSkipped
 	}
 
 	rc, err := obj.NewReader(ctx)
@@ -672,7 +730,7 @@ func objectACLs(acl []storage.ACLRule) []string {
 func isObjectTypeValid(ctx context.Context, name string) bool {
 	isValid := !common.SkipFile(name)
 	if !isValid {
-		ctx.Logger().V(2).Info("object type is invalid", "object-name", name)
+		ctx.Logger().V(4).Info("Skipping object", "reason", "file type is skipped")
 		return false
 	}
 	return true
@@ -681,7 +739,7 @@ func isObjectTypeValid(ctx context.Context, name string) bool {
 func (g *gcsManager) isObjectSizeValid(ctx context.Context, size int64) bool {
 	isValid := size > 0 && size <= g.maxObjectSize
 	if !isValid {
-		ctx.Logger().V(2).Info("object size is invalid", "object-size", size)
+		ctx.Logger().V(4).Info("Skipping object", "reason", "size out of range", "size", size, "max_size", g.maxObjectSize)
 		return false
 	}
 	return true

@@ -24,10 +24,10 @@ func TestCouchbase_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	endpoint := testSecrets.MustGetField("COUCHBASE_ENDPOINT")
-	username := testSecrets.MustGetField("COUCHBASE_USERNAME")
-	password := testSecrets.MustGetField("COUCHBASE_PASSWORD")
-	inactiveSecret := testSecrets.MustGetField("COUCHBASE_INACTIVE_PASSWORD")
+	endpoint := testSecrets.MustGetField(t, "COUCHBASE_ENDPOINT")
+	username := testSecrets.MustGetField(t, "COUCHBASE_USERNAME")
+	password := testSecrets.MustGetField(t, "COUCHBASE_PASSWORD")
+	inactiveSecret := testSecrets.MustGetField(t, "COUCHBASE_INACTIVE_PASSWORD")
 
 	type args struct {
 		ctx    context.Context
@@ -99,8 +99,8 @@ func TestCouchbase_FromChunk(t *testing.T) {
 					t.Fatalf("no raw secret present: \n %+v", got[i])
 				}
 			}
-			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError", "primarySecret")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "SecretParts")
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Couchbase.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})
