@@ -162,6 +162,8 @@ var excludedFromDefaultList = map[detector_typepb.DetectorType]struct{}{
 	detector_typepb.DetectorType_Baseten:                   {},
 	detector_typepb.DetectorType_GitBook:                   {},
 	detector_typepb.DetectorType_Loops:                     {},
+	detector_typepb.DetectorType_ArgosProjectApiKey:        {},
+	detector_typepb.DetectorType_ArgosPersonalApiKey:       {},
 	detector_typepb.DetectorType_Composio:                  {},
 
 	// Reserved / special types.

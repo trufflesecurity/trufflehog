@@ -48,6 +48,8 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/appointedd"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/appsynergy"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/apptivo"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/argospersonalapikey"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/argosprojectapikey"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/artifactory"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/artifactoryreferencetoken"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/artsy"
@@ -968,6 +970,8 @@ func buildDetectorList() []detectors.Detector {
 		&appsync.Scanner{},
 		&appsynergy.Scanner{},
 		&apptivo.Scanner{},
+		&argospersonalapikey.Scanner{},
+		&argosprojectapikey.Scanner{},
 		&artifactory.Scanner{},
 		&artifactoryreferencetoken.Scanner{},
 		&artsy.Scanner{},
@@ -1952,6 +1956,10 @@ func buildDetectorList() []detectors.Detector {
 			return !feature.GitBookDetectorEnabled.Load()
 		case *loops.Scanner:
 			return !feature.LoopsDetectorEnabled.Load()
+		case *argosprojectapikey.Scanner:
+			return !feature.ArgosProjectApiKeyDetectorEnabled.Load()
+		case *argospersonalapikey.Scanner:
+			return !feature.ArgosPersonalApiKeyDetectorEnabled.Load()
 		default:
 			return false
 		}
