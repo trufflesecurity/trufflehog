@@ -87,6 +87,15 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			// URL is invalid.
 			continue
 		}
+		if parsedURL.Scheme != "http" && parsedURL.Scheme != "https" {
+			continue
+		}
+		// Reject URLs with an empty or punctuation-only host (e.g. `http://user:pass@/path`
+		// or `http://user:pass@:8080/path`), which would fail with `no Host in request URL`
+		// or `lookup : no such host`.
+		if hostname := parsedURL.Hostname(); hostname == "" || strings.Trim(hostname, ".-") == "" {
+			continue
+		}
 		// URL does not contain a password.
 		if _, ok := parsedURL.User.Password(); !ok {
 			continue

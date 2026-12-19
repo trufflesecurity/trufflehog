@@ -41,6 +41,26 @@ func TestURI_Pattern(t *testing.T) {
 			input: fmt.Sprintf("%s = '%s'", keyword, invalidPattern),
 			want:  []string{},
 		},
+		{
+			name:  "invalid empty host with slash after at-sign (#3667)",
+			input: "http://everyoneforgets:aboutthese@/baz.com",
+			want:  []string{},
+		},
+		{
+			name:  "invalid empty host with port only (#3667)",
+			input: "http://usr:pswd@:8080/p/a/t/h",
+			want:  []string{},
+		},
+		{
+			name:  "invalid dot-only host (#3667)",
+			input: "http://usr:pswd@./p/a/t/h",
+			want:  []string{},
+		},
+		{
+			name:  "invalid schemeless uri (#3665)",
+			input: "http://example.com //proto:def.bzl@io_bazel_rules_go//proto:go_grpcEOF",
+			want:  []string{},
+		},
 	}
 
 	for _, test := range tests {
