@@ -2,6 +2,10 @@ package azuresearchadminkey
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -89,6 +93,107 @@ func TestAzureSearchAdminKey_Pattern(t *testing.T) {
 
 			if diff := cmp.Diff(expected, actual); diff != "" {
 				t.Errorf("%s diff: (-want +got)\n%s", test.name, diff)
+			}
+		})
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+func TestAzureSearchAdminKey_Verification(t *testing.T) {
+	const (
+		testKey     = "wRRPyhjv8m6JGRujUUrPKa8d3rJ0mrGAxhmqf3A68OgZmlWUJyma"
+		testService = "TestingService01"
+	)
+	input := "azure key: " + testKey + "\nazure srv: " + testService
+
+	tests := []struct {
+		name         string
+		statusCode   int
+		body         string
+		wantVerified bool
+		wantErrPart  string
+	}{
+		{
+			name:         "verified on 200 OK",
+			statusCode:   http.StatusOK,
+			body:         `{}`,
+			wantVerified: true,
+		},
+		{
+			name:       "unverified on 401 Unauthorized",
+			statusCode: http.StatusUnauthorized,
+		},
+		{
+			name:       "unverified on 403 Forbidden",
+			statusCode: http.StatusForbidden,
+		},
+		{
+			name:       "unverified on 400 disabled search service",
+			statusCode: http.StatusBadRequest,
+			body:       `{"error":{"code":"","message":"The search service 'TestingService01' is disabled."}}`,
+		},
+		{
+			name:        "indeterminate on 400 unrelated error",
+			statusCode:  http.StatusBadRequest,
+			body:        `{"error":{"code":"BadRequest","message":"Invalid API version."}}`,
+			wantErrPart: "unexpected HTTP response status 400",
+		},
+		{
+			name:        "indeterminate on 400 non-JSON error",
+			statusCode:  http.StatusBadRequest,
+			body:        `<html><body>400 Bad Request</body></html>`,
+			wantErrPart: "unexpected HTTP response status 400",
+		},
+		{
+			name:        "indeterminate on 500 server error",
+			statusCode:  http.StatusInternalServerError,
+			wantErrPart: "unexpected HTTP response status 500",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				require.Equal(t, http.MethodGet, r.Method)
+				require.Equal(t, "/servicestats", r.URL.Path)
+				require.Equal(t, "2023-10-01-Preview", r.URL.Query().Get("api-version"))
+				require.Equal(t, testKey, r.Header.Get("api-key"))
+
+				w.WriteHeader(tt.statusCode)
+				_, _ = w.Write([]byte(tt.body))
+			}))
+			defer srv.Close()
+
+			srvURL, err := url.Parse(srv.URL)
+			require.NoError(t, err)
+
+			client := &http.Client{
+				Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+					require.Equal(t, testService+".search.windows.net", req.URL.Host)
+					cloned := req.Clone(req.Context())
+					cloned.URL.Scheme = srvURL.Scheme
+					cloned.URL.Host = srvURL.Host
+					return srv.Client().Transport.RoundTrip(cloned)
+				}),
+			}
+
+			s := Scanner{client: client}
+			results, err := s.FromData(context.Background(), true, []byte(input))
+			require.NoError(t, err)
+			require.Len(t, results, 1)
+
+			r := results[0]
+			require.Equal(t, tt.wantVerified, r.Verified)
+			if tt.wantErrPart == "" {
+				require.NoError(t, r.VerificationError())
+			} else {
+				require.Error(t, r.VerificationError())
+				require.True(t, strings.Contains(r.VerificationError().Error(), tt.wantErrPart), "got %q, want substring %q", r.VerificationError().Error(), tt.wantErrPart)
 			}
 		})
 	}
