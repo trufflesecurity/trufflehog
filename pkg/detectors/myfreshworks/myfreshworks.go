@@ -96,7 +96,7 @@ func verifyMyfreshworks(ctx context.Context, client *http.Client, resMatch, resI
 		}
 
 		return json.Valid(body), nil
-	} else if res.StatusCode != http.StatusUnauthorized && res.StatusCode != http.StatusForbidden {
+	} else if res.StatusCode != http.StatusUnauthorized && res.StatusCode != http.StatusForbidden && res.StatusCode != http.StatusNotFound {
 		return false, fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
 	}
 
