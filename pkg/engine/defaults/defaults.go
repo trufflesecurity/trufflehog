@@ -670,6 +670,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/route4me"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/rownd"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/rubygems"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/runcomputer"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/runrunit"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/saladcloudapikey"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/salesblink"
@@ -1609,6 +1610,7 @@ func buildDetectorList() []detectors.Detector {
 		&route4me.Scanner{},
 		&rownd.Scanner{},
 		&rubygems.Scanner{},
+		&runcomputer.Scanner{},
 		&runrunit.Scanner{},
 		&saladcloudapikey.Scanner{},
 		&salesblink.Scanner{},
@@ -1952,6 +1954,8 @@ func buildDetectorList() []detectors.Detector {
 			return !feature.GitBookDetectorEnabled.Load()
 		case *loops.Scanner:
 			return !feature.LoopsDetectorEnabled.Load()
+		case *runcomputer.Scanner:
+			return !feature.RunComputerDetectorEnabled.Load()
 		default:
 			return false
 		}
