@@ -65,19 +65,22 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	for secret := range uniqueSecrets {
 		for domain := range uniqueDomains {
 			candidates = append(candidates, detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Fibery,
-				SecretParts:         map[string]string{"key": secret},
-				VerificationContext: map[string]string{"domain": domain},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				DetectorType: detector_typepb.DetectorType_Fibery,
+				SecretParts:  map[string]string{"key": secret, "domain": domain},
 			})
 		}
 	}
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Fibery key against its domain.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	isVerified, err := verifyMatch(ctx, s.getClient(), candidate.SecretParts["key"], candidate.VerificationContext["domain"])
+	isVerified, err := verifyMatch(ctx, s.getClient(), candidate.SecretParts["key"], candidate.SecretParts["domain"])
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 

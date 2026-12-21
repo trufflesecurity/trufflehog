@@ -48,10 +48,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			resMatch := strings.TrimSpace(match[1])
 
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Hypertrack,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"acc": resAccMatch},
+				DetectorType: detector_typepb.DetectorType_Hypertrack,
+				SecretParts:  map[string]string{"key": resMatch, "account_id": resAccMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -61,9 +59,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Hypertrack secret against its API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	resAccMatch := candidate.VerificationContext["acc"]
+	resAccMatch := candidate.SecretParts["account_id"]
 	resMatch := candidate.SecretParts["key"]
 	var s1 detectors.VerificationResult
 	req, err := http.NewRequestWithContext(ctx, "GET", "https://v3.api.hypertrack.com/trips/", nil)

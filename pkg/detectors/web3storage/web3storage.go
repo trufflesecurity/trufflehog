@@ -44,7 +44,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Web3Storage,
-			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": resMatch},
 		}
 
@@ -52,6 +51,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks whether a Web3storage candidate is live.

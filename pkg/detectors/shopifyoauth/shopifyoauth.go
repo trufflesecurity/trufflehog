@@ -77,8 +77,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			for secret := range uniqueSecrets {
 				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_ShopifyOAuth,
-					RawSpec:      detectors.RawSpec{Keys: []string{"client_secret"}},
-					RawV2Spec:    &detectors.RawSpec{Keys: []string{"domain", "client_id", "client_secret"}, Delimiter: ":"},
 					SecretParts: map[string]string{
 						"domain":        domain,
 						"client_id":     clientId,
@@ -90,6 +88,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["client_secret"]), []byte(parts["domain"] + ":" + parts["client_id"] + ":" + parts["client_secret"])
 }
 
 // Verify checks a ShopifyOAuth domain, client ID and client secret.

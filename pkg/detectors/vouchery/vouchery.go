@@ -106,12 +106,10 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Vouchery,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"key":       resMatch,
 					"subdomain": subMatch,
 				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "subdomain"}},
 			}
 
 			candidates = append(candidates, s1)
@@ -119,6 +117,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["subdomain"])
 }
 
 // Verify checks whether a Vouchery candidate is live.

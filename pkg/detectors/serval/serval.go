@@ -242,7 +242,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		if len(ids) == 0 {
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Serval,
-				RawSpec:      detectors.RawSpec{Keys: []string{"client_secret"}},
 				SecretParts:  map[string]string{"client_secret": secret},
 				ExtraData:    map[string]string{"key_type": keyTypes[tag]},
 			})
@@ -251,17 +250,22 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 		for id := range ids {
 			candidates = append(candidates, detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Serval,
-				RawSpec:             detectors.RawSpec{Keys: []string{"client_secret"}},
-				RawV2Spec:           &detectors.RawSpec{Keys: []string{"client_id", "client_secret"}, Delimiter: ":"},
-				SecretParts:         map[string]string{"client_id": id, "client_secret": secret},
-				ExtraData:           map[string]string{"key_type": keyTypes[tag]},
-				VerificationContext: map[string]string{"tag": tag},
+				DetectorType: detector_typepb.DetectorType_Serval,
+				SecretParts:  map[string]string{"client_id": id, "client_secret": secret},
+				ExtraData:    map[string]string{"key_type": keyTypes[tag]},
 			})
 		}
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	if id, ok := parts["client_id"]; ok {
+		return []byte(parts["client_secret"]), []byte(id + ":" + parts["client_secret"])
+	}
+	return []byte(parts["client_secret"]), nil
 }
 
 // Verify checks a Serval client ID / secret pair in every region.
@@ -271,7 +275,7 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 	// token endpoint. It rejects worker keys with the same 401 as a
 	// wrong secret, so verifying them would report live keys as
 	// invalid.
-	if id == "" || candidate.VerificationContext["tag"] != "pk" {
+	if id == "" || !strings.HasPrefix(secret, "svl_secret_pk_") {
 		return detectors.VerificationResult{}, nil
 	}
 

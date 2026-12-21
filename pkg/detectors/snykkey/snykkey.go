@@ -44,7 +44,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	for token := range tokens {
 		s1 := detectors.Candidate{
 			DetectorType: s.Type(),
-			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": token},
 		}
 
@@ -52,6 +51,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks a SnykKey candidate against the API.

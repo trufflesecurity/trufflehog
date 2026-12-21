@@ -51,8 +51,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Roaring,
-				RawSpec:      detectors.RawSpec{Keys: []string{"client_id"}},
-				RawV2Spec:    &detectors.RawSpec{Keys: []string{"client_id", "client_secret"}},
 				SecretParts: map[string]string{
 					"client_id":     resClient,
 					"client_secret": resSecret,
@@ -64,6 +62,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["client_id"]), []byte(parts["client_id"] + parts["client_secret"])
 }
 
 // Verify checks a Roaring secret.

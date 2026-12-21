@@ -68,13 +68,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					"url":      urlMatch,
 					"password": passwordMatch,
 				},
-				RawSpec:   detectors.RawSpec{Keys: []string{"password"}},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"url", "password"}},
 			})
 		}
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["password"]), []byte(parts["url"] + parts["password"])
 }
 
 // Verify checks a repository URL and password pair with git.

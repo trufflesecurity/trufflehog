@@ -53,14 +53,10 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_OpenVpn,
-					RawSpec:      detectors.RawSpec{Keys: []string{"client_secret"}},
 					SecretParts: map[string]string{
 						"client_id":     clientIDRes,
 						"client_secret": clientSecretRes,
-					},
-					RawV2Spec: &detectors.RawSpec{Keys: []string{"client_id", "client_secret"}},
-					VerificationContext: map[string]string{
-						"domainRes": domainRes,
+						"domain":        domainRes,
 					},
 				}
 
@@ -73,12 +69,17 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["client_secret"]), []byte(parts["client_id"] + parts["client_secret"])
+}
+
 // Verify checks one candidate against the provider.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var s1 detectors.VerificationResult
 	clientIDRes := candidate.SecretParts["client_id"]
 	clientSecretRes := candidate.SecretParts["client_secret"]
-	domainRes := candidate.VerificationContext["domainRes"]
+	domainRes := candidate.SecretParts["domain"]
 
 	client := s.client
 	if client == nil {

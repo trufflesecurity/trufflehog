@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"reflect"
+	"slices"
 	"sort"
 	"testing"
 	"time"
@@ -100,8 +102,10 @@ func Normalize(results []detectors.Result) ([]Result, error) {
 }
 
 // Check runs DetectAndVerify without verification on each input recorded for d in the package's GoldenPath, and
-// checks that it returns the results recorded from d's FromData before d switched to Detect and Verify. It configures
-// d's endpoints the way defaults.DefaultDetectors does, since the results were recorded from those detectors.
+// checks that it returns the results recorded from d's FromData before d switched to Detect and Verify. A result's
+// SecretParts may gain parts the recorded one lacked, since Verify needs every value in SecretParts; every other field,
+// Raw and RawV2 included, must match. It configures d's endpoints the way defaults.DefaultDetectors does, since the
+// results were recorded from those detectors.
 //
 // Verification is off, so Check sends no requests. It can't see a change in the verification requests a detector
 // makes or in how it handles verification errors.
@@ -113,13 +117,7 @@ func Check(t *testing.T, d detectors.Detector) {
 	require.NoError(t, json.Unmarshal(raw, &golden))
 
 	// Configure endpoints the way defaults.DefaultDetectors does, which is how the results were recorded.
-	if customizer, ok := d.(detectors.EndpointCustomizer); ok {
-		customizer.UseFoundEndpoints(true)
-		customizer.UseCloudEndpoint(true)
-		if cloudProvider, ok := d.(detectors.CloudProvider); ok {
-			customizer.SetCloudEndpoint(cloudProvider.CloudEndpoint())
-		}
-	}
+	configureEndpoints(d)
 
 	cases, ok := golden[Key(d)]
 	require.True(t, ok, "%s has no cases for %s", GoldenPath, Key(d))
@@ -137,6 +135,52 @@ func Check(t *testing.T, d detectors.Detector) {
 		if len(want) == 0 {
 			want = nil
 		}
-		assert.Equal(t, want, got, "case %d, input:\n%s", i, c.Input)
+		assert.ElementsMatch(t, want, withRecordedParts(want, got), "case %d, input:\n%s", i, c.Input)
+	}
+}
+
+// withRecordedParts returns got with each result's SecretParts replaced by those of a matching recorded result, if the
+// two differ only in parts that got gained. So the results compare equal when SecretParts gained parts and nothing
+// else changed.
+func withRecordedParts(want, got []Result) []Result {
+	if got == nil {
+		return nil
+	}
+	out := slices.Clone(got)
+	used := make([]bool, len(want))
+	for i, g := range out {
+		for j, w := range want {
+			if used[j] || !containsParts(g.SecretParts, w.SecretParts) {
+				continue
+			}
+			candidate := g
+			candidate.SecretParts = w.SecretParts
+			if reflect.DeepEqual(candidate, w) {
+				out[i], used[j] = candidate, true
+				break
+			}
+		}
+	}
+	return out
+}
+
+// containsParts reports whether parts holds every entry of want, with the same value.
+func containsParts(parts, want map[string]string) bool {
+	for k, v := range want {
+		if got, ok := parts[k]; !ok || got != v {
+			return false
+		}
+	}
+	return true
+}
+
+// configureEndpoints configures d's endpoints the way defaults.DefaultDetectors does.
+func configureEndpoints(d detectors.Detector) {
+	if customizer, ok := d.(detectors.EndpointCustomizer); ok {
+		customizer.UseFoundEndpoints(true)
+		customizer.UseCloudEndpoint(true)
+		if cloudProvider, ok := d.(detectors.CloudProvider); ok {
+			customizer.SetCloudEndpoint(cloudProvider.CloudEndpoint())
+		}
 	}
 }

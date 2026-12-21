@@ -53,20 +53,22 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for emailmatch := range uniqueEmailMatches {
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_CurrencyCloud,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:  map[string]string{"key": resMatch},
-				// The email is not a secret part, so it rides along for Verify.
-				VerificationContext: map[string]string{"email": emailmatch},
+				SecretParts:  map[string]string{"key": resMatch, "email": emailmatch},
 			})
 		}
 	}
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Currencycloud API key and login email against the demo and production APIs.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resMatch := candidate.SecretParts["key"]
-	emailmatch := candidate.VerificationContext["email"]
+	emailmatch := candidate.SecretParts["email"]
 	environments := []string{"devapi", "api"}
 	for _, env := range environments {
 		// Get authentication token

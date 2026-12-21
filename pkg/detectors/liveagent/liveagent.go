@@ -54,7 +54,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			s1 := detectors.Result{
 				DetectorType: detector_typepb.DetectorType_LiveAgent,
 				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
+				SecretParts:  map[string]string{"key": resMatch, "url": domainRes},
 				ExtraData: map[string]string{
 					"domain": domainRes,
 				},
@@ -118,12 +118,10 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			domainRes := strings.TrimSpace(domainMatch[0])
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_LiveAgent,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:  map[string]string{"key": resMatch},
+				SecretParts:  map[string]string{"key": resMatch, "url": domainRes},
 				ExtraData: map[string]string{
 					"domain": domainRes,
 				},
-				VerificationContext: map[string]string{"domain": domainRes},
 			}
 
 			candidates = append(candidates, s1)
@@ -133,10 +131,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a LiveAgent secret against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resMatch := candidate.SecretParts["key"]
-	domainRes := candidate.VerificationContext["domain"]
+	domainRes := candidate.SecretParts["url"]
 	var result detectors.VerificationResult
 	req, err := http.NewRequestWithContext(ctx, "GET", domainRes+"/api/v3/agents", nil)
 	if err != nil {

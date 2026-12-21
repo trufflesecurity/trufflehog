@@ -47,19 +47,22 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for _, uriMatch := range uriMatches {
 			resURI := strings.TrimSpace(uriMatch[1])
 			candidates = append(candidates, detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Freshbooks,
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"uri": resURI},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				DetectorType: detector_typepb.DetectorType_Freshbooks,
+				SecretParts:  map[string]string{"key": resMatch, "uri": resURI},
 			})
 		}
 	}
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Freshbooks key / redirect URI pair against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["key"], candidate.VerificationContext["uri"])
+	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["key"], candidate.SecretParts["uri"])
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 

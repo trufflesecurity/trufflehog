@@ -64,12 +64,10 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for key := range secretKeys {
 			result := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_StripePaymentIntent,
-				RawSpec:      detectors.RawSpec{Keys: []string{"client_secret"}},
 				SecretParts: map[string]string{
 					"client_secret": clientSecret,
 					"key":           key,
 				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"client_secret", "key"}},
 				ExtraData: map[string]string{
 					"key_type": "secret",
 				},
@@ -81,12 +79,10 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for key := range publishableKeys {
 			result := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_StripePaymentIntent,
-				RawSpec:      detectors.RawSpec{Keys: []string{"client_secret"}},
 				SecretParts: map[string]string{
 					"client_secret": clientSecret,
 					"key":           key,
 				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"client_secret", "key"}},
 				ExtraData: map[string]string{
 					"key_type": "publishable",
 				},
@@ -99,12 +95,18 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["client_secret"]), []byte(parts["client_secret"] + parts["key"])
+}
+
 // Verify checks a client secret with the secret or publishable key it was paired with.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	clientSecret, key := candidate.SecretParts["client_secret"], candidate.SecretParts["key"]
 	var verified bool
 	var err error
-	if candidate.ExtraData["key_type"] == "publishable" {
+	// A publishable key is pk_live_, as publishableKeyPat finds it; a secret or restricted key is sk_live_ or rk_live_.
+	if strings.HasPrefix(key, "pk_") {
 		verified, err = verifyPaymentIntentWithPublishableKey(ctx, s.getClient(), clientSecret, key)
 	} else {
 		verified, err = verifyPaymentIntentWithSecretKey(ctx, s.getClient(), clientSecret, key)

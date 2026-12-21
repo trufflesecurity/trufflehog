@@ -78,20 +78,22 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for secret := range uniqueSecrets {
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_GoDaddy,
-				SecretParts:  map[string]string{"key": key},
+				SecretParts:  map[string]string{"key": key, "secret": secret},
 				ExtraData:    make(map[string]string),
-				// The secret is not a secret part, so Verify reads it from here.
-				VerificationContext: map[string]string{"secret": secret},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
 			})
 		}
 	}
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a GoDaddy key and secret against the prod environment.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	authHeader := v1.MakeAuthHeaderValue(candidate.SecretParts["key"], candidate.VerificationContext["secret"])
+	authHeader := v1.MakeAuthHeaderValue(candidate.SecretParts["key"], candidate.SecretParts["secret"])
 	isVerified, err := v1.VerifyGoDaddySecret(ctx, s.getClient(), prod, authHeader)
 	return detectors.VerificationResult{
 		Verified:          isVerified,

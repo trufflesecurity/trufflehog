@@ -95,6 +95,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				isVerified, extraData, verificationErr := verifyAzureToken(logCtx, client, url, token)
 				if isVerified || len(urls) == 1 {
 					s1.RawV2 = []byte(token + ":" + url)
+					s1.SecretParts["url"] = url
 					s1.Verified = isVerified
 					s1.ExtraData = extraData
 					s1.SetVerificationError(verificationErr, token)
@@ -209,23 +210,29 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	if url, ok := parts["url"]; ok {
+		return []byte(parts["key"]), []byte(parts["key"] + ":" + url)
+	}
+	return []byte(parts["key"]), nil
+}
+
 func (s Scanner) createCandidate(token, url string) detectors.Candidate {
 	c := detectors.Candidate{
 		DetectorType: s.Type(),
 		Redacted:     token[:3] + "..." + token[25:],
 		SecretParts:  map[string]string{"key": token},
-		RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 	}
 	if url != "" {
-		c.VerificationContext = map[string]string{"url": url}
-		c.RawV2Bytes = []byte(token + ":" + url)
+		c.SecretParts["url"] = url
 	}
 	return c
 }
 
 // Verify checks the key against the candidate's service URL. A candidate without a URL can't be verified.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	url := candidate.VerificationContext["url"]
+	url := candidate.SecretParts["url"]
 	if url == "" {
 		return detectors.VerificationResult{}, nil
 	}

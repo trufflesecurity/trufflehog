@@ -68,12 +68,10 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			candidate := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Agora,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"key":    resMatch,
 					"secret": resSecret,
 				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "secret"}},
 			}
 
 			candidates = append(candidates, candidate)
@@ -81,6 +79,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["secret"])
 }
 
 // Verify checks a candidate against the Agora API.

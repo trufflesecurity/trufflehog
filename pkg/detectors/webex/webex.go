@@ -46,10 +46,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			id := strings.TrimSpace(idMatch[1])
 
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Webex,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"id": id},
+				DetectorType: detector_typepb.DetectorType_Webex,
+				SecretParts:  map[string]string{"key": resMatch, "id": id},
 			}
 
 			candidates = append(candidates, s1)
@@ -59,10 +57,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks whether a Webex candidate is live.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resMatch := candidate.SecretParts["key"]
-	id := candidate.VerificationContext["id"]
+	id := candidate.SecretParts["id"]
 	var verification detectors.VerificationResult
 	payload := strings.NewReader("grant_type=authorization_code&code=362ad374-735c-4f69-aa8e-bf384f8602de&client_id=" + id + "&client_secret=" + resMatch + "&redirect_uri=http%3A%2F%2Flocalhost.com%2Fb")
 	req, err := http.NewRequestWithContext(ctx, "POST", "https://webexapis.com/v1/access_token", payload)

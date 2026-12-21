@@ -60,7 +60,8 @@ func (s Scanner) Keywords() []string {
 	return []string{"saucelabs"}
 }
 
-// baseURLsKey is the VerificationContext key holding the newline-joined region hosts Verify tries, in order.
+// baseURLsKey is the SecretParts key holding the newline-joined region hosts named in the data, which Verify tries
+// before the other regions.
 const baseURLsKey = "base_urls"
 
 // Detect pairs every SauceLabs username in the input with every access key.
@@ -77,21 +78,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		uniqueKeyMatches[match[1]] = struct{}{}
 	}
 
-	// try known regions named in the data first, then the rest. Credentials are only ever sent to known regions, so
-	// planted text can't direct them to another saucelabs.com host.
-	var baseURLs []string
+	// Verify tries known regions named in the data first, then the rest. Credentials are only ever sent to known
+	// regions, so planted text can't direct them to another saucelabs.com host.
+	var namedBaseURLs []string
 	for _, match := range baseUrlPat.FindAllStringSubmatch(dataStr, -1) {
 		if !slices.Contains(regionBaseURLs, match[1]) {
 			continue
 		}
 		if _, ok := uniqueBaseURLMatches[match[1]]; !ok {
 			uniqueBaseURLMatches[match[1]] = struct{}{}
-			baseURLs = append(baseURLs, match[1])
-		}
-	}
-	for _, baseURL := range regionBaseURLs {
-		if _, ok := uniqueBaseURLMatches[baseURL]; !ok {
-			baseURLs = append(baseURLs, baseURL)
+			namedBaseURLs = append(namedBaseURLs, match[1])
 		}
 	}
 
@@ -104,15 +100,13 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					"username": userName,
 					"key":      key,
 				},
-				RawSpec:             detectors.RawSpec{Keys: []string{"username"}},
-				RawV2Spec:           &detectors.RawSpec{Keys: []string{"username", "key"}},
-				ExtraData:           map[string]string{},
-				VerificationContext: map[string]string{baseURLsKey: strings.Join(baseURLs, "\n")},
+				ExtraData: map[string]string{},
 			}
 
-			if len(uniqueBaseURLMatches) > 0 {
+			if len(namedBaseURLs) > 0 {
+				c.SecretParts[baseURLsKey] = strings.Join(namedBaseURLs, "\n")
 				// the first host named in the data is the best guess at the credential's region
-				c.ExtraData["Base URL"] = baseURLs[0]
+				c.ExtraData["Base URL"] = namedBaseURLs[0]
 			}
 
 			candidates = append(candidates, c)
@@ -122,11 +116,26 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["username"]), []byte(parts["username"] + parts["key"])
+}
+
 // Verify tries the credential against each region in turn.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	// Try the regions named in the data first, then the rest. Only known regions are tried.
 	var baseURLs []string
-	if joined := candidate.VerificationContext[baseURLsKey]; joined != "" {
-		baseURLs = strings.Split(joined, "\n")
+	if joined := candidate.SecretParts[baseURLsKey]; joined != "" {
+		for _, baseURL := range strings.Split(joined, "\n") {
+			if slices.Contains(regionBaseURLs, baseURL) && !slices.Contains(baseURLs, baseURL) {
+				baseURLs = append(baseURLs, baseURL)
+			}
+		}
+	}
+	for _, baseURL := range regionBaseURLs {
+		if !slices.Contains(baseURLs, baseURL) {
+			baseURLs = append(baseURLs, baseURL)
+		}
 	}
 
 	baseURL, verificationErr := verifySauceLabKeyAnyRegion(ctx, s.getClient(), candidate.SecretParts["username"], candidate.SecretParts["key"], baseURLs)

@@ -236,8 +236,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Coinbase,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-				RawV2Spec:    &detectors.RawSpec{Keys: []string{"key_name", "key"}, Delimiter: ":"},
 				SecretParts: map[string]string{
 					"key_name": resKeyName,
 					"key":      resPrivateKey,
@@ -246,6 +244,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key_name"] + ":" + parts["key"])
 }
 
 // Verify checks a Coinbase key name and private key against the API.

@@ -48,10 +48,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			resIdmatch := strings.TrimSpace(idmatch[1])
 
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_YoutubeApiKey,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"resIdmatch": resIdmatch},
+				DetectorType: detector_typepb.DetectorType_YoutubeApiKey,
+				SecretParts:  map[string]string{"key": resMatch, "id": resIdmatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -62,10 +60,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks whether a YoutubeApiKey candidate is live.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resMatch := candidate.SecretParts["key"]
-	resIdmatch := candidate.VerificationContext["resIdmatch"]
+	resIdmatch := candidate.SecretParts["id"]
 	var verification detectors.VerificationResult
 	req, err := http.NewRequestWithContext(ctx, "GET", "https://www.googleapis.com/youtube/v3/channelSections?key="+resMatch+"&channelId="+resIdmatch, nil)
 	if err != nil {

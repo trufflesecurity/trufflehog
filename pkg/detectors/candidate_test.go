@@ -5,63 +5,50 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
-func TestRawSpecBytes(t *testing.T) {
-	parts := map[string]string{"id": "AKIA", "secret": "s3cr3t", "empty": ""}
+// partsDetector builds Raw from the "id" part and RawV2 from "id" and "secret", like a two-part detector.
+type partsDetector struct{ *fakeDetectVerifier }
 
-	tests := []struct {
-		name string
-		spec RawSpec
-		want []byte
-	}{
-		{name: "no keys", spec: RawSpec{}, want: nil},
-		{name: "one key", spec: RawSpec{Keys: []string{"secret"}}, want: []byte("s3cr3t")},
-		{name: "joined in order", spec: RawSpec{Keys: []string{"id", "secret"}, Delimiter: ":"}, want: []byte("AKIA:s3cr3t")},
-		{name: "no delimiter", spec: RawSpec{Keys: []string{"secret", "id"}}, want: []byte("s3cr3tAKIA")},
-		{name: "missing key is empty", spec: RawSpec{Keys: []string{"id", "missing"}, Delimiter: ":"}, want: []byte("AKIA:")},
-		{name: "empty value", spec: RawSpec{Keys: []string{"empty"}}, want: []byte("")},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, tt.spec.Bytes(parts))
-		})
-	}
+func (partsDetector) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["id"]), []byte(parts["id"] + ":" + parts["secret"])
 }
 
-func TestCandidateRaw(t *testing.T) {
-	parts := map[string]string{"id": "AKIA", "secret": "s3cr3t"}
+func TestCandidateFromParts(t *testing.T) {
+	d := &fakeDetectVerifier{detectorType: detector_typepb.DetectorType_AWS}
 
-	t.Run("spec", func(t *testing.T) {
-		c := Candidate{SecretParts: parts, RawSpec: RawSpec{Keys: []string{"id"}}}
-		assert.Equal(t, []byte("AKIA"), c.Raw())
-	})
-	t.Run("bytes override spec", func(t *testing.T) {
-		c := Candidate{SecretParts: parts, RawSpec: RawSpec{Keys: []string{"id"}}, RawBytes: []byte("custom")}
-		assert.Equal(t, []byte("custom"), c.Raw())
-	})
-}
+	t.Run("fills only what Verify reads", func(t *testing.T) {
+		parts := map[string]string{"key": "k", "id": "i"}
+		c, err := CandidateFromParts(d, "custom", parts)
+		require.NoError(t, err)
+		assert.Equal(t, Candidate{
+			DetectorType: detector_typepb.DetectorType_AWS,
+			DetectorName: "custom",
+			SecretParts:  map[string]string{"key": "k", "id": "i"},
+		}, c)
 
-func TestCandidateRawV2(t *testing.T) {
-	parts := map[string]string{"id": "AKIA", "secret": "s3cr3t"}
+		parts["key"] = "changed"
+		assert.Equal(t, "k", c.SecretParts["key"], "the candidate keeps a copy of the parts")
+	})
 
-	t.Run("no spec", func(t *testing.T) {
-		c := Candidate{SecretParts: parts}
-		assert.Nil(t, c.RawV2())
+	t.Run("no parts", func(t *testing.T) {
+		_, err := CandidateFromParts(d, "", nil)
+		assert.Error(t, err)
 	})
-	t.Run("spec", func(t *testing.T) {
-		c := Candidate{SecretParts: parts, RawV2Spec: &RawSpec{Keys: []string{"id", "secret"}, Delimiter: ":"}}
-		assert.Equal(t, []byte("AKIA:s3cr3t"), c.RawV2())
-	})
-	t.Run("bytes override spec", func(t *testing.T) {
-		c := Candidate{
-			SecretParts: parts,
-			RawV2Spec:   &RawSpec{Keys: []string{"id", "secret"}, Delimiter: ":"},
-			RawV2Bytes:  []byte("custom"),
-		}
-		assert.Equal(t, []byte("custom"), c.RawV2())
+
+	t.Run("rebuilds the scan's Raw and RawV2", func(t *testing.T) {
+		pd := partsDetector{&fakeDetectVerifier{}}
+		scanned := Candidate{SecretParts: map[string]string{"id": "AKIA", "secret": "s3cr3t"}, Redacted: "AKIA"}
+		want := scanned.ToResult(pd, VerificationResult{})
+
+		rebuilt, err := CandidateFromParts(pd, "", want.SecretParts)
+		require.NoError(t, err)
+		got := rebuilt.ToResult(pd, VerificationResult{})
+		assert.Equal(t, want.Raw, got.Raw)
+		assert.Equal(t, want.RawV2, got.RawV2)
 	})
 }
 
@@ -73,14 +60,9 @@ func TestCandidateToResult(t *testing.T) {
 			Redacted:     "AKIA",
 			ExtraData:    map[string]string{"account": "123"},
 			SecretParts:  map[string]string{"id": "AKIA", "secret": "s3cr3t"},
-			RawSpec:      RawSpec{Keys: []string{"id"}},
-			RawV2Spec:    &RawSpec{Keys: []string{"id", "secret"}, Delimiter: ":"},
-			VerificationContext: map[string]string{
-				"payload": "not copied",
-			},
 		}
 
-		r := c.ToResult(VerificationResult{})
+		r := c.ToResult(partsDetector{&fakeDetectVerifier{}}, VerificationResult{})
 
 		assert.Equal(t, detector_typepb.DetectorType_AWS, r.DetectorType)
 		assert.Equal(t, "custom", r.DetectorName)
@@ -95,7 +77,7 @@ func TestCandidateToResult(t *testing.T) {
 	})
 
 	t.Run("nil maps stay nil", func(t *testing.T) {
-		r := Candidate{RawSpec: RawSpec{Keys: []string{"key"}}}.ToResult(VerificationResult{})
+		r := Candidate{}.ToResult(&fakeDetectVerifier{}, VerificationResult{})
 		assert.Nil(t, r.ExtraData)
 		assert.Nil(t, r.SecretParts)
 	})
@@ -104,10 +86,9 @@ func TestCandidateToResult(t *testing.T) {
 		c := Candidate{
 			ExtraData:   map[string]string{"a": "1", "b": "2"},
 			SecretParts: map[string]string{"key": "k"},
-			RawSpec:     RawSpec{Keys: []string{"key"}},
 		}
 
-		r := c.ToResult(VerificationResult{
+		r := c.ToResult(&fakeDetectVerifier{}, VerificationResult{
 			Verified:    true,
 			ExtraData:   map[string]string{"b": "3", "c": "4"},
 			SecretParts: map[string]string{"token": "t"},
@@ -123,11 +104,10 @@ func TestCandidateToResult(t *testing.T) {
 	t.Run("verification error redacts every secret", func(t *testing.T) {
 		c := Candidate{
 			SecretParts:   map[string]string{"id": "myid", "secret": "mysecret", "empty": ""},
-			RawSpec:       RawSpec{Keys: []string{"id"}},
 			PrimarySecret: "primary",
 		}
 
-		r := c.ToResult(VerificationResult{
+		r := c.ToResult(partsDetector{&fakeDetectVerifier{}}, VerificationResult{
 			VerificationError: errors.New("bad myid mysecret primary"),
 		})
 

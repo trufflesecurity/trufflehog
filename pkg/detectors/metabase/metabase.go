@@ -61,12 +61,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					"key": resMatch,
 					"url": resURLMatch,
 				},
-				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "url"}},
 			})
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["url"])
 }
 
 // Verify checks a Metabase session token against its base URL.

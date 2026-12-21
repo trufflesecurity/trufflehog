@@ -50,14 +50,17 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 		for emailMatch := range uniqueEmailMatches {
 			candidates = append(candidates, detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_MagicBell,
-				SecretParts:         map[string]string{"key": apiKeyRes},
-				VerificationContext: map[string]string{"email": emailMatch},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				DetectorType: detector_typepb.DetectorType_MagicBell,
+				SecretParts:  map[string]string{"key": apiKeyRes, "email": emailMatch},
 			})
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks a MagicBell API key and user email against the API.
@@ -68,7 +71,7 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 		return result, nil
 	}
 	req.Header.Add("X-MAGICBELL-API-KEY", candidate.SecretParts["key"])
-	req.Header.Add("X-MAGICBELL-USER-EMAIL", candidate.VerificationContext["email"])
+	req.Header.Add("X-MAGICBELL-USER-EMAIL", candidate.SecretParts["email"])
 	res, err := client.Do(req)
 	if err == nil {
 		defer func() { _ = res.Body.Close() }()

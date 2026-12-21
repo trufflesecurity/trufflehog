@@ -150,12 +150,10 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for secretMatch := range secretMatches {
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Wiz,
-				RawSpec:      detectors.RawSpec{Keys: []string{"id"}},
 				SecretParts: map[string]string{
 					"id":     idMatch,
 					"secret": secretMatch,
 				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"id", "secret"}},
 			}
 
 			candidates = append(candidates, s1)
@@ -163,6 +161,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["id"]), []byte(parts["id"] + parts["secret"])
 }
 
 // Verify checks whether a Wiz candidate is live.

@@ -184,13 +184,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					"domain": domain,
 					"key":    key,
 				},
-				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"domain", "key"}, Delimiter: ":"},
 			})
 		}
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["domain"] + ":" + parts["key"])
 }
 
 // Verify checks a Hasura admin secret against its domain.

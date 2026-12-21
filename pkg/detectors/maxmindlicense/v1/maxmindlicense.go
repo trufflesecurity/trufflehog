@@ -50,11 +50,9 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			idRes := strings.TrimSpace(idMatch[1])
 
 			candidates = append(candidates, detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_MaxMindLicense,
-				Redacted:            idRes,
-				SecretParts:         map[string]string{"key": keyRes},
-				VerificationContext: map[string]string{"id": idRes},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				DetectorType: detector_typepb.DetectorType_MaxMindLicense,
+				Redacted:     idRes,
+				SecretParts:  map[string]string{"key": keyRes, "id": idRes},
 				ExtraData: map[string]string{
 					"rotation_guide": "https://howtorotate.com/docs/tutorials/maxmind/",
 					"version":        fmt.Sprintf("%d", s.Version()),
@@ -65,6 +63,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a MaxMind user ID and license key against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var result detectors.VerificationResult
@@ -72,7 +75,7 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 	if err != nil {
 		return result, nil
 	}
-	req.SetBasicAuth(candidate.VerificationContext["id"], candidate.SecretParts["key"])
+	req.SetBasicAuth(candidate.SecretParts["id"], candidate.SecretParts["key"])
 	res, err := client.Do(req)
 	if err == nil {
 		defer func() { _ = res.Body.Close() }()

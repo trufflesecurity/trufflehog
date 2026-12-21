@@ -84,7 +84,6 @@ matchLoop:
 			DetectorType: detector_typepb.DetectorType_JDBC,
 			Redacted:     tryRedactAnonymousJDBC(jdbcConn),
 			SecretParts:  map[string]string{"connection_string": jdbcConn},
-			RawSpec:      detectors.RawSpec{Keys: []string{"connection_string"}},
 		}
 
 		// Try to parse connection info for ExtraData regardless of verification.
@@ -110,6 +109,11 @@ matchLoop:
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["connection_string"]), nil
 }
 
 // Verify pings the database a JDBC connection string points to.

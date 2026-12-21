@@ -221,8 +221,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					"pat":      token,
 					"username": username,
 				},
-				RawSpec:   detectors.RawSpec{Keys: []string{"pat"}},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"username", "pat"}, Delimiter: ":"},
 			})
 		}
 
@@ -231,11 +229,18 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: s.Type(),
 				SecretParts:  map[string]string{"pat": token},
-				RawSpec:      detectors.RawSpec{Keys: []string{"pat"}},
 			})
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	if username, ok := parts["username"]; ok {
+		return []byte(parts["pat"]), []byte(username + ":" + parts["pat"])
+	}
+	return []byte(parts["pat"]), nil
 }
 
 // Verify logs in to Dockerhub with a username / access token pair. A candidate with no username is not verified.

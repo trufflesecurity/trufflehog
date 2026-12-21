@@ -49,12 +49,10 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Censys,
-				RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
 				SecretParts: map[string]string{
 					"token":    tokenPatMatch,
 					"username": userPatMatch,
 				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"token", "username"}},
 			}
 
 			candidates = append(candidates, s1)
@@ -62,6 +60,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["token"]), []byte(parts["token"] + parts["username"])
 }
 
 // Verify checks a Censys secret against the API.

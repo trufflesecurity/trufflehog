@@ -59,12 +59,10 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for _, bitBucketURL := range endpoints {
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_BitbucketDataCenter,
-				RawSpec:      detectors.RawSpec{Keys: []string{"secret"}},
 				SecretParts: map[string]string{
 					"secret": secret,
 					"url":    bitBucketURL,
 				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"secret", "url"}, Delimiter: ":"},
 				ExtraData: map[string]string{
 					"URL": bitBucketURL,
 				},
@@ -72,6 +70,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["secret"]), []byte(parts["secret"] + ":" + parts["url"])
 }
 
 // Verify checks a Bitbucket Data Center token against its URL.

@@ -42,7 +42,8 @@ func TestDetect_CrossProduct(t *testing.T) {
 	got := make([]string, 0, len(results))
 	for _, r := range results {
 		assert.False(t, r.Verified)
-		assert.Equal(t, map[string]string{"key": string(r.Raw)}, r.SecretParts)
+		assert.Equal(t, string(r.Raw), r.SecretParts["key"])
+		assert.Equal(t, rawV2(r.SecretParts["key"], r.SecretParts["client_id"], r.SecretParts["tenant_id"]), string(r.RawV2))
 		got = append(got, string(r.RawV2))
 	}
 	var want []string
@@ -65,8 +66,9 @@ func TestDetect_ClientIsNeverTheTenant(t *testing.T) {
 	candidates := DetectCandidates(map[string]struct{}{secretA: {}}, clientIds, tenantIds)
 
 	require.Len(t, candidates, 1)
-	assert.Equal(t, rawV2(secretA, clientA, tenant), string(candidates[0].RawV2()))
-	assert.Equal(t, map[string]string{"client_id": clientA, "tenant_id": tenant}, candidates[0].VerificationContext)
+	_, gotRawV2 := Scanner{}.Raw(candidates[0].SecretParts)
+	assert.Equal(t, rawV2(secretA, clientA, tenant), string(gotRawV2))
+	assert.Equal(t, map[string]string{"key": secretA, "client_id": clientA, "tenant_id": tenant}, candidates[0].SecretParts)
 }
 
 // A secret with no client and tenant pair is reported alone, and verifying it makes no request.
@@ -84,8 +86,9 @@ func TestDetect_SecretWithoutPair(t *testing.T) {
 			candidates := DetectCandidates(map[string]struct{}{secretA: {}}, tc.clientIds, tc.tenantIds)
 			require.Len(t, candidates, 1)
 			c := candidates[0]
-			assert.Equal(t, secretA, string(c.Raw()))
-			assert.Nil(t, c.RawV2())
+			raw, rawV2 := Scanner{}.Raw(c.SecretParts)
+			assert.Equal(t, secretA, string(raw))
+			assert.Nil(t, rawV2)
 
 			client := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
 				t.Fatal("unexpected request")

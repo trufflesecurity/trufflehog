@@ -53,7 +53,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			s1 := detectors.Result{
 				DetectorType: detector_typepb.DetectorType_Verifier,
 				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
+				SecretParts:  map[string]string{"key": resMatch, "email": emailMatch},
 			}
 			if verify {
 				req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://verifier.meetchopra.com/verify/%s?token=%s", emailMatch, resMatch), nil)
@@ -100,10 +100,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 		for emailMatch := range uniqueEmailMatches {
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Verifier,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"emailMatch": emailMatch},
+				DetectorType: detector_typepb.DetectorType_Verifier,
+				SecretParts:  map[string]string{"key": resMatch, "email": emailMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -112,10 +110,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks whether a Verifier candidate is live.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resMatch := candidate.SecretParts["key"]
-	emailMatch := candidate.VerificationContext["emailMatch"]
+	emailMatch := candidate.SecretParts["email"]
 	var verification detectors.VerificationResult
 	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://verifier.meetchopra.com/verify/%s?token=%s", emailMatch, resMatch), nil)
 	if err != nil {

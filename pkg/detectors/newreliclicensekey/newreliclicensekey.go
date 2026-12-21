@@ -59,7 +59,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 		s1 := detectors.Candidate{
 			DetectorType: s.Type(),
-			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			Redacted:     resMatch[:8] + "...",
 			SecretParts:  map[string]string{"key": resMatch},
 		}
@@ -76,6 +75,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks one candidate against the provider.

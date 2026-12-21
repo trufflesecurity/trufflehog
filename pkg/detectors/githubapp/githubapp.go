@@ -52,7 +52,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			s1 := detectors.Result{
 				DetectorType: detector_typepb.DetectorType_GitHubApp,
 				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
+				SecretParts:  map[string]string{"key": resMatch, "app_id": appResMatch},
 			}
 			s1.ExtraData = map[string]string{
 				"rotation_guide": "https://howtorotate.com/docs/tutorials/github/",
@@ -125,18 +125,20 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			appResMatch := strings.TrimSpace(appMatch[1])
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_GitHubApp,
-				SecretParts:  map[string]string{"key": resMatch},
+				SecretParts:  map[string]string{"key": resMatch, "app_id": appResMatch},
 				ExtraData: map[string]string{
 					"rotation_guide": "https://howtorotate.com/docs/tutorials/github/",
 				},
-				// The app ID is not a secret part, so Verify reads it from here.
-				VerificationContext: map[string]string{"app_id": appResMatch},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
 			})
 		}
 
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks a GitHub App private key and app ID against the API.
@@ -150,7 +152,7 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 	iat := time.Now().Add(-60 * time.Second)
 	exp := time.Now().Add(9 * 60 * time.Second)
 
-	iss := candidate.VerificationContext["app_id"]
+	iss := candidate.SecretParts["app_id"]
 	token := jwt.New(jwt.SigningMethodRS256)
 	claims := token.Claims.(jwt.MapClaims)
 	claims["iat"] = iat.Unix()

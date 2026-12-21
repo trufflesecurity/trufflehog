@@ -58,10 +58,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					SecretParts: map[string]string{
 						"key":    keyMatch,
 						"secret": secretMatch,
+						"id":     resId,
 					},
-					VerificationContext: map[string]string{"id": resId},
-					RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-					RawV2Spec:           &detectors.RawSpec{Keys: []string{"key", "secret"}},
 				})
 			}
 		}
@@ -69,9 +67,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["secret"])
+}
+
 // Verify checks a Rownd app key and secret against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.rownd.io/applications/"+candidate.VerificationContext["id"]+"/users/data", nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.rownd.io/applications/"+candidate.SecretParts["id"]+"/users/data", nil)
 	if err != nil {
 		return detectors.VerificationResult{}, err
 	}

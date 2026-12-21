@@ -48,20 +48,22 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			resEmailPatMatch := strings.TrimSpace(emailMatch[1])
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_EagleEyeNetworks,
-				SecretParts:  map[string]string{"key": resMatch},
-				// The email was never a secret part, so it travels in VerificationContext.
-				VerificationContext: map[string]string{"email": resEmailPatMatch},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:  map[string]string{"key": resMatch, "email": resEmailPatMatch},
 			})
 		}
 	}
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify logs in to Eagle Eye Networks with an email / key pair.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var result detectors.VerificationResult
-	payload := strings.NewReader(fmt.Sprintf(`{"username": "%s", "password": "%s"}`, candidate.VerificationContext["email"], candidate.SecretParts["key"]))
+	payload := strings.NewReader(fmt.Sprintf(`{"username": "%s", "password": "%s"}`, candidate.SecretParts["email"], candidate.SecretParts["key"]))
 	req, err := http.NewRequestWithContext(ctx, "POST", "https://login.eagleeyenetworks.com/g/aaa/authenticate", payload)
 	if err != nil {
 		return result, err

@@ -131,13 +131,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					"id":     resIDMatch,
 					"secret": resSecretMatch,
 				},
-				Redacted:  resIDMatch,
-				RawSpec:   detectors.RawSpec{Keys: []string{"id"}},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"id", "secret"}},
+				Redacted: resIDMatch,
 			})
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["id"]), []byte(parts["id"] + parts["secret"])
 }
 
 // Verify checks a Docusign client ID / secret pair.

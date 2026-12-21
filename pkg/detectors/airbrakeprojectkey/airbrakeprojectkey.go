@@ -56,8 +56,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for id := range uniqueIds {
 			candidate := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AirbrakeProjectKey,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-				RawV2Spec:    &detectors.RawSpec{Keys: []string{"key", "id"}},
 				SecretParts:  map[string]string{"key": key, "id": id},
 			}
 			candidate.ExtraData = map[string]string{
@@ -71,6 +69,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["id"])
 }
 
 // Verify checks a candidate against the AirbrakeProjectKey API.

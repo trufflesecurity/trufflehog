@@ -49,7 +49,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			s1 := detectors.Result{
 				DetectorType: detector_typepb.DetectorType_Mite,
 				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
+				SecretParts:  map[string]string{"key": resMatch, "url": resURL},
 			}
 
 			if verify {
@@ -97,20 +97,23 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			resURL := strings.TrimSpace(urlMatch[1])
 
 			candidates = append(candidates, detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Mite,
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"url": resURL},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				DetectorType: detector_typepb.DetectorType_Mite,
+				SecretParts:  map[string]string{"key": resMatch, "url": resURL},
 			})
 		}
 	}
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Mite API key against its account host.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var result detectors.VerificationResult
-	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://%s/account.json", candidate.VerificationContext["url"]), nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://%s/account.json", candidate.SecretParts["url"]), nil)
 	if err != nil {
 		return result, nil
 	}

@@ -69,12 +69,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					"key":      resMatch,
 					"username": resUserMatch,
 				},
-				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "username"}},
 			})
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["username"])
 }
 
 // Verify checks a BrowserStack username and access key against the API.

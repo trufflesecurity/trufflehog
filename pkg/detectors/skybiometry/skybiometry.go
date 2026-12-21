@@ -57,10 +57,9 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			}
 
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_SkyBiometry,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": secret},
-				VerificationContext: map[string]string{"key": key},
+				DetectorType: detector_typepb.DetectorType_SkyBiometry,
+				// "key" holds the API secret, as it always has; the API key Verify needs is "api_key".
+				SecretParts: map[string]string{"key": secret, "api_key": key},
 			}
 
 			candidates = append(candidates, s1)
@@ -70,9 +69,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a SkyBiometry candidate against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	key := candidate.VerificationContext["key"]
+	key := candidate.SecretParts["api_key"]
 	secret := candidate.SecretParts["key"]
 	var verification detectors.VerificationResult
 	isVerified, verificationErr := verifySkyBiometery(ctx, client, key, secret)

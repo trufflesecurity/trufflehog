@@ -50,11 +50,7 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_OnepageCRM,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:  map[string]string{"key": tokenPatMatch},
-				VerificationContext: map[string]string{
-					"userPatMatch": userPatMatch,
-				},
+				SecretParts:  map[string]string{"key": tokenPatMatch, "id": userPatMatch},
 			}
 			candidates = append(candidates, s1)
 		}
@@ -63,11 +59,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks one candidate against the provider.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var s1 detectors.VerificationResult
 	tokenPatMatch := candidate.SecretParts["key"]
-	userPatMatch := candidate.VerificationContext["userPatMatch"]
+	userPatMatch := candidate.SecretParts["id"]
 
 	req, err := http.NewRequestWithContext(ctx, "GET", "https://app.onepagecrm.com/api/v3/contacts.json?per_page=20&page=1", nil)
 	if err != nil {

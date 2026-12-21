@@ -21,7 +21,6 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/aws"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
-	"strconv"
 )
 
 type scanner struct {
@@ -354,7 +353,6 @@ func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 	for _, matches := range aws.SecretPat.FindAllStringSubmatch(dataStr, -1) {
 		secretMatches[matches[1]] = struct{}{}
 	}
-	retryOn403 := strconv.FormatBool(len(secretMatches) > 1)
 
 	// Process matches.
 	var candidates []detectors.Candidate
@@ -374,18 +372,13 @@ func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 			}
 			c := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AWS,
-				RawSpec:      detectors.RawSpec{Keys: []string{"access_key_id"}},
 				Redacted:     idMatch,
-				RawV2Spec:    &detectors.RawSpec{Keys: []string{"access_key_id", "secret_access_key"}, Delimiter: ":"},
 				ExtraData: map[string]string{
 					"resource_type": aws.ResourceTypes[idMatch[:4]],
 				},
 				SecretParts: map[string]string{
 					"access_key_id":     idMatch,
 					"secret_access_key": secretMatch,
-				},
-				VerificationContext: map[string]string{
-					"retry_on_403": retryOn403,
 				},
 			}
 
@@ -396,7 +389,6 @@ func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 				logger.V(3).Info("Failed to decode AWS Account ID", "err", err)
 			} else {
 				c.ExtraData["account"] = accountID
-				c.VerificationContext["account"] = accountID
 
 				// Check if this is a canary token
 				if _, ok := thinkstCanaryList[accountID]; ok {
@@ -410,7 +402,6 @@ func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 
 				if isCanary {
 					c.ExtraData["is_canary"] = "true"
-					c.VerificationContext["is_canary"] = "true"
 				}
 			}
 
@@ -420,11 +411,21 @@ func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["access_key_id"]), []byte(parts["access_key_id"] + ":" + parts["secret_access_key"])
+}
+
 // Verify checks an access key ID / secret access key pair, using the canary check for known canary accounts.
 func (s scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	idMatch := candidate.SecretParts["access_key_id"]
 	secretMatch := candidate.SecretParts["secret_access_key"]
-	accountID := candidate.VerificationContext["account"]
+	// The account and whether it is a canary follow from the key ID, as Detect computed them.
+	accountID, _ := aws.GetAccountNumFromID(idMatch)
+	_, isCanary := thinkstCanaryList[accountID]
+	if _, ok := thinkstKnockoffsCanaryList[accountID]; ok {
+		isCanary = true
+	}
 
 	// Check account filtering before verification for ALL secrets (including canaries)
 	if accountID != "" {
@@ -440,7 +441,7 @@ func (s scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 	}
 
 	// Perform verification based on token type
-	if candidate.VerificationContext["is_canary"] == "true" {
+	if isCanary {
 		// Canary verification logic
 		verified, arn, err := s.verifyCanary(ctx, idMatch, secretMatch)
 		result := detectors.VerificationResult{Verified: verified, VerificationError: err}
@@ -450,8 +451,9 @@ func (s scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 		return result, nil
 	}
 
-	// Normal verification logic
-	isVerified, extraData, verificationErr := s.verifyMatch(ctx, idMatch, secretMatch, candidate.VerificationContext["retry_on_403"] == "true")
+	// Normal verification logic. A 403 is retried once, as FromData does when the data holds several secrets: Verify
+	// can't tell whether another secret for this key ID was just tried.
+	isVerified, extraData, verificationErr := s.verifyMatch(ctx, idMatch, secretMatch, true)
 
 	// Log if the calculated ID does not match the ID value from verification.
 	// Should only be edge cases at most.

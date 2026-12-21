@@ -47,10 +47,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for _, domainMatch := range domainMatches {
 			resDomainMatch := strings.TrimSpace(domainMatch[1])
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Thinkific,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"resDomainMatch": resDomainMatch},
+				DetectorType: detector_typepb.DetectorType_Thinkific,
+				SecretParts:  map[string]string{"key": resMatch, "domain": resDomainMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -60,10 +58,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks whether a Thinkific candidate is live.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resMatch := candidate.SecretParts["key"]
-	resDomainMatch := candidate.VerificationContext["resDomainMatch"]
+	resDomainMatch := candidate.SecretParts["domain"]
 	var verification detectors.VerificationResult
 	isVerified, verificationErr := verifyMatch(ctx, client, resDomainMatch, resMatch)
 	verification.Verified = isVerified

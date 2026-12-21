@@ -157,8 +157,9 @@ UrlLoop:
 				DetectorType: detector_typepb.DetectorType_AzureSasToken,
 				Raw:          []byte(url),
 				SecretParts: map[string]string{
-					"url": url,
-					"key": key,
+					"url":             url,
+					"key":             key,
+					"storage_account": storageAccount,
 				},
 				RawV2: []byte(url + key),
 			}
@@ -262,12 +263,10 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AzureSasToken,
 				SecretParts: map[string]string{
-					"url": url,
-					"key": key,
+					"url":             url,
+					"key":             key,
+					"storage_account": storageAccount,
 				},
-				VerificationContext: map[string]string{"storage_account": storageAccount},
-				RawSpec:             detectors.RawSpec{Keys: []string{"url"}},
-				RawV2Spec:           &detectors.RawSpec{Keys: []string{"url", "key"}},
 			})
 		}
 	}
@@ -275,11 +274,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["url"]), []byte(parts["url"] + parts["key"])
+}
+
 // Verify checks a SAS token against its blob URL. A storage account that does not resolve leaves the candidate
 // unverified with no error.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	logger := logContext.AddLogger(ctx).Logger().WithName("azuresas")
-	storageAccount := candidate.VerificationContext["storage_account"]
+	storageAccount := candidate.SecretParts["storage_account"]
 
 	if invalidStorageAccounts.Exists(storageAccount) {
 		logger.V(3).Info("Skipping invalid storage account", "storage account", storageAccount)

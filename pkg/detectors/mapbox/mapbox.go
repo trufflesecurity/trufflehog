@@ -46,10 +46,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 				resId := strings.TrimSpace(idMatch[1])
 
 				candidates = append(candidates, detectors.Candidate{
-					DetectorType:        detector_typepb.DetectorType_MapBox,
-					SecretParts:         map[string]string{"key": resMatch},
-					VerificationContext: map[string]string{"id": resId},
-					RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+					DetectorType: detector_typepb.DetectorType_MapBox,
+					SecretParts:  map[string]string{"key": resMatch, "id": resId},
 				})
 			}
 
@@ -59,10 +57,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a MapBox token and token ID against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var result detectors.VerificationResult
-	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.mapbox.com/tokens/v2/"+candidate.VerificationContext["id"]+"?access_token="+candidate.SecretParts["key"], nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.mapbox.com/tokens/v2/"+candidate.SecretParts["id"]+"?access_token="+candidate.SecretParts["key"], nil)
 	if err != nil {
 		return result, nil
 	}

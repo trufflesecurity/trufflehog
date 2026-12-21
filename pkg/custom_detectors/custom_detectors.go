@@ -551,11 +551,8 @@ func ensurePrimaryRegexNameSet(pb *custom_detectorspb.CustomRegex) {
 	}
 }
 
-// webhookPayloadKey is the VerificationContext key holding the JSON body Verify POSTs to the webhook.
-const webhookPayloadKey = "webhook_payload"
-
-// Detect returns a candidate for each permutation of the named regex matches that passes the configured filters. Each
-// candidate carries the webhook payload for Verify.
+// Detect returns a candidate for each permutation of the named regex matches that passes the configured filters, with
+// one secret part per regex.
 func (c *CustomRegexWebhook) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)
 	regexMatches := make(map[string][][]string, len(c.GetRegex()))
@@ -666,40 +663,23 @@ MatchLoop:
 		if common.IsDone(ctx) {
 			return candidates, ctx.Err()
 		}
-		candidate, err := c.candidateFromMatch(match)
-		if err != nil {
-			// This should never happen, but if it does, skip the match to
-			// not disrupt the others.
-			continue
-		}
-		candidates = append(candidates, candidate)
+		candidates = append(candidates, c.candidateFromMatch(match))
 	}
 
 	return candidates, nil
 }
 
 // candidateFromMatch builds the candidate for one permutation of regex matches, keyed by regex name.
-func (c *CustomRegexWebhook) candidateFromMatch(match map[string][]string) (detectors.Candidate, error) {
-	jsonBody, err := json.Marshal(map[string]map[string][]string{
-		c.GetName(): match,
-	})
-	if err != nil {
-		return detectors.Candidate{}, err
-	}
-
+func (c *CustomRegexWebhook) candidateFromMatch(match map[string][]string) detectors.Candidate {
 	candidate := detectors.Candidate{
 		DetectorType: detector_typepb.DetectorType_CustomRegex,
 		DetectorName: c.GetName(),
 		ExtraData:    map[string]string{"name": c.GetName()},
 		// Each entry is named after a regex in the user's config.
-		SecretParts:         make(map[string]string, len(match)),
-		VerificationContext: map[string]string{webhookPayloadKey: string(jsonBody)},
+		SecretParts: make(map[string]string, len(match)),
 	}
 
-	// Raw is the secrets joined in regex name order.
-	keys := slices.Sorted(maps.Keys(match))
-	candidate.RawSpec = detectors.RawSpec{Keys: keys}
-	for _, key := range keys {
+	for _, key := range slices.Sorted(maps.Keys(match)) {
 		values := match[key]
 		// values[0] contains the entire regex match.
 		secret := values[0]
@@ -725,148 +705,24 @@ func (c *CustomRegexWebhook) candidateFromMatch(match map[string][]string) (dete
 			candidate.PrimarySecret = values[0]
 		}
 	}
-	return candidate, nil
+	return candidate
 }
 
-// errPayloadMismatch means a candidate's webhook payload does not name its secrets, so it was not built by Detect for
-// that candidate.
-var errPayloadMismatch = errors.New("webhook payload does not match the candidate's secrets")
+// errVerifyNeedsChunk is Verify's error: a candidate can't rebuild the webhook payload, which carries the full match and
+// every capture group of each regex, while SecretParts keep one value per regex. FromData verifies scans instead.
+var errVerifyNeedsChunk = errors.New("custom regex webhook detectors can only be verified by scanning: the webhook payload can't be rebuilt from secret parts")
 
-// Verify POSTs the candidate's webhook payload to each configured verifier until one gives a definitive answer.
-func (c *CustomRegexWebhook) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	jsonBody := candidate.VerificationContext[webhookPayloadKey]
-	if !c.payloadMatches(jsonBody, candidate.SecretParts) {
-		return detectors.VerificationResult{}, errPayloadMismatch
-	}
-
-	var (
-		verification   = detectors.VerificationResult{ExtraData: map[string]string{}}
-		definitive     bool
-		rangesInEffect bool
-		// requestErr is the most recent verifier request that got no
-		// response at all: a network, TLS, or timeout error, or a verifier
-		// auth failure (no access token, or a header collision).
-		requestErr error
-	)
-
-	// Try each config until we get a definitive answer.
-	for i, verifyConfig := range c.GetVerify() {
-		if common.IsDone(ctx) {
-			return detectors.VerificationResult{}, ctx.Err()
-		}
-		req, err := http.NewRequestWithContext(ctx, "POST", verifyConfig.GetEndpoint(), strings.NewReader(jsonBody))
-		if err != nil {
-			continue
-		}
-		for _, header := range verifyConfig.GetHeaders() {
-			key, value, found := strings.Cut(header, ":")
-			if !found {
-				continue
-			}
-			req.Header.Add(key, strings.TrimLeft(value, "\t\n\v\f\r "))
-		}
-		if req.Header.Get("Content-Type") == "" {
-			req.Header.Set("Content-Type", "application/json")
-		}
-		resp, err := c.verifyClient(i).Do(req)
-		if err != nil {
-			requestErr = err
-			continue
-		}
-		defer func() {
-			_, _ = io.Copy(io.Discard, resp.Body)
-			_ = resp.Body.Close()
-		}()
-
-		successRanges := verifyConfig.GetSuccessRanges()
-		rotatedRanges := verifyConfig.GetRotatedRanges()
-
-		if len(successRanges) == 0 && len(rotatedRanges) == 0 {
-			// Backward compat: no ranges configured, use legacy behavior.
-			if resp.StatusCode == http.StatusOK {
-				verification.Verified = true
-				definitive = true
-				storeResponseBody(resp, verification.ExtraData)
-				break
-			}
-			// Legacy non-200 is a meaningful response (verifier said "no");
-			// mark definitive so a prior ranged verifier with rangesInEffect
-			// does not cause a spurious verification error.
-			definitive = true
-			continue
-		}
-
-		rangesInEffect = true
-		bothConfigured := len(successRanges) > 0 && len(rotatedRanges) > 0
-
-		if StatusCodeMatchesRanges(resp.StatusCode, successRanges) {
-			verification.Verified = true
-			definitive = true
-			storeResponseBody(resp, verification.ExtraData)
-			break
-		}
-
-		if StatusCodeMatchesRanges(resp.StatusCode, rotatedRanges) {
-			definitive = true
-			break
-		}
-
-		// Status matched neither configured range.
-		if !bothConfigured {
-			// Only one side was configured: the non-matching response is
-			// treated as the opposite state.
-			//   successRanges only -> non-match means rotated
-			//   rotatedRanges only -> non-match means live
-			definitive = true
-			if len(rotatedRanges) > 0 {
-				verification.Verified = true
-				storeResponseBody(resp, verification.ExtraData)
-			}
-			break
-		}
-
-		// Both configured but neither matched -- try the next verifier.
-	}
-
-	// Without a definitive answer the result is "unable to verify", never a
-	// silent "not verified". A request that got no response says more about
-	// why than a status code that matched no range, so it is reported first.
-	// A legacy verifier's non-200 counts as an answer, so a later request
-	// error after it does not turn the result into an error.
-	if !definitive {
-		switch {
-		case requestErr != nil:
-			verification.VerificationError = requestErr
-		case rangesInEffect:
-			verification.VerificationError = errors.New("verification response status code did not match any configured successRanges or rotatedRanges")
-		}
-	}
-
-	return verification, nil
+// Verify returns errVerifyNeedsChunk. Scans verify through FromData, since this is a LegacyDetector.
+func (c *CustomRegexWebhook) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, errVerifyNeedsChunk
 }
 
-// payloadMatches reports whether jsonBody is this detector's webhook payload and names each of secretParts.
-func (c *CustomRegexWebhook) payloadMatches(jsonBody string, secretParts map[string]string) bool {
-	var payload map[string]map[string][]string
-	if err := json.Unmarshal([]byte(jsonBody), &payload); err != nil {
-		return false
+// Raw returns the Raw that identifies the secret with these parts: the secrets joined in regex name order, as FromData
+// builds it. There is no RawV2.
+func (c *CustomRegexWebhook) Raw(parts map[string]string) ([]byte, []byte) {
+	var raw strings.Builder
+	for _, key := range slices.Sorted(maps.Keys(parts)) {
+		raw.WriteString(parts[key])
 	}
-	match, ok := payload[c.GetName()]
-	if !ok || len(match) != len(secretParts) {
-		return false
-	}
-	for key, secret := range secretParts {
-		values := match[key]
-		if len(values) == 0 {
-			return false
-		}
-		want := values[0]
-		if len(values) > 1 {
-			want = values[1]
-		}
-		if want != secret {
-			return false
-		}
-	}
-	return true
+	return []byte(raw.String()), nil
 }

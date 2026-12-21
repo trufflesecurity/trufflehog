@@ -53,13 +53,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					"key":          resMatch,
 					"organization": resOrgMatch,
 				},
-				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "organization"}},
 			})
 		}
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["organization"])
 }
 
 // Verify checks a personal access token against its organization.

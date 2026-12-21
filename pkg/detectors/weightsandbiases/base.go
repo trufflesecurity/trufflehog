@@ -38,12 +38,16 @@ func (s BaseScanner) Detect(input detectors.DetectInput, keyPat *regexp.Regexp, 
 	for match := range uniqueMatches {
 		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_WeightsAndBiases,
-			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": match},
 			ExtraData:    map[string]string{"version": strconv.Itoa(version)},
 		})
 	}
 	return candidates
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (BaseScanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks a WeightsAndBiases key against the W&B API. Versioned scanners get it by embedding BaseScanner.

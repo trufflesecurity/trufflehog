@@ -40,7 +40,7 @@ func DetectAndVerify(ctx context.Context, d Detector, verify bool, data []byte) 
 		if verify {
 			verification = verifyCandidate(ctx, d, detectorName, candidate)
 		}
-		results = append(results, candidate.ToResult(verification))
+		results = append(results, candidate.ToResult(d, verification))
 	}
 	return results, nil
 }

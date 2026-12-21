@@ -90,12 +90,10 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for _, baseURL := range liveURLs {
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_ConfluenceDataCenter,
-				RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
 				SecretParts: map[string]string{
 					"token": token,
 					"url":   baseURL,
 				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"token", "url"}, Delimiter: ":"},
 				ExtraData: map[string]string{
 					"base_url": baseURL,
 				},
@@ -107,9 +105,7 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			// result and annotate why we couldn't verify.
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_ConfluenceDataCenter,
-				RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
 				SecretParts:  map[string]string{"token": token},
-				RawV2Spec:    &detectors.RawSpec{Keys: []string{"token"}},
 				ExtraData: map[string]string{
 					"verification_note": "no reachable Confluence Data Center URL found in context; token reported unverified",
 				},
@@ -118,6 +114,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	if url, ok := parts["url"]; ok {
+		return []byte(parts["token"]), []byte(parts["token"] + ":" + url)
+	}
+	return []byte(parts["token"]), []byte(parts["token"])
 }
 
 // Verify checks a PAT against its URL. A token-only candidate has no URL and is left unverified.

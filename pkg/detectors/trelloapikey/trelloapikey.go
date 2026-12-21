@@ -47,11 +47,9 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 				token := strings.TrimSpace(tokenMatch[1])
 
 				s1 := detectors.Candidate{
-					DetectorType:        detector_typepb.DetectorType_TrelloApiKey,
-					Redacted:            resMatch,
-					RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-					SecretParts:         map[string]string{"key": resMatch},
-					VerificationContext: map[string]string{"token": token},
+					DetectorType: detector_typepb.DetectorType_TrelloApiKey,
+					Redacted:     resMatch,
+					SecretParts:  map[string]string{"key": resMatch, "token": token},
 				}
 
 				candidates = append(candidates, s1)
@@ -64,10 +62,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks whether a TrelloApiKey candidate is live.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resMatch := candidate.SecretParts["key"]
-	token := candidate.VerificationContext["token"]
+	token := candidate.SecretParts["token"]
 	var verification detectors.VerificationResult
 	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.trello.com/1/members/me?key="+resMatch+"&token="+token, nil)
 	if err != nil {

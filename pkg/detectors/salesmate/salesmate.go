@@ -46,10 +46,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for _, idmatch := range idmatches {
 			resIdMatch := strings.TrimSpace(idmatch[1])
 			candidates = append(candidates, detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Salesmate,
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"domain": resIdMatch},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				DetectorType: detector_typepb.DetectorType_Salesmate,
+				SecretParts:  map[string]string{"key": resMatch, "domain": resIdMatch},
 			})
 		}
 
@@ -57,9 +55,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Salesmate session token against its domain.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	url := fmt.Sprintf("https://%s.salesmate.io/apis/v3/companies/1?trackingRecentSearch=true", candidate.VerificationContext["domain"])
+	url := fmt.Sprintf("https://%s.salesmate.io/apis/v3/companies/1?trackingRecentSearch=true", candidate.SecretParts["domain"])
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
 		return detectors.VerificationResult{}, err

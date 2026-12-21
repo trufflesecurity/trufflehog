@@ -43,6 +43,10 @@ func (f slowOverrunDetector) Detect(_ aCtx.Context, _ detectors.DetectInput) ([]
 	return nil, nil
 }
 
+func (slowOverrunDetector) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 func (f slowOverrunDetector) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {
 	return detectors.VerificationResult{}, nil
 }
@@ -65,6 +69,10 @@ var _ detectors.Versioner = (*fastNoOverrunDetector)(nil)
 
 func (fastNoOverrunDetector) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	return nil, nil
+}
+
+func (fastNoOverrunDetector) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 func (fastNoOverrunDetector) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {

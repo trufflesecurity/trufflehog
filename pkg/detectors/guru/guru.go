@@ -52,10 +52,9 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			keyMatch := strings.TrimSpace(secret[1])
 
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Guru,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": unameMatch},
-				VerificationContext: map[string]string{"key": keyMatch},
+				DetectorType: detector_typepb.DetectorType_Guru,
+				// "key" holds the username, as it always has; the API key Verify needs is "token".
+				SecretParts: map[string]string{"key": unameMatch, "token": keyMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -65,10 +64,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Guru secret against its API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	unameMatch := candidate.SecretParts["key"]
-	keyMatch := candidate.VerificationContext["key"]
+	keyMatch := candidate.SecretParts["token"]
 	var s1 detectors.VerificationResult
 	data := fmt.Sprintf("%s:%s", unameMatch, keyMatch)
 	encoded := b64.StdEncoding.EncodeToString([]byte(data))

@@ -49,11 +49,7 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_PlanviewLeanKit,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:  map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{
-					"resSubdomainMatch": resSubdomainMatch,
-				},
+				SecretParts:  map[string]string{"key": resMatch, "subdomain": resSubdomainMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -63,11 +59,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks one candidate against the provider.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var s1 detectors.VerificationResult
 	resMatch := candidate.SecretParts["key"]
-	resSubdomainMatch := candidate.VerificationContext["resSubdomainMatch"]
+	resSubdomainMatch := candidate.SecretParts["subdomain"]
 
 	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://%s.leankit.com/io/account", resSubdomainMatch), nil)
 	if err != nil {

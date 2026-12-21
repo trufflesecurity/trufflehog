@@ -76,15 +76,15 @@ var ghFalsePositives = map[detectors.FalsePositive]struct{}{
 }
 
 var ghKnownNonSensitivePrefixes = []string{
-	"avatars.githubusercontent.com",            // GitHub avatar URLs
-	"actions/",                                 // GitHub Actions paths
-	"raw.githubusercontent.com/",               // Raw file URLs from GitHub
-	"api.github.com/repos/",                    // GitHub API repository endpoints
-	"gist.github.com/",                         // GitHub Gist URLs
-	"sha256:",                                  // SHA256 hash prefix
-	"github.com/",                              // General GitHub repo URLs
+	"avatars.githubusercontent.com", // GitHub avatar URLs
+	"actions/",                      // GitHub Actions paths
+	"raw.githubusercontent.com/",    // Raw file URLs from GitHub
+	"api.github.com/repos/",         // GitHub API repository endpoints
+	"gist.github.com/",              // GitHub Gist URLs
+	"sha256:",                       // SHA256 hash prefix
+	"github.com/",                   // General GitHub repo URLs
 	"pipelines.actions.githubusercontent.com/", // GitHub Actions infrastructure
-	"ghcr.io/",                                 // GitHub Container Registry
+	"ghcr.io/", // GitHub Container Registry
 }
 
 // Detect finds GitHub tokens in the input.
@@ -124,11 +124,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 				"version":        fmt.Sprintf("%d", s.Version()),
 			},
 			SecretParts: map[string]string{"key": token},
-			RawSpec:     detectors.RawSpec{Keys: []string{"key"}},
 		})
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks a GitHub token against the configured endpoints.

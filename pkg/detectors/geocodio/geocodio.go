@@ -100,18 +100,21 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Geocodio,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"key":           resMatch,
 					"search_engine": resSearchMatch,
 				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "search_engine"}},
 			}
 
 			candidates = append(candidates, s1)
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["search_engine"])
 }
 
 // Verify checks a Geocodio secret against its API.

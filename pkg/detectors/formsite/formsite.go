@@ -52,12 +52,7 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 				resUserMatch := strings.TrimSpace(userMatch[1])
 				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_Formsite,
-					SecretParts:  map[string]string{"key": resMatch},
-					VerificationContext: map[string]string{
-						"server": resServerMatch,
-						"user":   resUserMatch,
-					},
-					RawSpec: detectors.RawSpec{Keys: []string{"key"}},
+					SecretParts:  map[string]string{"key": resMatch, "server": resServerMatch, "user": resUserMatch},
 				})
 			}
 		}
@@ -65,10 +60,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Formsite key against its server and user.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var result detectors.VerificationResult
-	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://%s.formsite.com/api/v2/%s/forms", candidate.VerificationContext["server"], candidate.VerificationContext["user"]), nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://%s.formsite.com/api/v2/%s/forms", candidate.SecretParts["server"], candidate.SecretParts["user"]), nil)
 	if err != nil {
 		return result, err
 	}

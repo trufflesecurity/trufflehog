@@ -125,8 +125,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_Snowflake,
-					RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-					SecretParts:  map[string]string{"key": resPasswordMatch},
+					SecretParts: map[string]string{
+						"key":      resPasswordMatch,
+						"account":  resAccountMatch,
+						"username": resUsernameMatch,
+					},
 					ExtraData: map[string]string{
 						"account":  resAccountMatch,
 						"username": resUsernameMatch,
@@ -140,9 +143,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Snowflake credential by logging in.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	verified, err := verifyMatch(ctx, candidate.ExtraData["account"], candidate.ExtraData["username"], candidate.SecretParts["key"])
+	verified, err := verifyMatch(ctx, candidate.SecretParts["account"], candidate.SecretParts["username"], candidate.SecretParts["key"])
 	return detectors.VerificationResult{Verified: verified, VerificationError: err}, nil
 }
 

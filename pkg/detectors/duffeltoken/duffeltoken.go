@@ -57,10 +57,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			SecretParts: map[string]string{
 				"token": token,
 			},
-			RawSpec: detectors.RawSpec{Keys: []string{"token"}},
 		})
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["token"]), nil
 }
 
 // Verify checks a Duffel token against the API.

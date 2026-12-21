@@ -51,7 +51,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			s1 := detectors.Result{
 				DetectorType: detector_typepb.DetectorType_Tokeet,
 				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
+				SecretParts:  map[string]string{"key": resMatch, "id": resIdMatch},
 			}
 			if verify {
 				req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://capi.tokeet.com/v1/user?account=%s", resIdMatch), nil)
@@ -100,10 +100,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			resIdMatch := strings.TrimSpace(idmatch[1])
 
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Tokeet,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"resIdMatch": resIdMatch},
+				DetectorType: detector_typepb.DetectorType_Tokeet,
+				SecretParts:  map[string]string{"key": resMatch, "id": resIdMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -114,10 +112,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks whether a Tokeet candidate is live.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resMatch := candidate.SecretParts["key"]
-	resIdMatch := candidate.VerificationContext["resIdMatch"]
+	resIdMatch := candidate.SecretParts["id"]
 	var verification detectors.VerificationResult
 	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://capi.tokeet.com/v1/user?account=%s", resIdMatch), nil)
 	if err != nil {

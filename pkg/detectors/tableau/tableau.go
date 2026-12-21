@@ -85,8 +85,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			for endpoint := range uniqueEndpoints {
 				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_TableauPersonalAccessToken,
-					RawSpec:      detectors.RawSpec{Keys: []string{"token_name"}},
-					RawV2Spec:    &detectors.RawSpec{Keys: []string{"token_name", "pat_secret", "endpoint"}, Delimiter: ":"},
 					ExtraData:    make(map[string]string),
 					SecretParts:  map[string]string{"token_name": tokenName, "pat_secret": tokenSecret, "endpoint": endpoint},
 				})
@@ -95,6 +93,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["token_name"]), []byte(parts["token_name"] + ":" + parts["pat_secret"] + ":" + parts["endpoint"])
 }
 
 // Verify checks a Tableau personal access token against its endpoint.

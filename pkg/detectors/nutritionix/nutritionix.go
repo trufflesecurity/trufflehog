@@ -50,11 +50,7 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Nutritionix,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:  map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{
-					"resIdMatch": resIdMatch,
-				},
+				SecretParts:  map[string]string{"key": resMatch, "id": resIdMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -64,10 +60,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks one candidate against the provider.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var s1 detectors.VerificationResult
-	resIdMatch := candidate.VerificationContext["resIdMatch"]
+	resIdMatch := candidate.SecretParts["id"]
 	resMatch := candidate.SecretParts["key"]
 
 	payload := strings.NewReader(`{"query":"for breakfast i ate 2 eggs, bacon, and french toast","timezone":"US/Eastern"}`)

@@ -189,14 +189,17 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 						"client_secret": clientSecret,
 						"endpoint":      endpoint,
 					},
-					RawSpec:   detectors.RawSpec{Keys: []string{"client_secret"}},
-					RawV2Spec: &detectors.RawSpec{Keys: []string{"client_id", "client_secret", "endpoint"}},
 				})
 			}
 		}
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["client_secret"]), []byte(parts["client_id"] + parts["client_secret"] + parts["endpoint"])
 }
 
 // Verify checks a client ID and secret against the candidate's endpoint.

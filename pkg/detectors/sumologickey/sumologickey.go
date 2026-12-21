@@ -5,8 +5,10 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
@@ -73,41 +75,52 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		hostMatches[match[0]] = struct{}{}
 	}
 	foundEndpoints := make([]string, 0, len(hostMatches))
-	for host := range hostMatches {
+	// Sorted, so the same input always gives the same parts.
+	for _, host := range slices.Sorted(maps.Keys(hostMatches)) {
 		foundEndpoints = append(foundEndpoints, "https://"+host)
 	}
 
-	// RawV2 identifies the secret, so it is built only from what the data
-	// says and never from the verification outcome. Otherwise the same key
-	// gets a different identity when it flips between verified and
-	// unverified (for example when it is revoked), and consumers that dedupe
-	// on RawV2 record it as a new secret. The access ID and regional host are
-	// included only when the data names exactly one of each. The host is kept
-	// bare (no scheme) because existing identities were recorded that way.
-	rawV2Id := soleKey(idMatches)
-	rawV2URL := soleKey(hostMatches)
-
 	var candidates []detectors.Candidate
 	for accessKey := range keyMatches {
-		c := createCandidate(rawV2Id, accessKey, rawV2URL)
-		c.VerificationContext = map[string]string{
-			"ids":       strings.Join(ids, "\n"),
-			"endpoints": strings.Join(foundEndpoints, "\n"),
-		}
+		c := createCandidate(accessKey, ids, foundEndpoints)
 		candidates = append(candidates, c)
 	}
 
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+//
+// RawV2 identifies the secret, so it is built only from what the data says and never from the verification outcome.
+// Otherwise the same key gets a different identity when it flips between verified and unverified (for example when it
+// is revoked), and consumers that dedupe on RawV2 record it as a new secret. The access ID and regional host are
+// included only when the data names exactly one of each. The host is kept bare (no scheme) because existing
+// identities were recorded that way.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	accessKey := parts["key"]
+	accessId := parts["ids"]
+	if accessId == "" || strings.Contains(accessId, "\n") {
+		return []byte(accessKey), nil
+	}
+	var sb strings.Builder
+	sb.WriteString(`{`)
+	sb.WriteString(`"accessId":"` + accessId + `"`)
+	sb.WriteString(`,"accessKey":"` + accessKey + `"`)
+	if endpoint := parts["endpoints"]; endpoint != "" && !strings.Contains(endpoint, "\n") {
+		sb.WriteString(`,"url":"` + strings.TrimPrefix(endpoint, "https://") + `"`)
+	}
+	sb.WriteString(`}`)
+	return []byte(accessKey), []byte(sb.String())
+}
+
 // Verify tries a SumoLogic access key with each access ID found alongside it, against each endpoint.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	accessKey := candidate.SecretParts["key"]
 	var ids, foundEndpoints []string
-	if v := candidate.VerificationContext["ids"]; v != "" {
+	if v := candidate.SecretParts["ids"]; v != "" {
 		ids = strings.Split(v, "\n")
 	}
-	if v := candidate.VerificationContext["endpoints"]; v != "" {
+	if v := candidate.SecretParts["endpoints"]; v != "" {
 		foundEndpoints = strings.Split(v, "\n")
 	}
 
@@ -146,17 +159,6 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 	return detectors.VerificationResult{VerificationError: lastErr}, nil
 }
 
-// soleKey returns the only key in m, or "" when m has zero or several keys.
-func soleKey(m map[string]struct{}) string {
-	if len(m) != 1 {
-		return ""
-	}
-	for k := range m {
-		return k
-	}
-	return ""
-}
-
 func verifyMatch(ctx context.Context, client *http.Client, baseURL string, id string, key string) (bool, error) {
 	endpoint, err := url.JoinPath(baseURL, "/api/v1/users")
 	if err != nil {
@@ -189,29 +191,22 @@ func verifyMatch(ctx context.Context, client *http.Client, baseURL string, id st
 	}
 }
 
-func createCandidate(accessId string, accessKey string, endpoint string) detectors.Candidate {
+// createCandidate returns the candidate for an access key, with the access IDs and regional endpoints found with it,
+// which Verify tries.
+func createCandidate(accessKey string, ids, foundEndpoints []string) detectors.Candidate {
 	c := detectors.Candidate{
 		DetectorType: detector_typepb.DetectorType_SumoLogicKey,
-		RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 		SecretParts:  map[string]string{"key": accessKey},
 		ExtraData: map[string]string{
 			"rotation_guide": "https://howtorotate.com/docs/tutorials/sumologic/",
 		},
 	}
-
-	// |endpoint| and |accessId| won't be specified unless there's a confident match.
-	if accessId != "" {
-		var sb strings.Builder
-		sb.WriteString(`{`)
-		sb.WriteString(`"accessId":"` + accessId + `"`)
-		sb.WriteString(`,"accessKey":"` + accessKey + `"`)
-		if endpoint != "" {
-			sb.WriteString(`,"url":"` + endpoint + `"`)
-		}
-		sb.WriteString(`}`)
-		c.RawV2Bytes = []byte(sb.String())
+	if len(ids) > 0 {
+		c.SecretParts["ids"] = strings.Join(ids, "\n")
 	}
-
+	if len(foundEndpoints) > 0 {
+		c.SecretParts["endpoints"] = strings.Join(foundEndpoints, "\n")
+	}
 	return c
 }
 

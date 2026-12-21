@@ -49,7 +49,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			DetectorType: s.Type(),
 			// NOTE: we redact the same way it is done in the `Label` field
 			Redacted:    token[:12] + "..." + token[70:],
-			RawSpec:     detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts: map[string]string{"key": token},
 		}
 
@@ -57,6 +56,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks one candidate against the provider.

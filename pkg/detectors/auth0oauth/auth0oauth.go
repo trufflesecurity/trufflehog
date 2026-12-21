@@ -40,8 +40,7 @@ func (s Scanner) Keywords() []string {
 	return []string{"auth0"}
 }
 
-// Detect pairs every client ID in the input with every client secret and every Auth0 domain. The domain is not a
-// secret part, so it travels in the verification context.
+// Detect pairs every client ID in the input with every client secret and every Auth0 domain.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)
 	uniqueDomainMatches := make(map[string]struct{})
@@ -64,19 +63,22 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_Auth0oauth,
 					Redacted:     clientIdRes,
-					RawSpec:      detectors.RawSpec{Keys: []string{"client_secret"}},
 					SecretParts: map[string]string{
 						"client_id":     clientIdRes,
 						"client_secret": clientSecretRes,
+						"domain":        domainRes,
 					},
-					RawV2Spec:           &detectors.RawSpec{Keys: []string{"client_id", "client_secret"}},
-					VerificationContext: map[string]string{"domain": domainRes},
 				})
 			}
 		}
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["client_secret"]), []byte(parts["client_id"] + parts["client_secret"])
 }
 
 // Verify checks a client ID / client secret pair against the candidate's domain.
@@ -86,7 +88,7 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 		client = defaultClient
 	}
 
-	isVerified, err := verifyTuple(ctx, client, candidate.VerificationContext["domain"], candidate.SecretParts["client_id"], candidate.SecretParts["client_secret"])
+	isVerified, err := verifyTuple(ctx, client, candidate.SecretParts["domain"], candidate.SecretParts["client_id"], candidate.SecretParts["client_secret"])
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 

@@ -48,7 +48,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			s1 := detectors.Result{
 				DetectorType: detector_typepb.DetectorType_Sugester,
 				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
+				SecretParts:  map[string]string{"key": resMatch, "domain": resDomainMatch},
 			}
 
 			if verify {
@@ -96,10 +96,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for _, domainmatch := range domainMatches {
 			resDomainMatch := strings.TrimSpace(domainmatch[1])
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Sugester,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"resDomainMatch": resDomainMatch},
+				DetectorType: detector_typepb.DetectorType_Sugester,
+				SecretParts:  map[string]string{"key": resMatch, "domain": resDomainMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -109,9 +107,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Sugester candidate against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	resDomainMatch := candidate.VerificationContext["resDomainMatch"]
+	resDomainMatch := candidate.SecretParts["domain"]
 	resMatch := candidate.SecretParts["key"]
 	var verification detectors.VerificationResult
 	req, err := http.NewRequestWithContext(ctx, "GET", "https://"+resDomainMatch+".sugester.com/app/clients.json?api_token="+resMatch, nil)

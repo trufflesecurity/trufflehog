@@ -50,6 +50,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return CandidatesFromMatches(matches), nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // CandidatesFromMatches returns a candidate for each unique, high-entropy key in matches.
 func CandidatesFromMatches(matches [][]string) []detectors.Candidate {
 	var candidates []detectors.Candidate
@@ -57,7 +62,6 @@ func CandidatesFromMatches(matches [][]string) []detectors.Candidate {
 	for key := range uniqueMatches {
 		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Accuweather,
-			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": key},
 		})
 	}

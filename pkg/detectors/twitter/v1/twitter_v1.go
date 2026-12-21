@@ -53,7 +53,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Twitter,
-			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": resMatch},
 			ExtraData: map[string]string{
 				"version": fmt.Sprintf("%d", s.Version()),
@@ -64,6 +63,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks whether a Twitter candidate is live.

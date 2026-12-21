@@ -56,10 +56,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			}
 
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_TestingBot,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": key},
-				VerificationContext: map[string]string{"id": id},
+				DetectorType: detector_typepb.DetectorType_TestingBot,
+				SecretParts:  map[string]string{"key": key, "id": id},
 			}
 
 			candidates = append(candidates, s1)
@@ -69,10 +67,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks whether a TestingBot candidate is live.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	key := candidate.SecretParts["key"]
-	id := candidate.VerificationContext["id"]
+	id := candidate.SecretParts["id"]
 	var verification detectors.VerificationResult
 	isVerified, verificationErr := verifyTestingBot(ctx, client, id, key)
 	verification.Verified = isVerified

@@ -54,10 +54,7 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Mrticktock,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:  map[string]string{"key": emailMatch},
-				// The password is not a secret part, so carry it to Verify separately.
-				VerificationContext: map[string]string{"password": resPassword},
+				SecretParts:  map[string]string{"key": emailMatch, "password": resPassword},
 			}
 
 			candidates = append(candidates, s1)
@@ -66,10 +63,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Mrticktock secret against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	emailMatch := candidate.SecretParts["key"]
-	resPassword := candidate.VerificationContext["password"]
+	resPassword := candidate.SecretParts["password"]
 	var result detectors.VerificationResult
 	isVerified, verificationErr := verifyMatch(ctx, client, emailMatch, resPassword)
 	result.Verified = isVerified

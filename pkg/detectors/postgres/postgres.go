@@ -167,7 +167,6 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]dete
 			DetectorType: detector_typepb.DetectorType_Postgres,
 			Raw:          raw,
 			RawV2:        raw,
-			SecretParts:  map[string]string{"connection_string": string(raw)},
 		}
 		// Set the un-normalized raw match as the primary secret value.
 		// This ensures that the engine's line-offset and ignore-tag matching logic
@@ -184,6 +183,8 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]dete
 		} else if requiressl == "1" {
 			params[pgSslmode] = pgSslmodeRequire
 		}
+		// The parts hold every connection parameter, which Verify needs, as well as the normalized connection string.
+		result.SecretParts = secretParts(raw, params)
 
 		if verify {
 			// pq appears to ignore the context deadline, so we copy any timeout that's been set into the connection
@@ -501,9 +502,6 @@ func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 
 		result := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Postgres,
-			RawSpec:      detectors.RawSpec{Keys: []string{"connection_string"}},
-			RawV2Spec:    &detectors.RawSpec{Keys: []string{"connection_string"}},
-			SecretParts:  map[string]string{"connection_string": string(raw)},
 		}
 		// Set the un-normalized raw match as the primary secret value.
 		// This ensures that the engine's line-offset and ignore-tag matching logic
@@ -521,7 +519,7 @@ func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 			params[pgSslmode] = pgSslmodeRequire
 		}
 
-		result.VerificationContext = params
+		result.SecretParts = secretParts(raw, params)
 
 		// We gather SSL information into ExtraData in case it's useful for later reporting.
 		sslmode := params[pgSslmode]
@@ -551,10 +549,27 @@ func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts: both are the normalized connection string.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts[connectionStringPart]), []byte(parts[connectionStringPart])
+}
+
+// connectionStringPart is the SecretParts key holding the normalized connection string. The other parts are the
+// connection parameters Verify connects with.
+const connectionStringPart = "connection_string"
+
+// secretParts returns the connection parameters and the normalized connection string raw.
+func secretParts(raw []byte, params map[string]string) map[string]string {
+	parts := maps.Clone(params)
+	parts[connectionStringPart] = string(raw)
+	return parts
+}
+
 // Verify connects to the database with the candidate's connection parameters.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var result detectors.VerificationResult
-	params := maps.Clone(candidate.VerificationContext)
+	params := maps.Clone(candidate.SecretParts)
+	delete(params, connectionStringPart)
 	password := params[pgPassword]
 
 	// pq appears to ignore the context deadline, so we copy any timeout that's been set into the connection
@@ -577,7 +592,8 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 }
 
 // redactPassword redacts the password from the last error in err's chain, which is the part of the error a Result
-// keeps. The password is not a secret part, so the Result would not redact it.
+// keeps. ToResult redacts every secret part too, but Verify's own result should hold no password for callers that use
+// it directly, such as reverification.
 func redactPassword(err error, password string) error {
 	if err == nil {
 		return nil

@@ -66,17 +66,20 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AzureDirectManagementKey,
 				SecretParts: map[string]string{
-					"url": baseUrl,
-					"key": key,
+					"url":          baseUrl,
+					"key":          key,
+					"service_name": serviceName,
 				},
-				VerificationContext: map[string]string{"service_name": serviceName},
-				RawSpec:             detectors.RawSpec{Keys: []string{"url"}},
-				RawV2Spec:           &detectors.RawSpec{Keys: []string{"url", "key"}, Delimiter: ":"},
 			})
 		}
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["url"]), []byte(parts["url"] + ":" + parts["key"])
 }
 
 // Verify checks a management key against its URL.
@@ -98,7 +101,7 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 		client = defaultClient
 	}
 
-	isVerified, verificationErr := s.verifyMatch(ctx, client, baseUrl, candidate.VerificationContext["service_name"], candidate.SecretParts["key"])
+	isVerified, verificationErr := s.verifyMatch(ctx, client, baseUrl, candidate.SecretParts["service_name"], candidate.SecretParts["key"])
 	if verificationErr != nil {
 		var dnsErr *net.DNSError
 		if errors.As(verificationErr, &dnsErr) && dnsErr.IsNotFound {

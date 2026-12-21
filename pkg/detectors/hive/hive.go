@@ -49,10 +49,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			keyMatch := strings.TrimSpace(match[1])
 
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Hive,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": idMatch},
-				VerificationContext: map[string]string{"api_key": keyMatch},
+				DetectorType: detector_typepb.DetectorType_Hive,
+				SecretParts:  map[string]string{"key": idMatch, "api_key": keyMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -62,10 +60,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Hive secret against its API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	idMatch := candidate.SecretParts["key"]
-	keyMatch := candidate.VerificationContext["api_key"]
+	keyMatch := candidate.SecretParts["api_key"]
 	var s1 detectors.VerificationResult
 	req, err := http.NewRequestWithContext(ctx, "GET", "https://app.hive.com/api/v1/testcredentials?user_id="+idMatch+"&api_key="+keyMatch, nil)
 	if err != nil {

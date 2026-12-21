@@ -32,11 +32,17 @@ type Detector interface {
 	// Any modification to the receiver or to global variables will need to use some kind of synchronization.
 	Detect(ctx context.Context, input DetectInput) ([]Candidate, error)
 
-	// Verify checks one candidate that Detect returned. A failure to reach a verdict goes in the result's
-	// VerificationError; a returned error is treated the same way.
+	// Verify checks one candidate that Detect returned. It reads only the candidate's DetectorType, DetectorName and
+	// SecretParts, so a candidate rebuilt from stored parts with CandidateFromParts verifies the same way. A failure to
+	// reach a verdict goes in the result's VerificationError; a returned error is treated the same way.
 	//
 	// Verify can be called concurrently from multiple goroutines.
 	Verify(ctx context.Context, candidate Candidate) (VerificationResult, error)
+
+	// Raw builds the Raw and RawV2 that identify the secret with these parts. It is the only place a detector builds
+	// them, so a candidate rebuilt from stored parts gets the same ones the scan did. It must depend only on parts that
+	// Detect sets, not on parts Verify adds.
+	Raw(parts map[string]string) (raw, rawV2 []byte)
 
 	// Keywords are used for efficiently pre-filtering chunks using substring operations.
 	// Use unique identifiers that are part of the secret if you can, or the provider name.
@@ -76,65 +82,35 @@ func DetectInputFromBytes(data []byte) DetectInput {
 	return DetectInput{Data: data}
 }
 
-// RawSpec says how to build Raw or RawV2 from a candidate's SecretParts: the values of Keys, in order, joined by
-// Delimiter. Raw and RawV2 key deduplication and the verification cache, so they must stay consistent with the parts
-// Verify reads.
-type RawSpec struct {
-	Keys      []string
-	Delimiter string
-}
-
-// Bytes returns the values of r.Keys in parts, joined by r.Delimiter. It returns nil if r has no keys.
-func (r RawSpec) Bytes(parts map[string]string) []byte {
-	if len(r.Keys) == 0 {
-		return nil
-	}
-	values := make([]string, 0, len(r.Keys))
-	for _, key := range r.Keys {
-		values = append(values, parts[key])
-	}
-	return []byte(strings.Join(values, r.Delimiter))
-}
-
 // Candidate is a possible secret that Detect found and Verify can check. ToResult turns it into a Result.
+//
+// Verify reads only DetectorType, DetectorName and SecretParts, so a candidate rebuilt from a stored secret's parts with
+// CandidateFromParts verifies the same way. A candidate carries no Raw or RawV2: ToResult builds them with the
+// detector's Raw method.
 type Candidate struct {
-	DetectorType   detector_typepb.DetectorType
-	DetectorName   string
-	Redacted       string
+	DetectorType detector_typepb.DetectorType
+	DetectorName string
+	// SecretParts holds the components of the credential, including every value Verify needs.
+	SecretParts    map[string]string
 	ExtraData      map[string]string
 	StructuredData *detectorspb.StructuredData
-	// SecretParts holds the components of the credential. Verify reads them, and RawSpec and RawV2Spec build Raw and
-	// RawV2 from them.
-	SecretParts map[string]string
-	// VerificationContext carries detector-local data from Detect to Verify. It is not copied onto the Result.
-	VerificationContext map[string]string
-	RawSpec             RawSpec
-	RawV2Spec           *RawSpec
-	// RawBytes and RawV2Bytes override RawSpec and RawV2Spec, for the few detectors whose Raw or RawV2 is not a join
-	// of SecretParts. Prefer the specs.
-	RawBytes   []byte
-	RawV2Bytes []byte
+	Redacted       string
 	// PrimarySecret is the secret that determines the result's line number, if it differs from the default.
 	PrimarySecret string
 }
 
-// Raw returns the candidate's Raw bytes.
-func (c Candidate) Raw() []byte {
-	if c.RawBytes != nil {
-		return c.RawBytes
+// CandidateFromParts builds a candidate for d from a stored secret's parts, such as a vault entry's, so it can be
+// verified again without scanning. It fills only what Verify reads: d's type, the detector name, and a copy of parts.
+// It doesn't check the part keys; a missing part makes Verify return an error, as it would in a scan.
+func CandidateFromParts(d Detector, name string, parts map[string]string) (Candidate, error) {
+	if len(parts) == 0 {
+		return Candidate{}, errors.New("no secret parts")
 	}
-	return c.RawSpec.Bytes(c.SecretParts)
-}
-
-// RawV2 returns the candidate's RawV2 bytes, or nil if it has none.
-func (c Candidate) RawV2() []byte {
-	if c.RawV2Bytes != nil {
-		return c.RawV2Bytes
-	}
-	if c.RawV2Spec == nil {
-		return nil
-	}
-	return c.RawV2Spec.Bytes(c.SecretParts)
+	return Candidate{
+		DetectorType: d.Type(),
+		DetectorName: name,
+		SecretParts:  maps.Clone(parts),
+	}, nil
 }
 
 // VerificationResult is what Verify learned about one candidate.
@@ -146,18 +122,20 @@ type VerificationResult struct {
 	SecretParts map[string]string
 }
 
-// ToResult builds the Result for the candidate given its verification. The verification error has every secret part
-// and the primary secret redacted.
-func (c Candidate) ToResult(verification VerificationResult) Result {
+// ToResult builds the Result for the candidate, found by d, given its verification. Raw and RawV2 come from
+// d.Raw(c.SecretParts), so a candidate rebuilt from the same parts gets the same ones. The verification error has every
+// secret part and the primary secret redacted.
+func (c Candidate) ToResult(d Detector, verification VerificationResult) Result {
 	extraData := mergeStringMaps(c.ExtraData, verification.ExtraData)
 	secretParts := mergeStringMaps(c.SecretParts, verification.SecretParts)
 
+	raw, rawV2 := d.Raw(c.SecretParts)
 	result := Result{
 		DetectorType:   c.DetectorType,
 		DetectorName:   c.DetectorName,
 		Verified:       verification.Verified,
-		Raw:            c.Raw(),
-		RawV2:          c.RawV2(),
+		Raw:            raw,
+		RawV2:          rawV2,
 		Redacted:       c.Redacted,
 		ExtraData:      extraData,
 		StructuredData: c.StructuredData,

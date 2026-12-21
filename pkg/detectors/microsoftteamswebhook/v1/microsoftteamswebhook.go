@@ -48,7 +48,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_MicrosoftTeamsWebhook,
 			SecretParts:  map[string]string{"key": resMatch},
-			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			ExtraData: map[string]string{
 				"rotation_guide": "https://howtorotate.com/docs/tutorials/microsoftteams/",
 				"version":        fmt.Sprintf("%d", s.Version()),
@@ -56,6 +55,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		})
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks a Microsoft Teams webhook URL by posting an empty message.

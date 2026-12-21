@@ -57,13 +57,9 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_PortainerToken,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
-					"key": resMatch,
-					"url": resEndpointMatch,
-				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "url"}},
-				VerificationContext: map[string]string{
+					"key":      resMatch,
+					"url":      resEndpointMatch,
 					"endpoint": endpoint,
 				},
 			}
@@ -74,10 +70,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["url"])
+}
+
 // Verify checks one candidate against the provider.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var s1 detectors.VerificationResult
-	endpoint := candidate.VerificationContext["endpoint"]
+	endpoint := candidate.SecretParts["endpoint"]
 	resMatch := candidate.SecretParts["key"]
 
 	client := s.client

@@ -53,10 +53,7 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Cloze,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:  map[string]string{"key": resMatch},
-				// The email is not a secret part, so it rides along for Verify.
-				VerificationContext: map[string]string{"email": emailMatch},
+				SecretParts:  map[string]string{"key": resMatch, "email": emailMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -66,10 +63,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Cloze secret against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resMatch := candidate.SecretParts["key"]
-	emailMatch := candidate.VerificationContext["email"]
+	emailMatch := candidate.SecretParts["email"]
 	var result detectors.VerificationResult
 	payload := url.Values{}
 	payload.Add("user", emailMatch)

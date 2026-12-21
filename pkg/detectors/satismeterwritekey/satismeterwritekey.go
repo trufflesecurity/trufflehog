@@ -68,10 +68,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					SecretParts: map[string]string{
 						"project_id": projectID,
 						"write_key":  writeKey,
+						"token":      token,
 					},
-					VerificationContext: map[string]string{"token": token},
-					RawSpec:             detectors.RawSpec{Keys: []string{"project_id"}},
-					RawV2Spec:           &detectors.RawSpec{Keys: []string{"project_id", "write_key"}},
 				})
 			}
 		}
@@ -79,9 +77,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["project_id"]), []byte(parts["project_id"] + parts["write_key"])
+}
+
 // Verify checks a SatisMeter write key, using the token found with it, against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	isVerified, err := verifySatisMeterWriteKey(ctx, client, candidate.SecretParts["project_id"], candidate.SecretParts["write_key"], candidate.VerificationContext["token"])
+	isVerified, err := verifySatisMeterWriteKey(ctx, client, candidate.SecretParts["project_id"], candidate.SecretParts["write_key"], candidate.SecretParts["token"])
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 

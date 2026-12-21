@@ -62,12 +62,10 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for apiKey := range uniqueAPIKeys {
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Kontent,
-				RawSpec:      detectors.RawSpec{Keys: []string{"env_id"}},
 				SecretParts: map[string]string{
 					"env_id": envID,
 					"key":    apiKey,
 				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"env_id", "key"}},
 			}
 
 			candidates = append(candidates, s1)
@@ -75,6 +73,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["env_id"]), []byte(parts["env_id"] + parts["key"])
 }
 
 // Verify checks a Kontent secret against the API.

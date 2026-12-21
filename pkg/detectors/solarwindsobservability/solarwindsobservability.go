@@ -42,12 +42,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_SolarWindsObservability,
-			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": resMatch},
 		})
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks a SolarWinds Observability API token against each region.

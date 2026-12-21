@@ -70,8 +70,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for key := range uniqueKeys {
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Twilio,
-				RawSpec:      detectors.RawSpec{Keys: []string{"sid"}},
-				RawV2Spec:    &detectors.RawSpec{Keys: []string{"sid", "key"}},
 				Redacted:     sid,
 				SecretParts:  map[string]string{"key": key, "sid": sid},
 			}
@@ -85,6 +83,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["sid"]), []byte(parts["sid"] + parts["key"])
 }
 
 // Verify checks whether a Twilio candidate is live.

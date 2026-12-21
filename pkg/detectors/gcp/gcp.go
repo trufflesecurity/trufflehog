@@ -1,7 +1,6 @@
 package gcp
 
 import (
-	"bytes"
 	"context"
 	"crypto/rsa"
 	"crypto/x509"
@@ -97,14 +96,9 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		creds.ClientX509CertURL = trimCarets(creds.ClientX509CertURL)
 		creds.TokenURI = trimCarets(creds.TokenURI)
 
-		// Not sure why this might happen, but we've observed this with a verified cred
-		raw := []byte(creds.ClientEmail)
-		if len(raw) == 0 {
-			raw = []byte(key)
-		}
 		// This is an unprivileged service account used in Kubernetes' tests. It is intentionally public.
 		// https://github.com/kubernetes/kubernetes/blob/10a06602223eab17e02e197d1da591727c756d32/test/e2e_node/runtime_conformance_test.go#L50
-		if bytes.Equal(raw, []byte("image-pulling@authenticated-image-pulling.iam.gserviceaccount.com")) {
+		if creds.ClientEmail == "image-pulling@authenticated-image-pulling.iam.gserviceaccount.com" {
 			continue
 		}
 
@@ -112,10 +106,7 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 		candidate := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_GCP,
-			// Raw is the client email, which is not a secret part.
-			RawBytes:  raw,
-			RawV2Spec: &detectors.RawSpec{Keys: []string{"key"}},
-			Redacted:  creds.ClientEmail,
+			Redacted:     creds.ClientEmail,
 			ExtraData: map[string]string{
 				"rotation_guide": "https://howtorotate.com/docs/tutorials/gcp/",
 				"project":        creds.ProjectID,
@@ -134,10 +125,30 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			candidate.SecretParts["type"] = creds.Type
 		}
 
+		// Not sure why this might happen, but we've observed this with a verified cred. Raw is then the key as found,
+		// which differs from the re-encoded "key" part.
+		if creds.ClientEmail == "" {
+			candidate.SecretParts[inputPart] = key
+		}
+
 		candidates = append(candidates, candidate)
 	}
 
 	return candidates, nil
+}
+
+// inputPart is the SecretParts key holding the key as found, for a key without a client email.
+const inputPart = "input"
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	// Raw is the client email, which is not a secret part, so it is read from the key.
+	var creds gcpKey
+	_ = json.Unmarshal([]byte(parts["key"]), &creds)
+	if creds.ClientEmail != "" {
+		return []byte(creds.ClientEmail), []byte(parts["key"])
+	}
+	return []byte(parts[inputPart]), []byte(parts["key"])
 }
 
 // Verify checks a GCP service account key by requesting a token with it.

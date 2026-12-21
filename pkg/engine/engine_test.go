@@ -56,9 +56,13 @@ func (f fakeDetectorV1) Detect(aCtx.Context, detectors.DetectInput) ([]detectors
 	return []detectors.Candidate{
 		{
 			DetectorType: detector_typepb.DetectorType(-1),
-			RawBytes:     []byte("fake secret v1"),
+			SecretParts:  map[string]string{"key": "fake secret v1"},
 		},
 	}, nil
+}
+
+func (fakeDetectorV1) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 func (f fakeDetectorV1) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {
@@ -75,9 +79,13 @@ func (f fakeDetectorV2) Detect(aCtx.Context, detectors.DetectInput) ([]detectors
 	return []detectors.Candidate{
 		{
 			DetectorType: detector_typepb.DetectorType(-1),
-			RawBytes:     []byte("fake secret v2"),
+			SecretParts:  map[string]string{"key": "fake secret v2"},
 		},
 	}, nil
+}
+
+func (fakeDetectorV2) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 func (f fakeDetectorV2) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {
@@ -1502,6 +1510,10 @@ func (customCleaner) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Ca
 	return nil, nil
 }
 
+func (customCleaner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 func (customCleaner) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {
 	return detectors.VerificationResult{}, nil
 }
@@ -1896,7 +1908,11 @@ func (p passthroughDetector) Detect(_ aCtx.Context, input detectors.DetectInput)
 	if p.secret != "" {
 		raw = []byte(p.secret)
 	}
-	return []detectors.Candidate{{RawBytes: raw}}, nil
+	return []detectors.Candidate{{SecretParts: map[string]string{"key": string(raw)}}}, nil
+}
+
+func (passthroughDetector) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 func (p passthroughDetector) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {
@@ -1913,6 +1929,10 @@ type panicDetector struct{ passthroughDetector }
 
 func (panicDetector) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	panic("panicDetector always panics")
+}
+
+func (panicDetector) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // fixedVerdictDetector reports the same verdict whether or not verification was requested, so tests can confirm the
@@ -1936,7 +1956,11 @@ func (d fixedVerdictDetector) FromData(_ aCtx.Context, _ bool, data []byte) ([]d
 }
 
 func (d fixedVerdictDetector) Detect(_ aCtx.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
-	return []detectors.Candidate{{DetectorType: detector_typepb.DetectorType(-1), RawBytes: input.Data}}, nil
+	return []detectors.Candidate{{DetectorType: detector_typepb.DetectorType(-1), SecretParts: map[string]string{"key": string(input.Data)}}}, nil
+}
+
+func (fixedVerdictDetector) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 func (d fixedVerdictDetector) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {
@@ -2118,6 +2142,10 @@ type slowDetector struct {
 func (d slowDetector) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	time.Sleep(d.delay)
 	return nil, nil
+}
+
+func (slowDetector) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 func (d slowDetector) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {

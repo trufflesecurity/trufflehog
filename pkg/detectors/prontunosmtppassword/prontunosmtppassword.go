@@ -229,7 +229,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_ProntunoSmtpPassword,
 				SecretParts:  map[string]string{"password": password},
-				RawSpec:      detectors.RawSpec{Keys: []string{"password"}},
 			})
 			continue
 		}
@@ -238,13 +237,19 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_ProntunoSmtpPassword,
 				SecretParts:  map[string]string{"username": username, "password": password},
-				RawSpec:      detectors.RawSpec{Keys: []string{"password"}},
-				RawV2Spec:    &detectors.RawSpec{Keys: []string{"username", "password"}, Delimiter: ":"},
 			})
 		}
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	if username, ok := parts["username"]; ok {
+		return []byte(parts["password"]), []byte(username + ":" + parts["password"])
+	}
+	return []byte(parts["password"]), nil
 }
 
 // Verify logs in with the candidate's username and password. A candidate without a username can't be verified.

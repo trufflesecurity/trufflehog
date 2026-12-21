@@ -78,13 +78,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for domain := range uniqueDomains {
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Okta,
-				RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
 				Redacted:     fmt.Sprintf("%s:%s...%s", domain, token[:4], token[len(token)-4:]),
 				SecretParts: map[string]string{
 					"domain": domain,
 					"token":  token,
 				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"domain", "token"}, Delimiter: ":"},
 			}
 
 			candidates = append(candidates, s1)
@@ -96,14 +94,12 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			for domain := range uniqueDomains {
 				s2 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_Okta,
-					RawSpec:      detectors.RawSpec{Keys: []string{"client_secret"}},
 					Redacted:     fmt.Sprintf("%s:%s", domain, clientID),
 					SecretParts: map[string]string{
 						"domain":        domain,
 						"client_id":     clientID,
 						"client_secret": clientSecret,
 					},
-					RawV2Spec: &detectors.RawSpec{Keys: []string{"domain", "client_id", "client_secret"}, Delimiter: ":"},
 				}
 
 				candidates = append(candidates, s2)
@@ -112,6 +108,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	if token, ok := parts["token"]; ok {
+		return []byte(token), []byte(parts["domain"] + ":" + token)
+	}
+	return []byte(parts["client_secret"]), []byte(parts["domain"] + ":" + parts["client_id"] + ":" + parts["client_secret"])
 }
 
 // Verify checks an SSWS token, or an OAuth client ID and secret, against the candidate's domain.

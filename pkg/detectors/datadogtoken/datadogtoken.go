@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 
 	regexp "github.com/wasilibs/go-re2"
@@ -119,35 +121,39 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	for _, matches := range datadogURLPat.FindAllStringSubmatch(dataStr, -1) {
 		uniqueFoundUrls["https://"+matches[1]] = struct{}{}
 	}
-	endpoints := make([]string, 0, len(uniqueFoundUrls))
-	for endpoint := range uniqueFoundUrls {
-		endpoints = append(endpoints, endpoint)
-	}
+	// Sorted, so the same input always gives the same parts.
+	endpoints := slices.Sorted(maps.Keys(uniqueFoundUrls))
 
 	candidates := make([]detectors.Candidate, 0, len(apiMatches)*len(appMatches))
 	for _, apiMatch := range apiMatches {
 		resApiMatch := strings.TrimSpace(apiMatch[1])
 		for _, appMatch := range appMatches {
 			resAppMatch := strings.TrimSpace(appMatch[1])
-			candidates = append(candidates, detectors.Candidate{
+			c := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_DatadogToken,
 				ExtraData: map[string]string{
 					"Type": "Application+APIKey",
 				},
-				SecretParts:         map[string]string{"api_key": resApiMatch, "app_key": resAppMatch},
-				VerificationContext: map[string]string{"endpoints": strings.Join(endpoints, "\n")},
-				RawSpec:             detectors.RawSpec{Keys: []string{"app_key"}},
-				RawV2Spec:           &detectors.RawSpec{Keys: []string{"app_key", "api_key"}},
-			})
+				SecretParts: map[string]string{"api_key": resApiMatch, "app_key": resAppMatch},
+			}
+			if len(endpoints) > 0 {
+				c.SecretParts["endpoints"] = strings.Join(endpoints, "\n")
+			}
+			candidates = append(candidates, c)
 		}
 	}
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["app_key"]), []byte(parts["app_key"] + parts["api_key"])
+}
+
 // Verify checks a Datadog API key / application key pair against each endpoint until one accepts it.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var endpoints []string
-	if e := candidate.VerificationContext["endpoints"]; e != "" {
+	if e := candidate.SecretParts["endpoints"]; e != "" {
 		endpoints = strings.Split(e, "\n")
 	}
 	client := s.getClient()

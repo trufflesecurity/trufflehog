@@ -164,12 +164,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					"key": apiKey,
 					"id":  id,
 				},
-				RawSpec:   detectors.RawSpec{Keys: []string{"key"}},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "id"}},
 			})
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["id"])
 }
 
 // Verify checks a Billomat API key and account ID against the API.

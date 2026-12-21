@@ -51,7 +51,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			s1 := detectors.Result{
 				DetectorType: detector_typepb.DetectorType_RingCentral,
 				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
+				SecretParts:  map[string]string{"key": resMatch, "uri": resURI},
 			}
 
 			if verify {
@@ -98,10 +98,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for _, uriMatch := range uriMatches {
 			resURI := strings.TrimSpace(uriMatch[1])
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_RingCentral,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"uri": resURI},
+				DetectorType: detector_typepb.DetectorType_RingCentral,
+				SecretParts:  map[string]string{"key": resMatch, "uri": resURI},
 			}
 
 			candidates = append(candidates, s1)
@@ -111,10 +109,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Ringcentral secret.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resMatch := candidate.SecretParts["key"]
-	resURI := candidate.VerificationContext["uri"]
+	resURI := candidate.SecretParts["uri"]
 	var verified bool
 	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://platform.devtest.ringcentral.com/restapi/oauth/authorize?response_type=code&redirect_uri=%s&client_id=%s", resURI, resMatch), nil)
 	if err != nil {

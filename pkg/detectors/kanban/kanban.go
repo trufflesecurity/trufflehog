@@ -47,10 +47,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			resURL := strings.TrimSpace(urlMatch[1])
 
 			s1 := detectors.Candidate{
-				VerificationContext: map[string]string{"resURL": resURL},
-				DetectorType:        detector_typepb.DetectorType_Kanban,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": resMatch},
+				DetectorType: detector_typepb.DetectorType_Kanban,
+				SecretParts:  map[string]string{"key": resMatch, "url": resURL},
 			}
 
 			candidates = append(candidates, s1)
@@ -60,10 +58,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Kanban secret against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resMatch := candidate.SecretParts["key"]
-	resURL := candidate.VerificationContext["resURL"]
+	resURL := candidate.SecretParts["url"]
 	var result detectors.VerificationResult
 
 	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://%s/api/v3/users/current.json", resURL), nil)

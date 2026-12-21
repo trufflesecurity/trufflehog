@@ -55,7 +55,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			// No email found; still report the token unverified.
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_CloudflareGlobalApiKey,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts:  map[string]string{"key": apiKeyRes},
 			})
 			continue
@@ -65,8 +64,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_CloudflareGlobalApiKey,
 				Redacted:     emailMatch,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-				RawV2Spec:    &detectors.RawSpec{Keys: []string{"key", "email"}},
 				SecretParts: map[string]string{
 					"key":   apiKeyRes,
 					"email": emailMatch,
@@ -75,6 +72,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	if email, ok := parts["email"]; ok {
+		return []byte(parts["key"]), []byte(parts["key"] + email)
+	}
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks a Cloudflare global API key and email against the API.

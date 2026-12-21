@@ -58,7 +58,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 				// No account ID found; still report the token. Verify leaves it unverified.
 				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_CloudflareApiToken,
-					RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 					SecretParts:  map[string]string{"key": resMatch},
 				})
 				continue
@@ -66,8 +65,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			for accountID := range uniqueAccountIDs {
 				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_CloudflareApiToken,
-					RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-					RawV2Spec:    &detectors.RawSpec{Keys: []string{"key", "account_id"}},
 					SecretParts: map[string]string{
 						"key":        resMatch,
 						"account_id": accountID,
@@ -78,12 +75,19 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			// cfut_ tokens use the user token verification endpoint.
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_CloudflareApiToken,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts:  map[string]string{"key": resMatch},
 			})
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	if accountID, ok := parts["account_id"]; ok {
+		return []byte(parts["key"]), []byte(parts["key"] + accountID)
+	}
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks a Cloudflare API token: account tokens with their account ID, user tokens on their own.

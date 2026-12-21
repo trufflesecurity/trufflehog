@@ -28,6 +28,10 @@ func (testDetectorV1) Detect(context.Context, detectors.DetectInput) ([]detector
 	return nil, nil
 }
 
+func (testDetectorV1) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 func (testDetectorV1) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
 	return detectors.VerificationResult{}, nil
 }
@@ -47,6 +51,10 @@ type testDetectorV2 struct {
 
 func (testDetectorV2) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	return nil, nil
+}
+
+func (testDetectorV2) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 func (testDetectorV2) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
@@ -70,6 +78,10 @@ type testDetectorV3 struct {
 
 func (testDetectorV3) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	return nil, nil
+}
+
+func (testDetectorV3) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 func (testDetectorV3) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
@@ -98,6 +110,10 @@ func (testDetectorV4) Detect(context.Context, detectors.DetectInput) ([]detector
 	return nil, nil
 }
 
+func (testDetectorV4) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 func (testDetectorV4) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
 	return detectors.VerificationResult{}, nil
 }
@@ -124,6 +140,10 @@ func (testDetectorV5) Detect(context.Context, detectors.DetectInput) ([]detector
 	return nil, nil
 }
 
+func (testDetectorV5) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 func (testDetectorV5) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
 	return detectors.VerificationResult{}, nil
 }
@@ -148,6 +168,10 @@ type testDetectorV6 struct{}
 
 func (testDetectorV6) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	return nil, nil
+}
+
+func (testDetectorV6) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 func (testDetectorV6) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
@@ -481,6 +505,10 @@ func (keywordDetector) Detect(context.Context, detectors.DetectInput) ([]detecto
 	return nil, nil
 }
 
+func (keywordDetector) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 func (keywordDetector) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
 	return detectors.VerificationResult{}, nil
 }
@@ -737,6 +765,10 @@ type testDetectorSharedKeyword struct{ typ detector_typepb.DetectorType }
 
 func (testDetectorSharedKeyword) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	return nil, nil
+}
+
+func (testDetectorSharedKeyword) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 func (testDetectorSharedKeyword) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {

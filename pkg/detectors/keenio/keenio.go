@@ -48,10 +48,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			resIdMatch := strings.TrimSpace(idmatch[1])
 
 			s1 := detectors.Candidate{
-				VerificationContext: map[string]string{"resIdMatch": resIdMatch},
-				DetectorType:        detector_typepb.DetectorType_KeenIO,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": resMatch},
+				DetectorType: detector_typepb.DetectorType_KeenIO,
+				SecretParts:  map[string]string{"key": resMatch, "organization_id": resIdMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -62,10 +60,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a KeenIO secret against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resMatch := candidate.SecretParts["key"]
-	resIdMatch := candidate.VerificationContext["resIdMatch"]
+	resIdMatch := candidate.SecretParts["organization_id"]
 	var result detectors.VerificationResult
 
 	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.keen.io/3.0/organizations/"+resIdMatch+"/projects", nil)

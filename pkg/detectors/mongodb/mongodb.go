@@ -102,15 +102,18 @@ func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 
 		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_MongoDB,
-			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			ExtraData:    extraData,
-			SecretParts:  map[string]string{"key": connStr},
+			SecretParts:  map[string]string{"key": connStr, "password": m.password},
 			// The raw password is redacted from verification errors.
-			VerificationContext: map[string]string{"password": m.password},
 		})
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify connects to the MongoDB server and pings it.
@@ -127,13 +130,14 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 	// a timeout, an unreachable host, a malformed connection string is indeterminate and keeps its
 	// error so the credential is retried on a later scan.
 	if vErr != nil && !isErrDeterminate(vErr) {
-		result.VerificationError = redactPassword(vErr, candidate.VerificationContext["password"])
+		result.VerificationError = redactPassword(vErr, candidate.SecretParts["password"])
 	}
 	return result, nil
 }
 
 // redactPassword reduces err to the last error in its chain with password redacted, as SetVerificationError does.
-// The password is not a secret part, so ToResult does not redact it.
+// ToResult redacts every secret part too, but Verify's own result should hold no password for callers that use it
+// directly, such as reverification.
 func redactPassword(err error, password string) error {
 	for unwrapped := errors.Unwrap(err); unwrapped != nil; unwrapped = errors.Unwrap(err) {
 		err = unwrapped

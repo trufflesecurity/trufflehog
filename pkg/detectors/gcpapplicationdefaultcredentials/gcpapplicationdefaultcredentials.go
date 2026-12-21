@@ -56,8 +56,8 @@ const startOffset = maxGCPADCKeySize
 // StartOffset returns the start offset for the secret this detector finds.
 func (Scanner) StartOffset() int64 { return startOffset }
 
-// Detect finds GCP application default credentials JSON objects in the input. The re-marshalled credentials travel
-// to Verify in the verification context.
+// Detect finds GCP application default credentials JSON objects in the input. The re-marshalled credentials go to
+// Verify in the "credentials" part.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	matches := keyPat.FindAllString(string(input.Data), -1)
 
@@ -83,10 +83,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			SecretParts: map[string]string{
 				"client_id":     detectedClientID,
 				"refresh_token": creds.RefreshToken,
+				"credentials":   string(credBytes),
 			},
-			VerificationContext: map[string]string{"credentials": string(credBytes)},
-			RawSpec:             detectors.RawSpec{Keys: []string{"client_id"}},
-			RawV2Spec:           &detectors.RawSpec{Keys: []string{"client_id", "refresh_token"}},
 		}
 
 		if len(creds.RefreshToken) > 3 {
@@ -99,6 +97,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["client_id"]), []byte(parts["client_id"] + parts["refresh_token"])
+}
+
 // Verify checks the credentials by exchanging the refresh token and calling an IAM endpoint.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	client := s.client
@@ -106,7 +109,7 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 		client = defaultClient
 	}
 
-	isVerified, extraData, verificationErr := verifyMatch(ctx, client, candidate.VerificationContext["credentials"])
+	isVerified, extraData, verificationErr := verifyMatch(ctx, client, candidate.SecretParts["credentials"])
 	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData, VerificationError: verificationErr}, nil
 }
 

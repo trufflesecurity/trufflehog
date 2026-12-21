@@ -61,10 +61,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 				"version": fmt.Sprint(s.Version()),
 			},
 			SecretParts: map[string]string{"token": resMatch},
-			RawSpec:     detectors.RawSpec{Keys: []string{"token"}},
 		})
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["token"]), nil
 }
 
 // Verify checks a Figma personal access token against the API.

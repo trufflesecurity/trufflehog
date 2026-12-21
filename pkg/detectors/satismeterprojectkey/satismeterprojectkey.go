@@ -57,13 +57,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					"project_id": projectID,
 					"token":      token,
 				},
-				RawSpec:   detectors.RawSpec{Keys: []string{"project_id"}},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"project_id", "token"}},
 			})
 		}
 
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["project_id"]), []byte(parts["project_id"] + parts["token"])
 }
 
 // Verify checks a SatisMeter project ID and token against the API.

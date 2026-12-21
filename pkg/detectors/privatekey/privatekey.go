@@ -46,6 +46,12 @@ var (
 
 // Keywords are used for efficiently pre-filtering chunks.
 // Use identifiers in the secret preferably, or the provider name.
+// passphrasePart is the SecretParts key holding a cracked key's passphrase.
+const passphrasePart = "passphrase"
+
+// errPassphraseNotFound is Verify's error for an encrypted key without a passphrase part.
+var errPassphraseNotFound = errors.New("private key is passphrase protected and its passphrase was not found")
+
 func (s Scanner) Keywords() []string {
 	return []string{"private key"}
 }
@@ -111,6 +117,8 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				results = append(results, s1)
 				continue
 			}
+			// Verify needs the passphrase to parse the key again.
+			s1.SecretParts[passphrasePart] = passphrase
 			if passphrase != "" {
 				s1.ExtraData["cracked_encryption_passphrase"] = "true"
 			}
@@ -335,12 +343,10 @@ func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 		}
 
 		s1 := detectors.Candidate{
-			DetectorType:        detector_typepb.DetectorType_PrivateKey,
-			RawSpec:             detectors.RawSpec{Keys: []string{"token"}},
-			Redacted:            token[0:64],
-			ExtraData:           make(map[string]string),
-			SecretParts:         map[string]string{"token": token},
-			VerificationContext: make(map[string]string),
+			DetectorType: detector_typepb.DetectorType_PrivateKey,
+			Redacted:     token[0:64],
+			ExtraData:    make(map[string]string),
+			SecretParts:  map[string]string{"token": token},
 		}
 
 		// set not normalized match as primary secret value so it is used to calculate line of code
@@ -374,14 +380,14 @@ func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 				// represents a real exposure (offline-crackable, weak/legacy
 				// KDFs, passphrase often reused or committed nearby), so
 				// surface it as an unverified finding instead of dropping it
-				// silently. Verify reports the crack error.
+				// silently. With no passphrase part, Verify reports that the
+				// key is passphrase protected.
 				addKeyMetadata(s1.ExtraData, []byte(token), nil)
-				s1.VerificationContext["crack_error"] = lastError(err).Error()
 				candidates = append(candidates, s1)
 				continue
 			}
-			s1.VerificationContext["encrypted"] = "true"
-			s1.VerificationContext["passphrase"] = passphrase
+			// Verify needs the passphrase to parse the key again.
+			s1.SecretParts[passphrasePart] = passphrase
 			if passphrase != "" {
 				s1.ExtraData["cracked_encryption_passphrase"] = "true"
 			}
@@ -390,11 +396,9 @@ func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 			continue
 		}
 
-		fingerprint, err := FingerprintPEMKey(parsedKey)
-		if err != nil {
+		if _, err := FingerprintPEMKey(parsedKey); err != nil {
 			continue
 		}
-		s1.VerificationContext["fingerprint"] = fingerprint
 
 		addKeyMetadata(s1.ExtraData, []byte(token), parsedKey)
 
@@ -404,36 +408,35 @@ func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 	return candidates, nil
 }
 
-// lastError returns the last error in err's chain, which is the part of the error a Result keeps.
-func lastError(err error) error {
-	for {
-		unwrapped := errors.Unwrap(err)
-		if unwrapped == nil {
-			return err
-		}
-		err = unwrapped
-	}
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["token"]), nil
 }
 
 // Verify looks up certificates for the key's fingerprint and tests it against GitHub and GitLab.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var s1 detectors.VerificationResult
-	if crackErr, ok := candidate.VerificationContext["crack_error"]; ok {
-		s1.VerificationError = errors.New(crackErr)
-		return s1, nil
-	}
 
 	token := []byte(candidate.SecretParts["token"])
-	fingerprint := candidate.VerificationContext["fingerprint"]
 	var (
 		parsedKey any
 		err       error
 	)
-	if candidate.VerificationContext["encrypted"] == "true" {
-		parsedKey, err = ssh.ParseRawPrivateKeyWithPassphrase(token, []byte(candidate.VerificationContext["passphrase"]))
+	if passphrase, ok := candidate.SecretParts[passphrasePart]; ok {
+		parsedKey, err = ssh.ParseRawPrivateKeyWithPassphrase(token, []byte(passphrase))
 	} else {
 		parsedKey, err = ssh.ParseRawPrivateKey(token)
 	}
+	if err != nil {
+		var missing *ssh.PassphraseMissingError
+		if errors.As(err, &missing) {
+			// Detect couldn't crack the passphrase, so the key can't be tested.
+			s1.VerificationError = errPassphraseNotFound
+			return s1, nil
+		}
+		return s1, err
+	}
+	fingerprint, err := FingerprintPEMKey(parsedKey)
 	if err != nil {
 		return s1, err
 	}

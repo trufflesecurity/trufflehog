@@ -398,16 +398,13 @@ func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 
 				c := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_AWSSessionKey,
-					RawSpec:      detectors.RawSpec{Keys: []string{"access_key_id"}},
 					SecretParts: map[string]string{
 						"access_key_id":     idMatch,
 						"secret_access_key": secretMatch,
 						"session_token":     sessionMatch,
 					},
-					RawV2Spec:           &detectors.RawSpec{Keys: []string{"access_key_id", "secret_access_key", "session_token"}, Delimiter: ":"},
-					Redacted:            idMatch,
-					ExtraData:           make(map[string]string),
-					VerificationContext: make(map[string]string),
+					Redacted:  idMatch,
+					ExtraData: make(map[string]string),
 				}
 
 				// Calculate the AWS Account ID. A successful verification replaces it with the one from the API.
@@ -415,7 +412,6 @@ func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 					logger.V(3).Info("Failed to decode AWS Account ID", "err", err)
 				} else {
 					c.ExtraData["account"] = accountID
-					c.VerificationContext["account"] = accountID
 				}
 
 				candidates = append(candidates, c)
@@ -425,10 +421,16 @@ func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["access_key_id"]), []byte(parts["access_key_id"] + ":" + parts["secret_access_key"] + ":" + parts["session_token"])
+}
+
 // Verify checks a session credential against STS.
 func (s scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	// Check account filtering before verification
-	if accountIDForFiltering := candidate.VerificationContext["account"]; accountIDForFiltering != "" {
+	// Check account filtering before verification. The account comes from the key ID, as Detect computed it.
+	accountIDForFiltering, _ := aws.GetAccountNumFromID(candidate.SecretParts["access_key_id"])
+	if accountIDForFiltering != "" {
 		if s.ShouldSkipAccount(accountIDForFiltering) {
 			var skipReason string
 			if s.IsInDenyList(accountIDForFiltering) {

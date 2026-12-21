@@ -206,7 +206,7 @@ func createResult(tenantId string, clientId string, clientSecret string, verifie
 	r := &detectors.Result{
 		DetectorType: detector_typepb.DetectorType_Azure,
 		Raw:          []byte(clientSecret),
-		SecretParts:  map[string]string{"key": clientSecret},
+		SecretParts:  servicePrincipalParts(tenantId, clientId, clientSecret),
 		ExtraData:    extraData,
 		Verified:     verified,
 		Redacted:     clientSecret[:5] + "...",
@@ -250,6 +250,22 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return DetectCandidates(clientSecrets, clientIds, tenantIds), nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts. RawV2 names the client and tenant only if
+// both are parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	clientSecret, clientId, tenantId := parts["key"], parts["client_id"], parts["tenant_id"]
+	if clientId == "" || tenantId == "" {
+		return []byte(clientSecret), nil
+	}
+	var sb strings.Builder
+	sb.WriteString(`{`)
+	sb.WriteString(`"clientSecret":"` + clientSecret + `"`)
+	sb.WriteString(`,"clientId":"` + clientId + `"`)
+	sb.WriteString(`,"tenantId":"` + tenantId + `"`)
+	sb.WriteString(`}`)
+	return []byte(clientSecret), []byte(sb.String())
+}
+
 // Verify checks the client secret with the candidate's client and tenant ID.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	client := s.client
@@ -289,8 +305,8 @@ func DetectCandidates(clientSecrets, clientIds, tenantIds map[string]struct{}) [
 // both can't be verified.
 func VerifyCandidate(ctx context.Context, client *http.Client, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	clientSecret := candidate.SecretParts["key"]
-	clientId := candidate.VerificationContext["client_id"]
-	tenantId := candidate.VerificationContext["tenant_id"]
+	clientId := candidate.SecretParts["client_id"]
+	tenantId := candidate.SecretParts["tenant_id"]
 	if clientId == "" || tenantId == "" {
 		return detectors.VerificationResult{}, nil
 	}
@@ -320,25 +336,21 @@ func VerifyCandidate(ctx context.Context, client *http.Client, candidate detecto
 
 // createCandidate returns the candidate for a client secret and the client and tenant it pairs with, if any.
 func createCandidate(tenantId string, clientId string, clientSecret string) detectors.Candidate {
-	c := detectors.Candidate{
+	return detectors.Candidate{
 		DetectorType: detector_typepb.DetectorType_Azure,
-		RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-		SecretParts:  map[string]string{"key": clientSecret},
+		SecretParts:  servicePrincipalParts(tenantId, clientId, clientSecret),
 		Redacted:     clientSecret[:5] + "...",
 	}
+}
 
-	// Tenant ID is required for verification, but it may not always be present.
-	// e.g., ACR or Azure SQL use client id+secret without tenant.
+// servicePrincipalParts returns the secret parts of a client secret, with the client and tenant it pairs with if both
+// are known. Tenant ID is required for verification, but it may not always be present. e.g., ACR or Azure SQL use
+// client id+secret without tenant.
+func servicePrincipalParts(tenantId string, clientId string, clientSecret string) map[string]string {
+	parts := map[string]string{"key": clientSecret}
 	if clientId != "" && tenantId != "" {
-		c.VerificationContext = map[string]string{"client_id": clientId, "tenant_id": tenantId}
-
-		var sb strings.Builder
-		sb.WriteString(`{`)
-		sb.WriteString(`"clientSecret":"` + clientSecret + `"`)
-		sb.WriteString(`,"clientId":"` + clientId + `"`)
-		sb.WriteString(`,"tenantId":"` + tenantId + `"`)
-		sb.WriteString(`}`)
-		c.RawV2Bytes = []byte(sb.String())
+		parts["client_id"] = clientId
+		parts["tenant_id"] = tenantId
 	}
-	return c
+	return parts
 }

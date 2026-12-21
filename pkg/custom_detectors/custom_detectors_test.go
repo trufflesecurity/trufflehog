@@ -1330,34 +1330,33 @@ func TestDetectThenVerify(t *testing.T) {
 
 	detector, err := NewWebhookCustomRegex(&custom_detectorspb.CustomRegex{
 		Name:     "test",
-		Keywords: []string{"password"},
-		Regex:    map[string]string{"regex": "password=\"(.*)\""},
+		Keywords: []string{"password", "user"},
+		Regex:    map[string]string{"password": "password=\"(.*?)\"", "user": "user=\"(.*?)\""},
 		Verify:   []*custom_detectorspb.VerifierConfig{{Endpoint: ts.URL, Unsafe: true}},
 	})
 	require.NoError(t, err)
 	ctx := context.Background()
+	data := []byte(`user="admin" password="123456"`)
 
-	candidates, err := detector.Detect(ctx, detectors.DetectInputFromBytes([]byte(`password="123456"`)))
+	candidates, err := detector.Detect(ctx, detectors.DetectInputFromBytes(data))
 	require.NoError(t, err)
 	require.Len(t, candidates, 1)
-	assert.Equal(t, map[string]string{"regex": "123456"}, candidates[0].SecretParts)
+	assert.Equal(t, map[string]string{"password": "123456", "user": "admin"}, candidates[0].SecretParts)
 	assert.Equal(t, map[string]string{"name": "test"}, candidates[0].ExtraData)
 	assert.Empty(t, gotBody, "Detect must not call the webhook")
 
-	t.Run("verify posts the payload from Detect", func(t *testing.T) {
-		verification, err := detector.Verify(ctx, candidates[0])
+	t.Run("Raw matches FromData", func(t *testing.T) {
+		results, err := detector.FromData(ctx, false, data)
 		require.NoError(t, err)
-		assert.True(t, verification.Verified)
-		assert.JSONEq(t, `{"test":{"regex":["password=\"123456\"","123456"]}}`, gotBody)
+		require.Len(t, results, 1)
+		raw, rawV2 := detector.Raw(candidates[0].SecretParts)
+		assert.Equal(t, results[0].Raw, raw)
+		assert.Equal(t, results[0].RawV2, rawV2)
 	})
 
-	t.Run("verify rejects a payload for other secrets", func(t *testing.T) {
-		gotBody = ""
-		changed := candidates[0]
-		changed.SecretParts = map[string]string{"regex": "654321"}
-
-		_, err := detector.Verify(ctx, changed)
-		assert.ErrorIs(t, err, errPayloadMismatch)
+	t.Run("verify can't rebuild the payload", func(t *testing.T) {
+		_, err := detector.Verify(ctx, candidates[0])
+		assert.ErrorIs(t, err, errVerifyNeedsChunk)
 		assert.Empty(t, gotBody)
 	})
 }

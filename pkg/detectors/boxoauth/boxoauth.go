@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	regexp "github.com/wasilibs/go-re2"
@@ -134,6 +135,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				SecretParts: map[string]string{
 					"client_id":     resIdMatch,
 					"client_secret": resSecretMatch,
+					"subject_ids":   strings.Join(subjectIds, ","),
 				},
 			}
 
@@ -339,7 +341,7 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 }
 
 // Detect pairs every Box client ID in the input with every client secret. The ranked subject IDs nearby go to
-// Verify in the candidate's verification context.
+// Verify in the "subject_ids" part.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)
 
@@ -365,24 +367,35 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: s.Type(),
-				RawSpec:      detectors.RawSpec{Keys: []string{"client_id"}},
-				RawV2Spec:    &detectors.RawSpec{Keys: []string{"client_id", "client_secret"}},
 				SecretParts: map[string]string{
 					"client_id":     resIdMatch,
 					"client_secret": resSecretMatch,
+					"subject_ids":   subjectIds,
 				},
-				VerificationContext: map[string]string{"subject_ids": subjectIds},
 			})
 		}
 	}
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["client_id"]), []byte(parts["client_id"] + parts["client_secret"])
+}
+
 // Verify checks a Box client ID and secret pair, trying the nearby subject IDs.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var subjectIds []string
-	if joined := candidate.VerificationContext["subject_ids"]; joined != "" {
-		subjectIds = strings.Split(joined, ",")
+	// A stored result names the subject Box accepted; try it first.
+	if subjectId := candidate.SecretParts["subject_id"]; subjectId != "" {
+		subjectIds = append(subjectIds, subjectId)
+	}
+	if joined := candidate.SecretParts["subject_ids"]; joined != "" {
+		for _, subjectId := range strings.Split(joined, ",") {
+			if !slices.Contains(subjectIds, subjectId) {
+				subjectIds = append(subjectIds, subjectId)
+			}
+		}
 	}
 
 	isVerified, subjectId, err := verifyMatch(ctx, s.getClient(), candidate.SecretParts["client_id"], candidate.SecretParts["client_secret"], subjectIds)

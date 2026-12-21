@@ -119,15 +119,17 @@ func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 					"registry": registry,
 					"auth":     b64encoded,
 				},
-				VerificationContext: map[string]string{"username": username},
-				RawSpec:             detectors.RawSpec{Keys: []string{"auth"}},
-				// RawV2 is a JSON object, not a join of the parts.
-				RawV2Bytes: []byte(`{"registry":"` + registry + `","auth":"` + b64encoded + `"}`),
-				ExtraData:  map[string]string{"Username": username},
+				ExtraData: map[string]string{"Username": username},
 			})
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	// RawV2 is a JSON object, not a join of the parts.
+	return []byte(parts["auth"]), []byte(`{"registry":"` + parts["registry"] + `","auth":"` + parts["auth"] + `"}`)
 }
 
 // Verify checks Docker registry credentials against the registry.
@@ -137,7 +139,7 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 		client = common.SaneHttpClient()
 	}
 
-	isVerified, err := verifyMatch(logContext.AddLogger(ctx), client, candidate.SecretParts["registry"], candidate.VerificationContext["username"], candidate.SecretParts["auth"])
+	isVerified, err := verifyMatch(logContext.AddLogger(ctx), client, candidate.SecretParts["registry"], usernameFromAuth(candidate.SecretParts["auth"]), candidate.SecretParts["auth"])
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
@@ -257,6 +259,16 @@ type dockerAuth struct {
 
 // parseBasicAuth handles cases where configs can have `username` and `password` but no `auth`,
 // or vice-versa.
+// usernameFromAuth returns the username in a base64 "username:password" auth, as parseBasicAuth encoded it.
+func usernameFromAuth(auth string) string {
+	data, err := base64.StdEncoding.DecodeString(auth)
+	if err != nil {
+		return ""
+	}
+	username, _, _ := strings.Cut(string(data), ":")
+	return username
+}
+
 func parseBasicAuth(logger logr.Logger, auth dockerAuth) (string, string, string) {
 	var (
 		username string

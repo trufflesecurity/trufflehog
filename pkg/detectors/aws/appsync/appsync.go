@@ -66,8 +66,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for endpoint := range endpoints {
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AWSAppSync,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-				RawV2Spec:    &detectors.RawSpec{Keys: []string{"endpoint", "key"}, Delimiter: ":"},
 				SecretParts: map[string]string{
 					"key":      key,
 					"endpoint": endpoint,
@@ -80,6 +78,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["endpoint"] + ":" + parts["key"])
 }
 
 // Verify checks an AppSync API key against its endpoint.

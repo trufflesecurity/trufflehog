@@ -75,8 +75,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			for token := range uniqueTokens {
 				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_PlaidKey,
-					RawSpec:      detectors.RawSpec{Keys: []string{"secret"}},
-					RawV2Spec:    &detectors.RawSpec{Keys: []string{"secret", "id", "token"}, Delimiter: ":"},
 					SecretParts: map[string]string{
 						"secret": secret,
 						"id":     id,
@@ -90,6 +88,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["secret"]), []byte(parts["secret"] + ":" + parts["id"] + ":" + parts["token"])
 }
 
 // Verify checks one candidate against the provider.

@@ -61,10 +61,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					SecretParts: map[string]string{
 						"key":      resMatch,
 						"username": resUserMatch,
+						"id":       resIdMatch,
 					},
-					VerificationContext: map[string]string{"id": resIdMatch},
-					RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-					RawV2Spec:           &detectors.RawSpec{Keys: []string{"key", "username"}},
 				})
 			}
 		}
@@ -72,9 +70,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["username"])
+}
+
 // Verify checks an Appcues key, username and account ID against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["username"], candidate.SecretParts["key"], candidate.VerificationContext["id"])
+	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["username"], candidate.SecretParts["key"], candidate.SecretParts["id"])
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 

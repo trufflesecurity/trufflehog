@@ -58,8 +58,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				DetectorType: detector_typepb.DetectorType_AzureBatch,
 				Raw:          []byte(endpoint),
 				SecretParts: map[string]string{
-					"url":         endpoint,
-					"account_key": accountKey,
+					"url":          endpoint,
+					"account_key":  accountKey,
+					"account_name": accountName,
 				},
 				RawV2:    []byte(endpoint + accountKey),
 				Redacted: endpoint,
@@ -161,18 +162,21 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AzureBatch,
 				SecretParts: map[string]string{
-					"url":         endpoint,
-					"account_key": accountKey,
+					"url":          endpoint,
+					"account_key":  accountKey,
+					"account_name": accountName,
 				},
-				VerificationContext: map[string]string{"account_name": accountName},
-				RawSpec:             detectors.RawSpec{Keys: []string{"url"}},
-				RawV2Spec:           &detectors.RawSpec{Keys: []string{"url", "account_key"}},
-				Redacted:            endpoint,
+				Redacted: endpoint,
 			})
 		}
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["url"]), []byte(parts["url"] + parts["account_key"])
 }
 
 // Verify checks an Azure Batch endpoint and account key pair.
@@ -181,6 +185,6 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 	if client == nil {
 		client = defaultClient
 	}
-	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["url"], candidate.VerificationContext["account_name"], candidate.SecretParts["account_key"])
+	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["url"], candidate.SecretParts["account_name"], candidate.SecretParts["account_key"])
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }

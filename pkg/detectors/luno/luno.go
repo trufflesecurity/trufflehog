@@ -49,14 +49,17 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			userPatMatch := strings.TrimSpace(idMatch[1])
 
 			candidates = append(candidates, detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Luno,
-				SecretParts:         map[string]string{"key": tokenPatMatch},
-				VerificationContext: map[string]string{"id": userPatMatch},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				DetectorType: detector_typepb.DetectorType_Luno,
+				SecretParts:  map[string]string{"key": tokenPatMatch, "id": userPatMatch},
 			})
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks a Luno key ID and secret against the API.
@@ -66,7 +69,7 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 	if err != nil {
 		return result, nil
 	}
-	req.SetBasicAuth(candidate.VerificationContext["id"], candidate.SecretParts["key"])
+	req.SetBasicAuth(candidate.SecretParts["id"], candidate.SecretParts["key"])
 	res, err := client.Do(req)
 	if err == nil {
 		defer func() { _ = res.Body.Close() }()

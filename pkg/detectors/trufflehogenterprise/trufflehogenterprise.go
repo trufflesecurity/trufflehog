@@ -56,7 +56,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				s1 := detectors.Result{
 					DetectorType: detector_typepb.DetectorType_TrufflehogEnterprise,
 					Raw:          []byte(resKeyMatch),
-					SecretParts:  map[string]string{"key": resKeyMatch},
+					SecretParts:  map[string]string{"key": resKeyMatch, "secret": resSecretMatch, "host": resHostnameMatch},
 				}
 
 				if verify {
@@ -120,10 +120,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 				resHostnameMatch := strings.TrimSpace(hostnameMatch[0])
 
 				s1 := detectors.Candidate{
-					DetectorType:        detector_typepb.DetectorType_TrufflehogEnterprise,
-					RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-					SecretParts:         map[string]string{"key": resKeyMatch},
-					VerificationContext: map[string]string{"resSecretMatch": resSecretMatch, "resHostnameMatch": resHostnameMatch},
+					DetectorType: detector_typepb.DetectorType_TrufflehogEnterprise,
+					SecretParts:  map[string]string{"key": resKeyMatch, "secret": resSecretMatch, "host": resHostnameMatch},
 				}
 
 				candidates = append(candidates, s1)
@@ -134,11 +132,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks whether a TruffleHog Enterprise candidate is live.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resKeyMatch := candidate.SecretParts["key"]
-	resSecretMatch := candidate.VerificationContext["resSecretMatch"]
-	resHostnameMatch := candidate.VerificationContext["resHostnameMatch"]
+	resSecretMatch := candidate.SecretParts["secret"]
+	resHostnameMatch := candidate.SecretParts["host"]
 	var verification detectors.VerificationResult
 	endpoint := fmt.Sprintf("https://%s/api/v1/sources", resHostnameMatch)
 	req, err := http.NewRequestWithContext(ctx, "GET", endpoint, nil)

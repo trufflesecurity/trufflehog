@@ -48,10 +48,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			resURL := strings.TrimSpace(urlMatch[1])
 
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_InvoiceOcean,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"u_r_l": resURL},
+				DetectorType: detector_typepb.DetectorType_InvoiceOcean,
+				SecretParts:  map[string]string{"key": resMatch, "url": resURL},
 			}
 
 			candidates = append(candidates, s1)
@@ -61,10 +59,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Invoiceocean secret against its API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resMatch := candidate.SecretParts["key"]
-	resURL := candidate.VerificationContext["u_r_l"]
+	resURL := candidate.SecretParts["url"]
 	var s1 detectors.VerificationResult
 	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://%s/invoices.json?period=this_month&api_token=%s", resURL, resMatch), nil)
 	if err != nil {

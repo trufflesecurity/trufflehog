@@ -200,8 +200,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_Couchbase,
-					// Raw mixes ":" and "@" delimiters, so it can't be a RawSpec.
-					RawBytes: fmt.Appendf([]byte(""), "%s:%s@%s", username, password, connString),
 					SecretParts: map[string]string{
 						"host":     connString,
 						"username": username,
@@ -213,6 +211,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return fmt.Appendf(nil, "%s:%s@%s", parts["username"], parts["password"], parts["host"]), nil
 }
 
 // Verify checks a Couchbase username and password against the cluster.

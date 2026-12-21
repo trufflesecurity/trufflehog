@@ -50,12 +50,10 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			resIdMatch := strings.TrimSpace(idmatch[1])
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_CustomerIO,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"key": resMatch,
 					"id":  resIdMatch,
 				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "id"}},
 			}
 
 			candidates = append(candidates, s1)
@@ -64,6 +62,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["id"])
 }
 
 // Verify checks a CustomerIO secret against the API.

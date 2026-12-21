@@ -55,20 +55,23 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			tokenMatch := strings.TrimSpace(token[0])
 
 			candidates = append(candidates, detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Salesforce,
-				SecretParts:         map[string]string{"key": tokenMatch},
-				VerificationContext: map[string]string{"instance": instanceMatch},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				DetectorType: detector_typepb.DetectorType_Salesforce,
+				SecretParts:  map[string]string{"key": tokenMatch, "instance": instanceMatch},
 			})
 		}
 	}
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Salesforce access token against its instance.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	tokenMatch := candidate.SecretParts["key"]
-	instanceMatch := candidate.VerificationContext["instance"]
+	instanceMatch := candidate.SecretParts["instance"]
 
 	client := s.client
 	if client == nil {

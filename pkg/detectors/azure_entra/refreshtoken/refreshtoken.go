@@ -2,6 +2,7 @@ package refreshtoken
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -312,7 +313,7 @@ func createResult(refreshToken, clientId, tenantId string, verified bool, extraD
 	r := &detectors.Result{
 		DetectorType: detector_typepb.DetectorType_AzureRefreshToken,
 		Raw:          []byte(refreshToken),
-		SecretParts:  map[string]string{"key": refreshToken},
+		SecretParts:  refreshTokenParts(refreshToken, clientId, tenantId),
 		ExtraData:    extraData,
 		Verified:     verified,
 	}
@@ -365,11 +366,28 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts. RawV2 names the client and tenant only if
+// both are parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	refreshToken, clientId, tenantId := parts["key"], parts["client_id"], parts["tenant_id"]
+	if clientId == "" || tenantId == "" {
+		return []byte(refreshToken), nil
+	}
+	var sb strings.Builder
+	sb.WriteString(`{`)
+	sb.WriteString(`"refreshToken":"` + refreshToken + `"`)
+	sb.WriteString(`,"clientId":"` + clientId + `"`)
+	sb.WriteString(`,"tenantId":"` + tenantId + `"`)
+	sb.WriteString(`}`)
+	return []byte(refreshToken), []byte(sb.String())
+}
+
 // Verify checks the refresh token with the candidate's client and tenant ID.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	token := candidate.SecretParts["key"]
-	clientId := candidate.VerificationContext["client_id"]
-	tenantId := candidate.VerificationContext["tenant_id"]
+	// Detect leaves out a default client or tenant, as FromData does when it isn't sure which one the token belongs to.
+	clientId := cmp.Or(candidate.SecretParts["client_id"], defaultClientId)
+	tenantId := cmp.Or(candidate.SecretParts["tenant_id"], defaultTenantId)
 
 	client := s.client
 	if client == nil {
@@ -399,25 +417,31 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 	}
 }
 
-// createCandidate returns the candidate for a refresh token and the client and tenant it pairs with. RawV2 names the
-// client and tenant only if neither is a default, as only then were both found alongside the token.
+// createCandidate returns the candidate for a refresh token and the client and tenant it pairs with. A default client
+// or tenant is left out of the parts, so RawV2 names the client and tenant only if neither is a default, as only then
+// were both found alongside the token.
 func createCandidate(refreshToken, clientId, tenantId string) detectors.Candidate {
-	c := detectors.Candidate{
-		DetectorType:        detector_typepb.DetectorType_AzureRefreshToken,
-		RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-		SecretParts:         map[string]string{"key": refreshToken},
-		VerificationContext: map[string]string{"client_id": clientId, "tenant_id": tenantId},
+	if clientId == defaultClientId {
+		clientId = ""
 	}
-
-	if clientId != defaultClientId && tenantId != defaultTenantId {
-		var sb strings.Builder
-		sb.WriteString(`{`)
-		sb.WriteString(`"refreshToken":"` + refreshToken + `"`)
-		sb.WriteString(`,"clientId":"` + clientId + `"`)
-		sb.WriteString(`,"tenantId":"` + tenantId + `"`)
-		sb.WriteString(`}`)
-		c.RawV2Bytes = []byte(sb.String())
+	if tenantId == defaultTenantId {
+		tenantId = ""
 	}
+	return detectors.Candidate{
+		DetectorType: detector_typepb.DetectorType_AzureRefreshToken,
+		SecretParts:  refreshTokenParts(refreshToken, clientId, tenantId),
+	}
+}
 
-	return c
+// refreshTokenParts returns the secret parts of a refresh token and the client and tenant it pairs with, leaving out
+// an empty client or tenant.
+func refreshTokenParts(refreshToken, clientId, tenantId string) map[string]string {
+	parts := map[string]string{"key": refreshToken}
+	if clientId != "" {
+		parts["client_id"] = clientId
+	}
+	if tenantId != "" {
+		parts["tenant_id"] = tenantId
+	}
+	return parts
 }

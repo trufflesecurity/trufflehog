@@ -1,6 +1,7 @@
 package refreshtoken
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -80,8 +81,12 @@ func TestDetect_Candidates(t *testing.T) {
 
 			got := make([][3]string, 0, len(candidates))
 			for _, c := range candidates {
-				assert.Equal(t, map[string]string{"key": string(c.Raw())}, c.SecretParts)
-				got = append(got, [3]string{string(c.RawV2()), c.VerificationContext["client_id"], c.VerificationContext["tenant_id"]})
+				raw, rawV2 := Scanner{}.Raw(c.SecretParts)
+				assert.Equal(t, c.SecretParts["key"], string(raw))
+				// A default client or tenant is left out of the parts, and Verify falls back to it.
+				clientId := cmp.Or(c.SecretParts["client_id"], defaultClientId)
+				tenantId := cmp.Or(c.SecretParts["tenant_id"], defaultTenantId)
+				got = append(got, [3]string{string(rawV2), clientId, tenantId})
 			}
 			assert.ElementsMatch(t, tc.want, got)
 		})

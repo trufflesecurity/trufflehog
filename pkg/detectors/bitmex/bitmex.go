@@ -61,12 +61,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					"key":    resMatch,
 					"secret": resSecretMatch,
 				},
-				RawSpec:   detectors.RawSpec{Keys: []string{"secret"}},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "secret"}},
 			})
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["secret"]), []byte(parts["key"] + parts["secret"])
 }
 
 // Verify checks a BitMEX API key and secret against the API.

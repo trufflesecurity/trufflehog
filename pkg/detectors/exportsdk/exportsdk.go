@@ -47,20 +47,22 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			resIdMatch := strings.TrimSpace(idmatch[1])
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_ExportSDK,
-				SecretParts:  map[string]string{"key": resMatch},
-				// The template ID was never a secret part, so it travels in VerificationContext.
-				VerificationContext: map[string]string{"id": resIdMatch},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:  map[string]string{"key": resMatch, "id": resIdMatch},
 			})
 		}
 	}
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks an ExportSDK key / template ID pair against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var result detectors.VerificationResult
-	payload := strings.NewReader(`{  "templateId": "` + candidate.VerificationContext["id"] + `"}`)
+	payload := strings.NewReader(`{  "templateId": "` + candidate.SecretParts["id"] + `"}`)
 	req, err := http.NewRequestWithContext(ctx, "POST", "https://api.exportsdk.com/v1/pdf", payload)
 	if err != nil {
 		return result, err

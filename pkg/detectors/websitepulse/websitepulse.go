@@ -49,10 +49,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for _, idmatch := range idmatches {
 			resIdMatch := strings.TrimSpace(idmatch[1])
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Websitepulse,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"resIdMatch": resIdMatch},
+				DetectorType: detector_typepb.DetectorType_Websitepulse,
+				SecretParts:  map[string]string{"key": resMatch, "id": resIdMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -63,10 +61,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks whether a Websitepulse candidate is live.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resMatch := candidate.SecretParts["key"]
-	resIdMatch := candidate.VerificationContext["resIdMatch"]
+	resIdMatch := candidate.SecretParts["id"]
 	var verification detectors.VerificationResult
 	isVerified, verificationErr := verifyMatch(ctx, client, resIdMatch, resMatch)
 	verification.Verified = isVerified

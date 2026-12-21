@@ -58,14 +58,12 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 				resPassphraseMatch := strings.TrimSpace(passphraseMatch[1])
 
 				s1 := detectors.Candidate{
-					VerificationContext: map[string]string{"resSecretMatch": resSecretMatch},
-					DetectorType:        detector_typepb.DetectorType_KuCoin,
-					RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+					DetectorType: detector_typepb.DetectorType_KuCoin,
 					SecretParts: map[string]string{
 						"key":        resKeyMatch,
 						"passphrase": resPassphraseMatch,
+						"secret":     resSecretMatch,
 					},
-					RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "passphrase"}},
 				}
 
 				candidates = append(candidates, s1)
@@ -76,11 +74,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["passphrase"])
+}
+
 // Verify checks a KuCoin secret against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resKeyMatch := candidate.SecretParts["key"]
 	resPassphraseMatch := candidate.SecretParts["passphrase"]
-	resSecretMatch := candidate.VerificationContext["resSecretMatch"]
+	resSecretMatch := candidate.SecretParts["secret"]
 	var result detectors.VerificationResult
 
 	timestamp := strconv.FormatInt(time.Now().Unix()*1000, 10)

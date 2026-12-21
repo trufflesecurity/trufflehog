@@ -60,13 +60,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			for domain := range domainMatches {
 				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_ZulipChat,
-					RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 					SecretParts: map[string]string{
 						"key":    key,
 						"id":     id,
 						"domain": domain,
 					},
-					RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "id", "domain"}, Delimiter: ":"},
 					ExtraData: map[string]string{
 						"Domain": domain,
 						"Id":     id,
@@ -79,6 +77,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + ":" + parts["id"] + ":" + parts["domain"])
 }
 
 // Verify checks whether a ZulipChat candidate is live.

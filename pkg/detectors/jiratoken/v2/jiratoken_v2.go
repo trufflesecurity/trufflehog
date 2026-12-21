@@ -150,8 +150,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			for _, domain := range hosts {
 				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_JiraToken,
-					RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
-					RawV2Spec:    &detectors.RawSpec{Keys: []string{"email", "token", "domain"}, Delimiter: ":"},
 					ExtraData: map[string]string{
 						"rotation_guide": "https://howtorotate.com/docs/tutorials/atlassian/",
 						"version":        fmt.Sprintf("%d", s.Version()),
@@ -167,6 +165,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["token"]), []byte(parts["email"] + ":" + parts["token"] + ":" + parts["domain"])
 }
 
 // Verify checks an email, token and host against the Atlassian graphql API.

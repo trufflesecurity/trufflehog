@@ -47,13 +47,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_OneLogin,
-				RawSpec:      detectors.RawSpec{Keys: []string{"client_id"}},
 				SecretParts: map[string]string{
 					"client_id":     clientID[1],
 					"client_secret": clientSecret[1],
 				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"client_id", "client_secret"}, Delimiter: ":"},
-				Redacted:  clientID[1],
+				Redacted: clientID[1],
 			}
 
 			candidates = append(candidates, s1)
@@ -61,6 +59,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["client_id"]), []byte(parts["client_id"] + ":" + parts["client_secret"])
 }
 
 // Verify checks one candidate against the provider.

@@ -149,12 +149,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					"email":    email,
 					"password": password,
 				},
-				RawSpec:   detectors.RawSpec{Keys: []string{"email"}},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"email", "password"}},
 			})
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["email"]), []byte(parts["email"] + parts["password"])
 }
 
 // Verify checks a Dotdigital email / password pair against the API.

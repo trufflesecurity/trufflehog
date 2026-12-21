@@ -61,17 +61,20 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for base64PrivateKey := range base64PrivateKeyMatches {
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_RobinhoodCrypto,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 				SecretParts: map[string]string{
 					"key":         apiKey,
 					"private_key": base64PrivateKey,
 				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"key", "private_key"}},
 			})
 		}
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["private_key"])
 }
 
 // Verify checks a RobinhoodCrypto API key and private key pair against the API.

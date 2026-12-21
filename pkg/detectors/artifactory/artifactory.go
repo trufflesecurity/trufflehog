@@ -83,14 +83,17 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					"domain": url,
 					"token":  token,
 				},
-				RawSpec:   detectors.RawSpec{Keys: []string{"token"}},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"token", "domain"}},
 			})
 		}
 
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["token"]), []byte(parts["token"] + parts["domain"])
 }
 
 // Verify checks an Artifactory token against its host.

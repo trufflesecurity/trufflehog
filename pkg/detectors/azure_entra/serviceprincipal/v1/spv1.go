@@ -107,6 +107,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return v2.DetectCandidates(clientSecrets, clientIds, tenantIds), nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts, as v2 builds them.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return v2.Scanner{}.Raw(parts)
+}
+
 // Verify checks the client secret with the candidate's client and tenant ID.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	client := s.client

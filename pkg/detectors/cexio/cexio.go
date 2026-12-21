@@ -63,13 +63,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_CexIO,
-					RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 					SecretParts: map[string]string{
 						"user_id": resUserIdMatch,
 						"secret":  resSecretMatch,
 						"key":     resKeyMatch,
 					},
-					RawV2Spec: &detectors.RawSpec{Keys: []string{"user_id", "secret"}},
 				}
 
 				candidates = append(candidates, s1)
@@ -78,6 +76,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["user_id"] + parts["secret"])
 }
 
 // Verify checks a CexIO secret against the API.

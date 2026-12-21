@@ -48,14 +48,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			userPatMatch := strings.TrimSpace(idMatch[1])
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Enablex,
-				SecretParts:  map[string]string{"key": tokenPatMatch},
-				// The ID was never a secret part, so it travels in VerificationContext.
-				VerificationContext: map[string]string{"id": userPatMatch},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:  map[string]string{"key": tokenPatMatch, "id": userPatMatch},
 			})
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks an Enablex ID / key pair against the API.
@@ -65,7 +67,7 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 	if err != nil {
 		return result, err
 	}
-	req.SetBasicAuth(candidate.VerificationContext["id"], candidate.SecretParts["key"])
+	req.SetBasicAuth(candidate.SecretParts["id"], candidate.SecretParts["key"])
 	res, err := client.Do(req)
 	if err == nil {
 		defer func() { _ = res.Body.Close() }()

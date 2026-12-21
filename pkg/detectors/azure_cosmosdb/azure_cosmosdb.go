@@ -83,9 +83,7 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					"key":         key,
 					"account_url": accountUrl,
 				},
-				RawSpec:    detectors.RawSpec{Keys: []string{"key"}},
-				RawV2Bytes: []byte("key: " + key + " account_url: " + accountUrl), // key: <key> account_url: <account_url>
-				ExtraData:  map[string]string{},
+				ExtraData: map[string]string{},
 			}
 
 			// The database type follows from the account URL alone, so it is recorded for every
@@ -101,6 +99,12 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	// RawV2 is "key: <key> account_url: <account_url>".
+	return []byte(parts["key"]), []byte("key: " + parts["key"] + " account_url: " + parts["account_url"])
 }
 
 // Verify checks a Cosmos DB key against its account URL.

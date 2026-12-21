@@ -53,14 +53,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Instamojo,
-				SecretParts:  map[string]string{"key": resClientId},
-				// The client secret is not a secret part, so Verify reads it from here.
-				VerificationContext: map[string]string{"secret": resSecret},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:  map[string]string{"key": resClientId, "secret": resSecret},
 			})
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks an Instamojo client ID and secret against the API.
@@ -69,7 +71,7 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 	if client == nil {
 		client = defaultClient
 	}
-	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["key"], candidate.VerificationContext["secret"])
+	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["key"], candidate.SecretParts["secret"])
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 

@@ -54,12 +54,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					"id":     apiIdRes,
 					"secret": apiSecretRes,
 				},
-				RawSpec:   detectors.RawSpec{Keys: []string{"secret"}},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"id", "secret"}},
 			})
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["secret"]), []byte(parts["id"] + parts["secret"])
 }
 
 // Verify checks a Facebook app ID / secret pair against the Graph API.

@@ -50,19 +50,21 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			resAccount := strings.TrimSpace(otherMatch[1])
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_FlowFlu,
-				SecretParts:  map[string]string{"key": resMatch},
-				// The account was never a secret part, so it travels in VerificationContext.
-				VerificationContext: map[string]string{"account": resAccount},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:  map[string]string{"key": resMatch, "account": resAccount},
 			})
 		}
 	}
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a FlowFlu account / key pair against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	isVerified, err := verifyMatch(ctx, client, candidate.VerificationContext["account"], candidate.SecretParts["key"])
+	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["account"], candidate.SecretParts["key"])
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 

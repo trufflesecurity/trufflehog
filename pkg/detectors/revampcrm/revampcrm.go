@@ -49,10 +49,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			userPatMatch := strings.TrimSpace(idMatch[1])
 
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_RevampCRM,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": tokenPatMatch},
-				VerificationContext: map[string]string{"user": userPatMatch},
+				DetectorType: detector_typepb.DetectorType_RevampCRM,
+				SecretParts:  map[string]string{"key": tokenPatMatch, "id": userPatMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -62,10 +60,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a RevampCRM secret.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	tokenPatMatch := candidate.SecretParts["key"]
-	userPatMatch := candidate.VerificationContext["user"]
+	userPatMatch := candidate.SecretParts["id"]
 	var verified bool
 	req, err := http.NewRequestWithContext(ctx, "GET", "https://app.revampcrm.com/api/1.0/User/WhoAmI", nil)
 	if err != nil {

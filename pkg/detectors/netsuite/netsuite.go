@@ -10,9 +10,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -94,9 +96,9 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			}
 
 			var tokenKeys, tokenSecrets, accountIDs []string
-			for tokenKey := range tokenKeyMatches {
-				for tokenSecret := range tokenSecretMatches {
-					for accountID := range accountIDMatches {
+			for _, tokenKey := range slices.Sorted(maps.Keys(tokenKeyMatches)) {
+				for _, tokenSecret := range slices.Sorted(maps.Keys(tokenSecretMatches)) {
+					for _, accountID := range slices.Sorted(maps.Keys(accountIDMatches)) {
 						cs := credentialSet{
 							consumerKey:    consumerKey,
 							consumerSecret: consumerSecret,
@@ -120,23 +122,25 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Netsuite,
-				RawSpec:      detectors.RawSpec{Keys: []string{"consumer_key"}},
+				// The matched values cannot contain newlines, so each list is newline-joined, one entry per combination,
+				// in sorted order so the same input always gives the same parts.
 				SecretParts: map[string]string{
 					"consumer_key":    consumerKey,
 					"consumer_secret": consumerSecret,
-				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"consumer_key", "consumer_secret"}},
-				// The matched values cannot contain newlines, so each list is newline-joined, one entry per combination.
-				VerificationContext: map[string]string{
-					"token_keys":    strings.Join(tokenKeys, "\n"),
-					"token_secrets": strings.Join(tokenSecrets, "\n"),
-					"account_ids":   strings.Join(accountIDs, "\n"),
+					"token_keys":      strings.Join(tokenKeys, "\n"),
+					"token_secrets":   strings.Join(tokenSecrets, "\n"),
+					"account_ids":     strings.Join(accountIDs, "\n"),
 				},
 			})
 		}
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["consumer_key"]), []byte(parts["consumer_key"] + parts["consumer_secret"])
 }
 
 // Verify tries the candidate's combinations in order until one verifies. It reports the verified result, else the
@@ -147,9 +151,9 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 		client = defaultClient
 	}
 
-	tokenKeys := strings.Split(candidate.VerificationContext["token_keys"], "\n")
-	tokenSecrets := strings.Split(candidate.VerificationContext["token_secrets"], "\n")
-	accountIDs := strings.Split(candidate.VerificationContext["account_ids"], "\n")
+	tokenKeys := strings.Split(candidate.SecretParts["token_keys"], "\n")
+	tokenSecrets := strings.Split(candidate.SecretParts["token_secrets"], "\n")
+	accountIDs := strings.Split(candidate.SecretParts["account_ids"], "\n")
 
 	var indeterminate error
 	for i := range tokenKeys {

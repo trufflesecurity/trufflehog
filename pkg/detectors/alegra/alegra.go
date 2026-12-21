@@ -59,12 +59,10 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for id := range uniqueIDs {
 			candidate := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Alegra,
-				RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
 				SecretParts: map[string]string{
 					"token": token,
 					"id":    id,
 				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"token", "id"}, Delimiter: ":"},
 			}
 
 			candidates = append(candidates, candidate)
@@ -72,6 +70,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["token"]), []byte(parts["token"] + ":" + parts["id"])
 }
 
 // Verify checks a candidate against the Alegra API.

@@ -49,7 +49,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			s1 := detectors.Result{
 				DetectorType: detector_typepb.DetectorType_Repairshopr,
 				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
+				SecretParts:  map[string]string{"key": resMatch, "domain": resDomainMatch},
 			}
 
 			if verify {
@@ -99,10 +99,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for _, domainmatch := range domainMatches {
 			resDomainMatch := strings.TrimSpace(domainmatch[1])
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Repairshopr,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"domain": resDomainMatch},
+				DetectorType: detector_typepb.DetectorType_Repairshopr,
+				SecretParts:  map[string]string{"key": resMatch, "domain": resDomainMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -113,10 +111,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Repairshopr secret.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resMatch := candidate.SecretParts["key"]
-	resDomainMatch := candidate.VerificationContext["domain"]
+	resDomainMatch := candidate.SecretParts["domain"]
 	var verified bool
 	req, err := http.NewRequestWithContext(ctx, "GET", "https://"+resDomainMatch+".repairshopr.com/api/v1/appointment_types", nil)
 	if err != nil {

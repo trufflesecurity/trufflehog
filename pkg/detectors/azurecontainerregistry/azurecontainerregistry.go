@@ -187,18 +187,21 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for password := range passwordMatches {
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AzureContainerRegistry,
-				RawSpec:      detectors.RawSpec{Keys: []string{"password"}},
 				SecretParts: map[string]string{
 					"username": username,
 					"password": password,
 				},
-				RawV2Bytes: []byte(`{"username":"` + username + `","password":"` + password + `"}`),
-				Redacted:   username,
+				Redacted: username,
 			})
 		}
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["password"]), []byte(`{"username":"` + parts["username"] + `","password":"` + parts["password"] + `"}`)
 }
 
 // Verify checks a registry name and password pair.

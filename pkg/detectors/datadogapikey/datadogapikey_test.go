@@ -27,7 +27,10 @@ func TestDataDogApiKey_Pattern_WithValidAPIKey(t *testing.T) {
 		{
 			DetectorType: detector_typepb.DetectorType_DatadogApikey,
 			Raw:          []byte(apiKey),
-			SecretParts:  map[string]string{"api_key": apiKey},
+			SecretParts: map[string]string{
+				"api_key":   apiKey,
+				"endpoints": "https://api.app.ddog-gov.com\nhttps://api.us5.datadoghq.com",
+			},
 		},
 	}
 	matchedDetectors := ahoCorasickCore.FindDetectorMatches([]byte(input))

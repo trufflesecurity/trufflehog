@@ -50,10 +50,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			resIdMatch := strings.TrimSpace(idMatch[1])
 
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_SmartyStreets,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"resIdMatch": resIdMatch},
+				DetectorType: detector_typepb.DetectorType_SmartyStreets,
+				SecretParts:  map[string]string{"key": resMatch, "id": resIdMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -63,9 +61,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a SmartyStreets candidate against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	resIdMatch := candidate.VerificationContext["resIdMatch"]
+	resIdMatch := candidate.SecretParts["id"]
 	resMatch := candidate.SecretParts["key"]
 	var verification detectors.VerificationResult
 	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://us-zipcode.api.smartystreets.com/lookup?auth-id=%s&auth-token=%s&state=CA&zipcode=94035", resIdMatch, resMatch), nil)

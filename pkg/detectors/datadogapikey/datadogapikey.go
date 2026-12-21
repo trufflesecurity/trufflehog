@@ -5,7 +5,9 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
@@ -54,28 +56,36 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	for _, matches := range datadogURLPat.FindAllStringSubmatch(dataStr, -1) {
 		uniqueFoundUrls[matches[1]] = struct{}{}
 	}
+	// Sorted, so the same input always gives the same parts.
 	endpoints := make([]string, 0, len(uniqueFoundUrls))
-	for endpoint := range uniqueFoundUrls {
+	for _, endpoint := range slices.Sorted(maps.Keys(uniqueFoundUrls)) {
 		endpoints = append(endpoints, "https://"+endpoint)
 	}
 
 	candidates := make([]detectors.Candidate, 0, len(apiMatches))
 	for _, apiMatch := range apiMatches {
 		resApiMatch := strings.TrimSpace(apiMatch[1])
-		candidates = append(candidates, detectors.Candidate{
-			DetectorType:        detector_typepb.DetectorType_DatadogApikey,
-			SecretParts:         map[string]string{"api_key": resApiMatch},
-			VerificationContext: map[string]string{"endpoints": strings.Join(endpoints, "\n")},
-			RawSpec:             detectors.RawSpec{Keys: []string{"api_key"}},
-		})
+		c := detectors.Candidate{
+			DetectorType: detector_typepb.DetectorType_DatadogApikey,
+			SecretParts:  map[string]string{"api_key": resApiMatch},
+		}
+		if len(endpoints) > 0 {
+			c.SecretParts["endpoints"] = strings.Join(endpoints, "\n")
+		}
+		candidates = append(candidates, c)
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["api_key"]), nil
 }
 
 // Verify checks a Datadog API key against each endpoint until one accepts it.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var endpoints []string
-	if e := candidate.VerificationContext["endpoints"]; e != "" {
+	if e := candidate.SecretParts["endpoints"]; e != "" {
 		endpoints = strings.Split(e, "\n")
 	}
 

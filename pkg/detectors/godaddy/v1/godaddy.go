@@ -58,8 +58,7 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 	return detector_typepb.DetectorType_GoDaddy
 }
 
-// Detect pairs every GoDaddy OTE key in the input with every secret. The secret is not a secret part, so it travels
-// to Verify in the verification context.
+// Detect pairs every GoDaddy OTE key in the input with every secret.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	// convert the data to string
 	dataStr := string(input.Data)
@@ -79,11 +78,9 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	for key := range uniqueKeys {
 		for secret := range uniqueSecrets {
 			candidates = append(candidates, detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_GoDaddy,
-				SecretParts:         map[string]string{"key": key},
-				ExtraData:           make(map[string]string),
-				VerificationContext: map[string]string{"secret": secret},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				DetectorType: detector_typepb.DetectorType_GoDaddy,
+				SecretParts:  map[string]string{"key": key, "secret": secret},
+				ExtraData:    make(map[string]string),
 			})
 		}
 	}
@@ -91,9 +88,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a GoDaddy OTE key and secret against the OTE API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	key, secret := candidate.SecretParts["key"], candidate.VerificationContext["secret"]
+	key, secret := candidate.SecretParts["key"], candidate.SecretParts["secret"]
 	isVerified, verificationErr := VerifyGoDaddySecret(ctx, s.getClient(), ote, MakeAuthHeaderValue(key, secret))
 	return detectors.VerificationResult{
 		Verified:          isVerified,

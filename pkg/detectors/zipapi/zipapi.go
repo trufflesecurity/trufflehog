@@ -58,10 +58,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for emailMatch := range uniqueEmailMatches {
 			for passMatch := range uniquePassMatches {
 				s1 := detectors.Candidate{
-					DetectorType:        detector_typepb.DetectorType_ZipAPI,
-					RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-					SecretParts:         map[string]string{"key": keyMatch},
-					VerificationContext: map[string]string{"emailMatch": emailMatch, "passMatch": passMatch},
+					DetectorType: detector_typepb.DetectorType_ZipAPI,
+					SecretParts:  map[string]string{"key": keyMatch, "email": emailMatch, "password": passMatch},
 				}
 
 				candidates = append(candidates, s1)
@@ -72,11 +70,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks whether a Zipapi candidate is live.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	keyMatch := candidate.SecretParts["key"]
-	emailMatch := candidate.VerificationContext["emailMatch"]
-	passMatch := candidate.VerificationContext["passMatch"]
+	emailMatch := candidate.SecretParts["email"]
+	passMatch := candidate.SecretParts["password"]
 	var verification detectors.VerificationResult
 	isVerified, verificationErr := verifyZipAPI(ctx, client, emailMatch, keyMatch, passMatch)
 	verification.Verified = isVerified

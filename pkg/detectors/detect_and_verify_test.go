@@ -33,6 +33,10 @@ func (f *fakeDetectVerifier) Verify(_ context.Context, c Candidate) (Verificatio
 	return f.verify(c)
 }
 
+func (f *fakeDetectVerifier) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 func (f *fakeDetectVerifier) Keywords() []string { return nil }
 func (f *fakeDetectVerifier) Type() detector_typepb.DetectorType {
 	return f.detectorType
@@ -40,7 +44,7 @@ func (f *fakeDetectVerifier) Type() detector_typepb.DetectorType {
 func (f *fakeDetectVerifier) Description() string { return "" }
 
 func keyCandidate(key string) Candidate {
-	return Candidate{SecretParts: map[string]string{"key": key}, RawSpec: RawSpec{Keys: []string{"key"}}}
+	return Candidate{SecretParts: map[string]string{"key": key}}
 }
 
 func TestDetectAndVerify(t *testing.T) {

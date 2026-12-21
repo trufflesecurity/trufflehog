@@ -48,10 +48,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for _, publicMatch := range publicMatches {
 			publicKeyMatch := strings.TrimSpace(publicMatch[1])
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_UploadCare,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"publicKeyMatch": publicKeyMatch},
+				DetectorType: detector_typepb.DetectorType_UploadCare,
+				SecretParts:  map[string]string{"key": resMatch, "public_key": publicKeyMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -61,10 +59,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks whether a UploadCare candidate is live.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resMatch := candidate.SecretParts["key"]
-	publicKeyMatch := candidate.VerificationContext["publicKeyMatch"]
+	publicKeyMatch := candidate.SecretParts["public_key"]
 	var verification detectors.VerificationResult
 	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.uploadcare.com/files/", nil)
 	if err != nil {

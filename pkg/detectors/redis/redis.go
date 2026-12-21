@@ -65,6 +65,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			SecretParts: map[string]string{
 				"host":     parsedURL.Host,
 				"password": password,
+				"url":      urlMatch,
 			},
 			Redacted:  redact,
 			ExtraData: extraDataFromURL(parsedURL),
@@ -109,6 +110,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			SecretParts: map[string]string{
 				"host":     parsedURL.Host,
 				"password": password,
+				"url":      urlMatch,
 			},
 			Redacted:  redact,
 			ExtraData: extraDataFromURL(parsedURL),
@@ -196,14 +198,13 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 		s := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Redis,
-			RawBytes:     []byte(urlMatch),
 			SecretParts: map[string]string{
 				"host":     parsedURL.Host,
 				"password": password,
+				"url":      urlMatch,
 			},
-			Redacted:            redact,
-			ExtraData:           extraDataFromURL(parsedURL),
-			VerificationContext: map[string]string{"url": urlMatch},
+			Redacted:  redact,
+			ExtraData: extraDataFromURL(parsedURL),
 		}
 
 		candidates = append(candidates, s)
@@ -230,14 +231,13 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 		s := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Redis,
-			RawBytes:     []byte(urlMatch),
 			SecretParts: map[string]string{
 				"host":     parsedURL.Host,
 				"password": password,
+				"url":      urlMatch,
 			},
-			Redacted:            redact,
-			ExtraData:           extraDataFromURL(parsedURL),
-			VerificationContext: map[string]string{"url": urlMatch},
+			Redacted:  redact,
+			ExtraData: extraDataFromURL(parsedURL),
 		}
 
 		candidates = append(candidates, s)
@@ -246,9 +246,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["url"]), nil
+}
+
 // Verify checks a Redis connection URL by connecting to it.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	parsedURL, err := url.Parse(candidate.VerificationContext["url"])
+	parsedURL, err := url.Parse(candidate.SecretParts["url"])
 	if err != nil {
 		return detectors.VerificationResult{}, err
 	}

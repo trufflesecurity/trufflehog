@@ -76,11 +76,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			DetectorType: detector_typepb.DetectorType_HumioAPIToken,
 			SecretParts:  map[string]string{"key": token},
 			ExtraData:    map[string]string{"token_type": humioTokenType(token)},
-			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 		})
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks a Humio/LogScale API token against the known SaaS regions and any configured endpoints.

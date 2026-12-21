@@ -61,19 +61,21 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Intra42,
-				SecretParts:  map[string]string{"key": resMatch},
-				// The client ID is not a secret part, so Verify reads it from here.
-				VerificationContext: map[string]string{"id": resIdMatch},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:  map[string]string{"key": resMatch, "id": resIdMatch},
 			})
 		}
 	}
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks an Intra42 client secret and ID against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	isVerified, err := verifyIntra42(ctx, s.getClient(), candidate.SecretParts["key"], candidate.VerificationContext["id"])
+	isVerified, err := verifyIntra42(ctx, s.getClient(), candidate.SecretParts["key"], candidate.SecretParts["id"])
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 

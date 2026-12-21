@@ -72,13 +72,9 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			for secret := range uniqueSecretMatches {
 				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_PusherChannelKey,
-					RawSpec:      detectors.RawSpec{Keys: []string{"app"}},
 					SecretParts: map[string]string{
-						"app": app,
-						"key": key,
-					},
-					RawV2Spec: &detectors.RawSpec{Keys: []string{"app", "key"}},
-					VerificationContext: map[string]string{
+						"app":    app,
+						"key":    key,
 						"secret": secret,
 					},
 				}
@@ -93,12 +89,17 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["app"]), []byte(parts["app"] + parts["key"])
+}
+
 // Verify checks one candidate against the provider.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var s1 detectors.VerificationResult
 	app := candidate.SecretParts["app"]
 	key := candidate.SecretParts["key"]
-	secret := candidate.VerificationContext["secret"]
+	secret := candidate.SecretParts["secret"]
 
 	isVerified, verificationErr := verifyPusherChannelKey(ctx, client, app, key, secret)
 	s1.Verified = isVerified

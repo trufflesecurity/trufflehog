@@ -77,10 +77,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	var candidates []detectors.Candidate
 	for match := range uniqueMatches {
 		candidate := detectors.Candidate{
-			DetectorType:        detector_typepb.DetectorType_SonarQube,
-			RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-			SecretParts:         map[string]string{"key": match},
-			VerificationContext: map[string]string{"found_endpoints": strings.Join(found, "\n")},
+			DetectorType: detector_typepb.DetectorType_SonarQube,
+			SecretParts:  map[string]string{"key": match},
+		}
+		if len(found) > 0 {
+			candidate.SecretParts["found_endpoints"] = strings.Join(found, "\n")
 		}
 
 		// nowhere to verify, tell the user how to fix that
@@ -96,11 +97,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify tries a SonarQube token against each configured and found endpoint, stopping at the first that accepts it.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	match := candidate.SecretParts["key"]
 	var found []string
-	if f := candidate.VerificationContext["found_endpoints"]; f != "" {
+	if f := candidate.SecretParts["found_endpoints"]; f != "" {
 		found = strings.Split(f, "\n")
 	}
 	configured := s.Endpoints()

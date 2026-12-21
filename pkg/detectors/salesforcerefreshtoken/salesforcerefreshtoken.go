@@ -81,13 +81,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 						"consumer_key":    key,
 						"consumer_secret": secret,
 					},
-					RawSpec:   detectors.RawSpec{Keys: []string{"refresh_token"}},
-					RawV2Spec: &detectors.RawSpec{Keys: []string{"refresh_token", "consumer_key", "consumer_secret"}, Delimiter: ":"},
 				})
 			}
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["refresh_token"]), []byte(parts["refresh_token"] + ":" + parts["consumer_key"] + ":" + parts["consumer_secret"])
 }
 
 // Verify checks a Salesforce refresh token with its consumer key and secret.

@@ -46,14 +46,12 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	candidates := make([]detectors.Candidate, 0, len(keyMatchesUnique))
-	for connectionString, connectionInfo := range keyMatchesUnique {
+	for _, connectionInfo := range keyMatchesUnique {
 		endpoint := connectionInfo[1] // Endpoint
 		id := connectionInfo[2]       //	Id
 		secret := connectionInfo[3]   // Secret
 		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_AzureAppConfigConnectionString,
-			RawSpec:      detectors.RawSpec{Keys: []string{"id"}},
-			RawV2Bytes:   []byte(connectionString),
 			SecretParts: map[string]string{
 				"endpoint": endpoint,
 				"id":       id,
@@ -63,6 +61,12 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	// RawV2 is the connection string, which is all the regex matches.
+	return []byte(parts["id"]), []byte("Endpoint=" + parts["endpoint"] + ";Id=" + parts["id"] + ";Secret=" + parts["secret"])
 }
 
 // Verify checks a connection string's credentials against its endpoint.

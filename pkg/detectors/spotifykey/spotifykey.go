@@ -48,10 +48,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for _, idMatch := range idMatches {
 			idresMatch := strings.TrimSpace(idMatch[1])
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_SpotifyKey,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"idresMatch": idresMatch},
+				DetectorType: detector_typepb.DetectorType_SpotifyKey,
+				SecretParts:  map[string]string{"key": resMatch, "id": idresMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -62,9 +60,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a SpotifyKey candidate against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	idresMatch := candidate.VerificationContext["idresMatch"]
+	idresMatch := candidate.SecretParts["id"]
 	resMatch := candidate.SecretParts["key"]
 	ctx = context.WithValue(ctx, oauth2.HTTPClient, common.SaneHttpClient())
 	var verification detectors.VerificationResult

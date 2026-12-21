@@ -88,13 +88,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					SecretParts: map[string]string{
 						"role_id":   roleId,
 						"secret_id": secretId,
+						"vault_url": vaultUrl,
 					},
-					RawSpec:   detectors.RawSpec{Keys: []string{"secret_id"}},
-					RawV2Spec: &detectors.RawSpec{Keys: []string{"role_id", "secret_id"}, Delimiter: ":"},
 					ExtraData: map[string]string{
 						"URL": vaultUrl,
 					},
-					VerificationContext: map[string]string{"url": vaultUrl},
 				})
 			}
 		}
@@ -102,11 +100,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["secret_id"]), []byte(parts["role_id"] + ":" + parts["secret_id"])
+}
+
 // Verify checks an AppRole role ID and secret ID against the candidate's Vault URL.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	client := s.VerificationClient(cmp.Or(s.client, defaultClient))
 
-	isVerified, verificationErr := verifyMatch(ctx, client, candidate.SecretParts["role_id"], candidate.SecretParts["secret_id"], candidate.VerificationContext["url"])
+	isVerified, verificationErr := verifyMatch(ctx, client, candidate.SecretParts["role_id"], candidate.SecretParts["secret_id"], candidate.SecretParts["vault_url"])
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 

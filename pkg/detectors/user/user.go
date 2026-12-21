@@ -176,13 +176,10 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			endpointURL := url.URL{Scheme: "https", Host: hostname}
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_User,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-				RawV2Spec:    &detectors.RawSpec{Keys: []string{"key", "endpoint"}, Delimiter: ":"},
 				SecretParts: map[string]string{
 					"key":      token,
 					"endpoint": endpointURL.String(),
 				},
-				VerificationContext: map[string]string{"hostname": hostname},
 			}
 
 			candidates = append(candidates, s1)
@@ -192,10 +189,19 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + ":" + parts["endpoint"])
+}
+
 // Verify checks whether a User candidate is live.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	token := candidate.SecretParts["key"]
-	hostname := candidate.VerificationContext["hostname"]
+	// The endpoint is https://<hostname>, as Detect and FromData build it.
+	var hostname string
+	if endpoint, err := url.Parse(candidate.SecretParts["endpoint"]); err == nil {
+		hostname = endpoint.Host
+	}
 	var verification detectors.VerificationResult
 	isVerified, verificationErr := verifyUserToken(ctx, s.getClient(), hostname, token)
 	verification.Verified = isVerified

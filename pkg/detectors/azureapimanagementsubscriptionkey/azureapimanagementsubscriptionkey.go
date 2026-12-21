@@ -63,13 +63,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					"url": baseUrl,
 					"key": key,
 				},
-				RawSpec:   detectors.RawSpec{Keys: []string{"url"}},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"url", "key"}, Delimiter: ":"},
 			})
 		}
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["url"]), []byte(parts["url"] + ":" + parts["key"])
 }
 
 // Verify checks a subscription key against its API Management URL.

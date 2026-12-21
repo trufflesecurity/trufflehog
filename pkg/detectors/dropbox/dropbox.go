@@ -51,10 +51,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Dropbox,
 			SecretParts:  map[string]string{"token": key},
-			RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
 		})
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["token"]), nil
 }
 
 // Verify checks a Dropbox token against the API.

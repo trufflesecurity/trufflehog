@@ -54,7 +54,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	for match := range uniqueMatches {
 		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Baseten,
-			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			ExtraData: map[string]string{
 				"rotation_guide": "https://docs.baseten.co/reference/management-api/api-keys/delete-an-api-key",
 				"version":        fmt.Sprintf("%d", s.Version()),
@@ -63,6 +62,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		})
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks a Baseten API key against the API.

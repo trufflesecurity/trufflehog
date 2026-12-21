@@ -49,14 +49,17 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for _, urlMatch := range urlMatches {
 			resURL := strings.TrimSpace(urlMatch[1])
 			candidates = append(candidates, detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Freshdesk,
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"url": resURL},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				DetectorType: detector_typepb.DetectorType_Freshdesk,
+				SecretParts:  map[string]string{"key": resMatch, "url": resURL},
 			})
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks a Freshdesk key against its URL.
@@ -64,7 +67,7 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 	var result detectors.VerificationResult
 	data := fmt.Sprintf("%s:X", candidate.SecretParts["key"])
 	sEnc := b64.StdEncoding.EncodeToString([]byte(data))
-	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://%s/api/v2/tickets", candidate.VerificationContext["url"]), nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://%s/api/v2/tickets", candidate.SecretParts["url"]), nil)
 	if err != nil {
 		return result, err
 	}

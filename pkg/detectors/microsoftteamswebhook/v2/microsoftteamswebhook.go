@@ -55,13 +55,17 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_MicrosoftTeamsWebhook,
 			SecretParts:  map[string]string{"key": secret},
-			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			ExtraData: map[string]string{
 				"version": fmt.Sprintf("%d", s.Version()),
 			},
 		})
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks a webhook URL by posting an empty message.

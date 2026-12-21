@@ -82,7 +82,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	for username, password := range uniqueCredentials {
 		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_BitbucketAppPassword,
-			RawSpec:      detectors.RawSpec{Keys: []string{"username", "password"}, Delimiter: ":"},
 			SecretParts: map[string]string{
 				"username": username,
 				"password": password,
@@ -90,6 +89,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		})
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["username"] + ":" + parts["password"]), nil
 }
 
 // Verify checks a Bitbucket username and app password against the API.

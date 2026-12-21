@@ -107,6 +107,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				"host":     parsedURL.Host,
 				"username": parsedURL.User.Username(),
 				"password": password,
+				"uri":      uri,
 			},
 			Redacted: detectors.RedactURL(*parsedURL),
 		}
@@ -247,34 +248,39 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			continue
 		}
 
-		// Safe, I think? (https://github.com/golang/go/issues/38351)
-		rawUrl := *parsedURL
-		rawUrlWithPath := rawUrl.String()
-		// Removing the path causes possible deduplication issues if some paths have basic auth and some do not.
-		rawUrl.Path = ""
-		rawUrlWithoutPath := rawUrl.String()
-
 		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_URI,
-			RawBytes:     []byte(rawUrlWithoutPath),
-			RawV2Bytes:   []byte(rawUrlWithPath),
 			SecretParts: map[string]string{
 				"host":     parsedURL.Host,
 				"username": parsedURL.User.Username(),
 				"password": password,
+				"uri":      uri,
 			},
-			Redacted:            detectors.RedactURL(*parsedURL),
-			VerificationContext: map[string]string{"uri": uri},
+			Redacted: detectors.RedactURL(*parsedURL),
 		})
 	}
 
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	parsedURL, err := url.Parse(parts["uri"])
+	if err != nil {
+		return nil, nil
+	}
+	// Safe, I think? (https://github.com/golang/go/issues/38351)
+	rawUrl := *parsedURL
+	rawUrlWithPath := rawUrl.String()
+	// Removing the path causes possible deduplication issues if some paths have basic auth and some do not.
+	rawUrl.Path = ""
+	return []byte(rawUrl.String()), []byte(rawUrlWithPath)
+}
+
 // Verify checks whether the credentials in a URI are accepted by its host.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	logger := logContext.AddLogger(ctx).Logger().WithName("uri")
-	parsedURL, err := url.Parse(candidate.VerificationContext["uri"])
+	parsedURL, err := url.Parse(candidate.SecretParts["uri"])
 	if err != nil {
 		return detectors.VerificationResult{}, err
 	}

@@ -64,8 +64,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 					"id":     idMatch[1],
 					"secret": secretMatch[1],
 				},
-				RawSpec:   detectors.RawSpec{Keys: []string{"id"}},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"id", "secret"}},
 				ExtraData: map[string]string{
 					"rotation_guide": "https://howtorotate.com/docs/tutorials/github/",
 				},
@@ -73,6 +71,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["id"]), []byte(parts["id"] + parts["secret"])
 }
 
 // Verify checks a client ID / client secret pair.

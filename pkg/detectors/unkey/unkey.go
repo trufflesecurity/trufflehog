@@ -64,7 +64,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	for key := range uniqueMatches {
 		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Unkey,
-			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			SecretParts:  map[string]string{"key": key},
 			ExtraData: map[string]string{
 				"rotation_guide": "https://www.unkey.com/docs/security/root-keys",
@@ -73,6 +72,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks an Unkey root key against the Unkey API.

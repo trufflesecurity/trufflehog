@@ -55,13 +55,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_Strava,
-					RawSpec:      detectors.RawSpec{Keys: []string{"id"}},
 					SecretParts: map[string]string{
-						"id":     resId,
-						"secret": resSecret,
+						"id":            resId,
+						"secret":        resSecret,
+						"refresh_token": resKey,
 					},
-					RawV2Spec:           &detectors.RawSpec{Keys: []string{"id", "secret"}},
-					VerificationContext: map[string]string{"resKey": resKey},
 				}
 
 				candidates = append(candidates, s1)
@@ -72,10 +70,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["id"]), []byte(parts["id"] + parts["secret"])
+}
+
 // Verify checks a Strava candidate against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resId := candidate.SecretParts["id"]
-	resKey := candidate.VerificationContext["resKey"]
+	resKey := candidate.SecretParts["refresh_token"]
 	resSecret := candidate.SecretParts["secret"]
 	var verification detectors.VerificationResult
 	payload := strings.NewReader("grant_type=refresh_token&client_id=" + resId + "&client_secret=" + resSecret + "&refresh_token=" + resKey)

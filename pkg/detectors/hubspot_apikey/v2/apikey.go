@@ -55,10 +55,14 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			DetectorType: detector_typepb.DetectorType_HubSpotApiKey,
 			SecretParts:  map[string]string{"key": token},
 			Redacted:     token[8:] + "...",
-			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 		})
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks a HubSpot private app token against the API.

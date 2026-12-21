@@ -49,14 +49,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			resIdMatch := strings.TrimSpace(idMatch[1])
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Duply,
-				SecretParts:  map[string]string{"key": resMatch},
-				// The ID was never a secret part, so it travels in VerificationContext.
-				VerificationContext: map[string]string{"id": resIdMatch},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:  map[string]string{"key": resMatch, "id": resIdMatch},
 			})
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks a Duply ID / key pair against the API.
@@ -69,7 +71,7 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 		return result, err
 	}
 	req.Header.Add("Content-Type", "application/json")
-	req.SetBasicAuth(candidate.VerificationContext["id"], candidate.SecretParts["key"])
+	req.SetBasicAuth(candidate.SecretParts["id"], candidate.SecretParts["key"])
 
 	res, err := client.Do(req)
 	if err == nil {

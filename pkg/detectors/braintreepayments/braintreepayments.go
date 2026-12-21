@@ -57,21 +57,23 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_BraintreePayments,
-				SecretParts:  map[string]string{"key": resMatch},
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-				// The ID is not a secret part, so it rides along for Verify.
-				VerificationContext: map[string]string{"id": resIdMatch},
+				SecretParts:  map[string]string{"key": resMatch, "id": resIdMatch},
 			})
 		}
 	}
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Braintree key and merchant ID against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	client := s.getClient()
 	url := s.getBraintreeURL()
-	isVerified, err := verifyBraintree(ctx, client, url, candidate.VerificationContext["id"], candidate.SecretParts["key"])
+	isVerified, err := verifyBraintree(ctx, client, url, candidate.SecretParts["id"], candidate.SecretParts["key"])
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 

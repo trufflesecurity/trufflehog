@@ -50,11 +50,7 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_PaypalOauth,
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:  map[string]string{"key": resSecretMatch},
-				VerificationContext: map[string]string{
-					"resIDMatch": resIDMatch,
-				},
+				SecretParts:  map[string]string{"key": resSecretMatch, "client_id": resIDMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -65,10 +61,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks one candidate against the provider.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var s1 detectors.VerificationResult
-	resIDMatch := candidate.VerificationContext["resIDMatch"]
+	resIDMatch := candidate.SecretParts["client_id"]
 	resSecretMatch := candidate.SecretParts["key"]
 
 	data := fmt.Sprintf("%s:%s", resIDMatch, resSecretMatch)

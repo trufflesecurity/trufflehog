@@ -50,10 +50,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			userPatMatch := strings.TrimSpace(idMatch[1])
 
 			s1 := detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_Swell,
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-				SecretParts:         map[string]string{"key": tokenPatMatch},
-				VerificationContext: map[string]string{"userPatMatch": userPatMatch},
+				DetectorType: detector_typepb.DetectorType_Swell,
+				SecretParts:  map[string]string{"key": tokenPatMatch, "id": userPatMatch},
 			}
 
 			candidates = append(candidates, s1)
@@ -62,10 +60,15 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Swell candidate against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	tokenPatMatch := candidate.SecretParts["key"]
-	userPatMatch := candidate.VerificationContext["userPatMatch"]
+	userPatMatch := candidate.SecretParts["id"]
 	var verification detectors.VerificationResult
 	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.swell.store/products?limit=100", nil)
 	if err != nil {

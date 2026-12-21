@@ -81,25 +81,32 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_SQLServer,
-			RawSpec:      detectors.RawSpec{Keys: []string{"password"}},
-			RawV2Bytes:   []byte(paramsUnsafe.URL().String()),
 			SecretParts: map[string]string{
-				"host":     paramsUnsafe.Host,
-				"database": paramsUnsafe.Database,
-				"user":     paramsUnsafe.User,
-				"password": paramsUnsafe.Password,
+				"host":              paramsUnsafe.Host,
+				"database":          paramsUnsafe.Database,
+				"user":              paramsUnsafe.User,
+				"password":          paramsUnsafe.Password,
+				"connection_string": match[1],
 			},
-			Redacted:            detectors.RedactURL(*paramsUnsafe.URL()),
-			VerificationContext: map[string]string{"connection_string": match[1]},
+			Redacted: detectors.RedactURL(*paramsUnsafe.URL()),
 		})
 	}
 
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	paramsUnsafe, err := msdsn.Parse(parts["connection_string"])
+	if err != nil {
+		return []byte(parts["password"]), nil
+	}
+	return []byte(parts["password"]), []byte(paramsUnsafe.URL().String())
+}
+
 // Verify connects to the SQL Server named by the candidate's connection string.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	paramsUnsafe, err := msdsn.Parse(candidate.VerificationContext["connection_string"])
+	paramsUnsafe, err := msdsn.Parse(candidate.SecretParts["connection_string"])
 	if err != nil {
 		return detectors.VerificationResult{}, err
 	}

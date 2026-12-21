@@ -102,13 +102,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 						"skey":        apiSecret,
 						"application": adminApplication,
 					},
-					RawSpec:   detectors.RawSpec{Keys: []string{"ikey"}},
-					RawV2Spec: &detectors.RawSpec{Keys: []string{"host", "ikey", "skey"}, Delimiter: ":"},
 				})
 			}
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["ikey"]), []byte(parts["host"] + ":" + parts["ikey"] + ":" + parts["skey"])
 }
 
 // Verify checks a Duo host / integration key / secret key combination and records which application it belongs to.

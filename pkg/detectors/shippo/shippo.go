@@ -56,7 +56,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	for token := range uniqueTokens {
 		result := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Shippo,
-			RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
 			Redacted:     token[:12] + "...",
 			SecretParts: map[string]string{
 				"key": token,
@@ -67,6 +66,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks one of the Shippo live API tokens against the API.

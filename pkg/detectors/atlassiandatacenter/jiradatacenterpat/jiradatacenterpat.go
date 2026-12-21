@@ -153,7 +153,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		if len(endpoints) == 0 {
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_JiraDataCenterPAT,
-				RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
 				SecretParts:  map[string]string{"token": token},
 				Redacted:     token[:3] + "..." + token[len(token)-3:],
 				ExtraData:    map[string]string{"message": "No Jira Data Center URL was found or configured. To verify this token, set the Jira instance base URL as a custom endpoint."},
@@ -164,18 +163,24 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for _, endpoint := range endpoints {
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_JiraDataCenterPAT,
-				RawSpec:      detectors.RawSpec{Keys: []string{"token"}},
 				SecretParts: map[string]string{
 					"token": token,
 					"url":   endpoint,
 				},
-				RawV2Spec: &detectors.RawSpec{Keys: []string{"token", "url"}, Delimiter: ":"},
-				Redacted:  token[:3] + "..." + token[len(token)-3:],
+				Redacted: token[:3] + "..." + token[len(token)-3:],
 			})
 		}
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	if url, ok := parts["url"]; ok {
+		return []byte(parts["token"]), []byte(parts["token"] + ":" + url)
+	}
+	return []byte(parts["token"]), nil
 }
 
 // Verify checks a PAT against its URL. A token-only candidate has no URL and is left unverified.

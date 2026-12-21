@@ -50,20 +50,23 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			resMatch := strings.TrimSpace(match[1])
 
 			candidates = append(candidates, detectors.Candidate{
-				DetectorType:        detector_typepb.DetectorType_MetaAPI,
-				SecretParts:         map[string]string{"key": resMatch},
-				VerificationContext: map[string]string{"spell": resSpellMatch},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				DetectorType: detector_typepb.DetectorType_MetaAPI,
+				SecretParts:  map[string]string{"key": resMatch, "spell_id": resSpellMatch},
 			})
 		}
 	}
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a MetaAPI key by running the paired spell.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var result detectors.VerificationResult
-	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://api.meta-api.io/api/spells/%s/runSync", candidate.VerificationContext["spell"]), nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://api.meta-api.io/api/spells/%s/runSync", candidate.SecretParts["spell_id"]), nil)
 	if err != nil {
 		return result, nil
 	}

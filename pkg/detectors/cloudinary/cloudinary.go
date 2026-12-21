@@ -73,8 +73,6 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			for apiSecret := range uniqueApiSecret {
 				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_Cloudinary,
-					RawSpec:      detectors.RawSpec{Keys: []string{"api_key"}},
-					RawV2Spec:    &detectors.RawSpec{Keys: []string{"cloud_name", "api_key", "api_secret"}, Delimiter: ":"},
 					SecretParts: map[string]string{
 						"cloud_name": cloudName,
 						"api_key":    apiKey,
@@ -85,6 +83,11 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		}
 	}
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["api_key"]), []byte(parts["cloud_name"] + ":" + parts["api_key"] + ":" + parts["api_secret"])
 }
 
 // Verify checks a Cloudinary cloud name, API key and API secret against the API.

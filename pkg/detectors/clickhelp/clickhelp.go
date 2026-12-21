@@ -71,6 +71,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 					SecretParts: map[string]string{
 						"url":   portalLink,
 						"email": email,
+						"key":   apiKey,
 					},
 					RawV2: []byte(portalLink + email),
 				}
@@ -144,15 +145,12 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			for apiKey := range uniqueAPIKeys {
 				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_ClickHelp,
-					RawSpec:      detectors.RawSpec{Keys: []string{"url"}},
 					SecretParts: map[string]string{
 						"url":   portalLink,
 						"email": email,
+						"key":   apiKey,
 					},
-					RawV2Spec: &detectors.RawSpec{Keys: []string{"url", "email"}},
-					// The API key is not a secret part, so it rides along for Verify.
-					VerificationContext: map[string]string{"api_key": apiKey},
-					PrimarySecret:       apiKey, // line number will point to api key
+					PrimarySecret: apiKey, // line number will point to api key
 				}
 
 				candidates = append(candidates, s1)
@@ -163,11 +161,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["url"]), []byte(parts["url"] + parts["email"])
+}
+
 // Verify checks a ClickHelp secret against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	portalLink := candidate.SecretParts["url"]
 	email := candidate.SecretParts["email"]
-	apiKey := candidate.VerificationContext["api_key"]
+	apiKey := candidate.SecretParts["key"]
 	var result detectors.VerificationResult
 	isVerified, verificationErr := verifyClickHelp(ctx, client, portalLink, email, apiKey)
 	result.Verified = isVerified

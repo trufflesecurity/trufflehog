@@ -81,19 +81,21 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Bitfinex,
-				SecretParts:  map[string]string{"key": apiKey},
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
-				// The secret is not a secret part, so it rides along for Verify.
-				VerificationContext: map[string]string{"secret": apiSecret},
+				SecretParts:  map[string]string{"key": apiKey, "secret": apiSecret},
 			})
 		}
 	}
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Bitfinex API key and secret against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	isVerified, err := verifyBitfinex(ctx, s.getClient(), candidate.SecretParts["key"], candidate.VerificationContext["secret"])
+	isVerified, err := verifyBitfinex(ctx, s.getClient(), candidate.SecretParts["key"], candidate.SecretParts["secret"])
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 

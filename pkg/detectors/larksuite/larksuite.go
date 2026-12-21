@@ -104,17 +104,20 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 		for token := range uniqueMatches {
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_LarkSuite,
-				SecretParts:  map[string]string{"key": token},
-				RawSpec:      detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:  map[string]string{"key": token, "token_type": string(key)},
 				ExtraData: map[string]string{
 					"token_type": string(key),
 				},
-				VerificationContext: map[string]string{"token_type": string(key)},
 			})
 		}
 	}
 
 	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
 }
 
 // Verify checks a Larksuite access token against the endpoint for its token type.
@@ -124,7 +127,7 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 		client = defaultClient
 	}
 
-	key := tokenType(candidate.VerificationContext["token_type"])
+	key := tokenType(candidate.SecretParts["token_type"])
 	isVerified, err := verifyAccessToken(ctx, client, verificationUrls[key], candidate.SecretParts["key"])
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }

@@ -55,19 +55,21 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_GoCanvas,
-				SecretParts:  map[string]string{"key": resMatch},
-				// The email is not a secret part, so Verify reads it from here.
-				VerificationContext: map[string]string{"email": emailMatch},
-				RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
+				SecretParts:  map[string]string{"key": resMatch, "email": emailMatch},
 			})
 		}
 	}
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a GoCanvas email and API key against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	isVerified, err := verifyMatch(ctx, client, candidate.VerificationContext["email"], candidate.SecretParts["key"])
+	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["email"], candidate.SecretParts["key"])
 	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 

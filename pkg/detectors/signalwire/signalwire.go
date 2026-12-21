@@ -55,10 +55,8 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 				resURL := strings.TrimSpace(urlMatch[1])
 
 				s1 := detectors.Candidate{
-					DetectorType:        detector_typepb.DetectorType_Signalwire,
-					RawSpec:             detectors.RawSpec{Keys: []string{"key"}},
-					SecretParts:         map[string]string{"key": resMatch},
-					VerificationContext: map[string]string{"resID": resID, "resURL": resURL},
+					DetectorType: detector_typepb.DetectorType_Signalwire,
+					SecretParts:  map[string]string{"key": resMatch, "id": resID, "url": resURL},
 				}
 
 				candidates = append(candidates, s1)
@@ -69,11 +67,16 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	return candidates, nil
 }
 
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
 // Verify checks a Signalwire candidate against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
-	resID := candidate.VerificationContext["resID"]
+	resID := candidate.SecretParts["id"]
 	resMatch := candidate.SecretParts["key"]
-	resURL := candidate.VerificationContext["resURL"]
+	resURL := candidate.SecretParts["url"]
 	var verification detectors.VerificationResult
 	data := fmt.Sprintf("%s:%s", resID, resMatch)
 	sEnc := b64.StdEncoding.EncodeToString([]byte(data))
