@@ -1,5 +1,6 @@
 // Package paritytest checks detectors in tests: that DetectAndVerify gives the same results as the FromData a detector
-// had before it switched to Detect and Verify, and that a LegacyDetector's Detect and Verify work on their own.
+// had before it switched to Detect and Verify, that a LegacyDetector's Detect and Verify work on their own, and that a
+// LegacyDetector's results can be rebuilt from their secret parts.
 package paritytest
 
 import (
@@ -25,7 +26,7 @@ func DetectThenVerify(ctx context.Context, d detectors.Detector, verify bool, da
 				verification.VerificationError = err
 			}
 		}
-		results = append(results, candidate.ToResult(verification))
+		results = append(results, candidate.ToResult(d, verification))
 	}
 	return results, nil
 }
