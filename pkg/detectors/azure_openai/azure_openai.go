@@ -83,6 +83,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		// With one endpoint in the chunk, it is the one this key goes with.
 		if len(urls) == 1 {
 			for url := range urls {
+				s1.RawV2 = []byte(token + ":" + url)
 				s1.SecretParts["url"] = url
 			}
 		}
