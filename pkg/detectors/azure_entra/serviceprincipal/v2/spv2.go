@@ -212,12 +212,17 @@ func createResult(tenantId string, clientId string, clientSecret string, verifie
 	}
 	r.SetVerificationError(err, clientSecret)
 
+	if clientId != "" {
+		r.SecretParts["client_id"] = clientId
+	}
+
+	if tenantId != "" {
+		r.SecretParts["tenant_id"] = tenantId
+	}
+
 	// Tenant ID is required for verification, but it may not always be present.
 	// e.g., ACR or Azure SQL use client id+secret without tenant.
 	if clientId != "" && tenantId != "" {
-		r.SecretParts["client_id"] = clientId
-		r.SecretParts["tenant_id"] = tenantId
-
 		var sb strings.Builder
 		sb.WriteString(`{`)
 		sb.WriteString(`"clientSecret":"` + clientSecret + `"`)
