@@ -46,7 +46,7 @@ func (s BaseScanner) Detect(input detectors.DetectInput, keyPat *regexp.Regexp, 
 }
 
 // Raw returns the Raw and RawV2 that identify the secret with these parts.
-func (BaseScanner) Raw(parts map[string]string) ([]byte, []byte) {
+func (s BaseScanner) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 

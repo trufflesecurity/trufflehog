@@ -64,7 +64,7 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 }
 
 // Raw returns the Raw and RawV2 that identify the secret with these parts.
-func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
 	// RawV2 is the connection string, which is all the regex matches.
 	return []byte(parts["id"]), []byte("Endpoint=" + parts["endpoint"] + ";Id=" + parts["id"] + ";Secret=" + parts["secret"])
 }

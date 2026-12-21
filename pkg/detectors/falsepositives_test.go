@@ -17,7 +17,7 @@ func (fakeDetector) Detect(context.Context, DetectInput) ([]Candidate, error) {
 	return nil, nil
 }
 
-func (fakeDetector) Raw(parts map[string]string) ([]byte, []byte) {
+func (d fakeDetector) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 

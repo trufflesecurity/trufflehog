@@ -43,7 +43,7 @@ func (f slowOverrunDetector) Detect(_ aCtx.Context, _ detectors.DetectInput) ([]
 	return nil, nil
 }
 
-func (slowOverrunDetector) Raw(parts map[string]string) ([]byte, []byte) {
+func (f slowOverrunDetector) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 
@@ -71,7 +71,7 @@ func (fastNoOverrunDetector) Detect(aCtx.Context, detectors.DetectInput) ([]dete
 	return nil, nil
 }
 
-func (fastNoOverrunDetector) Raw(parts map[string]string) ([]byte, []byte) {
+func (f fastNoOverrunDetector) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 

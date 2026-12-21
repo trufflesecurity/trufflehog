@@ -28,7 +28,7 @@ func (testDetectorV1) Detect(context.Context, detectors.DetectInput) ([]detector
 	return nil, nil
 }
 
-func (testDetectorV1) Raw(parts map[string]string) ([]byte, []byte) {
+func (s testDetectorV1) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 
@@ -53,7 +53,7 @@ func (testDetectorV2) Detect(context.Context, detectors.DetectInput) ([]detector
 	return nil, nil
 }
 
-func (testDetectorV2) Raw(parts map[string]string) ([]byte, []byte) {
+func (s testDetectorV2) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 
@@ -80,7 +80,7 @@ func (testDetectorV3) Detect(context.Context, detectors.DetectInput) ([]detector
 	return nil, nil
 }
 
-func (testDetectorV3) Raw(parts map[string]string) ([]byte, []byte) {
+func (s testDetectorV3) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 
@@ -110,7 +110,7 @@ func (testDetectorV4) Detect(context.Context, detectors.DetectInput) ([]detector
 	return nil, nil
 }
 
-func (testDetectorV4) Raw(parts map[string]string) ([]byte, []byte) {
+func (s testDetectorV4) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 
@@ -140,7 +140,7 @@ func (testDetectorV5) Detect(context.Context, detectors.DetectInput) ([]detector
 	return nil, nil
 }
 
-func (testDetectorV5) Raw(parts map[string]string) ([]byte, []byte) {
+func (s testDetectorV5) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 
@@ -170,7 +170,7 @@ func (testDetectorV6) Detect(context.Context, detectors.DetectInput) ([]detector
 	return nil, nil
 }
 
-func (testDetectorV6) Raw(parts map[string]string) ([]byte, []byte) {
+func (s testDetectorV6) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 
@@ -505,7 +505,7 @@ func (keywordDetector) Detect(context.Context, detectors.DetectInput) ([]detecto
 	return nil, nil
 }
 
-func (keywordDetector) Raw(parts map[string]string) ([]byte, []byte) {
+func (k keywordDetector) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 
@@ -767,7 +767,7 @@ func (testDetectorSharedKeyword) Detect(context.Context, detectors.DetectInput) 
 	return nil, nil
 }
 
-func (testDetectorSharedKeyword) Raw(parts map[string]string) ([]byte, []byte) {
+func (d testDetectorSharedKeyword) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 

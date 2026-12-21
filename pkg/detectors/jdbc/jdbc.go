@@ -112,7 +112,7 @@ matchLoop:
 }
 
 // Raw returns the Raw and RawV2 that identify the secret with these parts.
-func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["connection_string"]), nil
 }
 

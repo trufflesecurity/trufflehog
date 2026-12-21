@@ -96,7 +96,7 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 // is revoked), and consumers that dedupe on RawV2 record it as a new secret. The access ID and regional host are
 // included only when the data names exactly one of each. The host is kept bare (no scheme) because existing
 // identities were recorded that way.
-func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
 	accessKey := parts["key"]
 	accessId := parts["ids"]
 	if accessId == "" || strings.Contains(accessId, "\n") {

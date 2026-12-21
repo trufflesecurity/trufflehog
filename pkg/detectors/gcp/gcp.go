@@ -141,7 +141,7 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 const inputPart = "input"
 
 // Raw returns the Raw and RawV2 that identify the secret with these parts.
-func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
 	// Raw is the client email, which is not a secret part, so it is read from the key.
 	var creds gcpKey
 	_ = json.Unmarshal([]byte(parts["key"]), &creds)

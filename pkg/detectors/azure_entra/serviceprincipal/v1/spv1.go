@@ -108,7 +108,7 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 }
 
 // Raw returns the Raw and RawV2 that identify the secret with these parts, as v2 builds them.
-func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
 	return v2.Scanner{}.Raw(parts)
 }
 

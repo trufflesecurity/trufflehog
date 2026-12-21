@@ -13,7 +13,7 @@ import (
 // partsDetector builds Raw from the "id" part and RawV2 from "id" and "secret", like a two-part detector.
 type partsDetector struct{ *fakeDetectVerifier }
 
-func (partsDetector) Raw(parts map[string]string) ([]byte, []byte) {
+func (s partsDetector) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["id"]), []byte(parts["id"] + ":" + parts["secret"])
 }
 

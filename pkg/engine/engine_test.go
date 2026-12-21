@@ -61,7 +61,7 @@ func (f fakeDetectorV1) Detect(aCtx.Context, detectors.DetectInput) ([]detectors
 	}, nil
 }
 
-func (fakeDetectorV1) Raw(parts map[string]string) ([]byte, []byte) {
+func (f fakeDetectorV1) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 
@@ -84,7 +84,7 @@ func (f fakeDetectorV2) Detect(aCtx.Context, detectors.DetectInput) ([]detectors
 	}, nil
 }
 
-func (fakeDetectorV2) Raw(parts map[string]string) ([]byte, []byte) {
+func (f fakeDetectorV2) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 
@@ -1510,7 +1510,7 @@ func (customCleaner) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Ca
 	return nil, nil
 }
 
-func (customCleaner) Raw(parts map[string]string) ([]byte, []byte) {
+func (c customCleaner) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 
@@ -1911,7 +1911,7 @@ func (p passthroughDetector) Detect(_ aCtx.Context, input detectors.DetectInput)
 	return []detectors.Candidate{{SecretParts: map[string]string{"key": string(raw)}}}, nil
 }
 
-func (passthroughDetector) Raw(parts map[string]string) ([]byte, []byte) {
+func (p passthroughDetector) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 
@@ -1931,7 +1931,7 @@ func (panicDetector) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Ca
 	panic("panicDetector always panics")
 }
 
-func (panicDetector) Raw(parts map[string]string) ([]byte, []byte) {
+func (s panicDetector) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 
@@ -1959,7 +1959,7 @@ func (d fixedVerdictDetector) Detect(_ aCtx.Context, input detectors.DetectInput
 	return []detectors.Candidate{{DetectorType: detector_typepb.DetectorType(-1), SecretParts: map[string]string{"key": string(input.Data)}}}, nil
 }
 
-func (fixedVerdictDetector) Raw(parts map[string]string) ([]byte, []byte) {
+func (d fixedVerdictDetector) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 
@@ -2144,7 +2144,7 @@ func (d slowDetector) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.C
 	return nil, nil
 }
 
-func (slowDetector) Raw(parts map[string]string) ([]byte, []byte) {
+func (d slowDetector) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["key"]), nil
 }
 

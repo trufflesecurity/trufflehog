@@ -127,7 +127,7 @@ func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 }
 
 // Raw returns the Raw and RawV2 that identify the secret with these parts.
-func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
 	// RawV2 is a JSON object, not a join of the parts.
 	return []byte(parts["auth"]), []byte(`{"registry":"` + parts["registry"] + `","auth":"` + parts["auth"] + `"}`)
 }

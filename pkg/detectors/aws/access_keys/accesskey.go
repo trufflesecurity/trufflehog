@@ -412,7 +412,7 @@ func (s scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 }
 
 // Raw returns the Raw and RawV2 that identify the secret with these parts.
-func (scanner) Raw(parts map[string]string) ([]byte, []byte) {
+func (s scanner) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts["access_key_id"]), []byte(parts["access_key_id"] + ":" + parts["secret_access_key"])
 }
 

@@ -550,7 +550,7 @@ func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 }
 
 // Raw returns the Raw and RawV2 that identify the secret with these parts: both are the normalized connection string.
-func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
 	return []byte(parts[connectionStringPart]), []byte(parts[connectionStringPart])
 }
 

@@ -252,7 +252,7 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 // Raw returns the Raw and RawV2 that identify the secret with these parts. RawV2 names the client and tenant only if
 // both are parts.
-func (Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
 	clientSecret, clientId, tenantId := parts["key"], parts["client_id"], parts["tenant_id"]
 	if clientId == "" || tenantId == "" {
 		return []byte(clientSecret), nil
