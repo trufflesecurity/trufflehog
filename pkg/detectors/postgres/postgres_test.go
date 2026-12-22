@@ -321,3 +321,14 @@ func TestIsNonConnectionParam(t *testing.T) {
 		assert.Falsef(t, isNonConnectionParam(key), "%q is a real connection parameter and must not be filtered", key)
 	}
 }
+
+func TestPqValueEscaper(t *testing.T) {
+	// A password with a quote and a backslash ends its value early unless they are escaped, so pq can't parse the
+	// connection string.
+	password := `pa'ss\word`
+	_, err := pq.NewConnector(fmt.Sprintf("user='u'password='%s'", password))
+	require.Error(t, err)
+
+	_, err = pq.NewConnector(fmt.Sprintf("user='u'password='%s'", pqValueEscaper.Replace(password)))
+	require.NoError(t, err)
+}

@@ -1,7 +1,9 @@
 package currencycloud
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -72,7 +74,17 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 	environments := []string{"devapi", "api"}
 	for _, env := range environments {
 		// Get authentication token
-		payload := strings.NewReader(`{"login_id":"` + emailmatch + `","api_key":"` + resMatch + `"`)
+		reqBody, err := json.Marshal(struct {
+			LoginID string `json:"login_id"`
+			APIKey  string `json:"api_key"`
+		}{
+			LoginID: emailmatch,
+			APIKey:  resMatch,
+		})
+		if err != nil {
+			continue
+		}
+		payload := bytes.NewReader(reqBody)
 		req, err := http.NewRequestWithContext(ctx, "POST", "https://"+env+".currencycloud.com/v2/authenticate/api", payload)
 		if err != nil {
 			continue

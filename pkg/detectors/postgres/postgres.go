@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
 	"net"
 	"strconv"
 	"strings"
@@ -18,7 +19,6 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
-	"maps"
 )
 
 const (
@@ -392,6 +392,10 @@ func classifyPostgresVerifyError(err error, params map[string]string) (bool, err
 	return false, err
 }
 
+// pqValueEscaper escapes a value for a single-quoted pq connection string parameter, in which a backslash escapes the
+// next character.
+var pqValueEscaper = strings.NewReplacer(`\`, `\\`, `'`, `\'`)
+
 func verifyPostgresPq(params map[string]string) (bool, error) {
 	if sslmode := params[pgSslmode]; sslmode == pgSslmodeAllow || sslmode == pgSslmodePrefer {
 		// pq doesn't support 'allow' or 'prefer'. If we find either of them, we'll just ignore it. This will trigger
@@ -418,7 +422,7 @@ func verifyPostgresPq(params map[string]string) (bool, error) {
 		if isNonConnectionParam(key) {
 			continue
 		}
-		connStr += fmt.Sprintf("%s='%s'", key, value)
+		connStr += fmt.Sprintf("%s='%s'", key, pqValueEscaper.Replace(value))
 	}
 
 	db, err := sql.Open("postgres", connStr)

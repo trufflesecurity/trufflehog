@@ -8,8 +8,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -20,8 +22,6 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/azure_entra"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
-	"maps"
-	"slices"
 )
 
 type Scanner struct {
@@ -373,13 +373,11 @@ func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
 	if clientId == "" || tenantId == "" {
 		return []byte(refreshToken), nil
 	}
-	var sb strings.Builder
-	sb.WriteString(`{`)
-	sb.WriteString(`"refreshToken":"` + refreshToken + `"`)
-	sb.WriteString(`,"clientId":"` + clientId + `"`)
-	sb.WriteString(`,"tenantId":"` + tenantId + `"`)
-	sb.WriteString(`}`)
-	return []byte(refreshToken), []byte(sb.String())
+	return []byte(refreshToken), detectors.RawV2JSON(struct {
+		RefreshToken string `json:"refreshToken"`
+		ClientID     string `json:"clientId"`
+		TenantID     string `json:"tenantId"`
+	}{refreshToken, clientId, tenantId})
 }
 
 // Verify checks the refresh token with the candidate's client and tenant ID.

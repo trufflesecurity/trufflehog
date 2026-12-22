@@ -1,7 +1,9 @@
 package plaidkey
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -115,7 +117,19 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, id string, secret string, token string, env string) (bool, map[string]string, error) {
-	payload := strings.NewReader(`{"client_id":"` + id + `","secret":"` + secret + `","access_token":"` + token + `"}`)
+	reqBody, err := json.Marshal(struct {
+		ClientID    string `json:"client_id"`
+		Secret      string `json:"secret"`
+		AccessToken string `json:"access_token"`
+	}{
+		ClientID:    id,
+		Secret:      secret,
+		AccessToken: token,
+	})
+	if err != nil {
+		return false, nil, err
+	}
+	payload := bytes.NewReader(reqBody)
 	url := "https://" + env + ".plaid.com/item/get"
 	req, err := http.NewRequestWithContext(ctx, "POST", url, payload)
 	if err != nil {

@@ -1,8 +1,9 @@
 package eagleeyenetworks
 
 import (
+	"bytes"
 	"context"
-	"fmt"
+	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -63,7 +64,17 @@ func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
 // Verify logs in to Eagle Eye Networks with an email / key pair.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var result detectors.VerificationResult
-	payload := strings.NewReader(fmt.Sprintf(`{"username": "%s", "password": "%s"}`, candidate.SecretParts["email"], candidate.SecretParts["key"]))
+	reqBody, err := json.Marshal(struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}{
+		Username: candidate.SecretParts["email"],
+		Password: candidate.SecretParts["key"],
+	})
+	if err != nil {
+		return result, err
+	}
+	payload := bytes.NewReader(reqBody)
 	req, err := http.NewRequestWithContext(ctx, "POST", "https://login.eagleeyenetworks.com/g/aaa/authenticate", payload)
 	if err != nil {
 		return result, err

@@ -1,8 +1,9 @@
 package onedesk
 
 import (
+	"bytes"
 	"context"
-	"fmt"
+	"encoding/json"
 	"io"
 	"net/http"
 	"strings"
@@ -81,7 +82,17 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, emailMatch string, resPword string) (bool, error) {
-	payload := strings.NewReader(fmt.Sprintf(`{"email": "%s", "password": "%s"}`, emailMatch, resPword))
+	reqBody, err := json.Marshal(struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}{
+		Email:    emailMatch,
+		Password: resPword,
+	})
+	if err != nil {
+		return false, err
+	}
+	payload := bytes.NewReader(reqBody)
 	req, err := http.NewRequestWithContext(ctx, "POST", "https://app.onedesk.com/rest/2.0/login/loginUser", payload)
 	if err != nil {
 		return false, err

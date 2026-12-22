@@ -1,7 +1,9 @@
 package exportsdk
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -62,7 +64,15 @@ func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
 // Verify checks an ExportSDK key / template ID pair against the API.
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var result detectors.VerificationResult
-	payload := strings.NewReader(`{  "templateId": "` + candidate.SecretParts["id"] + `"}`)
+	reqBody, err := json.Marshal(struct {
+		TemplateID string `json:"templateId"`
+	}{
+		TemplateID: candidate.SecretParts["id"],
+	})
+	if err != nil {
+		return result, err
+	}
+	payload := bytes.NewReader(reqBody)
 	req, err := http.NewRequestWithContext(ctx, "POST", "https://api.exportsdk.com/v1/pdf", payload)
 	if err != nil {
 		return result, err

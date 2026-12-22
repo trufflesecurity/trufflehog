@@ -201,7 +201,10 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 // Raw returns the Raw and RawV2 that identify the secret with these parts.
 func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
-	return []byte(parts["password"]), []byte(`{"username":"` + parts["username"] + `","password":"` + parts["password"] + `"}`)
+	return []byte(parts["password"]), detectors.RawV2JSON(struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}{parts["username"], parts["password"]})
 }
 
 // Verify checks a registry name and password pair.

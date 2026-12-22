@@ -1,12 +1,12 @@
 package dockerhub
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
-	"strings"
 
 	"github.com/golang-jwt/jwt/v5"
 	regexp "github.com/wasilibs/go-re2"
@@ -107,7 +107,17 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 }
 
 func (s Scanner) verifyMatch(ctx context.Context, username string, password string) (bool, map[string]string, error) {
-	payload := strings.NewReader(fmt.Sprintf(`{"identifier": "%s", "secret": "%s"}`, username, password))
+	reqBody, err := json.Marshal(struct {
+		Identifier string `json:"identifier"`
+		Secret     string `json:"secret"`
+	}{
+		Identifier: username,
+		Secret:     password,
+	})
+	if err != nil {
+		return false, nil, err
+	}
+	payload := bytes.NewReader(reqBody)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://hub.docker.com/v2/auth/token", payload)
 	if err != nil {

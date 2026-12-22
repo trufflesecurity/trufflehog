@@ -1,7 +1,9 @@
 package dfuse
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -54,7 +56,15 @@ func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var result detectors.VerificationResult
 	resMatch := candidate.SecretParts["key"]
-	payload := strings.NewReader(`{"api_key":"` + resMatch + `"}`)
+	reqBody, err := json.Marshal(struct {
+		APIKey string `json:"api_key"`
+	}{
+		APIKey: resMatch,
+	})
+	if err != nil {
+		return result, err
+	}
+	payload := bytes.NewReader(reqBody)
 	req, err := http.NewRequestWithContext(ctx, "POST", "https://auth.dfuse.io/v1/auth/issue", payload)
 	if err != nil {
 		return result, err

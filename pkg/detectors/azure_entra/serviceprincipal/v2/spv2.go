@@ -3,9 +3,12 @@ package v2
 import (
 	"context"
 	"errors"
-	regexp "github.com/wasilibs/go-re2"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
+
+	regexp "github.com/wasilibs/go-re2"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	logContext "github.com/trufflesecurity/trufflehog/v3/pkg/context"
@@ -13,8 +16,6 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/azure_entra"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/azure_entra/serviceprincipal"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
-	"maps"
-	"slices"
 )
 
 type Scanner struct {
@@ -257,13 +258,11 @@ func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
 	if clientId == "" || tenantId == "" {
 		return []byte(clientSecret), nil
 	}
-	var sb strings.Builder
-	sb.WriteString(`{`)
-	sb.WriteString(`"clientSecret":"` + clientSecret + `"`)
-	sb.WriteString(`,"clientId":"` + clientId + `"`)
-	sb.WriteString(`,"tenantId":"` + tenantId + `"`)
-	sb.WriteString(`}`)
-	return []byte(clientSecret), []byte(sb.String())
+	return []byte(clientSecret), detectors.RawV2JSON(struct {
+		ClientSecret string `json:"clientSecret"`
+		ClientID     string `json:"clientId"`
+		TenantID     string `json:"tenantId"`
+	}{clientSecret, clientId, tenantId})
 }
 
 // Verify checks the client secret with the candidate's client and tenant ID.

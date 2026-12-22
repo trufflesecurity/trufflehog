@@ -102,15 +102,15 @@ func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
 	if accessId == "" || strings.Contains(accessId, "\n") {
 		return []byte(accessKey), nil
 	}
-	var sb strings.Builder
-	sb.WriteString(`{`)
-	sb.WriteString(`"accessId":"` + accessId + `"`)
-	sb.WriteString(`,"accessKey":"` + accessKey + `"`)
+	identity := struct {
+		AccessID  string `json:"accessId"`
+		AccessKey string `json:"accessKey"`
+		URL       string `json:"url,omitempty"`
+	}{AccessID: accessId, AccessKey: accessKey}
 	if endpoint := parts["endpoints"]; endpoint != "" && !strings.Contains(endpoint, "\n") {
-		sb.WriteString(`,"url":"` + strings.TrimPrefix(endpoint, "https://") + `"`)
+		identity.URL = strings.TrimPrefix(endpoint, "https://")
 	}
-	sb.WriteString(`}`)
-	return []byte(accessKey), []byte(sb.String())
+	return []byte(accessKey), detectors.RawV2JSON(identity)
 }
 
 // Verify tries a SumoLogic access key with each access ID found alongside it, against each endpoint.

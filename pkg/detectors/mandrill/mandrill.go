@@ -1,8 +1,9 @@
 package mandrill
 
 import (
+	"bytes"
 	"context"
-	"fmt"
+	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -56,7 +57,15 @@ func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var result detectors.VerificationResult
 	resMatch := candidate.SecretParts["key"]
-	payload := strings.NewReader(fmt.Sprintf(`{"key": "%s"}`, resMatch))
+	reqBody, err := json.Marshal(struct {
+		Key string `json:"key"`
+	}{
+		Key: resMatch,
+	})
+	if err != nil {
+		return result, nil
+	}
+	payload := bytes.NewReader(reqBody)
 	req, err := http.NewRequestWithContext(ctx, "POST", "https://mandrillapp.com/api/1.0/users/info", payload)
 	if err != nil {
 		return result, nil

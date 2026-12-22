@@ -1,7 +1,9 @@
 package dareboost
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"strings"
@@ -58,7 +60,17 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, resMatch string) (bool, error) {
-	payload := strings.NewReader(`{    "token": "` + resMatch + `",    "location": "Paris"}`)
+	reqBody, err := json.Marshal(struct {
+		Token    string `json:"token"`
+		Location string `json:"location"`
+	}{
+		Token:    resMatch,
+		Location: "Paris",
+	})
+	if err != nil {
+		return false, err
+	}
+	payload := bytes.NewReader(reqBody)
 
 	req, err := http.NewRequestWithContext(ctx, "POST", "https://api.dareboost.com/0.8/config", payload)
 	if err != nil {

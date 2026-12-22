@@ -1,8 +1,9 @@
 package sirv
 
 import (
+	"bytes"
 	"context"
-	"fmt"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"time"
@@ -74,7 +75,17 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 	var verification detectors.VerificationResult
 	timeout := 10 * time.Second
 	client.Timeout = timeout
-	payload := strings.NewReader(fmt.Sprintf(`{"clientId":"%s","clientSecret":"%s"}`, resIdMatch, resMatch))
+	reqBody, err := json.Marshal(struct {
+		ClientID     string `json:"clientId"`
+		ClientSecret string `json:"clientSecret"`
+	}{
+		ClientID:     resIdMatch,
+		ClientSecret: resMatch,
+	})
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	payload := bytes.NewReader(reqBody)
 	req, err := http.NewRequestWithContext(ctx, "POST", "https://api.sirv.com/v2/token", payload)
 	if err != nil {
 		return detectors.VerificationResult{}, err

@@ -1,7 +1,9 @@
 package swiftype
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -61,7 +63,17 @@ func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	resMatch := candidate.SecretParts["key"]
 	var verification detectors.VerificationResult
-	payload := strings.NewReader(`{"auth_token":"` + resMatch + `","q": "gatsby"}`)
+	reqBody, err := json.Marshal(struct {
+		AuthToken string `json:"auth_token"`
+		Q         string `json:"q"`
+	}{
+		AuthToken: resMatch,
+		Q:         "gatsby",
+	})
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	payload := bytes.NewReader(reqBody)
 	req, err := http.NewRequestWithContext(ctx, "GET", "https://search-api.swiftype.com/api/v1/engines/bookstore/document_types/books/search.json", payload)
 	if err != nil {
 		return detectors.VerificationResult{}, err

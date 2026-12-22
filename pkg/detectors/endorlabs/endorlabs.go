@@ -2,6 +2,7 @@ package endorlabs
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -83,7 +84,17 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, key, secret string) (bool, map[string]string, error) {
-	authData := fmt.Sprintf(`{"key":"%s", "secret":"%s"}`, key, secret)
+	reqBody, err := json.Marshal(struct {
+		Key    string `json:"key"`
+		Secret string `json:"secret"`
+	}{
+		Key:    key,
+		Secret: secret,
+	})
+	if err != nil {
+		return false, nil, err
+	}
+	authData := string(reqBody)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.endorlabs.com/v1/auth/api-key", strings.NewReader(authData))
 	if err != nil {

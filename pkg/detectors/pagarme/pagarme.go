@@ -1,11 +1,12 @@
 package pagarme
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
-	"strings"
 
 	regexp "github.com/wasilibs/go-re2"
 
@@ -79,8 +80,15 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, token string) (bool, map[string]string, error) {
-	data := `{"api_key":"` + token + `"}`
-	payload := strings.NewReader(data)
+	reqBody, err := json.Marshal(struct {
+		APIKey string `json:"api_key"`
+	}{
+		APIKey: token,
+	})
+	if err != nil {
+		return false, nil, err
+	}
+	payload := bytes.NewReader(reqBody)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.pagar.me/1/balance", payload)
 

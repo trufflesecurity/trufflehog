@@ -1,7 +1,9 @@
 package zipbooks
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -87,7 +89,17 @@ func (s Scanner) Description() string {
 }
 
 func verifyZipBooksCredentials(ctx context.Context, client *http.Client, email, password string) (bool, error) {
-	payload := strings.NewReader(fmt.Sprintf(`{"email": "%s", "password": "%s"}`, email, password))
+	reqBody, err := json.Marshal(struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}{
+		Email:    email,
+		Password: password,
+	})
+	if err != nil {
+		return false, err
+	}
+	payload := bytes.NewReader(reqBody)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.zipbooks.com/v2/auth/login", payload)
 	if err != nil {
 		return false, err

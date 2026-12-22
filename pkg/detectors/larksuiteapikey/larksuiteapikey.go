@@ -1,6 +1,7 @@
 package larksuiteapikey
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -102,7 +103,17 @@ func (s Scanner) Description() string {
 }
 
 func verifyCredentials(ctx context.Context, client *http.Client, appId, appSecret string) (bool, error) {
-	payload := strings.NewReader(fmt.Sprintf(`{"app_id": "%s", "app_secret": "%s"}`, appId, appSecret))
+	reqBody, err := json.Marshal(struct {
+		AppID     string `json:"app_id"`
+		AppSecret string `json:"app_secret"`
+	}{
+		AppID:     appId,
+		AppSecret: appSecret,
+	})
+	if err != nil {
+		return false, err
+	}
+	payload := bytes.NewReader(reqBody)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://open.larksuite.com/open-apis/auth/v3/tenant_access_token/internal", payload)
 	if err != nil {
 		return false, err

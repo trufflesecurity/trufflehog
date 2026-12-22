@@ -1,8 +1,9 @@
 package dynalist
 
 import (
+	"bytes"
 	"context"
-	"fmt"
+	"encoding/json"
 	"io"
 	"net/http"
 	"strings"
@@ -56,7 +57,15 @@ func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
 func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	var result detectors.VerificationResult
 	resMatch := candidate.SecretParts["key"]
-	payload := strings.NewReader(fmt.Sprintf(`{"token": "%s"}`, resMatch))
+	reqBody, err := json.Marshal(struct {
+		Token string `json:"token"`
+	}{
+		Token: resMatch,
+	})
+	if err != nil {
+		return result, err
+	}
+	payload := bytes.NewReader(reqBody)
 	req, err := http.NewRequestWithContext(ctx, "POST", "https://dynalist.io/api/v1/file/list", payload)
 	if err != nil {
 		return result, err
