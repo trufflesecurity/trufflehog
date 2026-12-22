@@ -163,17 +163,6 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]dete
 		}
 		raw := []byte(fmt.Sprintf("%s://%s:%s@%s:%s", dbType, user, password, host, port))
 
-		result := detectors.Result{
-			DetectorType: detector_typepb.DetectorType_Postgres,
-			Raw:          raw,
-			RawV2:        raw,
-		}
-		// Set the un-normalized raw match as the primary secret value.
-		// This ensures that the engine's line-offset and ignore-tag matching logic
-		// (which searches the source document for the exact string) can locate the match,
-		// even though Raw/RawV2 are stored in a normalized form.
-		result.SetPrimarySecretValue(candidateURI.rawURI)
-
 		// We don't need to normalize the (deprecated) requiressl option into the (up-to-date) sslmode option - pq can
 		// do it for us - but we will do it anyway here so that when we later capture sslmode into ExtraData we will
 		// capture it post-normalization. (The detector's behavior is undefined for candidate secrets that have both
@@ -183,8 +172,20 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]dete
 		} else if requiressl == "1" {
 			params[pgSslmode] = pgSslmodeRequire
 		}
-		// The parts hold every connection parameter, which Verify needs, as well as the normalized connection string.
-		result.SecretParts = secretParts(raw, params)
+
+		result := detectors.Result{
+			DetectorType: detector_typepb.DetectorType_Postgres,
+			Raw:          raw,
+			RawV2:        raw,
+			// The parts hold every connection parameter, which Verify needs, as well as the normalized connection
+			// string.
+			SecretParts: secretParts(raw, params),
+		}
+		// Set the un-normalized raw match as the primary secret value.
+		// This ensures that the engine's line-offset and ignore-tag matching logic
+		// (which searches the source document for the exact string) can locate the match,
+		// even though Raw/RawV2 are stored in a normalized form.
+		result.SetPrimarySecretValue(candidateURI.rawURI)
 
 		if verify {
 			// pq appears to ignore the context deadline, so we copy any timeout that's been set into the connection
@@ -500,15 +501,6 @@ func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 		}
 		raw := []byte(fmt.Sprintf("%s://%s:%s@%s:%s", dbType, user, password, host, port))
 
-		result := detectors.Candidate{
-			DetectorType: detector_typepb.DetectorType_Postgres,
-		}
-		// Set the un-normalized raw match as the primary secret value.
-		// This ensures that the engine's line-offset and ignore-tag matching logic
-		// (which searches the source document for the exact string) can locate the match,
-		// even though Raw/RawV2 are stored in a normalized form.
-		result.PrimarySecret = candidateURI.rawURI
-
 		// We don't need to normalize the (deprecated) requiressl option into the (up-to-date) sslmode option - pq can
 		// do it for us - but we will do it anyway here so that when we later capture sslmode into ExtraData we will
 		// capture it post-normalization. (The detector's behavior is undefined for candidate secrets that have both
@@ -519,7 +511,15 @@ func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]det
 			params[pgSslmode] = pgSslmodeRequire
 		}
 
-		result.SecretParts = secretParts(raw, params)
+		result := detectors.Candidate{
+			DetectorType: detector_typepb.DetectorType_Postgres,
+			SecretParts:  secretParts(raw, params),
+		}
+		// Set the un-normalized raw match as the primary secret value.
+		// This ensures that the engine's line-offset and ignore-tag matching logic
+		// (which searches the source document for the exact string) can locate the match,
+		// even though Raw/RawV2 are stored in a normalized form.
+		result.PrimarySecret = candidateURI.rawURI
 
 		// We gather SSL information into ExtraData in case it's useful for later reporting.
 		sslmode := params[pgSslmode]

@@ -142,7 +142,7 @@ func (c Candidate) ToResult(d Detector, verification VerificationResult) Result 
 		SecretParts:    secretParts,
 	}
 	if verification.VerificationError != nil {
-		secrets := make([]string, 0, len(secretParts)+1)
+		var secrets []string
 		for _, secret := range secretParts {
 			if secret != "" {
 				secrets = append(secrets, secret)
