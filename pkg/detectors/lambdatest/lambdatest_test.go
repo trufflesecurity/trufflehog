@@ -60,6 +60,26 @@ func TestLambdaTest_Pattern(t *testing.T) {
 			want:  []string{fakeKey + "truffle-tester91"},
 		},
 		{
+			name:  "valid pattern - mobile hub URL credentials",
+			input: fmt.Sprintf(`hub := "https://truffle-tester91:%s@mobile-hub.lambdatest.com/wd/hub"`, fakeKey),
+			want:  []string{fakeKey + "truffle-tester91"},
+		},
+		{
+			name:  "valid pattern - EU hub URL credentials",
+			input: fmt.Sprintf(`hub := "https://truffle-tester91:%s@hub.eu.lambdatest.com/wd/hub"`, fakeKey),
+			want:  []string{fakeKey + "truffle-tester91"},
+		},
+		{
+			name:  "valid pattern - AP hub URL credentials",
+			input: fmt.Sprintf(`hub := "https://truffle-tester91:%s@hub.ap.lambdatest.com/wd/hub"`, fakeKey),
+			want:  []string{fakeKey + "truffle-tester91"},
+		},
+		{
+			name:  "invalid pattern - lookalike hub host suffix",
+			input: fmt.Sprintf(`hub := "https://truffle-tester91:%s@hub.lambdatest.com.evil.com/wd/hub"`, fakeKey),
+			want:  nil,
+		},
+		{
 			name: "invalid pattern - key too short",
 			input: `
 				LT_USERNAME = "truffle-tester91"
