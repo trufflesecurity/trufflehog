@@ -38,16 +38,24 @@ var (
 		"LT_AUTHKEY",
 	}) + `\b(LT_[a-zA-Z0-9]{47})\b`)
 
+	// Username extraction is restricted to the explicit LT_USERNAME
+	// identifier. Generic prefixes like "lambdatest" capture the wrong
+	// token (and consume the LT_USERNAME prefix) whenever the product
+	// name appears before the assignment.
 	userPat = regexp.MustCompile(detectors.PrefixRegex([]string{
-		"hub.lambdatest.com",
-		"lambdatest",
 		"LT_USERNAME",
 	}) + `\b([a-zA-Z0-9][a-zA-Z0-9._-]{3,63})\b`)
+
+	// Credentials embedded in the hub URL, e.g.
+	// https://username:LT_...@hub.lambdatest.com/wd/hub
+	hubPat = regexp.MustCompile(`(?i)https?://([a-zA-Z0-9][a-zA-Z0-9._-]{3,63}):(LT_[a-zA-Z0-9]{47})@hub\.lambdatest\.com\b`)
 )
 
-// Keywords are used for efficiently pre-filtering chunks.
+// Keywords are used for efficiently pre-filtering chunks. The LT_*
+// identifiers are included so .env-style chunks that never mention the
+// product name still reach FromData.
 func (s Scanner) Keywords() []string {
-	return []string{"lambdatest"}
+	return []string{"lambdatest", "lt_access_key", "lt_username", "lt_authkey"}
 }
 
 func (s Scanner) getClient() *http.Client {
@@ -69,31 +77,48 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	dataStr := string(data)
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	userMatches := userPat.FindAllStringSubmatch(dataStr, -1)
+	hubMatches := hubPat.FindAllStringSubmatch(dataStr, -1)
 
-	for _, match := range matches {
-		resMatch := strings.TrimSpace(match[1])
-
-		for _, userMatch := range userMatches {
-			resUserMatch := strings.TrimSpace(userMatch[1])
-
-			s1 := detectors.Result{
-				DetectorType: detector_typepb.DetectorType_LambdaTest,
-				Raw:          []byte(resMatch),
-				SecretParts: map[string]string{
-					"key":      resMatch,
-					"username": resUserMatch,
-				},
-				RawV2: []byte(resMatch + resUserMatch),
-			}
-
-			if verify {
-				isVerified, verificationErr := s.verifyLambdaTestCredentials(ctx, resUserMatch, resMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resMatch)
-			}
-
-			results = append(results, s1)
+	// Collect username/key pairs from both the identifier form and the
+	// hub URL form, deduplicating pairs found by both.
+	type credential struct{ username, key string }
+	seen := make(map[credential]struct{})
+	var credentials []credential
+	add := func(username, key string) {
+		c := credential{strings.TrimSpace(username), strings.TrimSpace(key)}
+		if _, ok := seen[c]; ok {
+			return
 		}
+		seen[c] = struct{}{}
+		credentials = append(credentials, c)
+	}
+	for _, match := range matches {
+		for _, userMatch := range userMatches {
+			add(userMatch[1], match[1])
+		}
+	}
+	for _, match := range hubMatches {
+		add(match[1], match[2])
+	}
+
+	for _, cred := range credentials {
+		s1 := detectors.Result{
+			DetectorType: detector_typepb.DetectorType_LambdaTest,
+			Raw:          []byte(cred.key),
+			SecretParts: map[string]string{
+				"key":      cred.key,
+				"username": cred.username,
+			},
+			RawV2: []byte(cred.key + cred.username),
+		}
+
+		if verify {
+			isVerified, verificationErr := s.verifyLambdaTestCredentials(ctx, cred.username, cred.key)
+			s1.Verified = isVerified
+			s1.SetVerificationError(verificationErr, cred.key)
+		}
+
+		results = append(results, s1)
 	}
 
 	return results, nil
