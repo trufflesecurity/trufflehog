@@ -38,6 +38,28 @@ func TestLambdaTest_Pattern(t *testing.T) {
 			want: []string{fakeKey + "truffle-tester91"},
 		},
 		{
+			name: "valid pattern - env style without product name",
+			input: fmt.Sprintf(`
+				LT_USERNAME=truffle-tester91
+				LT_ACCESS_KEY=%s
+			`, fakeKey),
+			want: []string{fakeKey + "truffle-tester91"},
+		},
+		{
+			name: "valid pattern - product name before LT_USERNAME",
+			input: fmt.Sprintf(`
+				// lambdatest credentials for the staging account
+				LT_USERNAME = "truffle-tester91"
+				LT_ACCESS_KEY = "%s"
+			`, fakeKey),
+			want: []string{fakeKey + "truffle-tester91"},
+		},
+		{
+			name:  "valid pattern - hub URL credentials",
+			input: fmt.Sprintf(`hub := "https://truffle-tester91:%s@hub.lambdatest.com/wd/hub"`, fakeKey),
+			want:  []string{fakeKey + "truffle-tester91"},
+		},
+		{
 			name: "invalid pattern - key too short",
 			input: `
 				LT_USERNAME = "truffle-tester91"
