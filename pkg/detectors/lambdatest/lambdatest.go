@@ -48,7 +48,11 @@ var (
 
 	// Credentials embedded in the hub URL, e.g.
 	// https://username:LT_...@hub.lambdatest.com/wd/hub
-	hubPat = regexp.MustCompile(`(?i)https?://([a-zA-Z0-9][a-zA-Z0-9._-]{3,63}):(LT_[a-zA-Z0-9]{47})@hub\.lambdatest\.com\b`)
+	// Official grid hosts also include mobile-hub.lambdatest.com and the
+	// regional hub.eu.lambdatest.com / hub.ap.lambdatest.com. The trailing
+	// delimiter keeps lookalike suffixes such as hub.lambdatest.com.evil.com
+	// from matching.
+	hubPat = regexp.MustCompile(`(?i)https?://([a-zA-Z0-9][a-zA-Z0-9._-]{3,63}):(LT_[a-zA-Z0-9]{47})@(?:mobile-hub|hub(?:\.(?:eu|ap))?)\.lambdatest\.com(?:[/:?#\s"'` + "`" + `]|$)`)
 )
 
 // Keywords are used for efficiently pre-filtering chunks. The LT_*
