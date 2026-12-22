@@ -13,7 +13,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -302,10 +301,12 @@ func makeSignature(method, baseUrl, path string, params map[string]string) strin
 // trimUniqueMatches returns each distinct match once, in input order, so every scan of the same data tries the same
 // combinations in the same order.
 func trimUniqueMatches(matches [][]string) (result []string) {
+	seen := make(map[string]struct{})
 	for _, match := range matches {
 		if len(match) > 0 {
 			trimmedString := strings.TrimSpace(match[1])
-			if !slices.Contains(result, trimmedString) {
+			if _, ok := seen[trimmedString]; !ok {
+				seen[trimmedString] = struct{}{}
 				result = append(result, trimmedString)
 			}
 		}
