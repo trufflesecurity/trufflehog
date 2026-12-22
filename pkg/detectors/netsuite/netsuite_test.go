@@ -261,6 +261,55 @@ func TestNetsuite_VerificationFindsTheAcceptedCombination(t *testing.T) {
 	}
 }
 
+func TestNetsuite_CombinationsFollowInputOrder(t *testing.T) {
+	// The second account ID sorts before the first. The third repeats the first, so it adds no combinations.
+	input := string(tokenDenseInput(4)) + "account_id = 1111111\naccount_id = 1234567\n"
+
+	var wantPairs, wantRequests []string
+	for consumerKey := 1; consumerKey <= 4; consumerKey++ {
+		for consumerSecret := 1; consumerSecret <= 4; consumerSecret++ {
+			if consumerSecret == consumerKey {
+				continue
+			}
+			wantPairs = append(wantPairs, denseValue(consumerKey)+denseValue(consumerSecret))
+			for tokenKey := 1; tokenKey <= 4; tokenKey++ {
+				if tokenKey == consumerKey || tokenKey == consumerSecret {
+					continue
+				}
+				// The token secret is the one value left over.
+				for _, accountID := range []string{"1234567", "1111111"} {
+					wantRequests = append(wantRequests, fmt.Sprintf(`OAuth realm="%s",oauth_consumer_key="%s",oauth_token="%s"`,
+						accountID, denseValue(consumerKey), denseValue(tokenKey)))
+				}
+			}
+		}
+	}
+
+	var requests atomic.Int32
+	var gotRequests []string
+	client := fakeClient(&requests, func(req *http.Request) int {
+		credentials, _, _ := strings.Cut(req.Header.Get("Authorization"), ",oauth_signature_method=")
+		gotRequests = append(gotRequests, credentials)
+		return http.StatusUnauthorized
+	})
+
+	results, err := Scanner{client: client}.FromData(context.Background(), true, []byte(input))
+	if err != nil {
+		t.Fatalf("error = %v", err)
+	}
+
+	var gotPairs []string
+	for _, r := range results {
+		gotPairs = append(gotPairs, string(r.RawV2))
+	}
+	if diff := cmp.Diff(wantPairs, gotPairs); diff != "" {
+		t.Errorf("result order diff: (-want +got)\n%s", diff)
+	}
+	if diff := cmp.Diff(wantRequests, gotRequests); diff != "" {
+		t.Errorf("request order diff: (-want +got)\n%s", diff)
+	}
+}
+
 func TestNetsuite_VerificationMissingHost(t *testing.T) {
 	invalidHosts.Clear()
 	t.Cleanup(invalidHosts.Clear)
