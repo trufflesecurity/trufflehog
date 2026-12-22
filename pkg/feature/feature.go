@@ -66,6 +66,8 @@ var (
 	BasetenDetectorEnabled                   atomic.Bool
 	GitBookDetectorEnabled                   atomic.Bool
 	LoopsDetectorEnabled                     atomic.Bool
+	ArgosProjectApiKeyDetectorEnabled        atomic.Bool
+	ArgosPersonalApiKeyDetectorEnabled       atomic.Bool
 )
 
 type AtomicString struct {
