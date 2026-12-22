@@ -758,6 +758,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/squareapp"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/squarespace"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/sslmate"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/stackradar"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/statuscake"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/statuspage"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/statuspal"
@@ -1699,6 +1700,7 @@ func buildDetectorList() []detectors.Detector {
 		&squareapp.Scanner{},
 		&squarespace.Scanner{},
 		&sslmate.Scanner{},
+		&stackradar.Scanner{},
 		&statuscake.Scanner{},
 		&statuspage.Scanner{},
 		&statuspal.Scanner{},
@@ -1952,6 +1954,8 @@ func buildDetectorList() []detectors.Detector {
 			return !feature.GitBookDetectorEnabled.Load()
 		case *loops.Scanner:
 			return !feature.LoopsDetectorEnabled.Load()
+		case *stackradar.Scanner:
+			return !feature.StackRadarDetectorEnabled.Load()
 		default:
 			return false
 		}
