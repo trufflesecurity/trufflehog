@@ -108,6 +108,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			SecretParts: map[string]string{
 				"host":     parsedURL.Host,
 				"password": password,
+				"username": parsedURL.User.Username(),
 			},
 			Redacted:  redact,
 			ExtraData: extraDataFromURL(parsedURL),

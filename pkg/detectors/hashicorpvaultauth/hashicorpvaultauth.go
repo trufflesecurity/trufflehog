@@ -88,6 +88,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 					SecretParts: map[string]string{
 						"role_id":   roleId,
 						"secret_id": secretId,
+						"vault_url": vaultUrl,
 					},
 					RawV2: []byte(fmt.Sprintf("%s:%s", roleId, secretId)),
 					ExtraData: map[string]string{
