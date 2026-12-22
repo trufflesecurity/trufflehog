@@ -46,7 +46,7 @@ func (s *Source) processIssuesWithComments(
 	for {
 		var query issuesWithComments
 		err := graphqlClient.Query(ctx, &query, vars)
-		if s.handleGraphqlRateLimitWithChunkReporter(ctx, reporter, &query.RateLimit, err) {
+		if s.handleGraphQLRateLimit(ctx, &query.RateLimit, err) {
 			continue
 		}
 
@@ -87,7 +87,7 @@ func (s *Source) processIssuesWithComments(
 				// request this issue more comments
 				var commentsQuery singleIssueComments
 				err := graphqlClient.Query(ctx, &commentsQuery, commentVars)
-				if s.handleGraphqlRateLimitWithChunkReporter(ctx, reporter, &commentsQuery.RateLimit, err) {
+				if s.handleGraphQLRateLimit(ctx, &commentsQuery.RateLimit, err) {
 					continue
 				}
 
@@ -140,7 +140,7 @@ func (s *Source) processPRWithComments(ctx context.Context, graphqlClient *githu
 	for {
 		var query pullRequestWithComments
 		err := graphqlClient.Query(ctx, &query, vars)
-		if s.handleGraphqlRateLimitWithChunkReporter(ctx, reporter, &query.RateLimit, err) {
+		if s.handleGraphQLRateLimit(ctx, &query.RateLimit, err) {
 			continue
 		}
 
@@ -180,7 +180,7 @@ func (s *Source) processPRWithComments(ctx context.Context, graphqlClient *githu
 				}
 
 				err := graphqlClient.Query(ctx, &commentQuery, singlePRVars)
-				if s.handleGraphqlRateLimitWithChunkReporter(ctx, reporter, &commentQuery.RateLimit, err) {
+				if s.handleGraphQLRateLimit(ctx, &commentQuery.RateLimit, err) {
 					continue
 				}
 
@@ -228,13 +228,13 @@ func (s *Source) processReviewThreads(ctx context.Context, graphqlClient *github
 		threadPagination:      (*githubv4.String)(nil),
 	}
 
-	var threadIDs = make([]string, 0)
+	threadIDs := make([]string, 0)
 
 	// continue as long as pull requests have threads
 	for {
 		var query prWithReviewThreadIDs
 		err := graphqlClient.Query(ctx, &query, vars)
-		if s.handleGraphqlRateLimitWithChunkReporter(ctx, reporter, &query.RateLimit, err) {
+		if s.handleGraphQLRateLimit(ctx, &query.RateLimit, err) {
 			continue
 		}
 
@@ -298,7 +298,7 @@ func (s *Source) fetchMoreThreadIDs(ctx context.Context, graphqlClient *githubv4
 
 		var query singlePRReviewThreadIDs
 		err := graphqlClient.Query(ctx, &query, vars)
-		if s.handleGraphqlRateLimitWithChunkReporter(ctx, reporter, &query.RateLimit, err) {
+		if s.handleGraphQLRateLimit(ctx, &query.RateLimit, err) {
 			continue
 		}
 
@@ -331,7 +331,7 @@ func (s *Source) fetchThreadComments(ctx context.Context, graphqlClient *githubv
 		// reset so a retry does not decode on top of a half filled response
 		query = multiReviewThreadComments{}
 		err := graphqlClient.Query(ctx, &query, vars)
-		if s.handleGraphqlRateLimitWithChunkReporter(ctx, reporter, &query.RateLimit, err) {
+		if s.handleGraphQLRateLimit(ctx, &query.RateLimit, err) {
 			continue
 		}
 
@@ -360,7 +360,7 @@ func (s *Source) fetchThreadComments(ctx context.Context, graphqlClient *githubv
 
 			var threadQuery singleReviewThreadComments
 			err := graphqlClient.Query(ctx, &threadQuery, threadVars)
-			if s.handleGraphqlRateLimitWithChunkReporter(ctx, reporter, &threadQuery.RateLimit, err) {
+			if s.handleGraphQLRateLimit(ctx, &threadQuery.RateLimit, err) {
 				continue
 			}
 
@@ -400,14 +400,6 @@ func chunkIDs(ids []string, size int) [][]string {
 // query leaves this much or less, we wait for the quota to reset.
 const graphqlMinRemaining = 3
 
-// handleGraphqlRateLimitWithChunkReporter is a wrapper around handleGraphQLRateLimit that includes chunk reporting
-func (s *Source) handleGraphqlRateLimitWithChunkReporter(
-	ctx context.Context, reporter sources.ChunkReporter,
-	rl *rateLimit, errIn error,
-) bool {
-	return s.handleGraphQLRateLimit(ctx, rl, errIn, &chunkErrorReporter{reporter: reporter})
-}
-
 // handleGraphQLRateLimit is called after every GraphQL query with the query's
 // rateLimit and error. It returns true when the caller should send the same
 // query again.
@@ -421,7 +413,7 @@ func (s *Source) handleGraphqlRateLimitWithChunkReporter(
 // The resume time is shared with the REST handler and with other workers, so
 // one worker hitting the limit makes the others wait too. If ctx is canceled
 // during the wait, it returns false and the caller reports errIn.
-func (s *Source) handleGraphQLRateLimit(ctx context.Context, rl *rateLimit, errIn error, reporters ...errorReporter) bool {
+func (s *Source) handleGraphQLRateLimit(ctx context.Context, rl *rateLimit, errIn error) bool {
 	var wait time.Duration
 	switch {
 	case errIn != nil:
@@ -449,10 +441,6 @@ func (s *Source) handleGraphQLRateLimit(ctx context.Context, rl *rateLimit, errI
 			"retry_after", wait.String(),
 			"resume_time", rateLimitResumeTime.Format(time.RFC3339))
 		rateLimitMu.Unlock()
-
-		for _, reporter := range reporters {
-			_ = reporter.Err(ctx, fmt.Errorf("exceeded GraphQL rate limit"))
-		}
 	}
 
 	// wait for our own limit, or one another worker hit, whichever ends later

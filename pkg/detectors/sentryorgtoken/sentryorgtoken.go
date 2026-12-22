@@ -85,7 +85,7 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 
 // docs: https://docs.sentry.io/account/auth-tokens/#organization-auth-tokens
 func verifySentryOrgToken(ctx context.Context, client *http.Client, token string) (bool, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://sentry.io/api/0/auth/validate", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://sentry.io/api/0/auth/validate/", nil)
 	if err != nil {
 		return false, err
 	}
