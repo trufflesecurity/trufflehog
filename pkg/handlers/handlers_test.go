@@ -15,6 +15,7 @@ import (
 	"strings"
 	"testing"
 	"testing/iotest"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -40,6 +41,34 @@ func TestHandleFileCancelledContext(t *testing.T) {
 	reader, err := diskbufferreader.New(strings.NewReader("file"))
 	assert.NoError(t, err)
 	assert.Error(t, HandleFile(canceledCtx, reader, &sources.Chunk{}, reporter))
+}
+
+// cancellingReporter cancels the scan while a chunk is being reported, and
+// returns once the handler has stopped and closed its channel.
+type cancellingReporter struct {
+	mockReporter
+	cancel stdctx.CancelFunc
+}
+
+func (r *cancellingReporter) ChunkOk(context.Context, sources.Chunk) error {
+	r.cancel()
+	synctest.Wait()
+	return nil
+}
+
+// HandleFile picks at random between the cancel and the closed channel, so one
+// run is not enough.
+func TestHandleFileReturnsErrorWhenCutOff(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		for range 200 {
+			ctx, cancel := context.WithCancel(context.Background())
+			reporter := &cancellingReporter{cancel: cancel}
+
+			err := HandleFile(ctx, strings.NewReader("one chunk"), &sources.Chunk{}, reporter)
+
+			require.ErrorIs(t, err, stdctx.Canceled)
+		}
+	})
 }
 
 func TestHandleFile(t *testing.T) {
