@@ -919,6 +919,10 @@ func (m *CircleCI) validate(all bool) error {
 		errors = append(errors, err)
 	}
 
+	// no validation rules for AllOrgProjects
+
+	// no validation rules for AllHistory
+
 	switch v := m.Credential.(type) {
 	case *CircleCI_Token:
 		if v == nil {

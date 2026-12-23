@@ -105,6 +105,8 @@ const (
 	AnalyzerTypeDropbox
 	AnalyzerTypeDataBricks
 	AnalyzerTypeJira
+	AnalyzerTypeXAI
+	AnalyzerTypeBaseten
 	// Add new items here with AnalyzerType prefix
 )
 
@@ -154,6 +156,8 @@ var analyzerTypeStrings = map[AnalyzerType]string{
 	AnalyzerTypeDropbox:       "Dropbox",
 	AnalyzerTypeDataBricks:    "DataBricks",
 	AnalyzerTypeJira:          "Jira",
+	AnalyzerTypeXAI:           "XAI",
+	AnalyzerTypeBaseten:       "Baseten",
 	// Add new mappings here
 }
 

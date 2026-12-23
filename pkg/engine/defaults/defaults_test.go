@@ -155,6 +155,14 @@ var excludedFromDefaultList = map[detector_typepb.DetectorType]struct{}{
 	detector_typepb.DetectorType_Resend:                    {},
 	detector_typepb.DetectorType_KongKonnect:               {},
 	detector_typepb.DetectorType_SonarQube:                 {},
+	detector_typepb.DetectorType_Infisical:                 {},
+	detector_typepb.DetectorType_Serval:                    {},
+	detector_typepb.DetectorType_ProntunoApiKey:            {},
+	detector_typepb.DetectorType_ProntunoSmtpPassword:      {},
+	detector_typepb.DetectorType_Baseten:                   {},
+	detector_typepb.DetectorType_GitBook:                   {},
+	detector_typepb.DetectorType_Loops:                     {},
+	detector_typepb.DetectorType_Composio:                  {},
 
 	// Reserved / special types.
 	detector_typepb.DetectorType_CustomRegex: {}, // added dynamically via engine config, not via buildDetectorList()

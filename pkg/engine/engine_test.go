@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -16,12 +17,14 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	lru "github.com/hashicorp/golang-lru/v2"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/testing/protocmp"
 	"pgregory.net/rapid"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/cache/simple"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/config"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/context"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/custom_detectors"
@@ -1569,6 +1572,49 @@ func TestFilterResults_CustomCleaner(t *testing.T) {
 	}
 }
 
+// positionalCleaner mimics aws.CleanResults: it keeps the first unverified result per Redacted and returns the
+// survivors in map order.
+type positionalCleaner struct{ customCleaner }
+
+func (positionalCleaner) CleanResults(results []detectors.Result, _ bool) []detectors.Result {
+	byID := make(map[string]detectors.Result, len(results))
+	for _, r := range results {
+		if _, ok := byID[r.Redacted]; !ok {
+			byID[r.Redacted] = r
+		}
+	}
+	out := make([]detectors.Result, 0, len(byID))
+	for _, r := range byID {
+		out = append(out, r)
+	}
+	return out
+}
+
+func TestFilterResults_CustomCleanerIsDeterministic(t *testing.T) {
+	candidates := []detectors.Result{
+		{Redacted: "id-c", RawV2: []byte("id-c:secret")},
+		{Redacted: "id-a", RawV2: []byte("id-a:secret-2")},
+		{Redacted: "id-a", RawV2: []byte("id-a:secret-1")},
+		{Redacted: "id-b", RawV2: []byte("id-b:secret")},
+	}
+	want := []string{"id-a:secret-1", "id-b:secret", "id-c:secret"}
+	match := ahocorasick.DetectorMatch{Detector: positionalCleaner{customCleaner{ignoreConfig: true}}}
+	engine := Engine{retainFalsePositives: true, verify: true}
+
+	for i := 0; i < 50; i++ {
+		shuffled := make([]detectors.Result, len(candidates))
+		copy(shuffled, candidates)
+		rand.Shuffle(len(shuffled), func(a, b int) { shuffled[a], shuffled[b] = shuffled[b], shuffled[a] })
+
+		cleaned := engine.filterResults(context.Background(), "detect", &match, shuffled)
+
+		require.Len(t, cleaned, len(want), "iteration %d", i)
+		for j := range want {
+			assert.Equal(t, want[j], string(cleaned[j].RawV2), "iteration %d, position %d", i, j)
+		}
+	}
+}
+
 func BenchmarkPopulateMatchingDetectors(b *testing.B) {
 	allDetectors := defaults.DefaultDetectors()
 	ac := ahocorasick.NewAhoCorasickCore(allDetectors)
@@ -1852,6 +1898,14 @@ func (p passthroughDetector) Keywords() []string                 { return p.keyw
 func (p passthroughDetector) Type() detector_typepb.DetectorType { return p.detectorType }
 func (p passthroughDetector) Description() string                { return "fake detector for testing" }
 
+// panicDetector panics on every FromData call, so tests can check that the verification overlap worker keeps running
+// and still releases chunk wait groups.
+type panicDetector struct{ passthroughDetector }
+
+func (panicDetector) FromData(aCtx.Context, bool, []byte) ([]detectors.Result, error) {
+	panic("panicDetector always panics")
+}
+
 // fixedVerdictDetector reports the same verdict whether or not verification was requested, so tests can confirm the
 // engine passes verdicts through untouched while recording whether verification was attempted.
 type fixedVerdictDetector struct {
@@ -2029,6 +2083,96 @@ func TestEngine_DetectChunk_CacheHitIsNotVerificationSkipped(t *testing.T) {
 	for _, result := range []detectors.ResultWithMetadata{first, second} {
 		assert.False(t, result.VerificationSkipped)
 		assert.True(t, result.Verified)
+	}
+}
+
+// slowDetectorType is used only by slowDetector, so its detectorExecutionDuration series isn't shared with other tests.
+const slowDetectorType = detector_typepb.DetectorType(-1001)
+
+// slowDetector takes a fixed time on every FromData call and returns no results, so tests can check what
+// detectorExecutionDuration records for each detector run.
+type slowDetector struct {
+	delay time.Duration
+}
+
+func (d slowDetector) FromData(_ aCtx.Context, _ bool, _ []byte) ([]detectors.Result, error) {
+	time.Sleep(d.delay)
+	return nil, nil
+}
+func (d slowDetector) Keywords() []string                 { return []string{"keyword"} }
+func (d slowDetector) Type() detector_typepb.DetectorType { return slowDetectorType }
+func (d slowDetector) Description() string                { return "slow detector for testing" }
+
+// detectorExecutionDurationSnapshot reads one detector's detectorExecutionDuration series from the default gatherer.
+// It returns the observation count and the cumulative count for each bucket upper bound.
+func detectorExecutionDurationSnapshot(t *testing.T, detectorName string) (uint64, map[float64]uint64) {
+	t.Helper()
+
+	families, err := prometheus.DefaultGatherer.Gather()
+	require.NoError(t, err)
+
+	name := prometheus.BuildFQName(common.MetricsNamespace, common.MetricsSubsystem, "detector_execution_duration")
+	buckets := map[float64]uint64{}
+	for _, family := range families {
+		if family.GetName() != name {
+			continue
+		}
+		for _, metric := range family.GetMetric() {
+			for _, label := range metric.GetLabel() {
+				if label.GetName() != "detector_name" || label.GetValue() != detectorName {
+					continue
+				}
+				for _, bucket := range metric.GetHistogram().GetBucket() {
+					buckets[bucket.GetUpperBound()] = bucket.GetCumulativeCount()
+				}
+				return metric.GetHistogram().GetSampleCount(), buckets
+			}
+		}
+	}
+	return 0, buckets
+}
+
+// TestEngine_DetectChunk_RecordsDurationPerDetectorRun validates that detectorExecutionDuration records one
+// observation per keyword match, each timing only that match's FromData call, whether or not the
+// printAvgDetectorTime report is enabled.
+func TestEngine_DetectChunk_RecordsDurationPerDetectorRun(t *testing.T) {
+	ctx := context.Background()
+	const delay = 80 * time.Millisecond
+
+	for _, printAvgDetectorTime := range []bool{false, true} {
+		t.Run(fmt.Sprintf("printAvgDetectorTime=%v", printAvgDetectorTime), func(t *testing.T) {
+			// Arrange: Create a minimal engine with a passthrough verification cache.
+			e := &Engine{
+				verificationCache:    verificationcache.New(nil, &verificationcache.InMemoryMetrics{}),
+				printAvgDetectorTime: printAvgDetectorTime,
+			}
+
+			// Arrange: Place two keywords far enough apart that their match windows don't merge, so the detector runs
+			// twice on one chunk.
+			data := []byte("keyword" + strings.Repeat(" ", 4096) + "keyword")
+			ahcore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{slowDetector{delay: delay}})
+			detectorMatches := ahcore.FindDetectorMatches(data)
+			require.Len(t, detectorMatches, 1)
+			require.Len(t, detectorMatches[0].Matches(), 2)
+
+			detectorName := slowDetectorType.String()
+			countBefore, bucketsBefore := detectorExecutionDurationSnapshot(t, detectorName)
+
+			// Act
+			e.detectChunk(ctx, detectableChunk{
+				detector: detectorMatches[0],
+				verify:   true,
+				wgDoneFn: func() {},
+			})
+
+			// Assert: Each run takes about 80ms, so per-run timing puts both observations above the 25ms bound and at
+			// or below the 125ms bound. Timing from the start of the chunk would put the second run near 160ms, and
+			// an unset start time would put both past the largest bound.
+			countAfter, bucketsAfter := detectorExecutionDurationSnapshot(t, detectorName)
+			assert.Equal(t, uint64(2), countAfter-countBefore)
+			assert.Equal(t, uint64(0), bucketsAfter[25]-bucketsBefore[25])
+			assert.Equal(t, uint64(2), bucketsAfter[125]-bucketsBefore[125])
+		})
 	}
 }
 
@@ -2216,6 +2360,63 @@ func TestEngine_VerificationOverlapWorker_DetectableChunkHasCorrectVerifyFlag(t 
 			assert.True(t, detectableChunk.verify)
 		}
 	})
+}
+
+// TestEngine_VerificationOverlapWorker_SurvivesFromDataPanic checks that a detector panicking in FromData neither kills
+// the verification overlap worker nor leaves the sender's wait group unreleased, and that the other detectors on the
+// same chunk are still forwarded for verification.
+func TestEngine_VerificationOverlapWorker_SurvivesFromDataPanic(t *testing.T) {
+	ctx := context.Background()
+	data := []byte("keyword ;oahpow8heg;blaisd")
+
+	e := &Engine{
+		detectableChunksChan:          make(chan detectableChunk, 4),
+		results:                       make(chan detectors.ResultWithMetadata, 4),
+		retainFalsePositives:          true,
+		verificationOverlapChunksChan: make(chan verificationOverlapChunk, 2),
+	}
+
+	// Stand in for the detector workers: record what was forwarded and release the overlap worker's wgDetect so its
+	// final Wait returns.
+	forwarded := make(chan detector_typepb.DetectorType, 4)
+	go func() {
+		for c := range e.detectableChunksChan {
+			forwarded <- c.detector.Type()
+			c.wgDoneFn()
+		}
+		close(forwarded)
+	}()
+
+	// Queue two chunks so the test also shows the worker keeps going after the first panic.
+	ahcore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{
+		panicDetector{passthroughDetector{detectorType: detector_typepb.DetectorType(-1), keywords: []string{"keyw"}}},
+		passthroughDetector{detectorType: detector_typepb.DetectorType(-2), keywords: []string{"keyword"}},
+	})
+	var chunksDone atomic.Int32
+	for range 2 {
+		matches := ahcore.FindDetectorMatches(data)
+		require.Len(t, matches, 2)
+		e.verificationOverlapChunksChan <- verificationOverlapChunk{
+			chunk:                       sources.Chunk{Data: data},
+			detectors:                   matches,
+			verificationOverlapWgDoneFn: func() { chunksDone.Add(1) },
+		}
+	}
+	close(e.verificationOverlapChunksChan)
+
+	e.verificationOverlapWorker(ctx)
+	close(e.detectableChunksChan)
+
+	var forwardedTypes []detector_typepb.DetectorType
+	for typ := range forwarded {
+		forwardedTypes = append(forwardedTypes, typ)
+	}
+
+	assert.EqualValues(t, 2, chunksDone.Load(), "every chunk must release its wait group")
+	assert.Equal(t,
+		[]detector_typepb.DetectorType{-2, -2}, forwardedTypes,
+		"the non-panicking detector should still be forwarded for both chunks",
+	)
 }
 
 func TestEngine_IterativeDecoding(t *testing.T) {
@@ -2451,6 +2652,93 @@ func TestNotifierWorker_ReverifiedResultsBypassDedupe(t *testing.T) {
 			assert.Equal(t, tt.wantDispatch, len(disp.results))
 		})
 	}
+}
+
+func TestDedupeKey_FieldBoundariesAreUnambiguous(t *testing.T) {
+	base := detectors.ResultWithMetadata{
+		SourceMetadata: &source_metadatapb.MetaData{},
+		Result:         detectors.Result{DetectorType: detector_typepb.DetectorType(-1)},
+	}
+	with := func(mutate func(*detectors.ResultWithMetadata)) detectors.ResultWithMetadata {
+		r := base
+		mutate(&r)
+		return r
+	}
+
+	same := with(func(r *detectors.ResultWithMetadata) { r.Raw = []byte("a") })
+	assert.Equal(t, dedupeKey(same), dedupeKey(with(func(r *detectors.ResultWithMetadata) { r.Raw = []byte("a") })),
+		"identical results must share a key")
+
+	cases := []struct {
+		name string
+		a, b detectors.ResultWithMetadata
+	}{
+		{
+			name: "job id runs into detector name",
+			a:    with(func(r *detectors.ResultWithMetadata) { r.JobID = 1; r.DetectorName = "2x" }),
+			b:    with(func(r *detectors.ResultWithMetadata) { r.JobID = 12; r.DetectorName = "x" }),
+		},
+		{
+			name: "NUL inside raw versus field boundary",
+			a:    with(func(r *detectors.ResultWithMetadata) { r.Raw = []byte("a\x00b"); r.RawV2 = []byte("c") }),
+			b:    with(func(r *detectors.ResultWithMetadata) { r.Raw = []byte("a"); r.RawV2 = []byte("b\x00c") }),
+		},
+		{
+			name: "raw runs into rawv2",
+			a:    with(func(r *detectors.ResultWithMetadata) { r.Raw = []byte("ab"); r.RawV2 = []byte("c") }),
+			b:    with(func(r *detectors.ResultWithMetadata) { r.Raw = []byte("a"); r.RawV2 = []byte("bc") }),
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.NotEqual(t, dedupeKey(tc.a), dedupeKey(tc.b))
+		})
+	}
+}
+
+func TestNotifierWorker_DedupeIsScopedToJob(t *testing.T) {
+	cache, err := lru.New[string, struct{}](16)
+	require.NoError(t, err)
+
+	disp := &captureDispatcher{}
+	e := &Engine{
+		results:                 make(chan detectors.ResultWithMetadata, 4),
+		dedupeCache:             cache,
+		dispatcher:              disp,
+		notifyVerifiedResults:   true,
+		notifyUnverifiedResults: true,
+		notifyUnknownResults:    true,
+		dedupeCacheSize:         5000,
+	}
+
+	result := detectors.ResultWithMetadata{
+		SourceMetadata: &source_metadatapb.MetaData{
+			Data: &source_metadatapb.MetaData_Git{
+				Git: &source_metadatapb.Git{Line: 1},
+			},
+		},
+		SourceType: sourcespb.SourceType_SOURCE_TYPE_GIT,
+		Result: detectors.Result{
+			DetectorType: detector_typepb.DetectorType(-1),
+			Raw:          []byte("a-secret"),
+			Verified:     true,
+		},
+	}
+
+	// The same document scanned by two jobs; each job reports it once.
+	result.JobID = 1
+	e.results <- result
+	e.results <- result
+	result.JobID = 2
+	e.results <- result
+	e.results <- result
+	close(e.results)
+
+	e.notifierWorker(context.Background())
+
+	require.Len(t, disp.results, 2)
+	assert.Equal(t, sources.JobID(1), disp.results[0].JobID)
+	assert.Equal(t, sources.JobID(2), disp.results[1].JobID)
 }
 
 // TestNotifierWorker_ConcurrentDuplicatesDispatchedOnce verifies that when many

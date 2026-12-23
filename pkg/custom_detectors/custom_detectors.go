@@ -46,9 +46,7 @@ var _ detectors.Detector = (*CustomRegexWebhook)(nil)
 var _ detectors.CustomFalsePositiveChecker = (*CustomRegexWebhook)(nil)
 var _ detectors.MaxSecretSizeProvider = (*CustomRegexWebhook)(nil)
 
-// NewWebhookCustomRegex initializes and validates a CustomRegexWebhook. An
-// unexported type is intentionally returned here to ensure the values have
-// been validated.
+// NewWebhookCustomRegex initializes and validates a CustomRegexWebhook.
 func NewWebhookCustomRegex(pb *custom_detectorspb.CustomRegex) (*CustomRegexWebhook, error) {
 	// TODO: Return all validation errors.
 	if err := ValidateKeywords(pb.Keywords); err != nil {
@@ -282,6 +280,8 @@ func (c *CustomRegexWebhook) createResults(ctx context.Context, match map[string
 		DetectorType: detector_typepb.DetectorType_CustomRegex,
 		DetectorName: c.GetName(),
 		ExtraData:    map[string]string{},
+		// Each entry is named after a regex in the user's config.
+		SecretParts: make(map[string]string, len(match)),
 	}
 
 	var raw string
@@ -296,6 +296,7 @@ func (c *CustomRegexWebhook) createResults(ctx context.Context, match map[string
 		}
 		raw += secret
 		secrets = append(secrets, secret)
+		result.SecretParts[key] = secret
 
 		// We set the full regex match as the primary secret value.
 		// Reasoning:

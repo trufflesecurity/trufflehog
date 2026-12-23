@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/kylelemons/godebug/pretty"
+
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
@@ -23,9 +24,9 @@ func TestMapBox_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("MAPBOX_API_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("MAPBOX_API_INACTIVE")
-	id := testSecrets.MustGetField("MAPBOX_USER")
+	secret := testSecrets.MustGetField(t, "MAPBOX_API_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "MAPBOX_API_INACTIVE")
+	id := testSecrets.MustGetField(t, "MAPBOX_USER")
 
 	type args struct {
 		ctx    context.Context
@@ -44,13 +45,14 @@ func TestMapBox_FromChunk(t *testing.T) {
 			s:    Scanner{},
 			args: args{
 				ctx:    context.Background(),
-				data:   []byte(fmt.Sprintf("You can find a mapbox secret %s within https://api.mapbox.com/tokens/v2/%s", secret, id)),
+				data:   []byte(fmt.Sprintf("blah You can find a mapbox secret %s within https://api.mapbox.com/tokens/v2/%s", secret, id)),
 				verify: true,
 			},
 			want: []detectors.Result{
 				{
 					DetectorType: detector_typepb.DetectorType_MapBox,
 					Verified:     true,
+					SecretParts:  map[string]string{"key": secret},
 				},
 			},
 			wantErr: false,
@@ -60,13 +62,14 @@ func TestMapBox_FromChunk(t *testing.T) {
 			s:    Scanner{},
 			args: args{
 				ctx:    context.Background(),
-				data:   []byte(fmt.Sprintf("You can find a mapbox secret %s within https://api.mapbox.com/tokens/v2/%s but unverified", inactiveSecret, id)),
+				data:   []byte(fmt.Sprintf("blah You can find a mapbox secret %s within https://api.mapbox.com/tokens/v2/%s but unverified", inactiveSecret, id)),
 				verify: true,
 			},
 			want: []detectors.Result{
 				{
 					DetectorType: detector_typepb.DetectorType_MapBox,
 					Verified:     false,
+					SecretParts:  map[string]string{"key": inactiveSecret},
 				},
 			},
 			wantErr: false,
