@@ -248,6 +248,39 @@ func (u UnitMetrics) IsFinished() bool {
 	return u.EndTime != nil
 }
 
+// UnitOutcome is how a unit's run ended.
+type UnitOutcome int
+
+const (
+	// UnitRunning means the unit has not ended.
+	UnitRunning UnitOutcome = iota
+	// UnitFinished means the whole unit was scanned. It can still hold errors
+	// for items that could not be read.
+	UnitFinished
+	// UnitFailed means the unit ended early because of an error.
+	UnitFailed
+	// UnitCutOff means the run's context was cancelled before the unit ended,
+	// whether by a pause, a stop, a shutdown or a timeout.
+	UnitCutOff
+)
+
+// Outcome reports how the unit's run ended. A fatal error outranks a cancel.
+func (u UnitMetrics) Outcome() UnitOutcome {
+	if !u.IsFinished() {
+		return UnitRunning
+	}
+	outcome := UnitFinished
+	for _, err := range u.Errors {
+		if _, ok := errors.AsType[Fatal](err); ok {
+			return UnitFailed
+		}
+		if _, ok := errors.AsType[Interrupt](err); ok {
+			outcome = UnitCutOff
+		}
+	}
+	return outcome
+}
+
 // ElapsedTime is a convenience method that provides the elapsed time the job
 // has been running. If it hasn't started yet, 0 is returned. If it has
 // finished, the total time is returned.

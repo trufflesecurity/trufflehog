@@ -456,6 +456,155 @@ func TestSourceManagerCancelRunUnrelatedError(t *testing.T) {
 	assert.ErrorIs(t, ref.Snapshot().InterruptError(), cancelErr)
 }
 
+// endingChunker has one unit, and ends it by calling end.
+type endingChunker struct {
+	blockingUnitChunker
+	started chan struct{}
+	end     func(context.Context, ChunkReporter) error
+}
+
+func (c endingChunker) Enumerate(ctx context.Context, rep UnitReporter) error {
+	return rep.UnitOk(ctx, CommonSourceUnit{ID: "one"})
+}
+
+func (c endingChunker) ChunkUnit(ctx context.Context, _ SourceUnit, rep ChunkReporter) error {
+	close(c.started)
+	return c.end(ctx, rep)
+}
+
+// TestUnitOutcome checks how a unit's end is recorded for each way a source can
+// return, both when one unit is scanned and when the source is also enumerated.
+func TestUnitOutcome(t *testing.T) {
+	tests := []struct {
+		name     string
+		end      func(context.Context, ChunkReporter) error
+		cancel   bool
+		want     UnitOutcome
+		wantErrs int
+	}{
+		{
+			name: "returns nil",
+			end:  func(context.Context, ChunkReporter) error { return nil },
+			want: UnitFinished,
+		},
+		{
+			name:     "returns an error",
+			end:      func(context.Context, ChunkReporter) error { return errors.New("boom") },
+			want:     UnitFailed,
+			wantErrs: 1,
+		},
+		{
+			name: "reports one ChunkErr",
+			end: func(ctx context.Context, rep ChunkReporter) error {
+				return rep.ChunkErr(ctx, errors.New("one file"))
+			},
+			want:     UnitFinished,
+			wantErrs: 1,
+		},
+		{
+			name:     "cancelled, returns the context error",
+			end:      func(ctx context.Context, _ ChunkReporter) error { <-ctx.Done(); return ctx.Err() },
+			cancel:   true,
+			want:     UnitCutOff,
+			wantErrs: 1,
+		},
+		{
+			name:     "cancelled, returns nil",
+			end:      func(ctx context.Context, _ ChunkReporter) error { <-ctx.Done(); return nil },
+			cancel:   true,
+			want:     UnitCutOff,
+			wantErrs: 1,
+		},
+		{
+			name: "cancelled, returns an unrelated error",
+			end: func(ctx context.Context, _ ChunkReporter) error {
+				<-ctx.Done()
+				return errors.New("signal: killed")
+			},
+			cancel:   true,
+			want:     UnitCutOff,
+			wantErrs: 1,
+		},
+		{
+			name: "cancelled, reports the cancel as a ChunkErr",
+			end: func(ctx context.Context, rep ChunkReporter) error {
+				<-ctx.Done()
+				return rep.ChunkErr(ctx, ctx.Err())
+			},
+			cancel:   true,
+			want:     UnitCutOff,
+			wantErrs: 1,
+		},
+		{
+			name: "reports a ChunkErr, then cancelled",
+			end: func(ctx context.Context, rep ChunkReporter) error {
+				err := rep.ChunkErr(ctx, errors.New("one file"))
+				<-ctx.Done()
+				return err
+			},
+			cancel:   true,
+			want:     UnitCutOff,
+			wantErrs: 2,
+		},
+		{
+			name:     "cancelled, panics",
+			end:      func(ctx context.Context, _ ChunkReporter) error { <-ctx.Done(); panic("boom") },
+			cancel:   true,
+			want:     UnitFailed,
+			wantErrs: 1,
+		},
+	}
+	starts := map[string]func(*SourceManager, Source) (JobProgressRef, error){
+		"Scan": func(mgr *SourceManager, source Source) (JobProgressRef, error) {
+			return mgr.Scan(context.Background(), "dummy", source, CommonSourceUnit{ID: "one"})
+		},
+		"EnumerateAndScan": func(mgr *SourceManager, source Source) (JobProgressRef, error) {
+			return mgr.EnumerateAndScan(context.Background(), "dummy", source)
+		},
+	}
+	for _, tt := range tests {
+		for startName, start := range starts {
+			t.Run(tt.name+"/"+startName, func(t *testing.T) {
+				hook, finished := NewUnitHook(context.Background())
+				mgr := NewManager(WithBufferedOutput(8), WithSourceUnits(), WithReportHook(hook))
+				chunker := endingChunker{started: make(chan struct{}), end: tt.end}
+				source, err := buildDummy(chunker)
+				require.NoError(t, err)
+
+				ref, err := start(mgr, source)
+				require.NoError(t, err)
+				<-chunker.started
+				paused := errors.New("paused")
+				if tt.cancel {
+					ref.CancelRun(paused)
+				}
+				<-ref.Done()
+
+				got := <-finished
+				assert.Equal(t, tt.want, got.Outcome())
+				require.Len(t, got.Errors, tt.wantErrs)
+				wantFinished := uint64(1)
+				if tt.want == UnitCutOff {
+					cutOffErr := got.Errors[len(got.Errors)-1]
+					assert.ErrorIs(t, cutOffErr, paused)
+					assert.NotErrorIs(t, cutOffErr, stdctx.Canceled, "the context error only repeats the cause")
+					wantFinished = 0
+				}
+				assert.Equal(t, wantFinished, ref.Snapshot().FinishedUnits)
+			})
+		}
+	}
+}
+
+func TestUnitOutcomeFatalWins(t *testing.T) {
+	now := time.Now()
+	fatal, interrupt := Fatal{errors.New("boom")}, Interrupt{errors.New("paused")}
+	for _, errs := range [][]error{{fatal, interrupt}, {interrupt, fatal}} {
+		assert.Equal(t, UnitFailed, UnitMetrics{EndTime: &now, Errors: errs}.Outcome())
+		assert.Equal(t, UnitRunning, UnitMetrics{Errors: errs}.Outcome())
+	}
+}
+
 func TestSourceManagerUserActionableError(t *testing.T) {
 	mgr := NewManager()
 	actionableErr := NewUserActionableError(fmt.Errorf("bad credentials"))

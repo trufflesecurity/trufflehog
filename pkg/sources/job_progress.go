@@ -319,10 +319,17 @@ func (jp *JobProgress) StartUnitChunking(unit SourceUnit, start time.Time) {
 	jp.executeHooks(func(hook JobProgressHook) { hook.StartUnitChunking(jp.Ref(), unit, start) })
 }
 func (jp *JobProgress) EndUnitChunking(unit SourceUnit, end time.Time) {
+	jp.endUnit(unit, end, false)
+}
+
+// endUnit ends a unit's run. A unit that was cut off does not count as finished.
+func (jp *JobProgress) endUnit(unit SourceUnit, end time.Time, cutOff bool) {
 	// TODO: Record time.
-	jp.metricsLock.Lock()
-	jp.metrics.FinishedUnits++
-	jp.metricsLock.Unlock()
+	if !cutOff {
+		jp.metricsLock.Lock()
+		jp.metrics.FinishedUnits++
+		jp.metricsLock.Unlock()
+	}
 	jp.executeHooks(func(hook JobProgressHook) { hook.EndUnitChunking(jp.Ref(), unit, end) })
 }
 func (jp *JobProgress) StartEnumerating(start time.Time) {
