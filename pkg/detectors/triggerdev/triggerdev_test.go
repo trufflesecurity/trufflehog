@@ -183,6 +183,24 @@ func TestTriggerDev_Verification(t *testing.T) {
 	}
 }
 
+// With --filter-unverified, detectors.CleanResults keeps one verified result
+// per Redacted value. Every live key in a chunk must survive it.
+func TestTriggerDev_CleanResultsKeepsEveryVerifiedKey(t *testing.T) {
+	s := Scanner{client: common.ConstantResponseHttpClient(http.StatusOK, "{}")}
+	results, err := s.FromData(context.Background(), true, []byte(prodKey+"\n"+devKey+"\n"+accessToken))
+	require.NoError(t, err)
+
+	got := make([]string, 0, len(results))
+	for _, r := range detectors.CleanResults(results, false) {
+		got = append(got, r.Redacted)
+	}
+	assert.ElementsMatch(t, []string{
+		"tr_prod_...j5jp",
+		"tr_dev_..." + devKey[len(devKey)-4:],
+		"tr_pat_..." + accessToken[len(accessToken)-4:],
+	}, got)
+}
+
 func TestTriggerDev_IsFalsePositive(t *testing.T) {
 	const randomWithWord = "q7Vh2TableWz9Kp4Rm8Tn3Jx"
 

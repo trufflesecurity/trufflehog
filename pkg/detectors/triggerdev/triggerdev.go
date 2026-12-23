@@ -92,6 +92,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		r := detectors.Result{
 			DetectorType: detector_typepb.DetectorType_TriggerDev,
 			Raw:          []byte(key),
+			Redacted:     redacted(key),
 			SecretParts:  map[string]string{"key": key},
 			ExtraData:    cred.extraData,
 		}
@@ -113,6 +114,13 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 // underscore, while every prefix ends in one.
 func randomPart(key string) string {
 	return key[strings.LastIndexByte(key, '_')+1:]
+}
+
+// redacted returns the prefix and the last 4 characters of a key.
+// detectors.CleanResults keeps one verified result per Redacted value, so two
+// live keys in the same chunk need different ones.
+func redacted(key string) string {
+	return strings.TrimSuffix(key, randomPart(key)) + "..." + key[len(key)-4:]
 }
 
 // hasChecksum reports whether a key has the length of a format that ends in a
