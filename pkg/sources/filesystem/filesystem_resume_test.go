@@ -1,17 +1,23 @@
 package filesystem
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/anypb"
 
 	trContext "github.com/trufflesecurity/trufflehog/v3/pkg/context"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/handlers"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/sourcespb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/sources"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/sourcestest"
@@ -96,18 +102,200 @@ func TestResumptionInChunksAfterRestart(t *testing.T) {
 		"ddd/file.txt should have been scanned (after resume point)")
 }
 
-func TestResumePointWaitsForEarlierScans(t *testing.T) {
-	s := Source{}
-	root := "/root"
-	s.startScan(root, "/root/a.txt")
-	s.startScan(root, "/root/b.txt")
-
-	s.finishScan(root, "/root/b.txt")
-	assert.Empty(t, s.GetEncodedResumeInfoFor(root), "a.txt is still running, so the resume point must not move past it")
-
-	s.finishScan(root, "/root/a.txt")
-	assert.Equal(t, "/root/b.txt", s.GetEncodedResumeInfoFor(root))
+// TestChunkUnitResumesAfterCancel cancels a scan partway and resumes it. Every
+// file must be read by one run or the other, and the resume must not start over.
+func TestChunkUnitResumesAfterCancel(t *testing.T) {
+	testResumesAfterCancel(t, chunkUnitFrom)
 }
+
+func TestChunksResumesAfterCancel(t *testing.T) {
+	testResumesAfterCancel(t, chunksFrom)
+}
+
+func testResumesAfterCancel(
+	t *testing.T,
+	scan func(t *testing.T, root, resumeInfo string, cancelAt int) (map[string]bool, *Source),
+) {
+	t.Helper()
+	const files = 40
+	root := writeNumberedFiles(t, files)
+
+	first, cutOff := scan(t, root, "", 20)
+	require.NotEmpty(t, cutOff.GetEncodedResumeInfoFor(root), "the cancelled scan lost its checkpoint")
+	second, finished := scan(t, root, cutOff.EncodedResumeInfo, 0)
+
+	assert.Less(t, len(second), files, "the resumed scan started over")
+	assertNoneSkipped(t, files, first, second)
+	assert.Empty(t, finished.GetEncodedResumeInfoFor(root), "a finished unit clears its checkpoint")
+}
+
+// TestChunkUnitRescansDroppedChunk holds one chunk back and then drops it. The
+// resumed scan must read that file again.
+func TestChunkUnitRescansDroppedChunk(t *testing.T) {
+	const files = 40
+	errBroken := errors.New("reporter broke")
+	for name, tt := range map[string]struct {
+		cancels bool
+		wantErr error
+	}{
+		"cancelled":      {cancels: true, wantErr: context.Canceled},
+		"reporter error": {wantErr: errBroken},
+	} {
+		for _, workers := range []int{1, 4} {
+			t.Run(fmt.Sprintf("%s, %d workers", name, workers), func(t *testing.T) {
+				t.Parallel()
+				root := writeNumberedFiles(t, files)
+				ctx, cancel := trContext.WithCancel(trContext.Background())
+				defer cancel()
+				s := newResumedSource(t, root, "", workers)
+				reporter := &stoppingReporter{seen: make(map[string]bool), stopAt: 20, stop: func(ctx trContext.Context) error {
+					time.Sleep(50 * time.Millisecond) // Time for a worker to wrongly finish the file.
+					if tt.cancels {
+						cancel()
+						return ctx.Err()
+					}
+					return errBroken
+				}}
+
+				require.ErrorIs(t, s.ChunkUnit(ctx, sources.CommonSourceUnit{ID: root}, reporter), tt.wantErr)
+				checkpoint := s.GetEncodedResumeInfoFor(root)
+				if workers == 1 {
+					assert.Equal(t, filepath.Join(root, "f-18.txt"), checkpoint, "f-19.txt is the dropped file")
+				}
+				time.Sleep(1200 * time.Millisecond) // Longer than the tracker waits between saves.
+				assert.Equal(t, checkpoint, s.GetEncodedResumeInfoFor(root), "the checkpoint changed after ChunkUnit returned")
+
+				second, _ := chunkUnitFrom(t, root, s.EncodedResumeInfo, 0)
+				assertNoneSkipped(t, files, reporter.seen, second)
+			})
+		}
+	}
+}
+
+// TestChunkUnitFileTimeout checks that one file running out of time does not
+// stop the rest of the unit.
+func TestChunkUnitFileTimeout(t *testing.T) {
+	handlers.SetArchiveMaxTimeout(time.Second)
+	t.Cleanup(func() { handlers.SetArchiveMaxTimeout(60 * time.Second) })
+	root := writeNumberedFiles(t, 3)
+	s := newResumedSource(t, root, "", 1)
+	reporter := &stoppingReporter{seen: make(map[string]bool), stopAt: 1, stop: func(ctx trContext.Context) error {
+		<-ctx.Done()
+		return ctx.Err()
+	}}
+
+	require.NoError(t, s.ChunkUnit(trContext.Background(), sources.CommonSourceUnit{ID: root}, reporter))
+	assert.Equal(t, map[string]bool{"f-01.txt": true, "f-02.txt": true}, reporter.seen)
+}
+
+// TestChunkUnitResumesFromEarlierCheckpoint resumes from a checkpoint written
+// out by hand.
+func TestChunkUnitResumesFromEarlierCheckpoint(t *testing.T) {
+	const files = 20
+	root := writeNumberedFiles(t, files)
+
+	scanned, _ := chunkUnitFrom(t, root, fmt.Sprintf(`{%q:%q}`, root, root+"/f-10.txt"), 0)
+
+	for i := range files {
+		name := fmt.Sprintf("f-%02d.txt", i)
+		assert.Equal(t, i > 10, scanned[name], name)
+	}
+}
+
+func writeNumberedFiles(t *testing.T, count int) (root string) {
+	t.Helper()
+	root = t.TempDir()
+	for i := range count {
+		require.NoError(t, os.WriteFile(filepath.Join(root, fmt.Sprintf("f-%02d.txt", i)), []byte("contents"), 0o600))
+	}
+	return root
+}
+
+func assertNoneSkipped(t *testing.T, files int, first, second map[string]bool) {
+	t.Helper()
+	for i := range files {
+		name := fmt.Sprintf("f-%02d.txt", i)
+		assert.True(t, first[name] || second[name], "%s was skipped", name)
+	}
+}
+
+func newResumedSource(t *testing.T, root, resumeInfo string, workers int) *Source {
+	t.Helper()
+	conn, err := anypb.New(&sourcespb.Filesystem{Paths: []string{root}})
+	require.NoError(t, err)
+	s := &Source{}
+	require.NoError(t, s.Init(trContext.Background(), "test resume", 0, 0, false, conn, workers))
+	s.EncodedResumeInfo = resumeInfo
+	return s
+}
+
+// chunkUnitFrom scans root on a new source that starts from resumeInfo. It cancels
+// the scan after cancelAt files, or never when that is 0, and returns the files read.
+func chunkUnitFrom(t *testing.T, root, resumeInfo string, cancelAt int) (map[string]bool, *Source) {
+	t.Helper()
+	ctx, cancel := trContext.WithCancel(trContext.Background())
+	defer cancel()
+	// One worker, so the first file is always finished, and saved, before the cancel.
+	s := newResumedSource(t, root, resumeInfo, 1)
+	reporter := &stoppingReporter{seen: make(map[string]bool), stopAt: cancelAt, stop: func(trContext.Context) error {
+		cancel()
+		return nil
+	}}
+	require.NoError(t, s.ChunkUnit(ctx, sources.CommonSourceUnit{ID: root}, reporter))
+	return reporter.seen, s
+}
+
+// chunksFrom does the same as chunkUnitFrom through Chunks.
+func chunksFrom(t *testing.T, root, resumeInfo string, cancelAt int) (map[string]bool, *Source) {
+	t.Helper()
+	ctx, cancel := trContext.WithCancel(trContext.Background())
+	defer cancel()
+	s := newResumedSource(t, root, resumeInfo, 1)
+	chunksCh := make(chan *sources.Chunk)
+	go func() {
+		defer close(chunksCh)
+		assert.NoError(t, s.Chunks(ctx, chunksCh))
+	}()
+	seen := make(map[string]bool)
+	for chunk := range chunksCh {
+		seen[filepath.Base(chunk.SourceMetadata.GetFilesystem().GetFile())] = true
+		if len(seen) == cancelAt {
+			cancel()
+		}
+	}
+	return seen, s
+}
+
+// stoppingReporter records the files it accepts. It calls stop on chunk number
+// stopAt, and drops that chunk if stop returns an error.
+type stoppingReporter struct {
+	mu     sync.Mutex
+	seen   map[string]bool
+	calls  int
+	stopAt int
+	stop   func(trContext.Context) error
+}
+
+func (r *stoppingReporter) ChunkOk(ctx trContext.Context, chunk sources.Chunk) error {
+	r.mu.Lock()
+	r.calls++
+	stopNow := r.calls == r.stopAt
+	r.mu.Unlock()
+
+	err := ctx.Err()
+	if stopNow {
+		err = r.stop(ctx)
+	}
+	if err != nil {
+		return err
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.seen[filepath.Base(chunk.SourceMetadata.GetFilesystem().GetFile())] = true
+	return nil
+}
+
+func (r *stoppingReporter) ChunkErr(_ trContext.Context, err error) error { return err }
 
 // TestResumePointNotAheadOfRunningFile scans a big file next to a small file
 // in a subdirectory. The small file finishes first, but while the big file is
@@ -170,7 +358,9 @@ func TestResumptionWithSymlinkedDirectory(t *testing.T) {
 	// once the root is done.
 	first := Source{}
 	require.NoError(t, first.Init(ctx, "test symlink resume", 0, 0, false, conn, 1))
-	require.NoError(t, first.scanDir(ctx, make(chan *sources.Chunk, 10), root, 0, root))
+	tracker := sources.NewUnitTracker(ctx, &first.Progress, root, nil)
+	require.NoError(t, first.scanDir(ctx, &sourcestest.SafeTestReporter{}, tracker, root, 0, root))
+	tracker.End(false, "")
 	resumePoint := first.GetEncodedResumeInfoFor(root)
 	assert.Equal(t, filepath.Join(root, "link"), resumePoint)
 
@@ -181,7 +371,7 @@ func TestResumptionWithSymlinkedDirectory(t *testing.T) {
 	require.NoError(t, second.Init(ctx, "test symlink resume", 0, 0, false, conn, 1))
 	second.SetEncodedResumeInfoFor(root, resumePoint)
 
-	reporter := sourcestest.TestReporter{}
+	reporter := sourcestest.SafeTestReporter{}
 	require.NoError(t, second.ChunkUnit(ctx, sources.CommonSourceUnit{ID: root}, &reporter))
 	var scanned []string
 	for _, chunk := range reporter.Chunks {
