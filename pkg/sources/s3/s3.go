@@ -396,6 +396,10 @@ func (s *Source) scanBuckets(
 	chunksChan chan *sources.Chunk,
 	totalObjectCount *uint64,
 ) {
+	// Chunks still calls this for each remaining role after a cancel.
+	if ctx.Err() != nil {
+		return
+	}
 	checkpointer := NewCheckpointer(ctx, &s.Progress, false)
 	pos := determineResumePosition(ctx, checkpointer, bucketsToScan)
 	switch {
@@ -418,7 +422,7 @@ func (s *Source) scanBuckets(
 	}
 
 	bucketsToScanCount := len(bucketsToScan)
-	for bucketIdx := pos.index; bucketIdx < bucketsToScanCount; bucketIdx++ {
+	for bucketIdx := pos.index; bucketIdx < bucketsToScanCount && ctx.Err() == nil; bucketIdx++ {
 		bucket := bucketsToScan[bucketIdx]
 
 		s.SetProgressComplete(
@@ -442,6 +446,10 @@ func (s *Source) scanBuckets(
 		*totalObjectCount += objectCount
 	}
 
+	// A cancelled scan keeps its checkpoint so it can resume from it.
+	if ctx.Err() != nil {
+		return
+	}
 	s.SetProgressComplete(
 		len(bucketsToScan),
 		len(bucketsToScan),
@@ -782,6 +790,11 @@ func (s *Source) pageChunker(
 				s.metricsCollector.RecordObjectError(metadata.bucket)
 				return nil
 			}
+			// HandleFile can return nil for an object the cancel cut off. Leave that object
+			// incomplete so a resumed scan reads it again.
+			if octx.Err() != nil {
+				return nil
+			}
 			objectCount := atomic.AddUint64(state.objectCount, 1)
 			octx.Logger().V(5).Info("Finished scanning object", "object_count", objectCount, "duration", time.Since(start))
 			nErr, ok = state.errorCount.Load(prefix)
@@ -955,7 +968,12 @@ func (s *Source) ChunkUnit(ctx context.Context, unit sources.SourceUnit, reporte
 		)
 		startAfterPtr = &startAfter
 	}
-	defer s.ClearEncodedResumeInfoFor(unitID)
+	defer func() {
+		// A cancelled scan keeps its checkpoint so it can resume from it.
+		if ctx.Err() == nil {
+			s.ClearEncodedResumeInfoFor(unitID)
+		}
+	}()
 
 	// Counting the bucket costs an extra listing of it, so it only runs where something reads the result.
 	var progress *unitProgress
