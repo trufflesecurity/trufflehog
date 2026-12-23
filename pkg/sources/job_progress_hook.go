@@ -244,6 +244,7 @@ type UnitMetrics struct {
 	Errors []error `json:"errors"`
 }
 
+// IsFinished reports whether the unit has ended, however it ended. Outcome says how.
 func (u UnitMetrics) IsFinished() bool {
 	return u.EndTime != nil
 }

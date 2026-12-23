@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -459,8 +460,9 @@ func TestSourceManagerCancelRunUnrelatedError(t *testing.T) {
 // endingChunker has one unit, and ends it by calling end.
 type endingChunker struct {
 	blockingUnitChunker
-	started chan struct{}
-	end     func(context.Context, ChunkReporter) error
+	firstErr error // reported before started is closed
+	started  chan struct{}
+	end      func(context.Context, ChunkReporter) error
 }
 
 func (c endingChunker) Enumerate(ctx context.Context, rep UnitReporter) error {
@@ -468,6 +470,11 @@ func (c endingChunker) Enumerate(ctx context.Context, rep UnitReporter) error {
 }
 
 func (c endingChunker) ChunkUnit(ctx context.Context, _ SourceUnit, rep ChunkReporter) error {
+	if c.firstErr != nil {
+		if err := rep.ChunkErr(ctx, c.firstErr); err != nil {
+			return err
+		}
+	}
 	close(c.started)
 	return c.end(ctx, rep)
 }
@@ -477,6 +484,7 @@ func (c endingChunker) ChunkUnit(ctx context.Context, _ SourceUnit, rep ChunkRep
 func TestUnitOutcome(t *testing.T) {
 	tests := []struct {
 		name     string
+		firstErr error
 		end      func(context.Context, ChunkReporter) error
 		cancel   bool
 		want     UnitOutcome
@@ -509,6 +517,13 @@ func TestUnitOutcome(t *testing.T) {
 			wantErrs: 1,
 		},
 		{
+			name:     "cancelled, returns the cause",
+			end:      func(ctx context.Context, _ ChunkReporter) error { <-ctx.Done(); return context.Cause(ctx) },
+			cancel:   true,
+			want:     UnitCutOff,
+			wantErrs: 1,
+		},
+		{
 			name:     "cancelled, returns nil",
 			end:      func(ctx context.Context, _ ChunkReporter) error { <-ctx.Done(); return nil },
 			cancel:   true,
@@ -536,12 +551,9 @@ func TestUnitOutcome(t *testing.T) {
 			wantErrs: 1,
 		},
 		{
-			name: "reports a ChunkErr, then cancelled",
-			end: func(ctx context.Context, rep ChunkReporter) error {
-				err := rep.ChunkErr(ctx, errors.New("one file"))
-				<-ctx.Done()
-				return err
-			},
+			name:     "reports a ChunkErr, then cancelled",
+			firstErr: errors.New("one file"),
+			end:      func(ctx context.Context, _ ChunkReporter) error { <-ctx.Done(); return nil },
 			cancel:   true,
 			want:     UnitCutOff,
 			wantErrs: 2,
@@ -567,7 +579,7 @@ func TestUnitOutcome(t *testing.T) {
 			t.Run(tt.name+"/"+startName, func(t *testing.T) {
 				hook, finished := NewUnitHook(context.Background())
 				mgr := NewManager(WithBufferedOutput(8), WithSourceUnits(), WithReportHook(hook))
-				chunker := endingChunker{started: make(chan struct{}), end: tt.end}
+				chunker := endingChunker{firstErr: tt.firstErr, started: make(chan struct{}), end: tt.end}
 				source, err := buildDummy(chunker)
 				require.NoError(t, err)
 
@@ -588,6 +600,9 @@ func TestUnitOutcome(t *testing.T) {
 					cutOffErr := got.Errors[len(got.Errors)-1]
 					assert.ErrorIs(t, cutOffErr, paused)
 					assert.NotErrorIs(t, cutOffErr, stdctx.Canceled, "the context error only repeats the cause")
+					assert.Equal(t, 1, strings.Count(cutOffErr.Error(), paused.Error()))
+					assert.NoError(t, ref.Snapshot().FatalError())
+					assert.ErrorIs(t, ref.Snapshot().InterruptError(), paused)
 					wantFinished = 0
 				}
 				assert.Equal(t, wantFinished, ref.Snapshot().FinishedUnits)

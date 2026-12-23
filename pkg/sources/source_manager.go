@@ -366,27 +366,27 @@ func jobErr(ctx context.Context, err error) error {
 
 // reportUnitEnd records how a unit ended, given what ChunkUnit returned. Once the
 // context is done the unit was cut off, whatever the source returned, and the
-// recorded error carries the cancel's cause. It returns the error for the run.
-func reportUnitEnd(ctx context.Context, report *JobProgress, unit SourceUnit, err error) (runErr error, cutOff bool) {
+// recorded error carries the cancel's cause. It also returns the error for the run.
+func reportUnitEnd(ctx context.Context, report *JobProgress, unit SourceUnit, err error) (cutOff bool, runErr error) {
 	ctxErr := ctx.Err()
 	if ctxErr == nil {
 		if err == nil {
-			return nil, false
+			return false, nil
 		}
 		report.ReportError(Fatal{ChunkError{Unit: unit, Err: err}})
-		return Fatal{err}, false
+		return false, Fatal{err}
 	}
 
 	unitErr := context.Cause(ctx)
-	// A bare context error adds nothing to the cause.
-	if err != ctxErr {
+	// The context error, or the cause itself, adds nothing to the cause.
+	if err != ctxErr && !errors.Is(unitErr, err) {
 		unitErr = errors.Join(unitErr, err)
 	}
 	report.ReportError(Interrupt{ChunkError{Unit: unit, Err: unitErr}})
 	if err == nil {
-		return nil, true
+		return true, nil
 	}
-	return Interrupt{err}, true
+	return true, Interrupt{err}
 }
 
 // run is a helper method to synchronously run the source. It does not check for
@@ -618,7 +618,7 @@ func (s *SourceManager) runWithUnits(ctx context.Context, source SourceUnitEnumC
 				catchFirstError(Fatal{err})
 			})
 			var runErr error
-			runErr, cutOff = reportUnitEnd(ctx, report, unit, source.ChunkUnit(ctx, unit, chunkReporter))
+			cutOff, runErr = reportUnitEnd(ctx, report, unit, source.ChunkUnit(ctx, unit, chunkReporter))
 			if runErr != nil {
 				catchFirstError(runErr)
 			}
@@ -669,7 +669,7 @@ func (s *SourceManager) scanWithUnit(ctx context.Context, source SourceUnitChunk
 			report.ReportError(Fatal{ChunkError{Unit: unit, Err: err}})
 			chunkErr = Fatal{err}
 		})
-		chunkErr, cutOff = reportUnitEnd(ctx, report, unit, source.ChunkUnit(ctx, unit, chunkReporter))
+		cutOff, chunkErr = reportUnitEnd(ctx, report, unit, source.ChunkUnit(ctx, unit, chunkReporter))
 	}()
 	// Consume chunks and export chunks.
 	// This anonymous function blocks until the chunkReporter.chunkCh is
@@ -741,7 +741,7 @@ func (s *mgrChunkReporter) ChunkOk(ctx context.Context, chunk Chunk) error {
 // errors describe the cancel and not the unit, so they are only logged.
 func (s *mgrChunkReporter) ChunkErr(ctx context.Context, err error) error {
 	if s.unitCtx.Err() != nil {
-		ctx.Logger().V(2).Info("dropped error from a unit that was cut off", "error", err.Error())
+		ctx.Logger().V(2).Info("dropped error from a unit that was cut off", "error", err)
 		return nil
 	}
 	s.report.ReportError(ChunkError{s.unit, err})
