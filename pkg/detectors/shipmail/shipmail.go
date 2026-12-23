@@ -18,8 +18,9 @@ type Scanner struct {
 	client *http.Client
 }
 
-// Ensure the Scanner satisfies the interface at compile time.
+// Ensure the Scanner satisfies the interfaces at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.CustomFalsePositiveChecker = (*Scanner)(nil)
 
 // GET /organization/access is read-only and accepts any Shipmail API key, whatever its scopes.
 // See https://shipmail.to/docs/api/authentication.
@@ -124,6 +125,12 @@ func verifyMatch(ctx context.Context, client *http.Client, token string) (bool, 
 	default:
 		return false, fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
 	}
+}
+
+// IsFalsePositive keeps every match. The fixed prefix and exact length, or the checksum, already
+// exclude look-alikes, and the default wordlist check would drop every `sm_test_` key for "test".
+func (s Scanner) IsFalsePositive(_ detectors.Result) (bool, string) {
+	return false, ""
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

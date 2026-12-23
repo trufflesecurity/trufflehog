@@ -72,6 +72,19 @@ func TestShipmail_Pattern(t *testing.T) {
 	}
 }
 
+func TestShipmail_IsFalsePositive(t *testing.T) {
+	check := detectors.GetFalsePositiveCheck(Scanner{})
+	for _, key := range []string{validLive, validTest, checksummedLive, checksummedTest} {
+		results, err := Scanner{}.FromData(context.Background(), false, []byte(key))
+		if err != nil || len(results) != 1 {
+			t.Fatalf("FromData(%s) = %v, %v", key, results, err)
+		}
+		if isFalsePositive, reason := check(results[0]); isFalsePositive {
+			t.Errorf("%s marked as a false positive: %s", key, reason)
+		}
+	}
+}
+
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
 func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
