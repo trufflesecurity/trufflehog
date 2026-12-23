@@ -823,6 +823,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/travelpayouts"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/travisci"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/trelloapikey"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/triggerdev"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/trufflehogenterprise"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/twelvedata"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/twilio"
@@ -1766,6 +1767,7 @@ func buildDetectorList() []detectors.Detector {
 		&travelpayouts.Scanner{},
 		&travisci.Scanner{},
 		&trelloapikey.Scanner{},
+		&triggerdev.Scanner{},
 		&trufflehogenterprise.Scanner{},
 		&twelvedata.Scanner{},
 		&twilio.Scanner{},
@@ -1954,6 +1956,8 @@ func buildDetectorList() []detectors.Detector {
 			return !feature.GitBookDetectorEnabled.Load()
 		case *loops.Scanner:
 			return !feature.LoopsDetectorEnabled.Load()
+		case *triggerdev.Scanner:
+			return !feature.TriggerDevDetectorEnabled.Load()
 		default:
 			return false
 		}
