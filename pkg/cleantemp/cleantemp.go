@@ -58,10 +58,17 @@ func tempDirCandidates(excluded string) []string {
 	seen := make(map[string]bool)
 	var candidates []string
 	add := func(dir string) {
-		if dir == "" || seen[dir] || pathWithin(dir, excluded) {
+		if dir == "" || pathWithin(dir, excluded) {
 			return
 		}
-		seen[dir] = true
+		key := dir
+		if resolved, err := resolvePath(dir); err == nil {
+			key = resolved
+		}
+		if seen[key] {
+			return
+		}
+		seen[key] = true
 		candidates = append(candidates, dir)
 	}
 	add(os.TempDir())
@@ -76,17 +83,30 @@ func tempDirCandidates(excluded string) []string {
 	return candidates
 }
 
+// resolvePath returns an absolute, symlink-resolved path when possible,
+// falling back to filepath.Abs if the path does not yet exist.
+func resolvePath(p string) (string, error) {
+	abs, err := filepath.Abs(p)
+	if err != nil {
+		return "", err
+	}
+	if resolved, err := filepath.EvalSymlinks(abs); err == nil {
+		return resolved, nil
+	}
+	return abs, nil
+}
+
 // pathWithin reports whether child is equal to or nested under parent. An
 // empty parent matches nothing.
 func pathWithin(child, parent string) bool {
 	if parent == "" {
 		return false
 	}
-	childAbs, err := filepath.Abs(child)
+	childAbs, err := resolvePath(child)
 	if err != nil {
 		return false
 	}
-	parentAbs, err := filepath.Abs(parent)
+	parentAbs, err := resolvePath(parent)
 	if err != nil {
 		return false
 	}
@@ -95,6 +115,28 @@ func pathWithin(child, parent string) bool {
 		return false
 	}
 	return rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+// IsTempDir reports whether path is a temporary trufflehog directory created
+// by MkdirTemp or MkdirTempOutside in one of the candidate temp bases.
+func IsTempDir(path string) bool {
+	if !trufflehogRE.MatchString(filepath.Base(path)) {
+		return false
+	}
+	dir, err := resolvePath(filepath.Dir(path))
+	if err != nil {
+		return false
+	}
+	for _, base := range tempDirCandidates("") {
+		baseResolved, err := resolvePath(base)
+		if err != nil {
+			continue
+		}
+		if dir == baseResolved {
+			return true
+		}
+	}
+	return false
 }
 
 // Unlike MkdirTemp, we only want to generate the filename string.
@@ -134,51 +176,53 @@ func CleanTempArtifacts(ctx logContext.Context) error {
 		return nil
 	}
 
-	tempDir := os.TempDir()
-	dir, err := os.Open(tempDir)
-	if err != nil {
-		return fmt.Errorf("error opening temp dir: %w", err)
-	}
-	defer func() { _ = dir.Close() }()
-
-	for {
-		entries, err := dir.ReadDir(1) // read only one entry
+	for _, tempDir := range tempDirCandidates("") {
+		dir, err := os.Open(tempDir)
 		if err != nil {
-			if err == io.EOF {
-				break
-			}
 			continue
 		}
-		entry := entries[0]
 
-		if trufflehogRE.MatchString(entry.Name()) {
-
-			// Mark these artifacts initially as ones that should be deleted.
-			shouldDelete := true
-			// Check if the name matches any live PIDs.
-			// Potential race condition here if a PID is started and creates tmp data after the initial check.
-			for _, pidval := range pids {
-				if strings.Contains(entry.Name(), fmt.Sprintf("-%s-", pidval)) {
-					shouldDelete = false
+		for {
+			entries, err := dir.ReadDir(1) // read only one entry
+			if err != nil {
+				if err == io.EOF {
 					break
 				}
+				continue
 			}
+			entry := entries[0]
 
-			if shouldDelete {
-				path := filepath.Join(tempDir, entry.Name())
-				isDir := entry.IsDir()
-				if isDir {
-					err = os.RemoveAll(path)
-				} else {
-					err = os.Remove(path)
-				}
-				if err != nil {
-					return fmt.Errorf("error deleting temp artifact (dir: %v) %s: %w", isDir, path, err)
+			if trufflehogRE.MatchString(entry.Name()) {
+
+				// Mark these artifacts initially as ones that should be deleted.
+				shouldDelete := true
+				// Check if the name matches any live PIDs.
+				// Potential race condition here if a PID is started and creates tmp data after the initial check.
+				for _, pidval := range pids {
+					if strings.Contains(entry.Name(), fmt.Sprintf("-%s-", pidval)) {
+						shouldDelete = false
+						break
+					}
 				}
 
-				ctx.Logger().V(4).Info("Deleted orphaned temp artifact", "artifact", path)
+				if shouldDelete {
+					path := filepath.Join(tempDir, entry.Name())
+					isDir := entry.IsDir()
+					if isDir {
+						err = os.RemoveAll(path)
+					} else {
+						err = os.Remove(path)
+					}
+					if err != nil {
+						_ = dir.Close()
+						return fmt.Errorf("error deleting temp artifact (dir: %v) %s: %w", isDir, path, err)
+					}
+
+					ctx.Logger().V(4).Info("Deleted orphaned temp artifact", "artifact", path)
+				}
 			}
 		}
+		_ = dir.Close()
 	}
 
 	return nil

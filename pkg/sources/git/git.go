@@ -349,7 +349,7 @@ func (s *Source) scanRepo(ctx context.Context, repoURI string, reporter sources.
 		// remove the directory only if it was created as a temporary path, or if it is a clone path and --no-cleanup is not set.
 		// if legacy JSON is enabled, don't remove the directory because we need it for outputting legacy JSON.
 		if !s.conn.GetPrintLegacyJson() {
-			if isTempClonePath(path) || (!s.conn.GetNoCleanup() && s.conn.GetClonePath() != "") {
+			if shouldCleanupClone(path, s.conn.GetClonePath(), s.conn.GetNoCleanup()) {
 				defer func() { _ = os.RemoveAll(path) }()
 			}
 		}
@@ -404,7 +404,7 @@ func (s *Source) scanDir(ctx context.Context, gitDir string, reporter sources.Ch
 		// remove the directory only if it was created as a temporary path, or if it is a clone path and --no-cleanup is not set.
 		// if legacy JSON is enabled, don't remove the directory because we need it for outputting legacy JSON.
 		if !s.conn.GetPrintLegacyJson() {
-			if strings.HasPrefix(gitDir, filepath.Join(os.TempDir(), "trufflehog")) || (!s.conn.GetNoCleanup() && s.conn.GetClonePath() != "") {
+			if shouldCleanupClone(gitDir, s.conn.GetClonePath(), s.conn.GetNoCleanup()) {
 				defer func() { _ = os.RemoveAll(gitDir) }()
 			}
 		}
@@ -653,11 +653,15 @@ func localRepoPath(gitURL string) string {
 	return abs
 }
 
-// isTempClonePath reports whether path is a temporary clone directory created
-// by createClonePath. Such directories keep the trufflehog- prefix regardless
-// of which temp base they were created in.
-func isTempClonePath(path string) bool {
-	return strings.HasPrefix(filepath.Base(path), "trufflehog-")
+// shouldCleanupClone reports whether a cloned repository directory should be
+// deleted after scanning. Configured --clone-path directories respect
+// --no-cleanup, while temporary directories created in a temp base are always
+// cleaned up.
+func shouldCleanupClone(path, clonePath string, noCleanup bool) bool {
+	if clonePath != "" {
+		return !noCleanup
+	}
+	return cleantemp.IsTempDir(path)
 }
 
 // executeClone prepares the Git URL, constructs, and executes the git clone command using the provided

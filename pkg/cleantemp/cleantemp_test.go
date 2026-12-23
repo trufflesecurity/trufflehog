@@ -60,3 +60,20 @@ func TestCleanTempDirsForLegacyJSON(t *testing.T) {
 	_, err = os.Stat(keepFile)
 	assert.NoError(t, err)
 }
+
+func TestMkdirTempOutsideSymlink(t *testing.T) {
+	base := t.TempDir()
+	excluded := filepath.Join(base, "excluded")
+	assert.NoError(t, os.Mkdir(excluded, 0o755))
+
+	symlinkTmp := filepath.Join(base, "tmp-link")
+	assert.NoError(t, os.Symlink(excluded, symlinkTmp))
+	t.Setenv("TMPDIR", symlinkTmp)
+
+	dir, err := MkdirTempOutside(excluded)
+	assert.NoError(t, err)
+	defer func() { _ = os.RemoveAll(dir) }()
+
+	assert.False(t, pathWithin(dir, excluded), "expected %q to be outside %q", dir, excluded)
+	assert.True(t, IsTempDir(dir), "expected %q to be recognized as a temp dir", dir)
+}
