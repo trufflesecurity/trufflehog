@@ -82,6 +82,7 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 			DetectorType: detector_typepb.DetectorType_GCPApplicationDefaultCredentials,
 			SecretParts: map[string]string{
 				"client_id":     detectedClientID,
+				"client_secret": creds.ClientSecret,
 				"refresh_token": creds.RefreshToken,
 				"credentials":   string(credBytes),
 			},

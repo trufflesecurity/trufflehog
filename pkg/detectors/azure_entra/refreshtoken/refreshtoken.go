@@ -320,6 +320,9 @@ func createResult(refreshToken, clientId, tenantId string, verified bool, extraD
 	r.SetVerificationError(err, refreshToken)
 
 	if clientId != "" && tenantId != "" {
+		r.SecretParts["client_id"] = clientId
+		r.SecretParts["tenant_id"] = tenantId
+
 		var sb strings.Builder
 		sb.WriteString(`{`)
 		sb.WriteString(`"refreshToken":"` + refreshToken + `"`)

@@ -214,6 +214,14 @@ func createResult(tenantId string, clientId string, clientSecret string, verifie
 	}
 	r.SetVerificationError(err, clientSecret)
 
+	if clientId != "" {
+		r.SecretParts["client_id"] = clientId
+	}
+
+	if tenantId != "" {
+		r.SecretParts["tenant_id"] = tenantId
+	}
+
 	// Tenant ID is required for verification, but it may not always be present.
 	// e.g., ACR or Azure SQL use client id+secret without tenant.
 	if clientId != "" && tenantId != "" {
@@ -245,10 +253,47 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 	if len(clientSecrets) == 0 {
 		return nil, nil
 	}
-	clientIds := azure_entra.FindClientIdMatches(dataStr)
-	tenantIds := azure_entra.FindTenantIdMatches(dataStr)
+	clientIdOffsets := azure_entra.FindClientIdOffsets(dataStr)
+	tenantIdOffsets := azure_entra.FindTenantIdOffsets(dataStr)
+	clientIds := make(map[string]struct{}, len(clientIdOffsets))
+	for id := range clientIdOffsets {
+		clientIds[id] = struct{}{}
+	}
+	tenantIds := make(map[string]struct{}, len(tenantIdOffsets))
+	for id := range tenantIdOffsets {
+		tenantIds[id] = struct{}{}
+	}
 
-	return DetectCandidates(clientSecrets, clientIds, tenantIds), nil
+	candidates := DetectCandidates(clientSecrets, clientIds, tenantIds)
+
+	// When the client and tenant IDs nearest a secret don't make a pair, FromData reports the secret with the lone
+	// one it found. Each such secret gets a candidate with that ID too. It can't be verified, and Raw ignores it, but
+	// it is part of what was found.
+	for _, clientSecret := range slices.Sorted(maps.Keys(clientSecrets)) {
+		clientId, tenantId := nearestPair(clientIdOffsets, tenantIdOffsets, nil, strings.Index(dataStr, clientSecret))
+		if (clientId != "" && tenantId != "") || (clientId == "" && tenantId == "") {
+			// DetectCandidates already has a candidate for this pair, or for the secret alone.
+			continue
+		}
+		var lone *detectors.Candidate
+		for i, c := range candidates {
+			if c.SecretParts["key"] == clientSecret && c.SecretParts["client_id"] == "" && c.SecretParts["tenant_id"] == "" {
+				lone = &candidates[i]
+				break
+			}
+		}
+		if lone == nil {
+			candidates = append(candidates, createCandidate("", "", clientSecret))
+			lone = &candidates[len(candidates)-1]
+		}
+		if clientId != "" {
+			lone.SecretParts["client_id"] = clientId
+		}
+		if tenantId != "" {
+			lone.SecretParts["tenant_id"] = tenantId
+		}
+	}
+	return candidates, nil
 }
 
 // Raw returns the Raw and RawV2 that identify the secret with these parts. RawV2 names the client and tenant only if

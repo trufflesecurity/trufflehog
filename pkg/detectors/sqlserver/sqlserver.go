@@ -53,7 +53,9 @@ var _ detectors.Detector = (*Scanner)(nil)
 
 var (
 	// SQLServer connection string is a semicolon delimited set of case-insensitive parameters which may go in any order.
-	pattern = regexp.MustCompile("(?:\n|`|'|\"| )?((?:[A-Za-z0-9_ ]+=[^;$'`\"$]+;?){3,})(?:'|`|\"|\r\n|\n)?")
+	// Values stop at a line break, so a parameter without a trailing semicolon
+	// doesn't run on into the next line.
+	pattern = regexp.MustCompile("(?:\n|`|'|\"| )?((?:[A-Za-z0-9_ ]+=[^;$'`\"$\r\n]+;?){3,})(?:'|`|\"|\r\n|\n)?")
 )
 
 // Keywords are used for efficiently pre-filtering chunks.

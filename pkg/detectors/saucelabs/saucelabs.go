@@ -105,6 +105,7 @@ func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detec
 
 			if len(namedBaseURLs) > 0 {
 				c.SecretParts[baseURLsKey] = strings.Join(namedBaseURLs, "\n")
+				c.SecretParts["base_url"] = namedBaseURLs[0]
 				// the first host named in the data is the best guess at the credential's region
 				c.ExtraData["Base URL"] = namedBaseURLs[0]
 			}
@@ -144,6 +145,7 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 		verification.Verified = true
 		// add base url in extradata to know which region the credential belongs to
 		verification.ExtraData = map[string]string{"Base URL": baseURL}
+		verification.SecretParts = map[string]string{"base_url": baseURL}
 	}
 	return verification, nil
 }

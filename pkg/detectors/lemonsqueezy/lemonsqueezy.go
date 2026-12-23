@@ -32,6 +32,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"lemonsqueezy"}
 }
 
+func (s Scanner) MaxSecretSize() int64 {
+	return int64(1000)
+}
+
 // Detect finds Lemonsqueezy secrets in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	var candidates []detectors.Candidate

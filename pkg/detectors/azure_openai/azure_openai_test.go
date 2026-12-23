@@ -25,7 +25,7 @@ func TestAzureOpenAI_Pattern(t *testing.T) {
 					export OPENAI_API_TYPE=AZURE
 					export OPENAI_API_BASE=https://james-test-gpt4.openai.azure.com/
 					export OPENAI_API_KEY=3397348fcdcb4a5fbeb6cceb5a6a284f`,
-			want: []string{"3397348fcdcb4a5fbeb6cceb5a6a284f"},
+			want: []string{"3397348fcdcb4a5fbeb6cceb5a6a284f:james-test-gpt4.openai.azure.com"},
 		},
 		{
 			name: "Generic non-structured",
@@ -38,7 +38,7 @@ func TestAzureOpenAI_Pattern(t *testing.T) {
 					# https://notebook-openai01.openai.azure.com/openai/deployments/text-embedding-ada-002/embeddings?api-version=2022-12-01
 					# {'X-OpenAI-Client-User-Agent': '{"bindings_version": "0.27.6", "httplib": "requests", "lang": "python", "lang_version": "3.11.2", "platform": "macOS-13.2-arm64-arm-64bit",
 					"publisher": "openai", "uname": "Darwin 22.3.0 Darwin Kernel Version 22.3.0: Thu Jan  5 20:48:54 PST 2023; root:xnu-8792.81.2~2/RELEASE_ARM64_T6000 arm64 arm"}', 'User-Agent': 'OpenAI/v1 PythonBindings/0.27.6', 'api-key': '49eb7c2d3acd41f4ac31fef59ceacbba', 'OpenAI-Debug': 'true', 'Content-Type': 'application/json'}`,
-			want: []string{"49eb7c2d3acd41f4ac31fef59ceacbba"},
+			want: []string{"49eb7c2d3acd41f4ac31fef59ceacbba:notebook-openai01.openai.azure.com"},
 		},
 		{
 			name: "Python",
@@ -47,7 +47,7 @@ func TestAzureOpenAI_Pattern(t *testing.T) {
 			openai.api_key = '1bb7dff73fe449de829363ea03bab134'
 			openai.api_base = "https://hrcop-openai.openai.azure.com/"
 			`,
-			want: []string{"1bb7dff73fe449de829363ea03bab134"},
+			want: []string{"1bb7dff73fe449de829363ea03bab134:hrcop-openai.openai.azure.com"},
 		},
 		{
 			name: "Python environment variables",
@@ -55,7 +55,7 @@ func TestAzureOpenAI_Pattern(t *testing.T) {
 					os.environ["OPENAI_API_VERSION"] = "2023-03-15-preview"
 					os.environ["OPENAI_API_BASE"] = "https://superhackathonai101-openai.openai.azure.com/"
 					os.environ["OPENAI_API_KEY"] = '1bb7dde73fe449de229361ea03bab234'`,
-			want: []string{"1bb7dde73fe449de229361ea03bab234"},
+			want: []string{"1bb7dde73fe449de229361ea03bab234:superhackathonai101-openai.openai.azure.com"},
 		},
 		{
 			name: "TypeScript",
@@ -66,7 +66,7 @@ func TestAzureOpenAI_Pattern(t *testing.T) {
 						"https://kumar-azure.openai.azure.com/openai/deployments/ChatAutoUpdate",
 					defaultQuery: { "api-version": "2023-06-01-preview" },
 					});`,
-			want: []string{"3375e3ad9a874cd6bd954b6f163be84f"},
+			want: []string{"3375e3ad9a874cd6bd954b6f163be84f:kumar-azure.openai.azure.com"},
 		},
 		{
 			name: "OpenAi key name",
@@ -77,7 +77,7 @@ func TestAzureOpenAI_Pattern(t *testing.T) {
 						"AZURE_OPENAI_KEY": "57d2de35873840b5ad59d742e90e974e"
 					}
 					}`,
-			want: []string{"57d2de35873840b5ad59d742e90e974e"},
+			want: []string{"57d2de35873840b5ad59d742e90e974e:bcdemo-openai.openai.azure.com"},
 		},
 	}
 

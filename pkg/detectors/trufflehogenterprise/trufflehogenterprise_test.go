@@ -6,38 +6,64 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick"
 )
 
 var (
-    validKey        = "thog-key-946c7e0fbee2baff"
-    invalidKey      = "thog-key-946?7e0fbee2baff"
-    validSecret     = "thog-secret-8fbfc135085421e62d8f1982af17bbf6"
-    invalidSecret   = "thog-secret-8fbfc13?085421e62d8f1982af17bbf6"
-    validHostname   = "uryfanaextzftqnwkordjwtrascqbihyctwttsntssxgbmgtnghmaiossoiablwqntsnudfdz-grthynfwdntsfdyuvk-tqfecqndhkmebecezcyzptxnsgprzkdcwzwnzdxpm.v6.zfjkrzjmutvvwwqftipvtkdwg.trufflehog.org"
-    invalidHostname = "?ryfanaextzftqnwkordjwtrascqbihyctwttsntssxgbmgtnghmaiossoiablwqntsnudfdz-grthynfwdntsfdyuvk-tqfecqndhkmebecezcyzptxnsgprzkdcwzwnzdxpm.v6.zfjkrzjmutvvwwqftipvtkdwg.trufflehog.org"
-    keyword         = "trufflehogenterprise"
+	validKey        = "thog-key-946c7e0fbee2baff"
+	invalidKey      = "thog-key-946?7e0fbee2baff"
+	validSecret     = "thog-secret-8fbfc135085421e62d8f1982af17bbf6"
+	invalidSecret   = "thog-secret-8fbfc13?085421e62d8f1982af17bbf6"
+	validHostname   = "uryfanaextzftqnwkordjwtrascqbihyctwttsntssxgbmgtnghmaiossoiablwqntsnudfdz-grthynfwdntsfdyuvk-tqfecqndhkmebecezcyzptxnsgprzkdcwzwnzdxpm.v6.zfjkrzjmutvvwwqftipvtkdwg.trufflehog.org"
+	invalidHostname = "?ryfanaextzftqnwkordjwtrascqbihyctwttsntssxgbmgtnghmaiossoiablwqntsnudfdz-grthynfwdntsfdyuvk-tqfecqndhkmebecezcyzptxnsgprzkdcwzwnzdxpm.v6.zfjkrzjmutvvwwqftipvtkdwg.trufflehog.org"
+	keyword         = "trufflehogenterprise"
 )
 
 func TestTrufflehogenterprise_Pattern(t *testing.T) {
+	const secondHostname = "alpha-beta-gamma.a1.example.trufflehog.org"
+
 	d := Scanner{}
 	ahoCorasickCore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})
 	tests := []struct {
 		name  string
 		input string
-		want  []string
+		want  []detectors.Result
 	}{
 		{
 			name:  "valid pattern - with keyword trufflehogenterprise",
 			input: fmt.Sprintf("%s token - '%s'\n%s token - '%s'\n%s token - '%s'\n", keyword, validKey, keyword, validSecret, keyword, validHostname),
-			want:  []string{validKey},
+			want: []detectors.Result{{
+				DetectorType: d.Type(),
+				Raw:          []byte(validKey),
+				SecretParts: map[string]string{
+					"key":    validKey,
+					"secret": validSecret,
+					"host":   validHostname,
+				},
+			}},
+		},
+		{
+			name:  "two hostnames",
+			input: fmt.Sprintf("%s\n%s\n%s\n%s", validKey, validSecret, validHostname, secondHostname),
+			want: []detectors.Result{
+				{
+					DetectorType: d.Type(),
+					Raw:          []byte(validKey),
+					SecretParts:  map[string]string{"key": validKey, "secret": validSecret, "host": validHostname},
+				},
+				{
+					DetectorType: d.Type(),
+					Raw:          []byte(validKey),
+					SecretParts:  map[string]string{"key": validKey, "secret": validSecret, "host": secondHostname},
+				},
+			},
 		},
 		{
 			name:  "invalid pattern",
 			input: fmt.Sprintf("%s token - '%s'\n%s token - '%s'\n%s token - '%s'\n", keyword, invalidKey, keyword, invalidSecret, keyword, invalidHostname),
-			want:  []string{},
 		},
 	}
 
@@ -55,29 +81,7 @@ func TestTrufflehogenterprise_Pattern(t *testing.T) {
 				return
 			}
 
-			if len(results) != len(test.want) {
-				if len(results) == 0 {
-					t.Errorf("did not receive result")
-				} else {
-					t.Errorf("expected %d results, only received %d", len(test.want), len(results))
-				}
-				return
-			}
-
-			actual := make(map[string]struct{}, len(results))
-			for _, r := range results {
-				if len(r.RawV2) > 0 {
-					actual[string(r.RawV2)] = struct{}{}
-				} else {
-					actual[string(r.Raw)] = struct{}{}
-				}
-			}
-			expected := make(map[string]struct{}, len(test.want))
-			for _, v := range test.want {
-				expected[v] = struct{}{}
-			}
-
-			if diff := cmp.Diff(expected, actual); diff != "" {
+			if diff := cmp.Diff(test.want, results, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("%s diff: (-want +got)\n%s", test.name, diff)
 			}
 		})

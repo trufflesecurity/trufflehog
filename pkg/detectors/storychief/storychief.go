@@ -31,6 +31,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"storychief"}
 }
 
+func (s Scanner) MaxSecretSize() int64 {
+	return int64(1100)
+}
+
 // Detect finds Storychief secrets in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	var candidates []detectors.Candidate

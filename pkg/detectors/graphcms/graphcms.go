@@ -34,6 +34,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"graphcms"}
 }
 
+func (s Scanner) MaxSecretSize() int64 {
+	return int64(1200)
+}
+
 // Detect finds GraphCMS secrets in the input.
 func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	dataStr := string(input.Data)

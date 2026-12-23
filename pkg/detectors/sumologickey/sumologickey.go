@@ -152,6 +152,10 @@ func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (det
 						"access_id": id,
 						"endpoint":  baseURL,
 					},
+					SecretParts: map[string]string{
+						"id":  id,
+						"url": baseURL,
+					},
 				}, nil
 			}
 		}
