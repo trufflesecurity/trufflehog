@@ -66,6 +66,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 					SecretParts: map[string]string{
 						"client_id":     clientIdRes,
 						"client_secret": clientSecretRes,
+						"domain":        domainRes,
 					},
 					RawV2: []byte(clientIdRes + clientSecretRes),
 				}

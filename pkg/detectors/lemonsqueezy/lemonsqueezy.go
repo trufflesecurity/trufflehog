@@ -32,6 +32,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"lemonsqueezy"}
 }
 
+func (s Scanner) MaxSecretSize() int64 {
+	return int64(1000)
+}
+
 // FromData will find and optionally verify Lemonsqueezy secrets in a given set of bytes.
 func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
 	dataStr := string(data)
