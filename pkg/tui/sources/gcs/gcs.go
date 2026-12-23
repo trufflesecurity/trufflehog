@@ -1,8 +1,6 @@
 package gcs
 
 import (
-	"strings"
-
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui/components/textinputs"
 )
@@ -22,7 +20,7 @@ func GetFields() gcsCmdModel {
 	return gcsCmdModel{textinputs.New([]textinputs.InputConfig{projectId})}
 }
 
-func (m gcsCmdModel) Cmd() string {
+func (m gcsCmdModel) Cmd() []string {
 	var command []string
 	command = append(command, "trufflehog", "gcs")
 
@@ -31,7 +29,7 @@ func (m gcsCmdModel) Cmd() string {
 	command = append(command, "--project-id="+inputs["project-id"].Value)
 
 	command = append(command, "--cloud-environment")
-	return strings.Join(command, " ")
+	return command
 }
 
 func (m gcsCmdModel) Summary() string {

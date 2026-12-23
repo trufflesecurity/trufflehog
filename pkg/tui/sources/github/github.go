@@ -1,8 +1,6 @@
 package github
 
 import (
-	"strings"
-
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui/components/textinputs"
 )
@@ -19,7 +17,7 @@ func GetFields() githubCmdModel {
 	org := textinputs.InputConfig{
 		Label:       "Organization",
 		Key:         "org",
-		Required:    true,
+		Required:    false,
 		Help:        "GitHub organization to scan.",
 		Placeholder: "trufflesecurity",
 	}
@@ -27,33 +25,18 @@ func GetFields() githubCmdModel {
 	repo := textinputs.InputConfig{
 		Label:       "Repository",
 		Key:         "repo",
-		Required:    true,
+		Required:    false,
 		Help:        "GitHub repo to scan.",
 		Placeholder: "https://github.com/trufflesecurity/test_keys",
 	}
 
-	return githubCmdModel{textinputs.New([]textinputs.InputConfig{org, repo})}
+	return githubCmdModel{textinputs.New([]textinputs.InputConfig{org, repo}).SetRequireOneOf("org", "repo")}
 }
 
-// Handle default values since GitHub flags are OR operations
-func (m githubCmdModel) GetSpecialInputs() map[string]textinputs.Input {
-	inputs := m.GetInputs()
-	if inputs["org"].IsDefault != inputs["repo"].IsDefault {
-		if inputs["org"].IsDefault {
-			delete(inputs, "org")
-		}
-		if inputs["repo"].IsDefault {
-			delete(inputs, "repo")
-		}
-	}
-
-	return inputs
-}
-
-func (m githubCmdModel) Cmd() string {
+func (m githubCmdModel) Cmd() []string {
 	var command []string
 	command = append(command, "trufflehog", "github")
-	inputs := m.GetSpecialInputs()
+	inputs := m.GetInputs()
 
 	if inputs["org"].Value != "" {
 		command = append(command, "--org="+inputs["org"].Value)
@@ -63,11 +46,11 @@ func (m githubCmdModel) Cmd() string {
 		command = append(command, "--repo="+inputs["repo"].Value)
 	}
 
-	return strings.Join(command, " ")
+	return command
 }
 
 func (m githubCmdModel) Summary() string {
-	inputs := m.GetSpecialInputs()
+	inputs := m.GetInputs()
 	labels := m.GetLabels()
 
 	keys := []string{"org", "repo"}

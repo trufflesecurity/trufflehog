@@ -124,6 +124,8 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		if verified {
 			r.ExtraData["access_id"] = verifiedId
 			r.ExtraData["endpoint"] = verifiedEndpoint
+			r.SecretParts["id"] = verifiedId
+			r.SecretParts["url"] = verifiedEndpoint
 		}
 		results = append(results, *r)
 	}

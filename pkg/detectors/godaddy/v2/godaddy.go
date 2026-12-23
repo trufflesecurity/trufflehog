@@ -78,7 +78,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			result := detectors.Result{
 				DetectorType: detector_typepb.DetectorType_GoDaddy,
 				Raw:          []byte(key),
-				SecretParts:  map[string]string{"key": key},
+				SecretParts:  map[string]string{"key": key, "secret": secret},
 				ExtraData:    make(map[string]string),
 			}
 
