@@ -193,7 +193,8 @@ func (ui *TUI) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			})
 		}
 	case source_configure.SetArgsMsg:
-		ui.args = strings.Split(string(msg), " ")[1:]
+		// Drop the leading "trufflehog"; the rest are the CLI arguments.
+		ui.args = msg[1:]
 		return ui, tea.Quit
 	case analyze_form.Submission:
 		ui.analyzerType = msg.AnalyzerType
