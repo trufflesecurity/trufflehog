@@ -20,11 +20,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/trufflesecurity/trufflehog/v3/pkg/cache/simple"
+	logContext "github.com/trufflesecurity/trufflehog/v3/pkg/context"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/verifierauth/verifierauthtest"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/custom_detectorspb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/protoyaml"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/verificationcache"
 )
 
 func TestCustomRegexTemplateParsing(t *testing.T) {
@@ -1331,7 +1334,121 @@ func TestVerification_VerifierAuthTokenFailureIsAVerificationError(t *testing.T)
 
 	assert.False(t, result.Verified)
 	assert.ErrorContains(t, result.VerificationError(), "verifier auth: could not obtain access token")
+	assert.True(t, result.VerificationSkipped)
 	assert.Zero(t, hits.Load(), "nothing is sent without a token")
+}
+
+// A secret checked while no token was available must be verified again once
+// tokens are back, not answered from the verification cache.
+func TestVerification_TokenFailureIsNotCached(t *testing.T) {
+	t.Parallel()
+
+	var idpUp atomic.Bool
+	idp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !idpUp.Load() {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"access_token":"token","token_type":"Bearer","expires_in":300}`)
+	}))
+	defer idp.Close()
+
+	var hits atomic.Int32
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer ts.Close()
+
+	cache := verificationcache.New(simple.NewCache[detectors.Result](), &verificationcache.InMemoryMetrics{})
+	verify := func() detectors.Result {
+		// A new detector each time, so the token backoff does not slow the
+		// test down. The cache is shared.
+		detector := newVerifyDetector(t, &custom_detectorspb.VerifierConfig{
+			Endpoint: ts.URL,
+			Unsafe:   true,
+			Auth:     ropcAuth(idp.URL, ""),
+		})
+		results, err := cache.FromData(logContext.Background(), detector, true, false, []byte("secret_ABCDEFGHIJ"))
+		require.NoError(t, err)
+		require.Len(t, results, 1)
+		return results[0]
+	}
+
+	result := verify()
+	assert.False(t, result.Verified)
+	assert.Error(t, result.VerificationError())
+
+	idpUp.Store(true)
+	result = verify()
+	assert.True(t, result.Verified)
+	assert.NoError(t, result.VerificationError())
+	assert.False(t, result.VerificationFromCache)
+
+	// The real verdict is cached as before.
+	result = verify()
+	assert.True(t, result.Verified)
+	assert.True(t, result.VerificationFromCache)
+	assert.Equal(t, int32(1), hits.Load())
+}
+
+// Only a result that never reached any verifier counts as skipped.
+func TestVerification_TokenFailureWithOtherVerifiers(t *testing.T) {
+	t.Parallel()
+	idp := verifierauthtest.NewIdP(t)
+	idp.RejectCredentials()
+
+	status := func(code int) string {
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(code)
+		}))
+		t.Cleanup(ts.Close)
+		return ts.URL
+	}
+	noToken := func() *custom_detectorspb.VerifierConfig {
+		return &custom_detectorspb.VerifierConfig{Endpoint: status(http.StatusOK), Unsafe: true, Auth: ropcAuth(idp.URL, "")}
+	}
+
+	tests := []struct {
+		name        string
+		verify      []*custom_detectorspb.VerifierConfig
+		wantErr     bool
+		wantSkipped bool
+	}{
+		{
+			name:        "no token for either verifier",
+			verify:      []*custom_detectorspb.VerifierConfig{noToken(), noToken()},
+			wantErr:     true,
+			wantSkipped: true,
+		},
+		{
+			name:   "no token, then an answer",
+			verify: []*custom_detectorspb.VerifierConfig{noToken(), {Endpoint: status(http.StatusNotFound), Unsafe: true}},
+		},
+		{
+			name: "unclear answer, then no token",
+			verify: []*custom_detectorspb.VerifierConfig{
+				{Endpoint: status(http.StatusInternalServerError), Unsafe: true, SuccessRanges: []string{"200"}, RotatedRanges: []string{"404"}},
+				noToken(),
+			},
+			wantErr: true,
+		},
+		{
+			name:    "no token, then unreachable",
+			verify:  []*custom_detectorspb.VerifierConfig{noToken(), {Endpoint: closedServerURL(t), Unsafe: true}},
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			result := verifyOne(t, newVerifyDetector(t, tt.verify...))
+			assert.False(t, result.Verified)
+			assert.Equal(t, tt.wantErr, result.VerificationError() != nil)
+			assert.Equal(t, tt.wantSkipped, result.VerificationSkipped)
+		})
+	}
 }
 
 func TestVerification_RequestErrorRule(t *testing.T) {
