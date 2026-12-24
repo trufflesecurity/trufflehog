@@ -46,6 +46,11 @@ func TestGitLab_Pattern(t *testing.T) {
 			input: "GITLAB_TOKEN=ABc123456789dEFghIJK",
 			want:  []string{"ABc123456789dEFghIJKhttps://gitlab.com"},
 		},
+		{
+			name:  "prefixed tokens belong to the v2/v3/v4 detectors, not v1",
+			input: `gitlab deploy_token = "gldt-Ab3dEf6hIj9kLm2nOp5q" gitlab runner_token = "glrt-Ab3dEf6hIj9kLm2nOp5q" gitlab reg_token = "glrtr-Ab3dEf6hIj9kLm2nOp5q" gitlab job_token = "glcbt-Qw2eRt5yUi8oP1aSd4fG"`,
+			want:  nil,
+		},
 	}
 
 	for _, test := range tests {
