@@ -15,6 +15,7 @@ import (
 
 	"github.com/kylelemons/godebug/pretty"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/feature"
 	"go.uber.org/zap/zaptest/observer"
 	"google.golang.org/protobuf/types/known/anypb"
@@ -1603,6 +1604,67 @@ func TestGitChunk_LongLine(t *testing.T) {
 	// ensure the goroutine has finished writing to count before we read it
 	// one chunk for the commit/file metadata, and at least one chunk for the file content
 	assert.Equal(t, 2, count, "expected two chunks from a file with a 100 KB line")
+}
+
+// TestGitChunk_LineNumberAfterLongLine verifies that lines longer than the
+// chunk size do not shift the line numbers reported for the content around them.
+func TestGitChunk_LineNumberAfterLongLine(t *testing.T) {
+	t.Parallel()
+
+	const marker = "MARKER"
+	// Longer than TotalChunkSize, so that the diff is split by gitChunk.
+	long := strings.Repeat("x", sources.TotalChunkSize+1) + "\n"
+	short := "short line\n"
+
+	tests := []struct {
+		name    string
+		content string
+		want    int64
+	}{
+		{name: "no long line", content: short + short + marker + "\n", want: 3},
+		{name: "long first line", content: long + marker + "\n", want: 2},
+		{name: "several long lines at start", content: long + long + long + marker + "\n", want: 4},
+		{name: "long line in the middle", content: short + long + short + marker + "\n", want: 4},
+		{name: "several long lines apart", content: short + long + short + long + marker + "\n", want: 5},
+		{name: "marker between long lines", content: long + marker + "\n" + long, want: 2},
+		{name: "long line at the end", content: short + marker + "\n" + long, want: 2},
+		{name: "marker on the long last line", content: short + long + marker + long, want: 3},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			ctx := context.Background()
+
+			repoPath := setupTestRepo(t, "line-number-repo")
+			addTestFileAndCommit(t, repoPath, "a.txt", tt.content)
+
+			conn, err := anypb.New(&sourcespb.Git{
+				Credential: &sourcespb.Git_Unauthenticated{
+					Unauthenticated: &credentialspb.Unauthenticated{},
+				},
+				Repositories: []string{"file://" + repoPath},
+			})
+			require.NoError(t, err)
+
+			s := Source{}
+			require.NoError(t, s.Init(ctx, "test line number", 0, 0, false, conn, 1))
+
+			chunksCh := make(chan *sources.Chunk, 64)
+			require.NoError(t, s.Chunks(ctx, chunksCh))
+			close(chunksCh)
+
+			var got []int64
+			for chunk := range chunksCh {
+				before, _, found := strings.Cut(string(chunk.Data), marker)
+				if found {
+					line := chunk.SourceMetadata.GetGit().GetLine()
+					got = append(got, line+int64(strings.Count(before, "\n")))
+				}
+			}
+			assert.Equal(t, []int64{tt.want}, got)
+		})
+	}
 }
 
 func TestGitLowMemoryScan(t *testing.T) {
