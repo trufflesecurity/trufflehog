@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -91,6 +92,65 @@ func TestNewFileReaderAPKDetectionDisabled(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, string(zipMime), rdr.mime.String())
 	require.NoError(t, rdr.Close())
+}
+
+func TestAPKHandlerFallsBackToArchiveWhenResourcesMissing(t *testing.T) {
+	feature.EnableAPKHandler.Store(true)
+	t.Cleanup(func() { feature.EnableAPKHandler.Store(false) })
+
+	var nested bytes.Buffer
+	nestedZip := zip.NewWriter(&nested)
+	w, err := nestedZip.Create("credentials.ini")
+	require.NoError(t, err)
+	_, err = w.Write([]byte("secret = AKIAIOSFODNN7EXAMPLE\n"))
+	require.NoError(t, err)
+	require.NoError(t, nestedZip.Close())
+
+	data := makeAPKZip(t, map[string][]byte{
+		"assets/payload.txt": []byte("marker-secret-value"),
+		"nested.zip":         nested.Bytes(),
+	})
+
+	rdr, err := newFileReader(context.Background(), bytes.NewReader(data))
+	require.NoError(t, err)
+	require.Equal(t, string(apkMime), rdr.mime.String())
+
+	var sawPayload, sawNested bool
+	for result := range newAPKHandler().HandleFile(context.Background(), rdr) {
+		require.NoError(t, result.Err)
+		sawPayload = sawPayload || bytes.Contains(result.Data, []byte("marker-secret-value"))
+		sawNested = sawNested || bytes.Contains(result.Data, []byte("AKIAIOSFODNN7EXAMPLE"))
+	}
+	require.True(t, sawPayload, "entry outside resources.arsc should be scanned after fallback")
+	require.True(t, sawNested, "nested archive should be scanned after fallback")
+}
+
+func TestAPKHandlerFallbackStopsWhenContextCancelled(t *testing.T) {
+	feature.EnableAPKHandler.Store(true)
+	t.Cleanup(func() { feature.EnableAPKHandler.Store(false) })
+
+	data := makeAPKZip(t, map[string][]byte{
+		"assets/payload.txt": bytes.Repeat([]byte("marker-secret-value\n"), 4096),
+	})
+
+	rdr, err := newFileReader(context.Background(), bytes.NewReader(data))
+	require.NoError(t, err)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	done := make(chan struct{})
+	go func() {
+		for range newAPKHandler().HandleFile(ctx, rdr) {
+		}
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("APK handler did not stop forwarding after context cancellation")
+	}
 }
 
 // TestNewFileReaderAPKCheckErrorFallsThrough ensures that when the APK feature
