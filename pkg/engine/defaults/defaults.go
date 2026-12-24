@@ -713,6 +713,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/sheety"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/sherpadesk"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/shipday"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/shipmail"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/shippo"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/shodankey"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/shopify"
@@ -1596,6 +1597,7 @@ func buildDetectorList() []detectors.Detector {
 		&replyio.Scanner{},
 		&requestfinance.Scanner{},
 		&resend.Scanner{},
+		&shipmail.Scanner{},
 		// &restpack.Scanner{},
 		&restpackhtmltopdfapi.Scanner{},
 		&restpackscreenshotapi.Scanner{},
