@@ -1,0 +1,15 @@
+{
+  "Partnerstack": [
+    {
+      "input": "partnerstack = mDrW4HFb6fVh2ii74V41bh6EH52sWirlQuKr3svxfgGueyj32HW7OhIhNLZSgicW",
+      "results": [
+        {
+          "raw": "mDrW4HFb6fVh2ii74V41bh6EH52sWirlQuKr3svxfgGueyj32HW7OhIhNLZSgicW",
+          "secret_parts": {
+            "key": "mDrW4HFb6fVh2ii74V41bh6EH52sWirlQuKr3svxfgGueyj32HW7OhIhNLZSgicW"
+          }
+        }
+      ]
+    }
+  ]
+}

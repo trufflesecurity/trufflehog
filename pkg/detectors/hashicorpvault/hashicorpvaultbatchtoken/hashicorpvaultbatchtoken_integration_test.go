@@ -81,7 +81,7 @@ func TestBatchToken_FromData(t *testing.T) {
 			scanner.UseFoundEndpoints(true)
 			scanner.UseCloudEndpoint(true)
 
-			results, err := scanner.FromData(ctx, tt.verify, []byte(tt.input))
+			results, err := detectors.DetectAndVerify(ctx, scanner, tt.verify, []byte(tt.input))
 			require.NoError(t, err)
 
 			if len(results) != len(tt.wantTokens) {
@@ -113,7 +113,7 @@ func BenchmarkFromData(b *testing.B) {
 		b.Run(name, func(b *testing.B) {
 			b.ResetTimer()
 			for n := 0; n < b.N; n++ {
-				_, err := s.FromData(ctx, false, data)
+				_, err := detectors.DetectAndVerify(ctx, s, false, data)
 				if err != nil {
 					b.Fatal(err)
 				}

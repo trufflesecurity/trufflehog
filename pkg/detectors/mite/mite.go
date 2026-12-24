@@ -18,6 +18,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	client = detectors.DetectorHttpClientWithNoLocalAddresses
@@ -80,4 +81,50 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Mite is a time tracking tool. Mite API keys can be used to access and modify time tracking data."
+}
+
+// Detect pairs every Mite API key in the input with every account host.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
+	urlMatches := urlPat.FindAllStringSubmatch(dataStr, -1)
+
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(urlMatches))
+	for _, match := range matches {
+		resMatch := strings.TrimSpace(match[1])
+		for _, urlMatch := range urlMatches {
+			resURL := strings.TrimSpace(urlMatch[1])
+
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_Mite,
+				SecretParts:  map[string]string{"key": resMatch, "url": resURL},
+			})
+		}
+	}
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Mite API key against its account host.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var result detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://%s/account.json", candidate.SecretParts["url"]), nil)
+	if err != nil {
+		return result, nil
+	}
+	req.Header.Add("Content-Type", "application/json")
+	req.Header.Add("X-MiteApiKey", candidate.SecretParts["key"])
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			result.Verified = true
+		}
+	}
+	return result, nil
 }

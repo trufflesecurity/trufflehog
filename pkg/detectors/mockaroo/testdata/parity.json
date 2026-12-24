@@ -1,0 +1,59 @@
+{
+  "Mockaroo": [
+    {
+      "input": "mockaroo = mlm9iqkm",
+      "results": [
+        {
+          "raw": "mlm9iqkm",
+          "secret_parts": {
+            "key": "mlm9iqkm"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mockaroo = mockaroo",
+      "results": [
+        {
+          "raw": "mockaroo",
+          "secret_parts": {
+            "key": "mockaroo"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mockaroo = found, verified",
+      "results": [
+        {
+          "raw": "verified",
+          "secret_parts": {
+            "key": "verified"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mockaroo = keywords '%v' not matched by: %s",
+      "results": [
+        {
+          "raw": "keywords",
+          "secret_parts": {
+            "key": "keywords"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mockaroo = expected %d results, only received %d",
+      "results": [
+        {
+          "raw": "expected",
+          "secret_parts": {
+            "key": "expected"
+          }
+        }
+      ]
+    }
+  ]
+}

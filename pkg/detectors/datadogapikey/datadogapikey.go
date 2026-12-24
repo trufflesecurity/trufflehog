@@ -5,7 +5,9 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
@@ -45,44 +47,63 @@ func (s Scanner) getClient() *http.Client {
 	return s.VerificationClient(cmp.Or(s.client, client))
 }
 
-// FromData will find and optionally verify DatadogToken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Datadog API keys in the input, with any Datadog endpoints found alongside them.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	apiMatches := apiKeyPat.FindAllStringSubmatch(dataStr, -1)
 	var uniqueFoundUrls = make(map[string]struct{})
 	for _, matches := range datadogURLPat.FindAllStringSubmatch(dataStr, -1) {
 		uniqueFoundUrls[matches[1]] = struct{}{}
 	}
+	// Sorted, so the same input always gives the same parts.
 	endpoints := make([]string, 0, len(uniqueFoundUrls))
-	for endpoint := range uniqueFoundUrls {
+	for _, endpoint := range slices.Sorted(maps.Keys(uniqueFoundUrls)) {
 		endpoints = append(endpoints, "https://"+endpoint)
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(apiMatches))
 	for _, apiMatch := range apiMatches {
 		resApiMatch := strings.TrimSpace(apiMatch[1])
-		s1 := detectors.Result{
+		c := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_DatadogApikey,
-			Raw:          []byte(resApiMatch),
 			SecretParts:  map[string]string{"api_key": resApiMatch},
 		}
-
-		if verify {
-			for _, baseURL := range s.Endpoints(endpoints...) {
-				client := s.getClient()
-				isVerified, verificationErr := verifyMatch(ctx, client, resApiMatch, baseURL)
-				if isVerified {
-					s1.Verified = isVerified
-					s1.SecretParts["endpoint"] = baseURL
-					// break the loop once we've successfully validated the token against a baseURL
-					break
-				}
-				s1.SetVerificationError(verificationErr, resApiMatch)
-			}
+		if len(endpoints) > 0 {
+			c.SecretParts["endpoints"] = strings.Join(endpoints, "\n")
 		}
-		results = append(results, s1)
+		candidates = append(candidates, c)
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["api_key"]), nil
+}
+
+// Verify checks a Datadog API key against each endpoint until one accepts it.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var endpoints []string
+	if e := candidate.SecretParts["endpoints"]; e != "" {
+		endpoints = strings.Split(e, "\n")
+	}
+
+	var result detectors.VerificationResult
+	for _, baseURL := range s.Endpoints(endpoints...) {
+		client := s.getClient()
+		isVerified, verificationErr := verifyMatch(ctx, client, candidate.SecretParts["api_key"], baseURL)
+		if isVerified {
+			result.Verified = isVerified
+			result.SecretParts = map[string]string{"endpoint": baseURL}
+			// break the loop once we've successfully validated the token against a baseURL
+			break
+		}
+		if verificationErr != nil {
+			result.VerificationError = verificationErr
+		}
+	}
+	return result, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, apiKey, baseUrl string) (bool, error) {

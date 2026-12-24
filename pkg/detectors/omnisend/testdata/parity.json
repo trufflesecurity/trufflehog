@@ -1,0 +1,15 @@
+{
+  "Omnisend": [
+    {
+      "input": "omnisend = XoKBwjiMvYw7bhB0kX8c4O02YYsy5rrwDFszYLlJsTT08jZqFH4byZsqdHrlHrid-m5zeIaQlGZ",
+      "results": [
+        {
+          "raw": "XoKBwjiMvYw7bhB0kX8c4O02YYsy5rrwDFszYLlJsTT08jZqFH4byZsqdHrlHrid-m5zeIaQlGZ",
+          "secret_parts": {
+            "key": "XoKBwjiMvYw7bhB0kX8c4O02YYsy5rrwDFszYLlJsTT08jZqFH4byZsqdHrlHrid-m5zeIaQlGZ"
+          }
+        }
+      ]
+    }
+  ]
+}

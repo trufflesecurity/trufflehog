@@ -1,0 +1,78 @@
+{
+  "Fireworks": [
+    {
+      "input": "fw_4AbCdEfGhIjKlMnOpQrStUv",
+      "results": [
+        {
+          "raw": "fw_4AbCdEfGhIjKlMnOpQrStUv",
+          "extra_data": {
+            "rotation_guide": "https://docs.fireworks.ai/api-reference/introduction"
+          },
+          "secret_parts": {
+            "key": "fw_4AbCdEfGhIjKlMnOpQrStUv"
+          }
+        }
+      ]
+    },
+    {
+      "input": "fw_testkey1234567890123456",
+      "results": [
+        {
+          "raw": "fw_testkey1234567890123456",
+          "extra_data": {
+            "rotation_guide": "https://docs.fireworks.ai/api-reference/introduction"
+          },
+          "secret_parts": {
+            "key": "fw_testkey1234567890123456"
+          }
+        }
+      ]
+    },
+    {
+      "input": "fw_3Z9x8Y7w6V5u4T3s2R1q0P9o8N",
+      "results": [
+        {
+          "raw": "fw_3Z9x8Y7w6V5u4T3s2R1q0P9o8N",
+          "extra_data": {
+            "rotation_guide": "https://docs.fireworks.ai/api-reference/introduction"
+          },
+          "secret_parts": {
+            "key": "fw_3Z9x8Y7w6V5u4T3s2R1q0P9o8N"
+          }
+        }
+      ]
+    },
+    {
+      "input": "net/http\ngithub.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/common\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\ntypical pattern\nfireworks_api_key = 'fw_3Z9x8Y7w6V5u4T3s2R1q0P9o8N'\nfw_3Z9x8Y7w6V5u4T3s2R1q0P9o8N\npattern inside json\n{\"FIREWORKS_API_KEY\": \"fw_4AbCdEfGhIjKlMnOpQrStUv\" }\nfw_4AbCdEfGhIjKlMnOpQrStUv\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s\nfw_testkey1234567890123456\ntransport failure\n200 OK - verified\n401 Unauthorized - unverified\n403 Forbidden - verification error\nunexpected HTTP response status 403\n429 Too Many Requests - verification error\nunexpected HTTP response status 429\n500 Internal Server Error - verification error\nunexpected HTTP response status 500\ntransport failure - verification error\nmethod = %s, want GET\nhttps://api.fireworks.ai/inference/v1/models\nurl = %s\nAuthorization\nAuthorization = %q\nFIREWORKS_API_KEY=\nFromData error = %v\ngot %d results, want 1\nVerified = %v, want %v\nunexpected verification error: %v\nverification error = %v, want it to contain %q\nrotation_guide\nhttps://docs.fireworks.ai/api-reference/introduction\nrotation_guide = %q\nSecretParts[key] = %q, want %q",
+      "results": [
+        {
+          "raw": "fw_3Z9x8Y7w6V5u4T3s2R1q0P9o8N",
+          "extra_data": {
+            "rotation_guide": "https://docs.fireworks.ai/api-reference/introduction"
+          },
+          "secret_parts": {
+            "key": "fw_3Z9x8Y7w6V5u4T3s2R1q0P9o8N"
+          }
+        },
+        {
+          "raw": "fw_4AbCdEfGhIjKlMnOpQrStUv",
+          "extra_data": {
+            "rotation_guide": "https://docs.fireworks.ai/api-reference/introduction"
+          },
+          "secret_parts": {
+            "key": "fw_4AbCdEfGhIjKlMnOpQrStUv"
+          }
+        },
+        {
+          "raw": "fw_testkey1234567890123456",
+          "extra_data": {
+            "rotation_guide": "https://docs.fireworks.ai/api-reference/introduction"
+          },
+          "secret_parts": {
+            "key": "fw_testkey1234567890123456"
+          }
+        }
+      ]
+    }
+  ]
+}

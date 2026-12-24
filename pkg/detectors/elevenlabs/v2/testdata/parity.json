@@ -1,0 +1,18 @@
+{
+  "ElevenLabs/v2": [
+    {
+      "input": "sk_c43667f9bedd46fcff858f09f648d984533645e30f0541df",
+      "results": [
+        {
+          "raw": "sk_c43667f9bedd46fcff858f09f648d984533645e30f0541df",
+          "extra_data": {
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "sk_c43667f9bedd46fcff858f09f648d984533645e30f0541df"
+          }
+        }
+      ]
+    }
+  ]
+}

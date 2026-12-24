@@ -91,7 +91,7 @@ func TestConfluenceDataCenter_Pattern(t *testing.T) {
 				t.Fatalf("keywords %v not matched by aho-corasick in input", d.Keywords())
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			require.NoError(t, err)
 
 			if len(results) != len(test.want) {
@@ -149,7 +149,7 @@ func TestConfluenceDataCenter_Verification(t *testing.T) {
 
 			input := fmt.Sprintf("confluence url=%s\nconfluence token=%s\n", baseURL, validPAT1)
 
-			results, err := d.FromData(context.Background(), true, []byte(input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(input))
 			require.NoError(t, err)
 			require.Len(t, results, 1)
 

@@ -1,0 +1,15 @@
+{
+  "Glassnode": [
+    {
+      "input": "glassnode = g7ms7BebQFCDMgIMcBBupn25iUd",
+      "results": [
+        {
+          "raw": "g7ms7BebQFCDMgIMcBBupn25iUd",
+          "secret_parts": {
+            "key": "g7ms7BebQFCDMgIMcBBupn25iUd"
+          }
+        }
+      ]
+    }
+  ]
+}

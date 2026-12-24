@@ -34,9 +34,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"rzp_live_"}
 }
 
-// FromData will find and optionally verify RazorPay secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds RazorPay secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+	var candidates []detectors.Candidate
 
 	keyMatches := keyPat.FindAllString(dataStr, -1)
 
@@ -45,29 +46,34 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 		for _, secret := range secMatches {
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_RazorPay,
-				Raw:          []byte(key),
 				SecretParts: map[string]string{
 					"key":    key,
 					"secret": secret,
 				},
-				RawV2:    []byte(key + secret),
 				Redacted: key,
 			}
 
-			if verify {
-				isVerified, verificationErr := verifyMatch(ctx, client, key, secret)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, key, secret)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["secret"])
+}
+
+// Verify checks a RazorPay secret.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	key := candidate.SecretParts["key"]
+	secret := candidate.SecretParts["secret"]
+	isVerified, verificationErr := verifyMatch(ctx, client, key, secret)
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, key, secret string) (bool, error) {

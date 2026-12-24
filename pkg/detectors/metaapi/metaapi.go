@@ -35,52 +35,57 @@ func (s Scanner) Keywords() []string {
 	return []string{"metaapi", "meta-api"}
 }
 
-// FromData will find and optionally verify MetaAPI secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every MetaAPI key in the input with every spell ID.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	spellMatches := spellPat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(spellMatches))
 	for _, spellMatch := range spellMatches {
 		resSpellMatch := strings.TrimSpace(spellMatch[1])
 
 		for _, match := range matches {
 			resMatch := strings.TrimSpace(match[1])
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_MetaAPI,
-				Raw:          []byte(resMatch),
 				SecretParts:  map[string]string{"key": resMatch, "spell_id": resSpellMatch},
-			}
-
-			if verify {
-				req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://api.meta-api.io/api/spells/%s/runSync", resSpellMatch), nil)
-				if err != nil {
-					continue
-				}
-				req.Header.Add("Content-Type", "application/json")
-				req.Header.Add("apikey", resMatch)
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					body, errBody := io.ReadAll(res.Body)
-
-					if errBody == nil {
-						bodyStr := string(body)
-
-						if res.StatusCode >= 200 && res.StatusCode < 300 && strings.Contains(bodyStr, `"success":true`) {
-							s1.Verified = true
-						}
-					}
-				}
-			}
-
-			results = append(results, s1)
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a MetaAPI key by running the paired spell.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var result detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://api.meta-api.io/api/spells/%s/runSync", candidate.SecretParts["spell_id"]), nil)
+	if err != nil {
+		return result, nil
+	}
+	req.Header.Add("Content-Type", "application/json")
+	req.Header.Add("apikey", candidate.SecretParts["key"])
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		body, errBody := io.ReadAll(res.Body)
+
+		if errBody == nil {
+			bodyStr := string(body)
+
+			if res.StatusCode >= 200 && res.StatusCode < 300 && strings.Contains(bodyStr, `"success":true`) {
+				result.Verified = true
+			}
+		}
+	}
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

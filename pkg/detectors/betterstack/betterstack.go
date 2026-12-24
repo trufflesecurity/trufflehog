@@ -33,36 +33,34 @@ func (s Scanner) Keywords() []string {
 	return []string{"betterstack"}
 }
 
-// FromData will find and optionally verify Betterstack secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds BetterStack keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)
 
-	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
-
+	candidates := make([]detectors.Candidate, 0, len(matches))
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
-
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_BetterStack,
-			Raw:          []byte(resMatch),
 			SecretParts:  map[string]string{"key": resMatch},
-		}
-
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			isVerified, verificationErr := verifyBetterStack(ctx, client, resMatch)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr, resMatch)
-		}
-
-		results = append(results, s1)
+		})
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a BetterStack key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	isVerified, err := verifyBetterStack(ctx, client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

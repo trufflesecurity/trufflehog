@@ -1,0 +1,15 @@
+{
+  "Prodpad": [
+    {
+      "input": "prodpad = 96d3a2234e30b05b6c0ec74df1943b95ec708d09b0c45779874be404ce004335",
+      "results": [
+        {
+          "raw": "96d3a2234e30b05b6c0ec74df1943b95ec708d09b0c45779874be404ce004335",
+          "secret_parts": {
+            "key": "96d3a2234e30b05b6c0ec74df1943b95ec708d09b0c45779874be404ce004335"
+          }
+        }
+      ]
+    }
+  ]
+}

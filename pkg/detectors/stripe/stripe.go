@@ -28,51 +28,60 @@ func (s Scanner) Keywords() []string {
 	return []string{"k_live"}
 }
 
-// FromData will find and optionally verify Stripe secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+// Detect finds Stripe secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
 
-	dataStr := string(data)
+	dataStr := string(input.Data)
 
 	matches := secretKey.FindAllString(dataStr, -1)
 
 	for _, match := range matches {
 
-		result := detectors.Result{
+		result := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Stripe,
-			Raw:          []byte(match),
 			SecretParts:  map[string]string{"key": match},
 		}
 		result.ExtraData = map[string]string{
 			"rotation_guide": "https://howtorotate.com/docs/tutorials/stripe/",
 		}
 
-		if verify {
-
-			baseURL := "https://api.stripe.com/v1/charges"
-
-			client := common.SaneHttpClient()
-
-			// test `read_user` scope
-			req, err := http.NewRequestWithContext(ctx, "GET", baseURL, nil)
-			if err != nil {
-				continue
-			}
-			req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", match))
-			req.Header.Add("Content-Type", "application/json")
-			res, err := client.Do(req)
-			if err == nil {
-				_ = res.Body.Close() // The request body is unused.
-
-				if res.StatusCode == http.StatusOK || res.StatusCode == http.StatusForbidden {
-					result.Verified = true
-				}
-			}
-		}
-
-		results = append(results, result)
+		candidates = append(candidates, result)
 	}
 
-	return
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Stripe candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	match := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+
+	baseURL := "https://api.stripe.com/v1/charges"
+
+	client := common.SaneHttpClient()
+
+	// test `read_user` scope
+	req, err := http.NewRequestWithContext(ctx, "GET", baseURL, nil)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", match))
+	req.Header.Add("Content-Type", "application/json")
+	res, err := client.Do(req)
+	if err == nil {
+		_ = res.Body.Close() // The request body is unused.
+
+		if res.StatusCode == http.StatusOK || res.StatusCode == http.StatusForbidden {
+			verification.Verified = true
+		}
+	}
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

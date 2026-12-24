@@ -30,47 +30,50 @@ func (s Scanner) Keywords() []string {
 	return []string{"-us"}
 }
 
-// FromData will find and optionally verify Mailchimp secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
-
+// Detect finds Mailchimp API keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	// pretty standard regex match
-	matches := keyPat.FindAllString(dataStr, -1)
+	matches := keyPat.FindAllString(string(input.Data), -1)
 
+	candidates := make([]detectors.Candidate, 0, len(matches))
 	for _, match := range matches {
-
-		result := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Mailchimp,
-			Raw:          []byte(match),
 			SecretParts:  map[string]string{"key": match},
-		}
-		result.ExtraData = map[string]string{
-			"rotation_guide": "https://howtorotate.com/docs/tutorials/mailchimp/",
-		}
-
-		if verify {
-			datacenter := strings.Split(match, "-")[1]
-
-			// https://mailchimp.com/developer/guides/marketing-api-conventions/
-			req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://%s.api.mailchimp.com/3.0/", datacenter), nil)
-			if err != nil {
-				continue
-			}
-			req.SetBasicAuth("anystring", match)
-			req.Header.Add("accept", "application/json")
-			res, err := client.Do(req)
-			if err == nil {
-				defer func() { _ = res.Body.Close() }()
-				if res.StatusCode >= 200 && res.StatusCode < 300 {
-					result.Verified = true
-				}
-			}
-		}
-
-		results = append(results, result)
+			ExtraData: map[string]string{
+				"rotation_guide": "https://howtorotate.com/docs/tutorials/mailchimp/",
+			},
+		})
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Mailchimp API key against its datacenter's API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var result detectors.VerificationResult
+	match := candidate.SecretParts["key"]
+	datacenter := strings.Split(match, "-")[1]
+
+	// https://mailchimp.com/developer/guides/marketing-api-conventions/
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://%s.api.mailchimp.com/3.0/", datacenter), nil)
+	if err != nil {
+		return result, nil
+	}
+	req.SetBasicAuth("anystring", match)
+	req.Header.Add("accept", "application/json")
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			result.Verified = true
+		}
+	}
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

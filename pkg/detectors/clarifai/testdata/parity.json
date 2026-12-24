@@ -1,0 +1,15 @@
+{
+  "Clarifai": [
+    {
+      "input": "clarifai = WCFcfUCsl2P3vCJuFgDuLeUXduycoZli",
+      "results": [
+        {
+          "raw": "WCFcfUCsl2P3vCJuFgDuLeUXduycoZli",
+          "secret_parts": {
+            "key": "WCFcfUCsl2P3vCJuFgDuLeUXduycoZli"
+          }
+        }
+      ]
+    }
+  ]
+}

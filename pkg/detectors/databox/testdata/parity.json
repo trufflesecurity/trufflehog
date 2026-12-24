@@ -1,0 +1,15 @@
+{
+  "Databox": [
+    {
+      "input": "databox = arjrvgzxx20sivy4rigjs",
+      "results": [
+        {
+          "raw": "arjrvgzxx20sivy4rigjs",
+          "secret_parts": {
+            "key": "arjrvgzxx20sivy4rigjs"
+          }
+        }
+      ]
+    }
+  ]
+}

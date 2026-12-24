@@ -1,0 +1,15 @@
+{
+  "ScrapeStack": [
+    {
+      "input": "scrapestack = gdozp26v2hzq91fh8k412n5ik5klj59p",
+      "results": [
+        {
+          "raw": "gdozp26v2hzq91fh8k412n5ik5klj59p",
+          "secret_parts": {
+            "key": "gdozp26v2hzq91fh8k412n5ik5klj59p"
+          }
+        }
+      ]
+    }
+  ]
+}

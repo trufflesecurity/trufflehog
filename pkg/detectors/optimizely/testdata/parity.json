@@ -1,0 +1,15 @@
+{
+  "Optimizely": [
+    {
+      "input": "optimizely = KUoABcy4vAON5IDR1AskOXAjwrlcoz2IiNYKj8:ocjGep7tW9WMHS7",
+      "results": [
+        {
+          "raw": "KUoABcy4vAON5IDR1AskOXAjwrlcoz2IiNYKj8:ocjGep7tW9WMHS7",
+          "secret_parts": {
+            "key": "KUoABcy4vAON5IDR1AskOXAjwrlcoz2IiNYKj8:ocjGep7tW9WMHS7"
+          }
+        }
+      ]
+    }
+  ]
+}

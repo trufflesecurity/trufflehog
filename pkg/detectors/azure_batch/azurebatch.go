@@ -23,6 +23,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 var _ detectors.CustomFalsePositiveChecker = (*Scanner)(nil)
 
 var (
@@ -57,8 +58,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				DetectorType: detector_typepb.DetectorType_AzureBatch,
 				Raw:          []byte(endpoint),
 				SecretParts: map[string]string{
-					"url":         endpoint,
-					"account_key": accountKey,
+					"url":          endpoint,
+					"account_key":  accountKey,
+					"account_name": accountName,
 				},
 				RawV2:    []byte(endpoint + accountKey),
 				Redacted: endpoint,
@@ -139,4 +141,50 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Azure Batch is a cloud service that provides large-scale parallel and high-performance computing (HPC) applications efficiently in the cloud. Azure Batch account keys can be used to manage and control access to these resources."
+}
+
+// Detect pairs every Azure Batch endpoint in the input with every account key.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	urlMatches := urlPat.FindAllStringSubmatch(dataStr, -1)
+	secretMatches := secretPat.FindAllStringSubmatch(dataStr, -1)
+
+	candidates := make([]detectors.Candidate, 0, len(urlMatches)*len(secretMatches))
+	for _, urlMatch := range urlMatches {
+
+		for _, secretMatch := range secretMatches {
+
+			endpoint := urlMatch[0]
+			accountName := urlMatch[1]
+			accountKey := secretMatch[0]
+
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_AzureBatch,
+				SecretParts: map[string]string{
+					"url":          endpoint,
+					"account_key":  accountKey,
+					"account_name": accountName,
+				},
+				Redacted: endpoint,
+			})
+		}
+	}
+
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["url"]), []byte(parts["url"] + parts["account_key"])
+}
+
+// Verify checks an Azure Batch endpoint and account key pair.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["url"], candidate.SecretParts["account_name"], candidate.SecretParts["account_key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }

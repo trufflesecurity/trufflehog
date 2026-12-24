@@ -35,9 +35,9 @@ func (s Scanner) Keywords() []string {
 	return []string{"databricks", "dapi"}
 }
 
-// FromData will find and optionally verify Databrickstoken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every Databricks token in the input with every domain.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var uniqueDomains, uniqueTokens = make(map[string]struct{}), make(map[string]struct{})
 	for _, match := range domain.FindAllStringSubmatch(dataStr, -1) {
@@ -48,33 +48,35 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueTokens[match[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueTokens)*len(uniqueDomains))
 	for token := range uniqueTokens {
 		for domain := range uniqueDomains {
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_DatabricksToken,
-				Raw:          []byte(token),
-				RawV2:        []byte(token + domain),
 				SecretParts: map[string]string{
 					"token":  token,
 					"domain": domain,
 				},
-			}
-
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-
-				isVerified, verificationErr := verifyDatabricksToken(client, domain, token)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr)
-			}
-
-			results = append(results, s1)
+			})
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["token"]), []byte(parts["token"] + parts["domain"])
+}
+
+// Verify checks a Databricks token against its domain.
+func (s Scanner) Verify(_ context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, err := verifyDatabricksToken(client, candidate.SecretParts["domain"], candidate.SecretParts["token"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

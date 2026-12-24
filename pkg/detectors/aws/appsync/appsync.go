@@ -45,13 +45,9 @@ func (s Scanner) getClient() *http.Client {
 	return defaultClient
 }
 
-func (s Scanner) FromData(
-	ctx context.Context,
-	verify bool,
-	data []byte,
-) (results []detectors.Result, err error) {
-
-	dataStr := string(data)
+// Detect pairs every AppSync API key in the input with every AppSync endpoint.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	keys := make(map[string]struct{})
 	endpoints := make(map[string]struct{})
@@ -65,13 +61,11 @@ func (s Scanner) FromData(
 		endpoints[normalizedEndpoint] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for key := range keys {
 		for endpoint := range endpoints {
-
-			result := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AWSAppSync,
-				Raw:          []byte(key),
-				RawV2:        []byte(fmt.Sprintf("%s:%s", endpoint, key)),
 				SecretParts: map[string]string{
 					"key":      key,
 					"endpoint": endpoint,
@@ -79,25 +73,27 @@ func (s Scanner) FromData(
 				ExtraData: map[string]string{
 					"base_url": endpoint,
 				},
-			}
-
-			if verify {
-				verified, verificationErr := verifyAppSyncKey(
-					ctx,
-					s.getClient(),
-					endpoint,
-					key,
-				)
-
-				result.SetVerificationError(verificationErr, key)
-				result.Verified = verified
-			}
-
-			results = append(results, result)
+			})
 		}
 	}
 
-	return
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["endpoint"] + ":" + parts["key"])
+}
+
+// Verify checks an AppSync API key against its endpoint.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	verified, verificationErr := verifyAppSyncKey(
+		ctx,
+		s.getClient(),
+		candidate.SecretParts["endpoint"],
+		candidate.SecretParts["key"],
+	)
+	return detectors.VerificationResult{Verified: verified, VerificationError: verificationErr}, nil
 }
 
 func verifyAppSyncKey(

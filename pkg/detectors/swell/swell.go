@@ -33,9 +33,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"swell"}
 }
 
-// FromData will find and optionally verify Swell secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Swell secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
@@ -47,30 +49,40 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 			userPatMatch := strings.TrimSpace(idMatch[1])
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Swell,
-				Raw:          []byte(tokenPatMatch),
 				SecretParts:  map[string]string{"key": tokenPatMatch, "id": userPatMatch},
 			}
-			if verify {
-				req, err := http.NewRequestWithContext(ctx, "GET", "https://api.swell.store/products?limit=100", nil)
-				if err != nil {
-					continue
-				}
-				req.SetBasicAuth(userPatMatch, tokenPatMatch)
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					}
-				}
-			}
 
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Swell candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	tokenPatMatch := candidate.SecretParts["key"]
+	userPatMatch := candidate.SecretParts["id"]
+	var verification detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.swell.store/products?limit=100", nil)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	req.SetBasicAuth(userPatMatch, tokenPatMatch)
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			verification.Verified = true
+		}
+	}
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

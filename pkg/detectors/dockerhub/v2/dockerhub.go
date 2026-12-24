@@ -1,12 +1,12 @@
 package dockerhub
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
-	"strings"
 
 	"github.com/golang-jwt/jwt/v5"
 	regexp "github.com/wasilibs/go-re2"
@@ -25,6 +25,7 @@ func (s Scanner) Version() int { return 2 }
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 var _ detectors.Versioner = (*Scanner)(nil)
 
 var (
@@ -106,7 +107,17 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 }
 
 func (s Scanner) verifyMatch(ctx context.Context, username string, password string) (bool, map[string]string, error) {
-	payload := strings.NewReader(fmt.Sprintf(`{"identifier": "%s", "secret": "%s"}`, username, password))
+	reqBody, err := json.Marshal(struct {
+		Identifier string `json:"identifier"`
+		Secret     string `json:"secret"`
+	}{
+		Identifier: username,
+		Secret:     password,
+	})
+	if err != nil {
+		return false, nil, err
+	}
+	payload := bytes.NewReader(reqBody)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://hub.docker.com/v2/auth/token", payload)
 	if err != nil {
@@ -188,4 +199,70 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Dockerhub is a cloud-based repository in which Docker users and partners create, test, store and distribute container images. Dockerhub personal access tokens (PATs) can be used to access and manage these container images."
+}
+
+// Detect pairs every Dockerhub access token in the input with every username or email. A token with no usernames is
+// returned on its own.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	// Deduplicate results.
+	tokens := make(map[string]struct{})
+	for _, matches := range accessTokenPat.FindAllStringSubmatch(dataStr, -1) {
+		tokens[matches[1]] = struct{}{}
+	}
+	if len(tokens) == 0 {
+		return nil, nil
+	}
+	usernames := make(map[string]struct{})
+	for _, matches := range usernamePat.FindAllStringSubmatch(dataStr, -1) {
+		usernames[matches[1]] = struct{}{}
+	}
+	for _, matches := range emailPat.FindAllStringSubmatch(dataStr, -1) {
+		usernames[matches[1]] = struct{}{}
+	}
+
+	var candidates []detectors.Candidate
+	for token := range tokens {
+		for username := range usernames {
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: s.Type(),
+				SecretParts: map[string]string{
+					"pat":      token,
+					"username": username,
+				},
+			})
+		}
+
+		// PAT matches without usernames cannot be verified but might still be useful.
+		if len(usernames) == 0 {
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: s.Type(),
+				SecretParts:  map[string]string{"pat": token},
+			})
+		}
+	}
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	if username, ok := parts["username"]; ok {
+		return []byte(parts["pat"]), []byte(username + ":" + parts["pat"])
+	}
+	return []byte(parts["pat"]), nil
+}
+
+// Verify logs in to Dockerhub with a username / access token pair. A candidate with no username is not verified.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	username, ok := candidate.SecretParts["username"]
+	if !ok {
+		return detectors.VerificationResult{}, nil
+	}
+	if s.client == nil {
+		s.client = common.SaneHttpClient()
+	}
+
+	isVerified, extraData, err := s.verifyMatch(ctx, username, candidate.SecretParts["pat"])
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData, VerificationError: err}, nil
 }

@@ -1,0 +1,17 @@
+{
+  "Checkout": [
+    {
+      "input": "\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tauth_type: API-Key\n\t\t\tbase_url: \"https://api.checkout.com/v1/customers/cus_DaZoK0ioakAfFaj6fyqSFQZatk\"\n\t\t\tcheckout_api_key: \"sk_test_14a67eEd-21Fd-B18d-2B8D-275697febE7D\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t",
+      "results": [
+        {
+          "raw": "sk_test_14a67eEd-21Fd-B18d-2B8D-275697febE7D",
+          "raw_v2": "sk_test_14a67eEd-21Fd-B18d-2B8D-275697febE7Dcus_DaZoK0ioakAfFaj6fyqSFQZatk",
+          "secret_parts": {
+            "id": "cus_DaZoK0ioakAfFaj6fyqSFQZatk",
+            "key": "sk_test_14a67eEd-21Fd-B18d-2B8D-275697febE7D"
+          }
+        }
+      ]
+    }
+  ]
+}

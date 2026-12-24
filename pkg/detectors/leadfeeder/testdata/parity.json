@@ -1,0 +1,15 @@
+{
+  "Leadfeeder": [
+    {
+      "input": "leadfeeder = 7zy0rgEn3QnW3oGW8PCuWWlDkLOBMpz307kKsm9OJa4",
+      "results": [
+        {
+          "raw": "7zy0rgEn3QnW3oGW8PCuWWlDkLOBMpz307kKsm9OJa4",
+          "secret_parts": {
+            "key": "7zy0rgEn3QnW3oGW8PCuWWlDkLOBMpz307kKsm9OJa4"
+          }
+        }
+      ]
+    }
+  ]
+}

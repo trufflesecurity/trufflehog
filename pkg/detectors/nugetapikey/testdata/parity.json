@@ -1,0 +1,15 @@
+{
+  "NuGetApiKey": [
+    {
+      "input": "nuget = hysqax25w3gqgvz7k1exe07xqosc38yu2oyudjuiaqcyxo",
+      "results": [
+        {
+          "raw": "hysqax25w3gqgvz7k1exe07xqosc38yu2oyudjuiaqcyxo",
+          "secret_parts": {
+            "key": "hysqax25w3gqgvz7k1exe07xqosc38yu2oyudjuiaqcyxo"
+          }
+        }
+      ]
+    }
+  ]
+}

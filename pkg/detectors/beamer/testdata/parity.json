@@ -1,0 +1,43 @@
+{
+  "Beamer": [
+    {
+      "input": "beamer = DyVdf7+cAXw4MH9gT1CPotU31RMl__aLKbrABRWvT7TyO=",
+      "results": [
+        {
+          "raw": "DyVdf7+cAXw4MH9gT1CPotU31RMl__aLKbrABRWvT7TyO=",
+          "secret_parts": {
+            "key": "DyVdf7+cAXw4MH9gT1CPotU31RMl__aLKbrABRWvT7TyO="
+          }
+        }
+      ]
+    },
+    {
+      "input": "beamer = _FXYx2kyyNv6n_CBb9LrMHZPXa_S8iaj89zYn9mICmkB4=",
+      "results": [
+        {
+          "raw": "_FXYx2kyyNv6n_CBb9LrMHZPXa_S8iaj89zYn9mICmkB4=",
+          "secret_parts": {
+            "key": "_FXYx2kyyNv6n_CBb9LrMHZPXa_S8iaj89zYn9mICmkB4="
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\tfunc main() {\n\t\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\t\tif err != nil {\n\t\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\t\treturn\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t\treq.Header.Set(\"Beamer-Api-Key\", \"DyVdf7+cAXw4MH9gT1CPotU31RMl__aLKbrABRWvT7TyO=\")\n\n\t\t\t\t\t// Perform the request\n\t\t\t\t\tclient := &http.Client{}\n\t\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\t\t\t\t}\n\t\t\t\t\nDyVdf7+cAXw4MH9gT1CPotU31RMl__aLKbrABRWvT7TyO=\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{beamer}</id>\n  \t\t\t\t\t<secret>{beamer AQAAABAAA _FXYx2kyyNv6n_CBb9LrMHZPXa_S8iaj89zYn9mICmkB4=}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\n_FXYx2kyyNv6n_CBb9LrMHZPXa_S8iaj89zYn9mICmkB4=\ninvalid pattern\n\n\t\t\t\tfunc main() {\n\t\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\t\tif err != nil {\n\t\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\t\treturn\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t\treq.Header.Set(\"Beamer-Api-Key\", \"DyVdf7%c^AXw4MH9gT1CPotU31RMl__aLKbrABRWvT7TyO\")\n\n\t\t\t\t\t// Perform the request\n\t\t\t\t\tclient := &http.Client{}\n\t\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\t\t\t\t}\n\t\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "DyVdf7+cAXw4MH9gT1CPotU31RMl__aLKbrABRWvT7TyO=",
+          "secret_parts": {
+            "key": "DyVdf7+cAXw4MH9gT1CPotU31RMl__aLKbrABRWvT7TyO="
+          }
+        },
+        {
+          "raw": "_FXYx2kyyNv6n_CBb9LrMHZPXa_S8iaj89zYn9mICmkB4=",
+          "secret_parts": {
+            "key": "_FXYx2kyyNv6n_CBb9LrMHZPXa_S8iaj89zYn9mICmkB4="
+          }
+        }
+      ]
+    }
+  ]
+}

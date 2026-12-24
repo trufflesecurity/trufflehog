@@ -2,13 +2,16 @@ package refreshtoken
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -28,7 +31,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ interface {
-	detectors.Detector
+	detectors.LegacyDetector
 	detectors.MaxSecretSizeProvider
 	detectors.StartOffsetProvider
 } = (*Scanner)(nil)
@@ -310,7 +313,7 @@ func createResult(refreshToken, clientId, tenantId string, verified bool, extraD
 	r := &detectors.Result{
 		DetectorType: detector_typepb.DetectorType_AzureRefreshToken,
 		Raw:          []byte(refreshToken),
-		SecretParts:  map[string]string{"key": refreshToken},
+		SecretParts:  refreshTokenParts(refreshToken, clientId, tenantId),
 		ExtraData:    extraData,
 		Verified:     verified,
 	}
@@ -333,3 +336,113 @@ func createResult(refreshToken, clientId, tenantId string, verified bool, extraD
 }
 
 // endregion
+
+// Detect finds refresh tokens in the input, with one candidate per client and tenant ID they could pair with. When no
+// client or tenant ID is found, the candidates use the default one.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	tokenMatches := findTokenMatches(dataStr)
+	if len(tokenMatches) == 0 {
+		return nil, nil
+	}
+	clientMatches := azure_entra.FindClientIdMatches(dataStr)
+	if len(clientMatches) == 0 {
+		clientMatches[defaultClientId] = struct{}{}
+	}
+	tenantMatches := azure_entra.FindTenantIdMatches(dataStr)
+	if len(tenantMatches) == 0 {
+		tenantMatches[defaultTenantId] = struct{}{}
+	}
+	tokens := slices.Sorted(maps.Keys(tokenMatches))
+	clientIds := slices.Sorted(maps.Keys(clientMatches))
+	tenantIds := slices.Sorted(maps.Keys(tenantMatches))
+
+	candidates := make([]detectors.Candidate, 0, len(tokens)*len(clientIds)*len(tenantIds))
+	for _, token := range tokens {
+		for _, clientId := range clientIds {
+			for _, tenantId := range tenantIds {
+				candidates = append(candidates, createCandidate(token, clientId, tenantId))
+			}
+		}
+	}
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts. RawV2 names the client and tenant only if
+// both are parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	refreshToken, clientId, tenantId := parts["key"], parts["client_id"], parts["tenant_id"]
+	if clientId == "" || tenantId == "" {
+		return []byte(refreshToken), nil
+	}
+	return []byte(refreshToken), detectors.RawV2JSON(struct {
+		RefreshToken string `json:"refreshToken"`
+		ClientID     string `json:"clientId"`
+		TenantID     string `json:"tenantId"`
+	}{refreshToken, clientId, tenantId})
+}
+
+// Verify checks the refresh token with the candidate's client and tenant ID.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	token := candidate.SecretParts["key"]
+	// Detect leaves out a default client or tenant, as FromData does when it isn't sure which one the token belongs to.
+	clientId := cmp.Or(candidate.SecretParts["client_id"], defaultClientId)
+	tenantId := cmp.Or(candidate.SecretParts["tenant_id"], defaultTenantId)
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	exists, err := azure_entra.TenantExists(logContext.AddLogger(ctx), client, tenantId)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	if !exists {
+		return detectors.VerificationResult{}, nil
+	}
+
+	isVerified, extraData, err := verifyMatch(ctx, client, token, clientId, tenantId)
+	switch {
+	case err == nil:
+		return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData}, nil
+	case errors.Is(err, ErrTenantNotFound),
+		errors.Is(err, ErrClientNotFoundInTenant),
+		errors.Is(err, ErrTokenExpired),
+		errors.Is(err, ErrTokenRevoked):
+		// Azure says this token doesn't work with this client and tenant.
+		return detectors.VerificationResult{}, nil
+	default:
+		return detectors.VerificationResult{}, err
+	}
+}
+
+// createCandidate returns the candidate for a refresh token and the client and tenant it pairs with. A default client
+// or tenant is left out of the parts, so RawV2 names the client and tenant only if neither is a default, as only then
+// were both found alongside the token.
+func createCandidate(refreshToken, clientId, tenantId string) detectors.Candidate {
+	if clientId == defaultClientId {
+		clientId = ""
+	}
+	if tenantId == defaultTenantId {
+		tenantId = ""
+	}
+	return detectors.Candidate{
+		DetectorType: detector_typepb.DetectorType_AzureRefreshToken,
+		SecretParts:  refreshTokenParts(refreshToken, clientId, tenantId),
+	}
+}
+
+// refreshTokenParts returns the secret parts of a refresh token and the client and tenant it pairs with, leaving out
+// an empty client or tenant.
+func refreshTokenParts(refreshToken, clientId, tenantId string) map[string]string {
+	parts := map[string]string{"key": refreshToken}
+	if clientId != "" {
+		parts["client_id"] = clientId
+	}
+	if tenantId != "" {
+		parts["tenant_id"] = tenantId
+	}
+	return parts
+}

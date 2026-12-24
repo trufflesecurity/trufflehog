@@ -1,0 +1,15 @@
+{
+  "Mapquest": [
+    {
+      "input": "mapquest = l8FuOZVcR9DMCukVKAVXHAUx9LmquzuZ",
+      "results": [
+        {
+          "raw": "l8FuOZVcR9DMCukVKAVXHAUx9LmquzuZ",
+          "secret_parts": {
+            "key": "l8FuOZVcR9DMCukVKAVXHAUx9LmquzuZ"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -33,46 +33,51 @@ func (s Scanner) Keywords() []string {
 	return []string{"runrunit"}
 }
 
-// FromData will find and optionally verify RunRunIt secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every RunRunIt app key in the input with every user token.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	userTokenMatches := userTokenPat.FindAllStringSubmatch(dataStr, -1)
 
+	var candidates []detectors.Candidate
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
 		for _, userTokenMatch := range userTokenMatches {
 			resUserTokenMatch := strings.TrimSpace(userTokenMatch[1])
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_RunRunIt,
-				Raw:          []byte(resMatch),
 				SecretParts:  map[string]string{"key": resMatch, "user_token": resUserTokenMatch},
-			}
-
-			if verify {
-				req, err := http.NewRequestWithContext(ctx, "GET", "https://runrun.it/api/v1.0/users", nil)
-				if err != nil {
-					continue
-				}
-				req.Header.Add("App-Key", resMatch)
-				req.Header.Add("User-Token", resUserTokenMatch)
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					}
-				}
-			}
-
-			results = append(results, s1)
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a RunRunIt app key and user token against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://runrun.it/api/v1.0/users", nil)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	req.Header.Add("App-Key", candidate.SecretParts["key"])
+	req.Header.Add("User-Token", candidate.SecretParts["user_token"])
+	var verified bool
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			verified = true
+		}
+	}
+	return detectors.VerificationResult{Verified: verified}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

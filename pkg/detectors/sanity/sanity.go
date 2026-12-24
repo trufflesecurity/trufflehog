@@ -34,38 +34,38 @@ func (s Scanner) Description() string {
 	return "Sanity is the modern CMS that transforms content into a competitive advantage. Customize, collaborate, and scale your digital experiences seamlessly."
 }
 
-// FromData will find and optionally verify Meraki API Key secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
-
+// Detect finds Sanity auth tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	// uniqueMatches will hold unique match values and ensure we only process unique matches found in the data string
 	var uniqueMatches = make(map[string]struct{})
 
-	for _, match := range authTokenPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, match := range authTokenPat.FindAllStringSubmatch(string(input.Data), -1) {
 		uniqueMatches[match[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueMatches))
 	for match := range uniqueMatches {
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Sanity,
-			Raw:          []byte(match),
 			SecretParts:  map[string]string{"key": match},
-		}
+		})
+	}
+	return candidates, nil
+}
 
-		if verify {
-			if s.client == nil {
-				s.client = common.SaneHttpClient()
-			}
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
 
-			isVerified, verificationErr := verifySanityAuthToken(ctx, s.client, match)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr)
-		}
-
-		results = append(results, s1)
+// Verify checks a Sanity auth token against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	if s.client == nil {
+		s.client = common.SaneHttpClient()
 	}
 
-	return results, nil
+	isVerified, err := verifySanityAuthToken(ctx, s.client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

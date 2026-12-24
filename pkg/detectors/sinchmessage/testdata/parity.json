@@ -1,0 +1,26 @@
+{
+  "SinchMessage": [
+    {
+      "input": "sinch = k255nuzmx8fzlkjfjz5unlrdbd658bon",
+      "results": [
+        {
+          "raw": "k255nuzmx8fzlkjfjz5unlrdbd658bon",
+          "secret_parts": {
+            "key": "k255nuzmx8fzlkjfjz5unlrdbd658bon"
+          }
+        }
+      ]
+    },
+    {
+      "input": "sinch = y9yvuc6hl2up5qyohet77j23ntll7pr7",
+      "results": [
+        {
+          "raw": "y9yvuc6hl2up5qyohet77j23ntll7pr7",
+          "secret_parts": {
+            "key": "y9yvuc6hl2up5qyohet77j23ntll7pr7"
+          }
+        }
+      ]
+    }
+  ]
+}

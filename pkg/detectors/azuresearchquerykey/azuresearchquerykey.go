@@ -19,6 +19,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	defaultClient = detectors.DetectorHttpClientWithNoLocalAddresses
@@ -95,4 +96,62 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Azure Search Query Keys are used to authenticate search requests to Azure Search service. They should be kept confidential to prevent unauthorized access to search indexes and data."
+}
+
+// Detect pairs every query key in the input with every search service URL.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
+	urlMatches := urlPat.FindAllStringSubmatch(dataStr, -1)
+
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(urlMatches))
+	for _, match := range matches {
+		resMatch := strings.TrimSpace(match[1])
+
+		for _, urlMatch := range urlMatches {
+			resTrim := strings.Split(strings.TrimSpace(urlMatch[0]), " ")
+			resUrlMatch := resTrim[len(resTrim)-1]
+
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_AzureSearchQueryKey,
+				SecretParts: map[string]string{
+					"key": resMatch,
+					"url": resUrlMatch,
+				},
+			})
+		}
+	}
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["url"])
+}
+
+// Verify checks a query key against its search service URL.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	req, err := http.NewRequestWithContext(ctx, "GET", candidate.SecretParts["url"]+"/docs/$count?api-version=2023-10-01-Preview", nil)
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+	req.Header.Add("api-key", candidate.SecretParts["key"])
+
+	res, err := client.Do(req)
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode >= 200 && res.StatusCode < 300 {
+		return detectors.VerificationResult{Verified: true}, nil
+	} else if res.StatusCode == 401 || res.StatusCode == 403 {
+		// The secret is determinately not verified (nothing to do)
+		return detectors.VerificationResult{}, nil
+	}
+	return detectors.VerificationResult{VerificationError: fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)}, nil
 }

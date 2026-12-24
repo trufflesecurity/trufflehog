@@ -1,0 +1,32 @@
+{
+  "Fmfw": [
+    {
+      "input": "fmfw = nsrD8XVjeXc4Z-uGw6CgTBRXHmTjbizL",
+      "results": [
+        {
+          "raw": "nsrD8XVjeXc4Z-uGw6CgTBRXHmTjbizL",
+          "secret_parts": {
+            "key": "nsrD8XVjeXc4Z-uGw6CgTBRXHmTjbizL"
+          }
+        }
+      ]
+    },
+    {
+      "input": "[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"FMFW\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"fmfw_key\": \"cno3jaTTtgBeo3b_y82FPdrw4Yxfspvd\",\n\t\t\t\"fmfw_id\": \"nsrD8XVjeXc4Z-uGw6CgTBRXHmTjbizL\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]",
+      "results": [
+        {
+          "raw": "cno3jaTTtgBeo3b_y82FPdrw4Yxfspvd",
+          "secret_parts": {
+            "key": "cno3jaTTtgBeo3b_y82FPdrw4Yxfspvd"
+          }
+        },
+        {
+          "raw": "nsrD8XVjeXc4Z-uGw6CgTBRXHmTjbizL",
+          "secret_parts": {
+            "key": "nsrD8XVjeXc4Z-uGw6CgTBRXHmTjbizL"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "Checkvist": [
+    {
+      "input": "checkvist = wdvnusa87afxYn / testuser1005@example.com",
+      "results": [
+        {
+          "raw": "wdvnusa87afxYn",
+          "raw_v2": "wdvnusa87afxYntestuser1005@example.com",
+          "secret_parts": {
+            "email": "testuser1005@example.com",
+            "key": "wdvnusa87afxYn"
+          }
+        }
+      ]
+    }
+  ]
+}

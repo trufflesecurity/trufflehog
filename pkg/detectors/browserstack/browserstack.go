@@ -49,12 +49,13 @@ func (s Scanner) getClient(cookieJar *cookiejar.Jar) *http.Client {
 	}
 }
 
-// FromData will find and optionally verify BrowserStack secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every BrowserStack access key in the input with every username.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	userMatches := userPat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(userMatches))
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
@@ -62,34 +63,34 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 			resUserMatch := strings.TrimSpace(userMatch[1])
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_BrowserStack,
-				Raw:          []byte(resMatch),
 				SecretParts: map[string]string{
 					"key":      resMatch,
 					"username": resUserMatch,
 				},
-				RawV2: []byte(resMatch + resUserMatch),
-			}
-
-			if verify {
-				// browserstack (via cloudflare) requires cookies to be enabled
-				jar, err := cookiejar.New(&cookiejar.Options{PublicSuffixList: publicsuffix.List})
-				if err != nil {
-					return nil, err
-				}
-				client := s.getClient(jar)
-
-				isVerified, verificationErr := verifyBrowserStackCredentials(ctx, client, resUserMatch, resMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resMatch)
-			}
-
-			results = append(results, s1)
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["username"])
+}
+
+// Verify checks a BrowserStack username and access key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	// browserstack (via cloudflare) requires cookies to be enabled
+	jar, err := cookiejar.New(&cookiejar.Options{PublicSuffixList: publicsuffix.List})
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	client := s.getClient(jar)
+
+	isVerified, err := verifyBrowserStackCredentials(ctx, client, candidate.SecretParts["username"], candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyBrowserStackCredentials(ctx context.Context, client *http.Client, username, accessKey string) (bool, error) {

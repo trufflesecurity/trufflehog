@@ -32,48 +32,58 @@ func (s Scanner) Keywords() []string {
 	return []string{"coinlayer"}
 }
 
-// FromData will find and optionally verify Coinlayer secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Coinlayer secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Coinlayer,
-			Raw:          []byte(resMatch),
 			SecretParts:  map[string]string{"key": resMatch},
 		}
 
-		if verify {
-			req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://api.coinlayer.com/api/livelive?access_key=%s", resMatch), nil)
-			if err != nil {
-				continue
-			}
-			res, err := client.Do(req)
-			if err == nil {
-				bodyBytes, err := io.ReadAll(res.Body)
-				if err == nil {
-					bodyString := string(bodyBytes)
-					validResponse := strings.Contains(bodyString, `"success": true`) || strings.Contains(bodyString, `"info":"Access Restricted - Your current Subscription Plan does not support HTTPS Encryption."`)
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						if validResponse {
-							s1.Verified = true
-						} else {
-							s1.Verified = false
-						}
-					}
+		candidates = append(candidates, s1)
+	}
+
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Coinlayer secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	var result detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://api.coinlayer.com/api/livelive?access_key=%s", resMatch), nil)
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+	res, err := client.Do(req)
+	if err == nil {
+		bodyBytes, err := io.ReadAll(res.Body)
+		if err == nil {
+			bodyString := string(bodyBytes)
+			validResponse := strings.Contains(bodyString, `"success": true`) || strings.Contains(bodyString, `"info":"Access Restricted - Your current Subscription Plan does not support HTTPS Encryption."`)
+			defer func() { _ = res.Body.Close() }()
+			if res.StatusCode >= 200 && res.StatusCode < 300 {
+				if validResponse {
+					result.Verified = true
+				} else {
+					result.Verified = false
 				}
 			}
 		}
-
-		results = append(results, s1)
 	}
-
-	return results, nil
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

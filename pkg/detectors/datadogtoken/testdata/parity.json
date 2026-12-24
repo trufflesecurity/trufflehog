@@ -1,0 +1,69 @@
+{
+  "DatadogToken": [
+    {
+      "input": "\n\t\t\tdd_api_secret: \"FKNwdbyfYTmGUm5DK3yHEuK-BBQf0fVG\"\n\t\t\tdd_app: \"iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VL\"\n\t\t\tbase_url1: \"https://api.us5.datadoghq.com\"\n\t\t\tbase_url2: \"https://api.app.ddog-gov.com\"\n\t",
+      "results": [
+        {
+          "raw": "iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VL",
+          "raw_v2": "iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VLFKNwdbyfYTmGUm5DK3yHEuK-BBQf0fVG",
+          "extra_data": {
+            "Type": "Application+APIKey"
+          },
+          "secret_parts": {
+            "api_key": "FKNwdbyfYTmGUm5DK3yHEuK-BBQf0fVG",
+            "app_key": "iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VL"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\n\n\t\t\tdd_api_secret: \"FKNwdbyfYTmGUm5DK3yHEuK-BBQf0fVG\"\n\t\t\tdd_app: \"iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VL\"\n\t\t\tbase_url1: \"https://api.us5.datadoghq.com\"\n\t\t\tbase_url2: \"https://api.app.ddog-gov.com\"\n\t\niHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VLFKNwdbyfYTmGUm5DK3yHEuK-BBQf0fVG\nApplication+APIKey\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\nexpected result type %s, got %s\n%s diff: (-want +got)\n%s\nTestDataDogToken_Pattern_WithValidAPIandAppKey\n\n\t\t\tdd_api_secret: \"FKNwdbyfYTmGUm5DK3yHEuK-BBQf0fVG\"\n\t\t\tbase_url: \"https://api.us5.datadoghq.com\"\n\t\t\tresponse_code: 200\n\t\nkeywords '%v' not matched by: %s\nerror = %v\nexpected 0 results, received %d\n\n\t\t\tbase_url1: \"https://api.us5.datadoghq.com\"\n\t\t\tbase_url2: \"https://api.app.ddog-gov.com\"\n\t\nkeywords '%v' not matched by: %s\nerror = %v\nexpected 0 results, received %d\n\n\t\t\tdd_api_secret: \"@FKNwdbyfYTmGUm5DK3yHEuK\"\n\t\t\tdd_app: \"iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VL\"\n\t\t\tbase_url1: \"https://api.us5.datadoghq.com\"\n\t\t\tbase_url2: \"https://api.app.ddog-gov.com\"\n\t\nkeywords '%v' not matched by: %s\nerror = %v\nexpected 0 results, received %d",
+      "results": [
+        {
+          "raw": "iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VL",
+          "raw_v2": "iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VLFKNwdbyfYTmGUm5DK3yHEuK-BBQf0fVG",
+          "extra_data": {
+            "Type": "Application+APIKey"
+          },
+          "secret_parts": {
+            "api_key": "FKNwdbyfYTmGUm5DK3yHEuK-BBQf0fVG",
+            "app_key": "iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VL"
+          }
+        },
+        {
+          "raw": "iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VL",
+          "raw_v2": "iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VLFKNwdbyfYTmGUm5DK3yHEuK-BBQf0fVG",
+          "extra_data": {
+            "Type": "Application+APIKey"
+          },
+          "secret_parts": {
+            "api_key": "FKNwdbyfYTmGUm5DK3yHEuK-BBQf0fVG",
+            "app_key": "iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VL"
+          }
+        },
+        {
+          "raw": "iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VL",
+          "raw_v2": "iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VLFKNwdbyfYTmGUm5DK3yHEuK-BBQf0fVG",
+          "extra_data": {
+            "Type": "Application+APIKey"
+          },
+          "secret_parts": {
+            "api_key": "FKNwdbyfYTmGUm5DK3yHEuK-BBQf0fVG",
+            "app_key": "iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VL"
+          }
+        },
+        {
+          "raw": "iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VL",
+          "raw_v2": "iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VLFKNwdbyfYTmGUm5DK3yHEuK-BBQf0fVG",
+          "extra_data": {
+            "Type": "Application+APIKey"
+          },
+          "secret_parts": {
+            "api_key": "FKNwdbyfYTmGUm5DK3yHEuK-BBQf0fVG",
+            "app_key": "iHxNanzZ8vjrmbjXK7NJLrwpGw2czdSh90PKH6VL"
+          }
+        }
+      ]
+    }
+  ]
+}

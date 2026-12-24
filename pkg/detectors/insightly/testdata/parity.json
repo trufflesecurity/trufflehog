@@ -1,0 +1,15 @@
+{
+  "Insightly": [
+    {
+      "input": "insightly = 9ytdevl7jl75ylv06jx1m3qzktlr0x89m8fr",
+      "results": [
+        {
+          "raw": "9ytdevl7jl75ylv06jx1m3qzktlr0x89m8fr",
+          "secret_parts": {
+            "key": "9ytdevl7jl75ylv06jx1m3qzktlr0x89m8fr"
+          }
+        }
+      ]
+    }
+  ]
+}

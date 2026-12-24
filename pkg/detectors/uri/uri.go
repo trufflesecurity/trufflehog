@@ -27,7 +27,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ interface {
-	detectors.Detector
+	detectors.LegacyDetector
 	detectors.CustomFalsePositiveChecker
 } = (*Scanner)(nil)
 
@@ -107,6 +107,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				"host":     parsedURL.Host,
 				"username": parsedURL.User.Username(),
 				"password": password,
+				"uri":      uri,
 			},
 			Redacted: detectors.RedactURL(*parsedURL),
 		}
@@ -207,4 +208,103 @@ func verifyURL(ctx context.Context, client *http.Client, u *url.URL) (bool, erro
 	}
 
 	return false, nil
+}
+
+// Detect finds URIs with credentials in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	uriMatches := make(map[string]string)
+	for _, matches := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+		uriMatch := matches[0]
+		if !s.allowKnownTestSites {
+			if strings.Contains(uriMatch, "httpbin.org") {
+				continue
+			}
+			if strings.Contains(uriMatch, "httpwatch.com") {
+				continue
+			}
+		}
+
+		password := matches[1]
+		// Skip findings where the password only has "*" characters, this is a redacted password
+		// Also include the url encoded "*" characters: "%2A"
+		if strings.Trim(password, "*") == "" || strings.Trim(password, "%2A") == "" {
+			continue
+		}
+
+		uriMatches[uriMatch] = password
+	}
+
+	var candidates []detectors.Candidate
+	for uri, password := range uriMatches {
+		parsedURL, err := url.Parse(uri)
+		if err != nil {
+			// URL is invalid.
+			continue
+		}
+		// URL does not contain a password.
+		if _, ok := parsedURL.User.Password(); !ok {
+			continue
+		}
+
+		candidates = append(candidates, detectors.Candidate{
+			DetectorType: detector_typepb.DetectorType_URI,
+			SecretParts: map[string]string{
+				"host":     parsedURL.Host,
+				"username": parsedURL.User.Username(),
+				"password": password,
+				"uri":      uri,
+			},
+			Redacted: detectors.RedactURL(*parsedURL),
+		})
+	}
+
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	parsedURL, err := url.Parse(parts["uri"])
+	if err != nil {
+		return nil, nil
+	}
+	// Safe, I think? (https://github.com/golang/go/issues/38351)
+	rawUrl := *parsedURL
+	rawUrlWithPath := rawUrl.String()
+	// Removing the path causes possible deduplication issues if some paths have basic auth and some do not.
+	rawUrl.Path = ""
+	return []byte(rawUrl.String()), []byte(rawUrlWithPath)
+}
+
+// Verify checks whether the credentials in a URI are accepted by its host.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	logger := logContext.AddLogger(ctx).Logger().WithName("uri")
+	parsedURL, err := url.Parse(candidate.SecretParts["uri"])
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+
+	hostname := parsedURL.Hostname()
+	if hostNotFoundCache.Exists(hostname) {
+		// An earlier candidate already proved this host does not resolve, so the lookup is skipped.
+		// The finding is still reported: dropping it here means the reported secrets depend both on
+		// whether verification was requested and on the order candidates happened to be processed,
+		// since the first candidate for the host was reported and later ones were not.
+		logger.V(3).Info("Skipping uri verification: no such host", "host", hostname)
+		return detectors.VerificationResult{VerificationError: errNoSuchHost}, nil
+	}
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	isVerified, vErr := verifyURL(ctx, client, parsedURL)
+	if vErr != nil {
+		var dnsErr *net.DNSError
+		if errors.As(vErr, &dnsErr) && dnsErr.IsNotFound {
+			hostNotFoundCache.Set(hostname, struct{}{})
+		}
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: vErr}, nil
 }

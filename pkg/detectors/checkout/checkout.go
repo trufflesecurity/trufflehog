@@ -34,9 +34,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"checkout"}
 }
 
-// FromData will find and optionally verify Checkout secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Checkout secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
@@ -47,37 +49,45 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, idMatch := range idMatches {
 			resIdMatch := strings.TrimSpace(idMatch[1])
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Checkout,
-				Raw:          []byte(resMatch),
 				SecretParts: map[string]string{
 					"key": resMatch,
 					"id":  resIdMatch,
 				},
-				RawV2: []byte(resMatch + resIdMatch),
 			}
 
-			if verify {
-				// Used the app's sandbox environment for this case since I can't create a live account.
-				req, err := http.NewRequestWithContext(ctx, "GET", "https://api.sandbox.checkout.com/customers/"+resIdMatch, nil)
-				if err != nil {
-					continue
-				}
-				req.Header.Add("Authorization", resMatch)
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					}
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["id"])
+}
+
+// Verify checks a Checkout secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	resIdMatch := candidate.SecretParts["id"]
+	var result detectors.VerificationResult
+	// Used the app's sandbox environment for this case since I can't create a live account.
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.sandbox.checkout.com/customers/"+resIdMatch, nil)
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+	req.Header.Add("Authorization", resMatch)
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			result.Verified = true
+		}
+	}
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

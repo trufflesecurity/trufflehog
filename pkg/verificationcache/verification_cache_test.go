@@ -23,6 +23,8 @@ type testDetector struct {
 	fromDataErr error
 }
 
+// FromData returns the declared results, with their verdicts only if verify is true. It is a LegacyDetector because the
+// cache only sees what DetectAndVerify returns, and declared results can't be rebuilt from secret parts alone.
 func (t *testDetector) FromData(_ context.Context, verify bool, _ []byte) ([]detectors.Result, error) {
 	t.fromDataCallCount = t.fromDataCallCount + 1
 	var results []detectors.Result
@@ -56,11 +58,22 @@ func (t *testDetector) FromData(_ context.Context, verify bool, _ []byte) ([]det
 	return results, nil
 }
 
+// Detect, Verify and Raw are never called: DetectAndVerify calls FromData instead.
+func (t *testDetector) Detect(context.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
+	return nil, nil
+}
+
+func (t *testDetector) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, nil
+}
+
+func (t *testDetector) Raw(map[string]string) ([]byte, []byte) { return nil, nil }
+
 func (t *testDetector) Keywords() []string                 { return nil }
 func (t *testDetector) Type() detector_typepb.DetectorType { return -1 }
 func (t *testDetector) Description() string                { return "" }
 
-var _ detectors.Detector = (*testDetector)(nil)
+var _ detectors.LegacyDetector = (*testDetector)(nil)
 
 // testResultVerifier is a testDetector that can also verify results one at a time, so
 // tests can exercise the verification cache's per-result path. It inherits

@@ -32,9 +32,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"webex"}
 }
 
-// FromData will find and optionally verify Webex secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Webex secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
@@ -44,44 +45,53 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, idMatch := range idMatches {
 			id := strings.TrimSpace(idMatch[1])
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Webex,
-				Raw:          []byte(resMatch),
 				SecretParts:  map[string]string{"key": resMatch, "id": id},
 			}
 
-			if verify {
-				payload := strings.NewReader("grant_type=authorization_code&code=362ad374-735c-4f69-aa8e-bf384f8602de&client_id=" + id + "&client_secret=" + resMatch + "&redirect_uri=http%3A%2F%2Flocalhost.com%2Fb")
-				req, err := http.NewRequestWithContext(ctx, "POST", "https://webexapis.com/v1/access_token", payload)
-				if err != nil {
-					continue
-				}
-				req.Header.Add("Content-Type", "application/x-www-form-urlencoded")
-				client := common.SaneHttpClient()
-				res, err := client.Do(req)
-				if err == nil {
-					body, err := io.ReadAll(res.Body)
-					_ = res.Body.Close()
-					if err == nil {
-						var message struct {
-							Message string `json:"message"`
-						}
-						if err := json.Unmarshal(body, &message); err == nil {
-							var getError = regexp.MustCompile(detectors.PrefixRegex([]string{"error"}) + `(redirect_uri_mismatch)`)
-							result := getError.FindAllStringSubmatch(message.Message, -1)
-							if len(result) > 0 {
-								s1.Verified = true
-							}
-						}
-					}
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks whether a Webex candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	id := candidate.SecretParts["id"]
+	var verification detectors.VerificationResult
+	payload := strings.NewReader("grant_type=authorization_code&code=362ad374-735c-4f69-aa8e-bf384f8602de&client_id=" + id + "&client_secret=" + resMatch + "&redirect_uri=http%3A%2F%2Flocalhost.com%2Fb")
+	req, err := http.NewRequestWithContext(ctx, "POST", "https://webexapis.com/v1/access_token", payload)
+	if err != nil {
+		return verification, err
+	}
+	req.Header.Add("Content-Type", "application/x-www-form-urlencoded")
+	client := common.SaneHttpClient()
+	res, err := client.Do(req)
+	if err == nil {
+		body, err := io.ReadAll(res.Body)
+		_ = res.Body.Close()
+		if err == nil {
+			var message struct {
+				Message string `json:"message"`
+			}
+			if err := json.Unmarshal(body, &message); err == nil {
+				var getError = regexp.MustCompile(detectors.PrefixRegex([]string{"error"}) + `(redirect_uri_mismatch)`)
+				result := getError.FindAllStringSubmatch(message.Message, -1)
+				if len(result) > 0 {
+					verification.Verified = true
+				}
+			}
+		}
+	}
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

@@ -1,0 +1,109 @@
+{
+  "Slack": [
+    {
+      "input": "xoxa-08532509747-07570405353c",
+      "results": [
+        {
+          "raw": "xoxa-08532509747-07570405353c",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/slack/",
+            "token_type": "Slack Workspace Access Token"
+          },
+          "secret_parts": {
+            "key": "xoxa-08532509747-07570405353c"
+          }
+        }
+      ]
+    },
+    {
+      "input": "xoxr-833485595373-24619897332l",
+      "results": [
+        {
+          "raw": "xoxr-833485595373-24619897332l",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/slack/",
+            "token_type": "Slack Workspace Refresh Token"
+          },
+          "secret_parts": {
+            "key": "xoxr-833485595373-24619897332l"
+          }
+        }
+      ]
+    },
+    {
+      "input": "xoxb-65677559833-9613778673399u",
+      "results": [
+        {
+          "raw": "xoxb-65677559833-9613778673399u",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/slack/",
+            "token_type": "Slack Bot Token"
+          },
+          "secret_parts": {
+            "key": "xoxb-65677559833-9613778673399u"
+          }
+        }
+      ]
+    },
+    {
+      "input": "xoxp-24232636415-0285024315463c",
+      "results": [
+        {
+          "raw": "xoxp-24232636415-0285024315463c",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/slack/",
+            "token_type": "Slack User Token"
+          },
+          "secret_parts": {
+            "key": "xoxp-24232636415-0285024315463c"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nxoxb-65677559833-9613778673399u\nxoxb-65677559833?9613778673399u\nxoxp-24232636415-0285024315463c\nxoxp-24232636415?0285024315463c\nxoxa-08532509747-07570405353c\nxoxa-08532509747?07570405353c\nxoxr-833485595373-24619897332l\nxoxr-833485595373?24619897332l\nvalid pattern - with keyword slack\n%s token - '%s'\n%s token - '%s'\n%s token - '%s'\n%s token - '%s'\n\ninvalid pattern\n%s token - '%s'\n%s token - '%s'\n%s token - '%s'\n%s token - '%s'\n\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "xoxa-08532509747-07570405353c",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/slack/",
+            "token_type": "Slack Workspace Access Token"
+          },
+          "secret_parts": {
+            "key": "xoxa-08532509747-07570405353c"
+          }
+        },
+        {
+          "raw": "xoxb-65677559833-9613778673399u",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/slack/",
+            "token_type": "Slack Bot Token"
+          },
+          "secret_parts": {
+            "key": "xoxb-65677559833-9613778673399u"
+          }
+        },
+        {
+          "raw": "xoxp-24232636415-0285024315463c",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/slack/",
+            "token_type": "Slack User Token"
+          },
+          "secret_parts": {
+            "key": "xoxp-24232636415-0285024315463c"
+          }
+        },
+        {
+          "raw": "xoxr-833485595373-24619897332l",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/slack/",
+            "token_type": "Slack Workspace Refresh Token"
+          },
+          "secret_parts": {
+            "key": "xoxr-833485595373-24619897332l"
+          }
+        }
+      ]
+    }
+  ]
+}

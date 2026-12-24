@@ -73,7 +73,7 @@ func TestBaseten_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -170,7 +170,7 @@ func TestBaseten_VerifyMatch(t *testing.T) {
 				},
 			}}}
 
-			results, err := s.FromData(context.Background(), true, []byte("BASETEN_API_KEY="+token))
+			results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte("BASETEN_API_KEY="+token))
 			if err != nil {
 				t.Fatalf("FromData error = %v", err)
 			}

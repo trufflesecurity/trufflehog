@@ -36,9 +36,9 @@ func (s Scanner) Keywords() []string {
 	return []string{"cfut_", "cfat_"}
 }
 
-// FromData will find and optionally verify CloudflareApiToken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Cloudflare API tokens in the input, pairing account tokens with each nearby account ID.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
@@ -48,54 +48,62 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueAccountIDs[match[1]] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
 		if strings.HasPrefix(resMatch, "cfat_") {
 			// Account tokens: pair with each nearby account ID.
 			if len(uniqueAccountIDs) == 0 {
-				// No account ID found; still report the token.
-				results = append(results, detectors.Result{
+				// No account ID found; still report the token. Verify leaves it unverified.
+				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_CloudflareApiToken,
-					Raw:          []byte(resMatch),
 					SecretParts:  map[string]string{"key": resMatch},
 				})
 				continue
 			}
 			for accountID := range uniqueAccountIDs {
-				s1 := detectors.Result{
+				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_CloudflareApiToken,
-					Raw:          []byte(resMatch),
-					RawV2:        []byte(resMatch + accountID),
 					SecretParts: map[string]string{
 						"key":        resMatch,
 						"account_id": accountID,
 					},
-				}
-				if verify {
-					isVerified, verificationErr := cfapitoken.VerifyAccountToken(ctx, client, resMatch, accountID)
-					s1.Verified = isVerified
-					s1.SetVerificationError(verificationErr, resMatch)
-				}
-				results = append(results, s1)
+				})
 			}
 		} else {
 			// cfut_ tokens use the user token verification endpoint.
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_CloudflareApiToken,
-				Raw:          []byte(resMatch),
 				SecretParts:  map[string]string{"key": resMatch},
-			}
-			if verify {
-				isVerified, verificationErr := cfapitoken.VerifyUserToken(ctx, client, resMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resMatch)
-			}
-			results = append(results, s1)
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	if accountID, ok := parts["account_id"]; ok {
+		return []byte(parts["key"]), []byte(parts["key"] + accountID)
+	}
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Cloudflare API token: account tokens with their account ID, user tokens on their own.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	if strings.HasPrefix(resMatch, "cfat_") {
+		accountID, ok := candidate.SecretParts["account_id"]
+		if !ok {
+			// An account token without an account ID can't be verified.
+			return detectors.VerificationResult{}, nil
+		}
+		isVerified, err := cfapitoken.VerifyAccountToken(ctx, client, resMatch, accountID)
+		return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
+	}
+	isVerified, err := cfapitoken.VerifyUserToken(ctx, client, resMatch)
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

@@ -1,0 +1,15 @@
+{
+  "Freshdesk": [
+    {
+      "input": "[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"FreshDesk\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"freshdesk_secret\": \"b1guF4w149TTJjj6ofMe\",\n\t\t\t\"freshdesk_uri\": \"api-nonprod.freshdesk.com\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]",
+      "results": [
+        {
+          "raw": "b1guF4w149TTJjj6ofMe",
+          "secret_parts": {
+            "key": "b1guF4w149TTJjj6ofMe"
+          }
+        }
+      ]
+    }
+  ]
+}

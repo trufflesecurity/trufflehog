@@ -42,38 +42,38 @@ func (s Scanner) Keywords() []string {
 	return []string{"pat-na1-", "pat-eu1-"}
 }
 
-// FromData will find and optionally verify HubSpotApiKey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
-
+// Detect finds unique HubSpot private app tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	uniqueMatches := make(map[string]struct{})
-	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, match := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		uniqueMatches[match[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueMatches))
 	for token := range uniqueMatches {
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_HubSpotApiKey,
-			Raw:          []byte(token),
 			SecretParts:  map[string]string{"key": token},
 			Redacted:     token[8:] + "...",
-		}
+		})
+	}
+	return candidates, nil
+}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
 
-			verified, verificationErr := verifyToken(ctx, client, token)
-			s1.Verified = verified
-			s1.SetVerificationError(verificationErr)
-		}
-
-		results = append(results, s1)
+// Verify checks a HubSpot private app token against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
 	}
 
-	return results, nil
+	verified, err := verifyToken(ctx, client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: verified, VerificationError: err}, nil
 }
 func verifyToken(ctx context.Context, client *http.Client, token string) (bool, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.hubapi.com/account-info/v3/api-usage/daily/private-apps", nil)

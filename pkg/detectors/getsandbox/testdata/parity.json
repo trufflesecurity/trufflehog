@@ -1,0 +1,55 @@
+{
+  "GetSandbox": [
+    {
+      "input": "getsandbox = jovt715yi8nrre8-6ftll7p9g8fik8jxjmbghpfm",
+      "results": [
+        {
+          "raw": "jovt715yi8nrre8-6ftll7p9g8fik8jxjmbghpfm",
+          "secret_parts": {
+            "key": "jovt715yi8nrre8-6ftll7p9g8fik8jxjmbghpfm"
+          }
+        }
+      ]
+    },
+    {
+      "input": "[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"GetSandbox\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"getsandbox_secret\": \"jovt715yi8nrre8-6ftll7p9g8fik8jxjmbghpfm\",\n\t\t\t\"getsandbox_key\": \"fx4x62tc7y05nz8t1h\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]",
+      "results": [
+        {
+          "raw": "jovt715yi8nrre8-6ftll7p9g8fik8jxjmbghpfm",
+          "secret_parts": {
+            "key": "jovt715yi8nrre8-6ftll7p9g8fik8jxjmbghpfm"
+          }
+        },
+        {
+          "raw": "jovt715yi8nrre8-6ftll7p9g8fik8jxjmbghpfm",
+          "secret_parts": {
+            "key": "jovt715yi8nrre8-6ftll7p9g8fik8jxjmbghpfm"
+          }
+        }
+      ]
+    },
+    {
+      "input": "getsandbox = [{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"GetSandbox\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"getsandbox_secret\": \"jovt715yi8nrre8-6ftll7p9g8fik8jxjmbghpfm\",\n\t\t\t\"getsandbox_key\": \"fx4x62tc7y05nz8t1h\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]",
+      "results": [
+        {
+          "raw": "jovt715yi8nrre8-6ftll7p9g8fik8jxjmbghpfm",
+          "secret_parts": {
+            "key": "jovt715yi8nrre8-6ftll7p9g8fik8jxjmbghpfm"
+          }
+        },
+        {
+          "raw": "jovt715yi8nrre8-6ftll7p9g8fik8jxjmbghpfm",
+          "secret_parts": {
+            "key": "jovt715yi8nrre8-6ftll7p9g8fik8jxjmbghpfm"
+          }
+        },
+        {
+          "raw": "jovt715yi8nrre8-6ftll7p9g8fik8jxjmbghpfm",
+          "secret_parts": {
+            "key": "jovt715yi8nrre8-6ftll7p9g8fik8jxjmbghpfm"
+          }
+        }
+      ]
+    }
+  ]
+}

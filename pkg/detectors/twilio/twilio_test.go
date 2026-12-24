@@ -62,7 +62,7 @@ func TestTwilio_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -156,7 +156,7 @@ func TestTwilio_VerificationDeterminacy(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			results, err := newTestScanner(test.client).FromData(context.Background(), true, data)
+			results, err := detectors.DetectAndVerify(context.Background(), newTestScanner(test.client), true, data)
 			if err != nil {
 				t.Fatalf("FromData() error = %v", err)
 			}
@@ -199,7 +199,7 @@ func TestTwilio_RetryExhaustionIsIndeterminate(t *testing.T) {
 	}
 
 	data := []byte(fmt.Sprintf("twilio sid %s key %s", validSid, validKey))
-	results, err := newTestScanner(retryClient.StandardClient()).FromData(context.Background(), true, data)
+	results, err := detectors.DetectAndVerify(context.Background(), newTestScanner(retryClient.StandardClient()), true, data)
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}
@@ -223,7 +223,7 @@ func TestTwilio_Verification_HappyPath_ActiveAccount(t *testing.T) {
 	mockBody := fmt.Sprintf(`{"sid":"%s","friendly_name":"Production Account","status":"active","type":"Full"}`, validSid)
 
 	client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)
-	results, err := newTestScanner(client).FromData(context.Background(), true, data)
+	results, err := detectors.DetectAndVerify(context.Background(), newTestScanner(client), true, data)
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}
@@ -257,7 +257,7 @@ func TestTwilio_Verification_HappyPath_SuspendedAccount(t *testing.T) {
 	mockBody := fmt.Sprintf(`{"sid":"%s","friendly_name":"Old Sandbox","status":"suspended","type":"Full"}`, validSid)
 
 	client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)
-	results, err := newTestScanner(client).FromData(context.Background(), true, data)
+	results, err := detectors.DetectAndVerify(context.Background(), newTestScanner(client), true, data)
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}
@@ -292,7 +292,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		}
 
 		s := newTestScanner(client)
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -326,7 +326,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -360,7 +360,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -398,7 +398,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -430,7 +430,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -464,7 +464,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -483,7 +483,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)
 
 		s := newTestScanner(client)
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -502,7 +502,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		client := common.ConstantResponseHttpClient(http.StatusOK, "<html><body>Auth Proxy Portal</body></html>")
 
 		s := newTestScanner(client)
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -522,7 +522,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)
 
 		s := newTestScanner(client)
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -542,7 +542,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)
 
 		s := newTestScanner(client)
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -572,7 +572,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		s.SetCloudEndpoint(s.CloudEndpoint())
 		s.UseCloudEndpoint(false)
 
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -592,7 +592,7 @@ func TestTwilio_EndpointCustomization(t *testing.T) {
 		client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)
 
 		s := newTestScanner(client)
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -616,7 +616,7 @@ func TestTwilio_Verification_ClosedAccount(t *testing.T) {
 	mockBody := fmt.Sprintf(`{"sid":"%s","friendly_name":"Closed Project","status":"closed","type":"Full"}`, validSid)
 
 	client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)
-	results, err := newTestScanner(client).FromData(context.Background(), true, data)
+	results, err := detectors.DetectAndVerify(context.Background(), newTestScanner(client), true, data)
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}
@@ -659,7 +659,7 @@ func TestTwilio_Verification_ClosedAccount_CaseInsensitive(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			mockBody := fmt.Sprintf(`{"sid":"%s","status":"%s"}`, validSid, tt.statusJSON)
 			client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)
-			results, err := newTestScanner(client).FromData(context.Background(), true, data)
+			results, err := detectors.DetectAndVerify(context.Background(), newTestScanner(client), true, data)
 			if err != nil {
 				t.Fatalf("FromData() error = %v", err)
 			}
@@ -718,7 +718,7 @@ func TestTwilio_ClosedAccount_StopsProbingAndClearsPriorError(t *testing.T) {
 		t.Fatalf("SetConfiguredEndpoints error = %v", err)
 	}
 
-	results, err := s.FromData(context.Background(), true, data)
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}

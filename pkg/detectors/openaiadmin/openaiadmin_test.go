@@ -37,7 +37,7 @@ func TestOpenAIAdmin_DoesNotMatchRegularKeys(t *testing.T) {
 
 	for _, tc := range regularKeys {
 		t.Run(tc.name, func(t *testing.T) {
-			results, err := d.FromData(context.Background(), false, []byte(tc.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(tc.input))
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -154,7 +154,7 @@ func TestOpenAIAdmin_Pattern(t *testing.T) {
 				}
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return

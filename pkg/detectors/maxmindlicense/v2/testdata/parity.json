@@ -1,0 +1,84 @@
+{
+  "MaxMindLicense/v2": [
+    {
+      "input": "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",
+      "results": [
+        {
+          "raw": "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",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/maxmind/",
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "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"
+          }
+        }
+      ]
+    },
+    {
+      "input": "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",
+      "results": [
+        {
+          "raw": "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",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/maxmind/",
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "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"
+          }
+        }
+      ]
+    },
+    {
+      "input": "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",
+      "results": [
+        {
+          "raw": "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",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/maxmind/",
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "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"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nkey in URL\n#cd /home/xtreamcodes/iptv_xtream_codes/\n#wget \"https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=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&suffix=tar.gz\" -qO /home/xtreamcodes/iptv_xtream_codes/GeoLite2-City.mmdb.tar.gz\n#tar -xf /home/xtreamcodes/iptv_xtream_codes/GeoLite2-City.mmdb.tar.gz\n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\nBASE_URL=https://plausible.example.com\nSECRET_KEY_BASE=GLVzDZW04FzuS1gMcmBRVhwgd4Gu9YmSl/k/TqfTUXti7FLBd7aflXeQDdwCj6Cz\nTOTP_VAULT_KEY=dsxvbn3jxDd16az2QpsX5B8O+llxjQ2SJE2i5Bzx38I=\nMAXMIND_LICENSE_KEY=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\nMAXMIND_EDITION=GeoLite2-City\nGOOGLE_CLIENT_ID=...\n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\nRandom .conf\n# LicenseKey is from your MaxMind account\nLicenseKey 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\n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\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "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",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/maxmind/",
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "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"
+          }
+        },
+        {
+          "raw": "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",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/maxmind/",
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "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"
+          }
+        },
+        {
+          "raw": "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",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/maxmind/",
+            "version": "2"
+          },
+          "secret_parts": {
+            "key": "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"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "ZeroTier": [
+    {
+      "input": "zerotier = AiO4lTwWm7vdj2D0Zf3xdQbQNN3tSyJB",
+      "results": [
+        {
+          "raw": "AiO4lTwWm7vdj2D0Zf3xdQbQNN3tSyJB",
+          "secret_parts": {
+            "key": "AiO4lTwWm7vdj2D0Zf3xdQbQNN3tSyJB"
+          }
+        }
+      ]
+    }
+  ]
+}

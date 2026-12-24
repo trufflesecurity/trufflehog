@@ -1,0 +1,15 @@
+{
+  "ScrapingAnt": [
+    {
+      "input": "scrapingant = uifssyi7y40rf7ryyr3vczj8xbhbv49f",
+      "results": [
+        {
+          "raw": "uifssyi7y40rf7ryyr3vczj8xbhbv49f",
+          "secret_parts": {
+            "key": "uifssyi7y40rf7ryyr3vczj8xbhbv49f"
+          }
+        }
+      ]
+    }
+  ]
+}

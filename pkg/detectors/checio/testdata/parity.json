@@ -1,0 +1,15 @@
+{
+  "ChecIO": [
+    {
+      "input": "checio = pk_k64v4e7f5vfun5efk7kscnvuwiuo9ioxbvxjq8qrdga0p",
+      "results": [
+        {
+          "raw": "pk_k64v4e7f5vfun5efk7kscnvuwiuo9ioxbvxjq8qrdga0p",
+          "secret_parts": {
+            "key": "pk_k64v4e7f5vfun5efk7kscnvuwiuo9ioxbvxjq8qrdga0p"
+          }
+        }
+      ]
+    }
+  ]
+}

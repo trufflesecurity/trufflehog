@@ -56,12 +56,12 @@ const startOffset = maxGCPADCKeySize
 // StartOffset returns the start offset for the secret this detector finds.
 func (Scanner) StartOffset() int64 { return startOffset }
 
-// FromData will find and optionally verify Gcpapplicationdefaultcredentials secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds GCP application default credentials JSON objects in the input. The re-marshalled credentials go to
+// Verify in the "credentials" part.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	matches := keyPat.FindAllString(string(input.Data), -1)
 
-	matches := keyPat.FindAllString(dataStr, -1)
-
+	var candidates []detectors.Candidate
 	for _, match := range matches {
 		key := match
 
@@ -75,39 +75,43 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		// Trim prefix (".apps.googleusercontent.com") because it will be labeled as false positive
 		detectedClientID, _, _ := strings.Cut(creds.ClientID, ".")
 
-		s1 := detectors.Result{
+		// Use marshalled credential to verify if the found key is active
+		credBytes, _ := json.Marshal(creds)
+
+		candidate := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_GCPApplicationDefaultCredentials,
-			Raw:          []byte(detectedClientID),
 			SecretParts: map[string]string{
 				"client_id":     detectedClientID,
 				"client_secret": creds.ClientSecret,
 				"refresh_token": creds.RefreshToken,
+				"credentials":   string(credBytes),
 			},
-			RawV2: []byte(detectedClientID + creds.RefreshToken),
 		}
 
 		if len(creds.RefreshToken) > 3 {
-			s1.Redacted = creds.RefreshToken[:3] + "..." + creds.RefreshToken[min(len(creds.RefreshToken)-1, 47):]
+			candidate.Redacted = creds.RefreshToken[:3] + "..." + creds.RefreshToken[min(len(creds.RefreshToken)-1, 47):]
 		}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-
-			// Use marshalled credential to verify if the found key is active
-			credBytes, _ := json.Marshal(creds)
-			isVerified, extraData, verificationErr := verifyMatch(ctx, client, string(credBytes))
-			s1.Verified = isVerified
-			s1.ExtraData = extraData
-			s1.SetVerificationError(verificationErr, match)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, candidate)
 	}
 
-	return
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["client_id"]), []byte(parts["client_id"] + parts["refresh_token"])
+}
+
+// Verify checks the credentials by exchanging the refresh token and calling an IAM endpoint.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, extraData, verificationErr := verifyMatch(ctx, client, candidate.SecretParts["credentials"])
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData, VerificationError: verificationErr}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, token string) (bool, map[string]string, error) {

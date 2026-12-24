@@ -43,6 +43,7 @@ type CustomRegexWebhook struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*CustomRegexWebhook)(nil)
+var _ detectors.LegacyDetector = (*CustomRegexWebhook)(nil)
 var _ detectors.CustomFalsePositiveChecker = (*CustomRegexWebhook)(nil)
 var _ detectors.MaxSecretSizeProvider = (*CustomRegexWebhook)(nil)
 
@@ -548,4 +549,180 @@ func ensurePrimaryRegexNameSet(pb *custom_detectorspb.CustomRegex) {
 			return
 		}
 	}
+}
+
+// Detect returns a candidate for each permutation of the named regex matches that passes the configured filters, with
+// one secret part per regex.
+func (c *CustomRegexWebhook) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+	regexMatches := make(map[string][][]string, len(c.GetRegex()))
+
+	// Compile exclude regexes targeting the capture group
+	excludeRegexesCapture := make([]*regexp.Regexp, 0, len(c.GetExcludeRegexesCapture()))
+	for _, exclude := range c.GetExcludeRegexesCapture() {
+		regex, err := regexp.Compile(exclude)
+		if err != nil {
+			// This will only happen if the regex is invalid.
+			return nil, err
+		}
+		excludeRegexesCapture = append(excludeRegexesCapture, regex)
+	}
+
+	// Compile exclude regexes targeting the entire match
+	excludeRegexes := make([]*regexp.Regexp, 0, len(c.GetExcludeRegexesMatch()))
+	for _, exclude := range c.GetExcludeRegexesMatch() {
+		regex, err := regexp.Compile(exclude)
+		if err != nil {
+			// This will only happen if the regex is invalid.
+			return nil, err
+		}
+		excludeRegexes = append(excludeRegexes, regex)
+	}
+
+	// Find all submatches for each regex.
+	for name, regex := range c.GetRegex() {
+		regex, err := regexp.Compile(regex)
+		if err != nil {
+			// This will only happen if the regex is invalid.
+			return nil, err
+		}
+		regexMatches[name] = regex.FindAllStringSubmatch(dataStr, -1)
+	}
+
+	// Permutate each individual match.
+	// {
+	//    "foo": [["match1"]]
+	//    "bar": [["match2"], ["match3"]]
+	// }
+	// becomes
+	// [
+	//    {"foo": ["match1"], "bar": ["match2"]},
+	//    {"foo": ["match1"], "bar": ["match3"]},
+	// ]
+	matches := permutateMatches(regexMatches)
+
+	var candidates []detectors.Candidate
+MatchLoop:
+	for _, match := range matches {
+		for key, values := range match {
+			// attempt to use capture group
+			secret := values[0]
+			if len(values) > 1 {
+				secret = values[1]
+			}
+
+			// check entropy
+			entropy := c.GetEntropy()
+			if entropy > 0.0 && detectors.StringShannonEntropy(secret) < float64(entropy) {
+				continue MatchLoop
+			}
+
+			// check for exclude words
+			for _, excludeWord := range c.GetExcludeWords() {
+				if strings.Contains(strings.ToLower(secret), excludeWord) {
+					continue MatchLoop
+				}
+			}
+
+			// exclude checks
+			for _, excludeMatch := range excludeRegexes {
+				if excludeMatch.MatchString(values[0]) {
+					continue MatchLoop
+				}
+			}
+
+			// exclude secret (capture group), or if no capture group is set,
+			// check against entire match.
+			for _, excludeSecret := range excludeRegexesCapture {
+				if excludeSecret.MatchString(secret) {
+					continue MatchLoop
+				}
+			}
+
+			if validations := c.GetValidations(); validations != nil {
+				validationRules := []struct {
+					enabled   bool
+					validator func(string) bool
+				}{
+					{validations[key].GetContainsDigit(), ContainsDigit},
+					{validations[key].GetContainsLowercase(), ContainsLowercase},
+					{validations[key].GetContainsUppercase(), ContainsUppercase},
+					{validations[key].GetContainsSpecialChar(), ContainsSpecialChar},
+				}
+
+				for _, rule := range validationRules {
+					if rule.enabled && !rule.validator(secret) {
+						// skip this match if a validation rule is enabled but missing from the secret
+						continue MatchLoop
+					}
+				}
+			}
+
+		}
+
+		if common.IsDone(ctx) {
+			return candidates, ctx.Err()
+		}
+		candidates = append(candidates, c.candidateFromMatch(match))
+	}
+
+	return candidates, nil
+}
+
+// candidateFromMatch builds the candidate for one permutation of regex matches, keyed by regex name.
+func (c *CustomRegexWebhook) candidateFromMatch(match map[string][]string) detectors.Candidate {
+	candidate := detectors.Candidate{
+		DetectorType: detector_typepb.DetectorType_CustomRegex,
+		DetectorName: c.GetName(),
+		ExtraData:    map[string]string{"name": c.GetName()},
+		// Each entry is named after a regex in the user's config.
+		SecretParts: make(map[string]string, len(match)),
+	}
+
+	for _, key := range slices.Sorted(maps.Keys(match)) {
+		values := match[key]
+		// values[0] contains the entire regex match.
+		secret := values[0]
+		if len(values) > 1 {
+			secret = values[1]
+		}
+		candidate.SecretParts[key] = secret
+
+		// We set the full regex match as the primary secret value.
+		// Reasoning:
+		// The engine calculates the line number using the match. When a primary secret is set, it uses that value instead of the raw secret.
+		// While the secret match itself is sufficient to calculate the line number, the same group match could appear elsewhere in the data.
+		// To avoid ambiguity, we store the full regex match as the primary secret value.
+		// This primary secret value is used only for identifying the exact line number and is not used anywhere else.
+
+		// Example:
+		// Full regex match: secret = ABC123
+		// Secret (raw): ABC123
+
+		// In this case, the primary secret value stores the full string `secret = ABC123`,
+		// allowing the engine to pinpoint the exact location and avoid matching redundant occurrences of `ABC123` in the data.
+		if c.PrimaryRegexName == key {
+			candidate.PrimarySecret = values[0]
+		}
+	}
+	return candidate
+}
+
+// errVerifyNeedsChunk is Verify's error: a candidate can't rebuild the webhook payload, which carries the full match and
+// every capture group of each regex, while SecretParts keep one value per regex. FromData verifies scans instead.
+var errVerifyNeedsChunk = errors.New("custom regex webhook detectors can only be verified by scanning: the webhook payload can't be rebuilt from secret parts")
+
+// Verify returns errVerifyNeedsChunk. Scans verify through FromData, since this is a LegacyDetector.
+func (c *CustomRegexWebhook) Verify(context.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, errVerifyNeedsChunk
+}
+
+// Raw returns the Raw that identifies the secret with these parts: the secrets joined in regex name order, as FromData
+// builds it. There is no RawV2.
+func (c *CustomRegexWebhook) Raw(parts map[string]string) ([]byte, []byte) {
+	var raw strings.Builder
+	for _, key := range slices.Sorted(maps.Keys(parts)) {
+		raw.WriteString(parts[key])
+	}
+	return []byte(raw.String()), nil
 }

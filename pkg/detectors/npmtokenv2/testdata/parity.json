@@ -1,0 +1,18 @@
+{
+  "NpmToken/v2": [
+    {
+      "input": "npm_hK0FJXBYCkejhEMY4Kp6bOOZn1DlfBOmtbJY",
+      "results": [
+        {
+          "raw": "npm_hK0FJXBYCkejhEMY4Kp6bOOZn1DlfBOmtbJY",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/npm/"
+          },
+          "secret_parts": {
+            "key": "npm_hK0FJXBYCkejhEMY4Kp6bOOZn1DlfBOmtbJY"
+          }
+        }
+      ]
+    }
+  ]
+}

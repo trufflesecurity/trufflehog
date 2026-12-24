@@ -1,0 +1,43 @@
+{
+  "PhraseAccessToken": [
+    {
+      "input": "phrase = 1a2b3c4d5e6f7890abcdef1234567890abcdef1234567890abcdef1234567890",
+      "results": [
+        {
+          "raw": "1a2b3c4d5e6f7890abcdef1234567890abcdef1234567890abcdef1234567890",
+          "secret_parts": {
+            "key": "1a2b3c4d5e6f7890abcdef1234567890abcdef1234567890abcdef1234567890"
+          }
+        }
+      ]
+    },
+    {
+      "input": "phrase = abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
+      "results": [
+        {
+          "raw": "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
+          "secret_parts": {
+            "key": "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t[INFO] Multi-token authentication\n\t\t\t[DEBUG] phrase token1 = '1a2b3c4d5e6f7890abcdef1234567890abcdef1234567890abcdef1234567890'\n\t\t\t[DEBUG] phrase token2 = 'abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890'\n\t\t\t[Info] Response received: 200 OK\n\t\t\t",
+      "results": [
+        {
+          "raw": "1a2b3c4d5e6f7890abcdef1234567890abcdef1234567890abcdef1234567890",
+          "secret_parts": {
+            "key": "1a2b3c4d5e6f7890abcdef1234567890abcdef1234567890abcdef1234567890"
+          }
+        },
+        {
+          "raw": "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
+          "secret_parts": {
+            "key": "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890"
+          }
+        }
+      ]
+    }
+  ]
+}

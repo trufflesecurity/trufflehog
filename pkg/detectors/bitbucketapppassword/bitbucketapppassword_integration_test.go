@@ -66,7 +66,7 @@ func TestBitbucketAppPassword_FromData_Integration(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			s := &Scanner{}
-			got, err := s.FromData(ctx, true, []byte(tc.input))
+			got, err := detectors.DetectAndVerify(ctx, s, true, []byte(tc.input))
 
 			if (err != nil) != tc.wantErr {
 				t.Fatalf("FromData() error = %v, wantErr %v", err, tc.wantErr)
@@ -93,7 +93,7 @@ func BenchmarkFromData(benchmark *testing.B) {
 	for name, data := range detectors.MustGetBenchmarkData() {
 		benchmark.Run(name, func(b *testing.B) {
 			for n := 0; n < b.N; n++ {
-				_, err := s.FromData(ctx, false, data)
+				_, err := detectors.DetectAndVerify(ctx, s, false, data)
 				if err != nil {
 					b.Fatal(err)
 				}

@@ -33,9 +33,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"loggly"}
 }
 
-// FromData will find and optionally verify Loggly secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Loggly secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	keyMatches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	domainMatches := domainPat.FindAllStringSubmatch(dataStr, -1)
@@ -47,47 +49,55 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 			domainRes := strings.TrimSpace(domainMatch[1])
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Loggly,
-				Raw:          []byte(key),
 				SecretParts: map[string]string{
 					"domain": domainRes,
 					"key":    key,
 				},
-				RawV2: []byte(fmt.Sprintf("%s:%s", domainRes, key)),
 			}
 
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-				req, err := http.NewRequestWithContext(ctx, "GET", "https://"+domainRes+"/apiv2/customer", nil)
-				if err != nil {
-					continue
-				}
-				req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", key))
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					} else if res.StatusCode == 401 {
-						// The secret is determinately not verified (nothing to do)
-					} else {
-						err = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
-						s1.SetVerificationError(err, key)
-					}
-				} else {
-					s1.SetVerificationError(err, key)
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["domain"] + ":" + parts["key"])
+}
+
+// Verify checks a Loggly secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	domainRes := candidate.SecretParts["domain"]
+	key := candidate.SecretParts["key"]
+	var result detectors.VerificationResult
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://"+domainRes+"/apiv2/customer", nil)
+	if err != nil {
+		return result, nil
+	}
+	req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", key))
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			result.Verified = true
+		} else if res.StatusCode == 401 {
+			// The secret is determinately not verified (nothing to do)
+		} else {
+			err = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
+			result.VerificationError = err
+		}
+	} else {
+		result.VerificationError = err
+	}
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

@@ -1,0 +1,15 @@
+{
+  "LokaliseToken": [
+    {
+      "input": "lokalise = c4ebwpmg9id4vk1kj6skeatz3wdsl5gl62imf9we",
+      "results": [
+        {
+          "raw": "c4ebwpmg9id4vk1kj6skeatz3wdsl5gl62imf9we",
+          "secret_parts": {
+            "key": "c4ebwpmg9id4vk1kj6skeatz3wdsl5gl62imf9we"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -62,12 +62,13 @@ func (s Scanner) Keywords() []string {
 	return []string{"jdbc"}
 }
 
-// FromData will find and optionally verify Jdbc secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+// Detect finds JDBC connection strings in the input.
+func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	logCtx := logContext.AddLogger(ctx)
-	dataStr := string(data)
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
+	candidates := make([]detectors.Candidate, 0, len(matches))
 matchLoop:
 	for _, match := range matches {
 		if len(s.ignorePatterns) != 0 {
@@ -79,9 +80,8 @@ matchLoop:
 		}
 		jdbcConn := match[0]
 
-		result := detectors.Result{
+		candidate := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_JDBC,
-			Raw:          []byte(jdbcConn),
 			Redacted:     tryRedactAnonymousJDBC(jdbcConn),
 			SecretParts:  map[string]string{"connection_string": jdbcConn},
 		}
@@ -100,34 +100,45 @@ matchLoop:
 					extraData["database"] = info.Database
 				}
 				if len(extraData) > 0 {
-					result.ExtraData = extraData
+					candidate.ExtraData = extraData
 				}
 			}
-
-			if verify {
-				ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-				defer cancel()
-				pingRes := j.ping(ctx)
-				result.Verified = pingRes.err == nil
-				// If there's a ping error that is marked as "determinate" we throw it away. We do this because this was the
-				// behavior before tri-state verification was introduced and preserving it allows us to gradually migrate
-				// detectors to use tri-state verification.
-				if pingRes.err != nil && !pingRes.determinate {
-					result.SetVerificationError(pingRes.err, jdbcConn)
-				}
-			}
-		} else if verify {
-			// The connection string could not be parsed, so the credential was never tested.
-			// That is an indeterminate outcome, not a rejection: we report it as unverified carrying the parse error.
-			// Dropping it here made the reported findings depend on whether verification was requested,
-			// since the unparseable match is kept when verify is false.
-			result.SetVerificationError(parseErr, jdbcConn)
 		}
 
-		results = append(results, result)
+		candidates = append(candidates, candidate)
 	}
 
-	return
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["connection_string"]), nil
+}
+
+// Verify pings the database a JDBC connection string points to.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	logCtx := logContext.AddLogger(ctx)
+	j, parseErr := NewJDBC(logCtx, candidate.SecretParts["connection_string"])
+	if parseErr != nil {
+		// The connection string could not be parsed, so the credential was never tested.
+		// That is an indeterminate outcome, not a rejection: we report it as unverified carrying the parse error.
+		// Dropping it here made the reported findings depend on whether verification was requested,
+		// since the unparseable match is kept when verify is false.
+		return detectors.VerificationResult{VerificationError: parseErr}, nil
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	pingRes := j.ping(ctx)
+	result := detectors.VerificationResult{Verified: pingRes.err == nil}
+	// If there's a ping error that is marked as "determinate" we throw it away. We do this because this was the
+	// behavior before tri-state verification was introduced and preserving it allows us to gradually migrate
+	// detectors to use tri-state verification.
+	if pingRes.err != nil && !pingRes.determinate {
+		result.VerificationError = pingRes.err
+	}
+	return result, nil
 }
 
 func (s Scanner) IsFalsePositive(_ detectors.Result) (bool, string) {

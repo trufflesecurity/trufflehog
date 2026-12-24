@@ -51,9 +51,9 @@ func (s Scanner) getClient() *http.Client {
 	return defaultClient
 }
 
-// FromData will find and optionally verify DeepSeek secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds every Cloudinary cloud name, API key and API secret combination in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	uniqueCloudNames := make(map[string]struct{})
 	uniqueApiKeys := make(map[string]struct{})
@@ -67,29 +67,33 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	for _, match := range apiSecretPat.FindAllStringSubmatch(dataStr, -1) {
 		uniqueApiSecret[match[1]] = struct{}{}
 	}
+	var candidates []detectors.Candidate
 	for cloudName := range uniqueCloudNames {
 		for apiKey := range uniqueApiKeys {
 			for apiSecret := range uniqueApiSecret {
-				s1 := detectors.Result{
+				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_Cloudinary,
-					Raw:          []byte(apiKey),
-					RawV2:        []byte(fmt.Sprintf("%s:%s:%s", cloudName, apiKey, apiSecret)),
 					SecretParts: map[string]string{
 						"cloud_name": cloudName,
 						"api_key":    apiKey,
 						"api_secret": apiSecret,
 					},
-				}
-				if verify {
-					verified, verificationErr := verifyToken(ctx, s.getClient(), cloudName, apiKey, apiSecret)
-					s1.SetVerificationError(verificationErr, cloudName, apiKey, apiSecret)
-					s1.Verified = verified
-				}
-				results = append(results, s1)
+				})
 			}
 		}
 	}
-	return
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["api_key"]), []byte(parts["cloud_name"] + ":" + parts["api_key"] + ":" + parts["api_secret"])
+}
+
+// Verify checks a Cloudinary cloud name, API key and API secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	verified, err := verifyToken(ctx, s.getClient(), candidate.SecretParts["cloud_name"], candidate.SecretParts["api_key"], candidate.SecretParts["api_secret"])
+	return detectors.VerificationResult{Verified: verified, VerificationError: err}, nil
 }
 
 func verifyToken(ctx context.Context, client *http.Client, cloudName, apiKey, apiSecret string) (bool, error) {

@@ -1,0 +1,100 @@
+{
+  "HubSpotApiKey/v1": [
+    {
+      "input": "hubapi = 76a836c8-469d-4426-8a3b-194ca930b7a1",
+      "results": [
+        {
+          "raw": "76a836c8-469d-4426-8a3b-194ca930b7a1",
+          "secret_parts": {
+            "key": "76a836c8-469d-4426-8a3b-194ca930b7a1"
+          }
+        }
+      ]
+    },
+    {
+      "input": "hubapi = b714cac4-a45c-42af-9905-da4de8838d75",
+      "results": [
+        {
+          "raw": "b714cac4-a45c-42af-9905-da4de8838d75",
+          "secret_parts": {
+            "key": "b714cac4-a45c-42af-9905-da4de8838d75"
+          }
+        }
+      ]
+    },
+    {
+      "input": "hubapi = e9ff285d-6b7f-455a-a56d-9ec8c4abbd47",
+      "results": [
+        {
+          "raw": "e9ff285d-6b7f-455a-a56d-9ec8c4abbd47",
+          "secret_parts": {
+            "key": "e9ff285d-6b7f-455a-a56d-9ec8c4abbd47"
+          }
+        }
+      ]
+    },
+    {
+      "input": "hubapi = hDNxPGyQ-AOMZ-w9Sp-aw5t-TwKLBQjQ85go",
+      "results": [
+        {
+          "raw": "hDNxPGyQ-AOMZ-w9Sp-aw5t-TwKLBQjQ85go",
+          "secret_parts": {
+            "key": "hDNxPGyQ-AOMZ-w9Sp-aw5t-TwKLBQjQ85go"
+          }
+        }
+      ]
+    },
+    {
+      "input": "hubapi = [{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"HubSpotAPIKey\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"hubspot_secret\": \"hDNxPGyQ-AOMZ-w9Sp-aw5t-TwKLBQjQ85go\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]",
+      "results": [
+        {
+          "raw": "1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5",
+          "secret_parts": {
+            "key": "1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5"
+          }
+        },
+        {
+          "raw": "hDNxPGyQ-AOMZ-w9Sp-aw5t-TwKLBQjQ85go",
+          "secret_parts": {
+            "key": "hDNxPGyQ-AOMZ-w9Sp-aw5t-TwKLBQjQ85go"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/common\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\n// const hapikey = 'b714cac4-a45c-42af-9905-da4de8838d75';\nconst { HAPI_KEY } = process.env;\nconst hs = new HubSpotAPI({ hapikey: HAPI_KEY });\nb714cac4-a45c-42af-9905-da4de8838d75\nhubspot_1\nconst hs = new HubSpotAPI(\"76a836c8-469d-4426-8a3b-194ca930b7a1\");\n\nconst blogPosts = hs.blog.getPosts({ name: 'Inbound' });\n76a836c8-469d-4426-8a3b-194ca930b7a1\nhubspot_2\n\t'hubspot' => [\n\t       // 'api_key' => 'e9ff285d-6b7f-455a-a56d-9ec8c4abbd47',         // @ts dev\ne9ff285d-6b7f-455a-a56d-9ec8c4abbd47\nhubspot_3\n[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"HubSpotAPIKey\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"hubspot_secret\": \"hDNxPGyQ-AOMZ-w9Sp-aw5t-TwKLBQjQ85go\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]\nhDNxPGyQ-AOMZ-w9Sp-aw5t-TwKLBQjQ85go\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s\nvalid key\n{\"lists\":[],\"offset\":0,\"has-more\":false}\n200 with HTML body from a proxy\n<html><body>Access to this site is blocked</body></html>\ninvalid key\n{\"status\":\"error\",\"message\":\"The API key provided is invalid.\",\"category\":\"INVALID_AUTHENTICATION\"}\n403 from a proxy\n<html><body>403 Forbidden</body></html>\nserver error\nb714cac4-a45c-42af-9905-da4de8838d75\nerror = %v, wantErr %v\nverified = %v, want %v",
+      "results": [
+        {
+          "raw": "1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5",
+          "secret_parts": {
+            "key": "1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5"
+          }
+        },
+        {
+          "raw": "76a836c8-469d-4426-8a3b-194ca930b7a1",
+          "secret_parts": {
+            "key": "76a836c8-469d-4426-8a3b-194ca930b7a1"
+          }
+        },
+        {
+          "raw": "b714cac4-a45c-42af-9905-da4de8838d75",
+          "secret_parts": {
+            "key": "b714cac4-a45c-42af-9905-da4de8838d75"
+          }
+        },
+        {
+          "raw": "e9ff285d-6b7f-455a-a56d-9ec8c4abbd47",
+          "secret_parts": {
+            "key": "e9ff285d-6b7f-455a-a56d-9ec8c4abbd47"
+          }
+        },
+        {
+          "raw": "hDNxPGyQ-AOMZ-w9Sp-aw5t-TwKLBQjQ85go",
+          "secret_parts": {
+            "key": "hDNxPGyQ-AOMZ-w9Sp-aw5t-TwKLBQjQ85go"
+          }
+        }
+      ]
+    }
+  ]
+}

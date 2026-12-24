@@ -46,33 +46,45 @@ func (s Scanner) Description() string {
 	return "A New Relic Insights Insert Key is an authentication token used to send event data (such as custom events, logs, and metrics) to New Relic Insights for analysis and visualization. It ensures secure data ingestion from your applications and services."
 }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: s.Type(),
-			Raw:          []byte(resMatch),
 			Redacted:     resMatch[:8] + "...",
 			SecretParts: map[string]string{
 				"key": resMatch,
 			},
 		}
 
-		if verify {
-			isVerified, extraData, verificationErr := s.verify(ctx, resMatch)
-			s1.Verified = isVerified
-			s1.ExtraData = extraData
-			s1.SetVerificationError(verificationErr)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	resMatch := candidate.SecretParts["key"]
+
+	isVerified, extraData, verificationErr := s.verify(ctx, resMatch)
+	s1.Verified = isVerified
+	s1.ExtraData = extraData
+	s1.VerificationError = verificationErr
+
+	return s1, nil
 }
 
 // verify checks if the provided key is valid by making a request to the New Relic Insights API.

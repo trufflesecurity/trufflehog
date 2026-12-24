@@ -49,8 +49,10 @@ func (s Scanner) Description() string {
 	return "A New Relic Insights Query Key is a read-only API key used to execute NRQL queries against your account's event data via the legacy Insights Query API. It allows secure retrieval of analytics data without permitting any data ingestion or modification."
 }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	keyMatches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	accountIDMatches := accountIDPat.FindAllStringSubmatch(dataStr, -1)
@@ -64,10 +66,8 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			keyResMatch := strings.TrimSpace(keyMatch[1])
 			accountIDResMatch := strings.TrimSpace(accountID)
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: s.Type(),
-				Raw:          []byte(keyResMatch),
-				RawV2:        []byte(keyResMatch + accountIDResMatch),
 				Redacted:     keyResMatch[:8] + "...",
 				SecretParts: map[string]string{
 					"key":        keyResMatch,
@@ -75,22 +75,34 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				},
 			}
 
-			if verify {
-				isVerified, extraData, verificationErr := s.verify(ctx, keyResMatch, accountIDResMatch)
-				s1.Verified = isVerified
-				s1.ExtraData = extraData
-				if extraData != nil {
-					s1.SecretParts["region"] = extraData["region"]
-				}
-				s1.SetVerificationError(verificationErr)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["account_id"])
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	accountIDResMatch := candidate.SecretParts["account_id"]
+	keyResMatch := candidate.SecretParts["key"]
+
+	isVerified, extraData, verificationErr := s.verify(ctx, keyResMatch, accountIDResMatch)
+	s1.Verified = isVerified
+	s1.ExtraData = extraData
+	if extraData != nil {
+		s1.SecretParts = map[string]string{"region": extraData["region"]}
+	}
+	s1.VerificationError = verificationErr
+
+	return s1, nil
 }
 
 // verify checks if the provided key is valid by making a request to the New Relic Insights Query API.

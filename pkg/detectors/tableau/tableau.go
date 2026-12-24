@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"maps"
 	"net/http"
 	"strings"
 
@@ -55,8 +54,9 @@ func (s Scanner) getClient() *http.Client {
 	return s.VerificationClient(cmp.Or(s.client, defaultClient))
 }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every Tableau token name in the input with every token secret and endpoint.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	// Extract token names, secrets, and URLs separately
 	tokenNames := extractTokenNames(dataStr)
@@ -65,7 +65,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	// If no names or secrets found, return empty results
 	if len(tokenNames) == 0 || len(tokenSecrets) == 0 {
-		return results, nil
+		return nil, nil
 	}
 
 	// Use maps to deduplicate endpoints
@@ -79,30 +79,32 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	// Process each combination of token name, token secret, and endpoint
+	var candidates []detectors.Candidate
 	for _, tokenName := range tokenNames {
 		for _, tokenSecret := range tokenSecrets {
 			for endpoint := range uniqueEndpoints {
-				result := detectors.Result{
+				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_TableauPersonalAccessToken,
-					Raw:          []byte(tokenName),
-					RawV2:        []byte(fmt.Sprintf("%s:%s:%s", tokenName, tokenSecret, endpoint)),
 					ExtraData:    make(map[string]string),
 					SecretParts:  map[string]string{"token_name": tokenName, "pat_secret": tokenSecret, "endpoint": endpoint},
-				}
-
-				if verify {
-					client := s.getClient()
-					isVerified, extraData, verificationErr := verifyTableauPAT(ctx, client, tokenName, tokenSecret, endpoint)
-					result.Verified = isVerified
-					maps.Copy(result.ExtraData, extraData)
-					result.SetVerificationError(verificationErr, tokenName, tokenSecret, endpoint)
-				}
-				results = append(results, result)
+				})
 			}
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["token_name"]), []byte(parts["token_name"] + ":" + parts["pat_secret"] + ":" + parts["endpoint"])
+}
+
+// Verify checks a Tableau personal access token against its endpoint.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	parts := candidate.SecretParts
+	isVerified, extraData, verificationErr := verifyTableauPAT(ctx, s.getClient(), parts["token_name"], parts["pat_secret"], parts["endpoint"])
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData, VerificationError: verificationErr}, nil
 }
 
 // extractTokenNames finds all potential token names in the data

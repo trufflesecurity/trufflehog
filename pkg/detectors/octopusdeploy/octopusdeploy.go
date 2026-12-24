@@ -45,14 +45,10 @@ func (s Scanner) getClient() *http.Client {
 	return defaultClient
 }
 
-// FromData scans for Octopus API tokens and optionally verifies them
-func (s Scanner) FromData(
-	ctx context.Context,
-	verify bool,
-	data []byte,
-) (results []detectors.Result, err error) {
-
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	uniqueTokens := make(map[string]struct{})
 	uniqueUrls := make(map[string]struct{})
@@ -66,10 +62,8 @@ func (s Scanner) FromData(
 
 	for url := range uniqueUrls {
 		for token := range uniqueTokens {
-			result := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_OctopusDeploy,
-				Raw:          []byte(token),
-				RawV2:        []byte(fmt.Sprintf("%s:%s", url, token)),
 				Redacted:     token[:8] + "...",
 				SecretParts: map[string]string{
 					"key": token,
@@ -77,22 +71,34 @@ func (s Scanner) FromData(
 				},
 			}
 
-			if verify {
-				verified, verificationErr := verifyOctopusToken(
-					ctx,
-					s.getClient(),
-					url,
-					token,
-				)
-				result.SetVerificationError(verificationErr, token)
-				result.Verified = verified
-			}
-
-			results = append(results, result)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["url"] + ":" + parts["key"])
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	token := candidate.SecretParts["key"]
+	url := candidate.SecretParts["url"]
+
+	verified, verificationErr := verifyOctopusToken(
+		ctx,
+		s.getClient(),
+		url,
+		token,
+	)
+	s1.VerificationError = verificationErr
+	s1.Verified = verified
+
+	return s1, nil
 }
 
 func verifyOctopusToken(

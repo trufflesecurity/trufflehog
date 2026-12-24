@@ -1,0 +1,15 @@
+{
+  "SpeechTextAI": [
+    {
+      "input": "speechtext = 51bb70d3ab4f9e0ecd17ec0a6f8ed289",
+      "results": [
+        {
+          "raw": "51bb70d3ab4f9e0ecd17ec0a6f8ed289",
+          "secret_parts": {
+            "key": "51bb70d3ab4f9e0ecd17ec0a6f8ed289"
+          }
+        }
+      ]
+    }
+  ]
+}

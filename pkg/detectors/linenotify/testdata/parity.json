@@ -1,0 +1,15 @@
+{
+  "LineNotify": [
+    {
+      "input": "linenotify = xddIUmDwi9BoOOlSVgXSzwABg5R1icstGke6gp9P85B",
+      "results": [
+        {
+          "raw": "xddIUmDwi9BoOOlSVgXSzwABg5R1icstGke6gp9P85B",
+          "secret_parts": {
+            "key": "xddIUmDwi9BoOOlSVgXSzwABg5R1icstGke6gp9P85B"
+          }
+        }
+      ]
+    }
+  ]
+}

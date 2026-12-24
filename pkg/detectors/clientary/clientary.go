@@ -25,6 +25,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	client = common.SaneHttpClient()
@@ -140,4 +141,72 @@ func verifyClientaryAPIKey(ctx context.Context, client *http.Client, id, apiKey 
 	default:
 		return false, fmt.Errorf("unexpected status code: %d", resp.StatusCode)
 	}
+}
+
+// Detect finds Clientary secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
+
+	var uniqueIDs, uniqueAPIKeys = make(map[string]struct{}), make(map[string]struct{})
+
+	for _, match := range idPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueIDs[match[1]] = struct{}{}
+	}
+
+	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueAPIKeys[match[1]] = struct{}{}
+	}
+
+	for apiKey := range uniqueAPIKeys {
+		for id := range uniqueIDs {
+			// since regex matches can overlap, continue only if both apiKey and id are the same.
+			if apiKey == id {
+				continue
+			}
+
+			s1 := detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_Clientary,
+				SecretParts: map[string]string{
+					"key": apiKey,
+					"id":  id,
+				},
+				ExtraData: make(map[string]string),
+			}
+
+			candidates = append(candidates, s1)
+		}
+
+	}
+
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + ":" + parts["id"])
+}
+
+// Verify checks a Clientary secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	apiKey := candidate.SecretParts["key"]
+	id := candidate.SecretParts["id"]
+	var result detectors.VerificationResult
+	isVerified, verificationErr := verifyClientaryAPIKey(ctx, client, id, apiKey)
+	result.Verified = isVerified
+	if verificationErr != nil {
+		// An account ID that does not exist can't verify any key; report the pair as unverified.
+		if errors.Is(verificationErr, errAccountNotFound) {
+			return detectors.VerificationResult{}, nil
+		}
+
+		result.VerificationError = verificationErr
+	}
+
+	// If a verified result is found, attach rebranding documentation to inform the user about the RoninApp rebranding to Clientary.
+	if result.Verified {
+		result.ExtraData = map[string]string{"Rebrading Docs": "https://www.clientary.com/articles/a-new-brand/"}
+	}
+	return result, nil
 }

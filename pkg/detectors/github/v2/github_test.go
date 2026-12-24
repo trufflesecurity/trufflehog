@@ -89,12 +89,12 @@ func TestGithub_Pattern(t *testing.T) {
 				return
 			}
 
-			// Run FromData on the windows the engine would pass, not the whole
+			// Run DetectAndVerify on the windows the engine would pass, not the whole
 			// input, so a token longer than the window is caught here.
 			var results []detectors.Result
 			for _, m := range matchedDetectors {
 				for _, window := range m.Matches() {
-					found, err := d.FromData(context.Background(), false, window)
+					found, err := detectors.DetectAndVerify(context.Background(), d, false, window)
 					if err != nil {
 						t.Errorf("error = %v", err)
 						return
@@ -341,7 +341,7 @@ func TestGithub_VerifyInstallationToken(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			results, err := d.FromData(context.Background(), true, []byte(statelessGhs))
+			results, err := detectors.DetectAndVerify(context.Background(), d, true, []byte(statelessGhs))
 			if err != nil {
 				t.Fatal(err)
 			}

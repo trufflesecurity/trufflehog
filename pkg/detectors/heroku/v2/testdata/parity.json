@@ -1,0 +1,72 @@
+{
+  "Heroku/v2": [
+    {
+      "input": "HRKU-AAlQ1aVoHDujJ9QsDHdHlHO0hbzhoERRSO45ZQusSYHg_____w4_hLrAym_u",
+      "results": [
+        {
+          "raw": "HRKU-AAlQ1aVoHDujJ9QsDHdHlHO0hbzhoERRSO45ZQusSYHg_____w4_hLrAym_u",
+          "secret_parts": {
+            "key": "HRKU-AAlQ1aVoHDujJ9QsDHdHlHO0hbzhoERRSO45ZQusSYHg_____w4_hLrAym_u"
+          }
+        }
+      ]
+    },
+    {
+      "input": "HRKU-AAy9Ppr_HD2pPuTyIiTYInO0hbzhoERRSO93ZQusSYHgaD7_WQ07FnF7L9FX",
+      "results": [
+        {
+          "raw": "HRKU-AAy9Ppr_HD2pPuTyIiTYInO0hbzhoERRSO93ZQusSYHgaD7_WQ07FnF7L9FX",
+          "secret_parts": {
+            "key": "HRKU-AAy9Ppr_HD2pPuTyIiTYInO0hbzhoERRSO93ZQusSYHgaD7_WQ07FnF7L9FX"
+          }
+        }
+      ]
+    },
+    {
+      "input": "[{\n\t\t\t\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\t\t\t\"name\": \"MyApp\",\n\t\t\t\t\t\"type\": \"Detector\",\n\t\t\t\t\t\"api\": true,\n\t\t\t\t\t\"authentication_type\": \"\",\n\t\t\t\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\t\t\t\"test_secrets\": {\n\t\t\t\t\t\t\"secret1\": \"HRKU-AAlQ1aVoHDujJ9QsDHdHlHO0hbzhoERRSO45ZQusSYHg_____w4_hLrAym_u\",\n\t\t\t\t\t\t\"secret2\": \"HRKU-AAy9Ppr_HD2pPuTyIiTYInO0hbzhoERRSO93ZQusSYHgaD7_WQ07FnF7L9FX\"\n\t\t\t\t\t},\n\t\t\t\t\t\"expected_response\": \"200\",\n\t\t\t\t\t\"method\": \"GET\",\n\t\t\t\t\t\"deprecated\": false\n\t\t\t\t}]",
+      "results": [
+        {
+          "raw": "HRKU-AAlQ1aVoHDujJ9QsDHdHlHO0hbzhoERRSO45ZQusSYHg_____w4_hLrAym_u",
+          "secret_parts": {
+            "key": "HRKU-AAlQ1aVoHDujJ9QsDHdHlHO0hbzhoERRSO45ZQusSYHg_____w4_hLrAym_u"
+          }
+        },
+        {
+          "raw": "HRKU-AAy9Ppr_HD2pPuTyIiTYInO0hbzhoERRSO93ZQusSYHgaD7_WQ07FnF7L9FX",
+          "secret_parts": {
+            "key": "HRKU-AAy9Ppr_HD2pPuTyIiTYInO0hbzhoERRSO93ZQusSYHgaD7_WQ07FnF7L9FX"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n[{\n\t\t\t\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\t\t\t\"name\": \"MyApp\",\n\t\t\t\t\t\"type\": \"Detector\",\n\t\t\t\t\t\"api\": true,\n\t\t\t\t\t\"authentication_type\": \"\",\n\t\t\t\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\t\t\t\"test_secrets\": {\n\t\t\t\t\t\t\"secret1\": \"HRKU-AAlQ1aVoHDujJ9QsDHdHlHO0hbzhoERRSO45ZQusSYHg_____w4_hLrAym_u\",\n\t\t\t\t\t\t\"secret2\": \"HRKU-AAy9Ppr_HD2pPuTyIiTYInO0hbzhoERRSO93ZQusSYHgaD7_WQ07FnF7L9FX\"\n\t\t\t\t\t},\n\t\t\t\t\t\"expected_response\": \"200\",\n\t\t\t\t\t\"method\": \"GET\",\n\t\t\t\t\t\"deprecated\": false\n\t\t\t\t}]\nHRKU-AAlQ1aVoHDujJ9QsDHdHlHO0hbzhoERRSO45ZQusSYHg_____w4_hLrAym_u\nHRKU-AAy9Ppr_HD2pPuTyIiTYInO0hbzhoERRSO93ZQusSYHgaD7_WQ07FnF7L9FX\ninvalid pattern\n[{\n\t\t\t\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\t\t\t\"name\": \"MyApp\",\n\t\t\t\t\t\"type\": \"Detector\",\n\t\t\t\t\t\"api\": true,\n\t\t\t\t\t\"authentication_type\": \"\",\n\t\t\t\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\t\t\t\"test_secrets\": {\n\t\t\t\t\t\t\"secret1\": \"HRKU-AAlQ1aVoHDujJ9QsDHdHlHO0hbzoERRSO45ZQusSYHg_____w4_hLrAym_u\",\n\t\t\t\t\t\t\"secret2\": \"HRKU-AAy9Ppr_HD2pPuTyIiTYInO0h;zhoERRSO93ZQusSYHgaD7_WQ07FnF7L9FX\"\n\t\t\t\t\t},\n\t\t\t\t\t\"expected_response\": \"200\",\n\t\t\t\t\t\"method\": \"GET\",\n\t\t\t\t\t\"deprecated\": false\n\t\t\t\t}]\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "HRKU-AAlQ1aVoHDujJ9QsDHdHlHO0hbzhoERRSO45ZQusSYHg_____w4_hLrAym_u",
+          "secret_parts": {
+            "key": "HRKU-AAlQ1aVoHDujJ9QsDHdHlHO0hbzhoERRSO45ZQusSYHg_____w4_hLrAym_u"
+          }
+        },
+        {
+          "raw": "HRKU-AAlQ1aVoHDujJ9QsDHdHlHO0hbzhoERRSO45ZQusSYHg_____w4_hLrAym_u",
+          "secret_parts": {
+            "key": "HRKU-AAlQ1aVoHDujJ9QsDHdHlHO0hbzhoERRSO45ZQusSYHg_____w4_hLrAym_u"
+          }
+        },
+        {
+          "raw": "HRKU-AAy9Ppr_HD2pPuTyIiTYInO0hbzhoERRSO93ZQusSYHgaD7_WQ07FnF7L9FX",
+          "secret_parts": {
+            "key": "HRKU-AAy9Ppr_HD2pPuTyIiTYInO0hbzhoERRSO93ZQusSYHgaD7_WQ07FnF7L9FX"
+          }
+        },
+        {
+          "raw": "HRKU-AAy9Ppr_HD2pPuTyIiTYInO0hbzhoERRSO93ZQusSYHgaD7_WQ07FnF7L9FX",
+          "secret_parts": {
+            "key": "HRKU-AAy9Ppr_HD2pPuTyIiTYInO0hbzhoERRSO93ZQusSYHgaD7_WQ07FnF7L9FX"
+          }
+        }
+      ]
+    }
+  ]
+}

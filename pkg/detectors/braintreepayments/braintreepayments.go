@@ -41,38 +41,40 @@ func (s Scanner) Keywords() []string {
 	return []string{"braintree"}
 }
 
-// FromData will find and optionally verify BraintreePayments secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every Braintree key in the input with every merchant ID.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(idMatches))
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
 		for _, idMatch := range idMatches {
 			resIdMatch := strings.TrimSpace(idMatch[1])
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_BraintreePayments,
-				Raw:          []byte(resMatch),
 				SecretParts:  map[string]string{"key": resMatch, "id": resIdMatch},
-			}
-
-			if verify {
-				client := s.getClient()
-				url := s.getBraintreeURL()
-				isVerified, verificationErr := verifyBraintree(ctx, client, url, resIdMatch, resMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resMatch)
-			}
-
-			results = append(results, s1)
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Braintree key and merchant ID against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.getClient()
+	url := s.getBraintreeURL()
+	isVerified, err := verifyBraintree(ctx, client, url, candidate.SecretParts["id"], candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func (s Scanner) getBraintreeURL() string {

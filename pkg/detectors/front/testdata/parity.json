@@ -1,0 +1,15 @@
+{
+  "Front": [
+    {
+      "input": "front = z9483lnBn5dKi1Aho6o5uTvdFlHlBV2OLsnyilD4emza-My7rHL5.gHIRbQ4mi3_nPknCuZ9SEzwEavOm.Dwm2fHke-Qkh_IhOLBcFe.LKahBD_Mv.gB5BGKNjgJIhS68MxYEEJtTdgqrt4srztG8C08Jz90Otgvq8MCaapezsRbANbUqm-YEZlB40Nl_.05j--fTwe0Ksbxbpti2KIGOeZsTyLGMTuRDawVfe9TH6WkjP",
+      "results": [
+        {
+          "raw": "z9483lnBn5dKi1Aho6o5uTvdFlHlBV2OLsnyilD4emza-My7rHL5.gHIRbQ4mi3_nPknCuZ9SEzwEavOm.Dwm2fHke-Qkh_IhOLBcFe.LKahBD_Mv.gB5BGKNjgJIhS68MxYEEJtTdgqrt4srztG8C08Jz90Otgvq8MCaapezsRbANbUqm-YEZlB40Nl_.05j--fTwe0Ksbxbpti2KIGOeZsTyLGMTuRDawVfe9TH6WkjP",
+          "secret_parts": {
+            "key": "z9483lnBn5dKi1Aho6o5uTvdFlHlBV2OLsnyilD4emza-My7rHL5.gHIRbQ4mi3_nPknCuZ9SEzwEavOm.Dwm2fHke-Qkh_IhOLBcFe.LKahBD_Mv.gB5BGKNjgJIhS68MxYEEJtTdgqrt4srztG8C08Jz90Otgvq8MCaapezsRbANbUqm-YEZlB40Nl_.05j--fTwe0Ksbxbpti2KIGOeZsTyLGMTuRDawVfe9TH6WkjP"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "Nylas": [
+    {
+      "input": "nylas = cX68QYZ3qjutMFfWoV1haklENwd9ts",
+      "results": [
+        {
+          "raw": "cX68QYZ3qjutMFfWoV1haklENwd9ts",
+          "secret_parts": {
+            "key": "cX68QYZ3qjutMFfWoV1haklENwd9ts"
+          }
+        }
+      ]
+    }
+  ]
+}

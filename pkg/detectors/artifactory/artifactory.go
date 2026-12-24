@@ -51,9 +51,9 @@ func (s Scanner) getClient() *http.Client {
 	return s.VerificationClient(cmp.Or(s.client, defaultClient))
 }
 
-// FromData will find and optionally verify Artifactory secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every Artifactory token in the input with every found or configured host.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var uniqueTokens, uniqueUrls = make(map[string]struct{}), make(map[string]struct{})
 
@@ -74,45 +74,48 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueUrls[endpoint] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for token := range uniqueTokens {
 		for url := range uniqueUrls {
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_ArtifactoryAccessToken,
-				Raw:          []byte(token),
-				RawV2:        []byte(token + url),
 				SecretParts: map[string]string{
 					"domain": url,
 					"token":  token,
 				},
-			}
-
-			if verify {
-				if invalidHosts.Exists(url) {
-					// An earlier candidate already proved this host does not resolve, so the lookup is
-					// skipped. The finding is still reported: dropping it here would make the reported
-					// secrets depend on whether verification was requested, and on the order in which
-					// candidates happened to be processed.
-					s1.SetVerificationError(errNoHost, token)
-				} else {
-					isVerified, verificationErr := verifyArtifactory(ctx, s.getClient(), url, token)
-					s1.Verified = isVerified
-					if verificationErr != nil {
-						var dnsErr *net.DNSError
-						if errors.As(verificationErr, &dnsErr) && dnsErr.IsNotFound {
-							invalidHosts.Set(url, struct{}{})
-						}
-
-						s1.SetVerificationError(verificationErr, token)
-					}
-				}
-			}
-
-			results = append(results, s1)
+			})
 		}
 
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["token"]), []byte(parts["token"] + parts["domain"])
+}
+
+// Verify checks an Artifactory token against its host.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	url := candidate.SecretParts["domain"]
+	token := candidate.SecretParts["token"]
+	if invalidHosts.Exists(url) {
+		// An earlier candidate already proved this host does not resolve, so the lookup is
+		// skipped. The finding is still reported: dropping it here would make the reported
+		// secrets depend on whether verification was requested, and on the order in which
+		// candidates happened to be processed.
+		return detectors.VerificationResult{VerificationError: errNoHost}, nil
+	}
+
+	isVerified, verificationErr := verifyArtifactory(ctx, s.getClient(), url, token)
+	if verificationErr != nil {
+		var dnsErr *net.DNSError
+		if errors.As(verificationErr, &dnsErr) && dnsErr.IsNotFound {
+			invalidHosts.Set(url, struct{}{})
+		}
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func verifyArtifactory(ctx context.Context, client *http.Client, resURLMatch, resMatch string) (bool, error) {

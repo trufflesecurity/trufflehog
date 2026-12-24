@@ -64,9 +64,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"sql", "database", "Data Source", "Server=", "Network address="}
 }
 
-// FromData will find and optionally verify SQL Server credentials in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	matches := pattern.FindAllStringSubmatch(string(data), -1)
+// Detect finds SQL Server connection strings with a password in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	matches := pattern.FindAllStringSubmatch(string(input.Data), -1)
 	for _, match := range matches {
 		if shouldIgnore(match[1], s.ignorePatterns) {
 			continue
@@ -80,44 +81,57 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			continue
 		}
 
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_SQLServer,
-			Raw:          []byte(paramsUnsafe.Password),
-			RawV2:        []byte(paramsUnsafe.URL().String()),
 			SecretParts: map[string]string{
-				"connection_string": match[1],
 				"host":              paramsUnsafe.Host,
 				"database":          paramsUnsafe.Database,
 				"user":              paramsUnsafe.User,
 				"password":          paramsUnsafe.Password,
+				"connection_string": match[1],
 			},
 			Redacted: detectors.RedactURL(*paramsUnsafe.URL()),
-		}
-
-		if verify {
-			isVerified, err := ping(ctx, paramsUnsafe)
-
-			s1.Verified = isVerified
-			mssqlErr, isMssqlErr := err.(mssql.Error)
-			if isMssqlErr {
-				if mssqlErr.Number == 18456 {
-					// Login failed
-					// Number taken from https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors?view=sql-server-ver16
-					// Nothing to do; determinate failure to verify
-				} else {
-					// If it is a MSSQL error, format the error with error number and message
-					s1.SetVerificationError(fmt.Errorf("SQL Server error %d: %s", mssqlErr.Number, mssqlErr.Message), paramsUnsafe.Password)
-				}
-			} else if err != nil {
-				// If it is an error but not of MSSQL error type, just set error as verification error
-				s1.SetVerificationError(err, paramsUnsafe.Password)
-			}
-		}
-
-		results = append(results, s1)
+		})
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	paramsUnsafe, err := msdsn.Parse(parts["connection_string"])
+	if err != nil {
+		return []byte(parts["password"]), nil
+	}
+	return []byte(parts["password"]), []byte(paramsUnsafe.URL().String())
+}
+
+// Verify connects to the SQL Server named by the candidate's connection string.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	paramsUnsafe, err := msdsn.Parse(candidate.SecretParts["connection_string"])
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+
+	var verification detectors.VerificationResult
+	isVerified, err := ping(ctx, paramsUnsafe)
+
+	verification.Verified = isVerified
+	mssqlErr, isMssqlErr := err.(mssql.Error)
+	if isMssqlErr {
+		if mssqlErr.Number == 18456 {
+			// Login failed
+			// Number taken from https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors?view=sql-server-ver16
+			// Nothing to do; determinate failure to verify
+		} else {
+			// If it is a MSSQL error, format the error with error number and message
+			verification.VerificationError = fmt.Errorf("SQL Server error %d: %s", mssqlErr.Number, mssqlErr.Message)
+		}
+	} else if err != nil {
+		// If it is an error but not of MSSQL error type, just set error as verification error
+		verification.VerificationError = err
+	}
+	return verification, nil
 }
 
 func shouldIgnore(uri string, ignorePatterns []*regexp.Regexp) bool {

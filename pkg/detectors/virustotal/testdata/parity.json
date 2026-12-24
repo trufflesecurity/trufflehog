@@ -1,0 +1,15 @@
+{
+  "VirusTotal": [
+    {
+      "input": "virustotal = 67d334aba3419b4d090ebeecac11b8830cafa388f9b6e3bfa97d03f4d25dbf46",
+      "results": [
+        {
+          "raw": "67d334aba3419b4d090ebeecac11b8830cafa388f9b6e3bfa97d03f4d25dbf46",
+          "secret_parts": {
+            "key": "67d334aba3419b4d090ebeecac11b8830cafa388f9b6e3bfa97d03f4d25dbf46"
+          }
+        }
+      ]
+    }
+  ]
+}

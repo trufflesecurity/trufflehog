@@ -1,0 +1,15 @@
+{
+  "Typeform/v1": [
+    {
+      "input": "typeform = tfpsOcxPYaEVD4SNQ5f7HptyomeOpE1SaEuEbkusbBLR",
+      "results": [
+        {
+          "raw": "tfpsOcxPYaEVD4SNQ5f7HptyomeOpE1SaEuEbkusbBLR",
+          "secret_parts": {
+            "key": "tfpsOcxPYaEVD4SNQ5f7HptyomeOpE1SaEuEbkusbBLR"
+          }
+        }
+      ]
+    }
+  ]
+}

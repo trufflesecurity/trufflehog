@@ -1,0 +1,15 @@
+{
+  "GoodDay": [
+    {
+      "input": "goodday = 473jyn60qcqsbiesfgx8vpu1io0faj6s",
+      "results": [
+        {
+          "raw": "473jyn60qcqsbiesfgx8vpu1io0faj6s",
+          "secret_parts": {
+            "key": "473jyn60qcqsbiesfgx8vpu1io0faj6s"
+          }
+        }
+      ]
+    }
+  ]
+}

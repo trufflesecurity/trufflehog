@@ -1,0 +1,15 @@
+{
+  "Oanda": [
+    {
+      "input": "oanda = W4fZrpEAmoSctNxqLvmXFoXE",
+      "results": [
+        {
+          "raw": "W4fZrpEAmoSctNxqLvmXFoXE",
+          "secret_parts": {
+            "key": "W4fZrpEAmoSctNxqLvmXFoXE"
+          }
+        }
+      ]
+    }
+  ]
+}

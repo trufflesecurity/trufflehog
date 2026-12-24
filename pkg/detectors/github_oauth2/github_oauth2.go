@@ -47,52 +47,42 @@ func (s Scanner) Keywords() []string {
 	return []string{"github"}
 }
 
-// FromData will find and optionally verify GitHub secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every OAuth2 client ID in the input with every client secret.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	// Oauth2 client ID and secret
 	oauth2ClientIDMatches := oauth2ClientIDPat.FindAllStringSubmatch(dataStr, -1)
 	oauth2ClientSecretMatches := oauth2ClientSecretPat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(oauth2ClientIDMatches)*len(oauth2ClientSecretMatches))
 	for _, idMatch := range oauth2ClientIDMatches {
 		for _, secretMatch := range oauth2ClientSecretMatches {
-
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_GitHubOauth2,
-				Raw:          []byte(idMatch[1]),
 				SecretParts: map[string]string{
 					"id":     idMatch[1],
 					"secret": secretMatch[1],
 				},
-				RawV2: []byte(idMatch[1] + secretMatch[1]),
-			}
-			s1.ExtraData = map[string]string{
-				"rotation_guide": "https://howtorotate.com/docs/tutorials/github/",
-			}
-
-			// Verification is delegated so that this path and the verification cache's
-			// per-result path share one implementation.
-			if verify {
-				s.VerifyResult(ctx, &s1)
-			}
-
-			results = append(results, s1)
+				ExtraData: map[string]string{
+					"rotation_guide": "https://howtorotate.com/docs/tutorials/github/",
+				},
+			})
 		}
 	}
-
-	return
+	return candidates, nil
 }
 
-// VerifyResult verifies a single client ID / client secret pair.
-// the verification cache calls it directly for results that missed the cache, which
-// is what keeps a chunk of many pairs from re-verifying pairs whose status is already known.
-func (s Scanner) VerifyResult(ctx context.Context, result *detectors.Result) {
-	clientID := result.SecretParts["id"]
-	clientSecret := result.SecretParts["secret"]
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["id"]), []byte(parts["id"] + parts["secret"])
+}
+
+// Verify checks a client ID / client secret pair.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
 	clientCredentials := &clientcredentials.Config{
-		ClientID:     clientID,
-		ClientSecret: clientSecret,
+		ClientID:     candidate.SecretParts["id"],
+		ClientSecret: candidate.SecretParts["secret"],
 		TokenURL:     tokenURL,
 	}
 
@@ -101,19 +91,32 @@ func (s Scanner) VerifyResult(ctx context.Context, result *detectors.Result) {
 	// incorrect_client_credentials.
 	// docs: https://docs.github.com/en/apps/oauth-apps/maintaining-oauth-apps/troubleshooting-oauth-app-access-token-request-errors
 	if err == nil {
-		return
+		return detectors.VerificationResult{}, nil
 	}
 
 	errMsg := err.Error()
 	switch {
 	case strings.Contains(errMsg, githubBadVerificationCodeError):
-		result.Verified = true
+		return detectors.VerificationResult{Verified: true}, nil
 	case strings.Contains(errMsg, githubIncorrectClientCredentialsError),
 		strings.Contains(errMsg, githubClientNotFoundError):
 		// dead credential, leave unverified with no error
+		return detectors.VerificationResult{}, nil
 	default:
-		result.SetVerificationError(err, clientSecret)
+		return detectors.VerificationResult{VerificationError: err}, nil
 	}
+}
+
+// VerifyResult verifies a single client ID / client secret pair.
+// the verification cache calls it directly for results that missed the cache, which
+// is what keeps a chunk of many pairs from re-verifying pairs whose status is already known.
+func (s Scanner) VerifyResult(ctx context.Context, result *detectors.Result) {
+	verification, err := s.Verify(ctx, detectors.Candidate{SecretParts: result.SecretParts})
+	if err != nil {
+		verification.VerificationError = err
+	}
+	result.Verified = verification.Verified
+	result.SetVerificationError(verification.VerificationError, result.SecretParts["secret"])
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

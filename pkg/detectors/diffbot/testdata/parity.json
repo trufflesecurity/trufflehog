@@ -1,0 +1,15 @@
+{
+  "Diffbot": [
+    {
+      "input": "diffbot = un7g0mse9r0i1m2p56832mja133vtysm",
+      "results": [
+        {
+          "raw": "un7g0mse9r0i1m2p56832mja133vtysm",
+          "secret_parts": {
+            "key": "un7g0mse9r0i1m2p56832mja133vtysm"
+          }
+        }
+      ]
+    }
+  ]
+}

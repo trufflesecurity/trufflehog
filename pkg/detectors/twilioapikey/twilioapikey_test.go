@@ -59,7 +59,7 @@ func TestTwilioAPIKey_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -97,8 +97,9 @@ func TestTwilioAPIKey_Pattern(t *testing.T) {
 func TestTwilioAPIKey_SecretRedacted(t *testing.T) {
 	d := Scanner{}
 
-	results, err := d.FromData(
+	results, err := detectors.DetectAndVerify(
 		context.Background(),
+		d,
 		false,
 		[]byte(fmt.Sprintf("%s token - '%s'\n%s token - '%s'\n", keyword, validAPIKey, keyword, validSecret)))
 	if err != nil {
@@ -174,7 +175,7 @@ func TestTwilioAPIKey_VerificationDeterminacy(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			results, err := newTestScanner(test.client).FromData(context.Background(), true, data)
+			results, err := detectors.DetectAndVerify(context.Background(), newTestScanner(test.client), true, data)
 			if err != nil {
 				t.Fatalf("FromData() error = %v", err)
 			}
@@ -202,7 +203,7 @@ func TestTwilioAPIKey_Verification_HappyPath(t *testing.T) {
 	mockBody := `{"services":[{"friendly_name":"Production Service","sid":"VA123","account_sid":"AC123"}]}`
 
 	client := common.ConstantResponseHttpClient(http.StatusOK, mockBody)
-	results, err := newTestScanner(client).FromData(context.Background(), true, data)
+	results, err := detectors.DetectAndVerify(context.Background(), newTestScanner(client), true, data)
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}
@@ -249,7 +250,7 @@ func TestTwilioAPIKey_DefaultVerification_HitsFullURI(t *testing.T) {
 	}
 
 	s := newTestScanner(client)
-	results, err := s.FromData(context.Background(), true, data)
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}
@@ -284,7 +285,7 @@ func TestTwilioAPIKey_CustomEndpoint_ExactURIPreserved(t *testing.T) {
 		t.Fatalf("SetConfiguredEndpoints error = %v", err)
 	}
 
-	results, err := s.FromData(context.Background(), true, data)
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}
@@ -319,7 +320,7 @@ func TestTwilioAPIKey_CustomEndpoint_CustomPathPreserved(t *testing.T) {
 		t.Fatalf("SetConfiguredEndpoints error = %v", err)
 	}
 
-	results, err := s.FromData(context.Background(), true, data)
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}
@@ -355,7 +356,7 @@ func TestTwilioAPIKey_CustomEndpoint_MissingPathHitsRoot(t *testing.T) {
 		t.Fatalf("SetConfiguredEndpoints error = %v", err)
 	}
 
-	results, err := s.FromData(context.Background(), true, data)
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}
@@ -386,7 +387,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 
 		s := newTestScanner(client)
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -420,7 +421,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -458,7 +459,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -490,7 +491,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -524,7 +525,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -587,7 +588,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -625,7 +626,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -651,7 +652,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		}
 
 		s := newTestScanner(client)
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -684,7 +685,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -714,7 +715,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 			t.Fatalf("SetConfiguredEndpoints error = %v", err)
 		}
 
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -738,7 +739,7 @@ func TestTwilioAPIKey_EndpointCustomization(t *testing.T) {
 		s.SetCloudEndpoint(s.CloudEndpoint())
 		s.UseCloudEndpoint(false)
 
-		results, err := s.FromData(context.Background(), true, data)
+		results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 		if err != nil {
 			t.Fatalf("FromData() error = %v", err)
 		}
@@ -765,7 +766,7 @@ func TestTwilioAPIKey_Verification_ClosedAccount_AccountsList(t *testing.T) {
 		t.Fatalf("SetConfiguredEndpoints error = %v", err)
 	}
 
-	results, err := s.FromData(context.Background(), true, data)
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}
@@ -802,7 +803,7 @@ func TestTwilioAPIKey_Verification_ClosedAccount_SingleAccount(t *testing.T) {
 		t.Fatalf("SetConfiguredEndpoints error = %v", err)
 	}
 
-	results, err := s.FromData(context.Background(), true, data)
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}
@@ -836,7 +837,7 @@ func TestTwilioAPIKey_Verification_SuspendedAccount(t *testing.T) {
 		t.Fatalf("SetConfiguredEndpoints error = %v", err)
 	}
 
-	results, err := s.FromData(context.Background(), true, data)
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}
@@ -867,7 +868,7 @@ func TestTwilioAPIKey_Verification_ClosedAccount_CaseInsensitive(t *testing.T) {
 		t.Fatalf("SetConfiguredEndpoints error = %v", err)
 	}
 
-	results, err := s.FromData(context.Background(), true, data)
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}
@@ -921,7 +922,7 @@ func TestTwilioAPIKey_ClosedAccount_StopsProbingAndClearsPriorError(t *testing.T
 		t.Fatalf("SetConfiguredEndpoints error = %v", err)
 	}
 
-	results, err := s.FromData(context.Background(), true, data)
+	results, err := detectors.DetectAndVerify(context.Background(), s, true, data)
 	if err != nil {
 		t.Fatalf("FromData() error = %v", err)
 	}

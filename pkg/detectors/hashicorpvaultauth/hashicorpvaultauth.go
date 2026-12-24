@@ -42,9 +42,9 @@ func (s Scanner) Keywords() []string {
 	return []string{"hashicorp"}
 }
 
-// FromData will find and optionally verify HashiCorp Vault AppRole secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every AppRole role ID in the input with every secret ID and every Vault URL.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var uniqueRoleIds = make(map[string]struct{})
 	for _, match := range roleIdPat.FindAllStringSubmatch(dataStr, -1) {
@@ -66,7 +66,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	// If no roleIds or secrets found, return empty results
 	if len(uniqueRoleIds) == 0 || len(uniqueSecretIds) == 0 {
-		return results, nil
+		return nil, nil
 	}
 
 	endpoints := make([]string, 0, len(uniqueVaultUrls))
@@ -79,35 +79,38 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueUrls[endpoint] = struct{}{}
 	}
 	// create combination results that can be verified
+	var candidates []detectors.Candidate
 	for roleId := range uniqueRoleIds {
 		for secretId := range uniqueSecretIds {
 			for vaultUrl := range uniqueUrls {
-				s1 := detectors.Result{
+				candidates = append(candidates, detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_HashiCorpVaultAuth,
-					Raw:          []byte(secretId),
 					SecretParts: map[string]string{
 						"role_id":   roleId,
 						"secret_id": secretId,
 						"vault_url": vaultUrl,
 					},
-					RawV2: []byte(fmt.Sprintf("%s:%s", roleId, secretId)),
 					ExtraData: map[string]string{
 						"URL": vaultUrl,
 					},
-				}
-
-				if verify {
-					client := s.VerificationClient(cmp.Or(s.client, defaultClient))
-
-					isVerified, verificationErr := verifyMatch(ctx, client, roleId, secretId, vaultUrl)
-					s1.Verified = isVerified
-					s1.SetVerificationError(verificationErr, roleId, secretId, vaultUrl)
-				}
-				results = append(results, s1)
+				})
 			}
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["secret_id"]), []byte(parts["role_id"] + ":" + parts["secret_id"])
+}
+
+// Verify checks an AppRole role ID and secret ID against the candidate's Vault URL.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.VerificationClient(cmp.Or(s.client, defaultClient))
+
+	isVerified, verificationErr := verifyMatch(ctx, client, candidate.SecretParts["role_id"], candidate.SecretParts["secret_id"], candidate.SecretParts["vault_url"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, roleId, secretId, vaultUrl string) (bool, error) {

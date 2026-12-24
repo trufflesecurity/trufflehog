@@ -1,0 +1,15 @@
+{
+  "Clockify": [
+    {
+      "input": "clockify = kfJkRn7Knahh6pyDOL82NqNq5c4VLUNulVe5CMyJpIK9NXQC",
+      "results": [
+        {
+          "raw": "kfJkRn7Knahh6pyDOL82NqNq5c4VLUNulVe5CMyJpIK9NXQC",
+          "secret_parts": {
+            "key": "kfJkRn7Knahh6pyDOL82NqNq5c4VLUNulVe5CMyJpIK9NXQC"
+          }
+        }
+      ]
+    }
+  ]
+}

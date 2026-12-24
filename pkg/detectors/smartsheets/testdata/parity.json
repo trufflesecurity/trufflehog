@@ -1,0 +1,94 @@
+{
+  "Smartsheets": [
+    {
+      "input": "smartsheet = fakeiq999fakeecyfake3ifake",
+      "results": [
+        {
+          "raw": "fakeiq999fakeecyfake3ifake",
+          "secret_parts": {
+            "key": "fakeiq999fakeecyfake3ifake"
+          }
+        }
+      ]
+    },
+    {
+      "input": "smartsheet = MVE7zmdxouvunFAKELzaudyX7tvMpkqJ3q52d",
+      "results": [
+        {
+          "raw": "MVE7zmdxouvunFAKELzaudyX7tvMpkqJ3q52d",
+          "secret_parts": {
+            "key": "MVE7zmdxouvunFAKELzaudyX7tvMpkqJ3q52d"
+          }
+        }
+      ]
+    },
+    {
+      "input": "smartsheet = MVE7zmdxouvunYkowLzaudyX7tvMpkqJ3q52C",
+      "results": [
+        {
+          "raw": "MVE7zmdxouvunYkowLzaudyX7tvMpkqJ3q52C",
+          "secret_parts": {
+            "key": "MVE7zmdxouvunYkowLzaudyX7tvMpkqJ3q52C"
+          }
+        }
+      ]
+    },
+    {
+      "input": "smartsheet = fakezmdxfakenFAKELzhonda7tvMpkqJ3fake",
+      "results": [
+        {
+          "raw": "fakezmdxfakenFAKELzhonda7tvMpkqJ3fake",
+          "secret_parts": {
+            "key": "fakezmdxfakenFAKELzhonda7tvMpkqJ3fake"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t# smartsheet multiple length credentials\n\t\t\tsheet_token := \"fakeiq999fakeecyfake3ifake\"\n\t\t\tsheet_token2 := \"fakezmdxfakenFAKELzhonda7tvMpkqJ3fake\"\n\t\t\t",
+      "results": [
+        {
+          "raw": "fakeiq999fakeecyfake3ifake",
+          "secret_parts": {
+            "key": "fakeiq999fakeecyfake3ifake"
+          }
+        },
+        {
+          "raw": "fakezmdxfakenFAKELzhonda7tvMpkqJ3fake",
+          "secret_parts": {
+            "key": "fakezmdxfakenFAKELzhonda7tvMpkqJ3fake"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern - with keyword smartsheet and sheet\n\n\t\t\t# do not share these secrets\n\t\t\t# list all sheets\n\t\t\tsheets := getsmartsheet(\"MVE7zmdxouvunYkowLzaudyX7tvMpkqJ3q52C\")\n\t\t\t\nMVE7zmdxouvunYkowLzaudyX7tvMpkqJ3q52C\nvalid pattern - with prefixRegex sheet\n\n\t\t\t# smartsheet credentials\n\t\t\tsheet_id := \"MVE7zmdxouvunFAKELzaudyX7tvMpkqJ3q52d\"\n\t\t\t\nMVE7zmdxouvunFAKELzaudyX7tvMpkqJ3q52d\nvalid pattern - ignore duplicate\n\n\t\t\t# smartsheet duplicate credentials\n\t\t\tsheet_id1 := \"MVE7zmdxouvunFAKELzaudyX7tvMpkqJ3q52d\"\n\t\t\tsheet_id2 := \"MVE7zmdxouvunFAKELzaudyX7tvMpkqJ3q52d\"\n\t\t\t\nMVE7zmdxouvunFAKELzaudyX7tvMpkqJ3q52d\nvalid pattern - key out of prefix range\n\n\t\t\t# below is the smartsheet secret\n\t\t\t# use this secret to list sheets\n\t\t\t# do not share this\n\n\t\t\tsslist := listAll(\"MVE7zmdxouvunFAKELzaudyX7tvMpkqJ3q52d\")\n\t\t\t\nvalid pattern - 26 characters\n\n\t\t\t# smartsheet credentials\n\t\t\tsheet_token := \"fakeiq999fakeecyfake3ifake\"\n\t\t\t\nfakeiq999fakeecyfake3ifake\nvalid pattern - 26 and 37 characters\n\n\t\t\t# smartsheet multiple length credentials\n\t\t\tsheet_token := \"fakeiq999fakeecyfake3ifake\"\n\t\t\tsheet_token2 := \"fakezmdxfakenFAKELzhonda7tvMpkqJ3fake\"\n\t\t\t\nfakeiq999fakeecyfake3ifake\nfakezmdxfakenFAKELzhonda7tvMpkqJ3fake\ninvalid pattern - 30 characters\n\n\t\t\t# smartsheet invalid credentials\n\t\t\tsheet_token := \"fakeiq999fakeecyfake3ifakeuiop\"\n\t\t\t\ninvalid pattern\n\n\t\t\t# smartsheet secret\n\t\t\tsheet_id = MVE7?mdxouvunYkowLzaudyX7tvMpkqJ3q52C\n\t\t\t\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "MVE7zmdxouvunFAKELzaudyX7tvMpkqJ3q52d",
+          "secret_parts": {
+            "key": "MVE7zmdxouvunFAKELzaudyX7tvMpkqJ3q52d"
+          }
+        },
+        {
+          "raw": "MVE7zmdxouvunYkowLzaudyX7tvMpkqJ3q52C",
+          "secret_parts": {
+            "key": "MVE7zmdxouvunYkowLzaudyX7tvMpkqJ3q52C"
+          }
+        },
+        {
+          "raw": "fakeiq999fakeecyfake3ifake",
+          "secret_parts": {
+            "key": "fakeiq999fakeecyfake3ifake"
+          }
+        },
+        {
+          "raw": "fakezmdxfakenFAKELzhonda7tvMpkqJ3fake",
+          "secret_parts": {
+            "key": "fakezmdxfakenFAKELzhonda7tvMpkqJ3fake"
+          }
+        }
+      ]
+    }
+  ]
+}

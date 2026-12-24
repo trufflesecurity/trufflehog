@@ -1,0 +1,15 @@
+{
+  "ChecklyHQ": [
+    {
+      "input": "checklyhq = r3sd5apfe7p3eg1318qpbtxo36gwcct2",
+      "results": [
+        {
+          "raw": "r3sd5apfe7p3eg1318qpbtxo36gwcct2",
+          "secret_parts": {
+            "key": "r3sd5apfe7p3eg1318qpbtxo36gwcct2"
+          }
+        }
+      ]
+    }
+  ]
+}

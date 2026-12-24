@@ -30,38 +30,43 @@ func (s Scanner) Keywords() []string {
 	return []string{"solarwinds"}
 }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds SolarWinds Observability API tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
+	var candidates []detectors.Candidate
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_SolarWindsObservability,
-			Raw:          []byte(resMatch),
 			SecretParts:  map[string]string{"key": resMatch},
-		}
-
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-			isVerified, region, verificationErr := verifySolarWindsObservability(ctx, client, resMatch)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr, resMatch)
-			if region != "" {
-				s1.SecretParts["region"] = region
-				s1.ExtraData = map[string]string{"region": region}
-			}
-		}
-
-		results = append(results, s1)
+		})
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a SolarWinds Observability API token against each region.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	isVerified, region, verificationErr := verifySolarWindsObservability(ctx, client, candidate.SecretParts["key"])
+	verification := detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}
+	if region != "" {
+		verification.SecretParts = map[string]string{"region": region}
+		verification.ExtraData = map[string]string{"region": region}
+	}
+	return verification, nil
 }
 
 // verifySolarWindsObservability tries the token against each regional endpoint and returns the

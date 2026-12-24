@@ -1,0 +1,15 @@
+{
+  "Snipcart": [
+    {
+      "input": "snipcart = zc62fqbZm4zyVsdPFAcaRhFnSFpO12Lpmas3PU9IK5CJEklhJDeybwRr8c7ibBG3fL3iWoXTHbb",
+      "results": [
+        {
+          "raw": "zc62fqbZm4zyVsdPFAcaRhFnSFpO12Lpmas3PU9IK5CJEklhJDeybwRr8c7ibBG3fL3iWoXTHbb",
+          "secret_parts": {
+            "key": "zc62fqbZm4zyVsdPFAcaRhFnSFpO12Lpmas3PU9IK5CJEklhJDeybwRr8c7ibBG3fL3iWoXTHbb"
+          }
+        }
+      ]
+    }
+  ]
+}

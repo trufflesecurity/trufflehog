@@ -43,9 +43,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"loops_ak_"}
 }
 
-// FromData will find and optionally verify Loops API keys in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Loops secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	keys := make(map[string]struct{})
 	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
@@ -57,23 +59,31 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for key := range keys {
-		r := detectors.Result{
+		r := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Loops,
-			Raw:          []byte(key),
 			SecretParts:  map[string]string{"key": key},
 		}
 
-		if verify {
-			client := cmp.Or(s.client, defaultClient)
-			isVerified, vErr := verifyKey(ctx, client, key)
-			r.Verified = isVerified
-			r.SetVerificationError(vErr, key)
-		}
-
-		results = append(results, r)
+		candidates = append(candidates, r)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Loops secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	key := candidate.SecretParts["key"]
+	var result detectors.VerificationResult
+	client := cmp.Or(s.client, defaultClient)
+	isVerified, vErr := verifyKey(ctx, client, key)
+	result.Verified = isVerified
+	result.VerificationError = vErr
+	return result, nil
 }
 
 // keyChecksum mirrors the Loops issuer: CRC32 (IEEE) of the text before the

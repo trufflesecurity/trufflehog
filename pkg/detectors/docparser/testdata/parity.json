@@ -1,0 +1,15 @@
+{
+  "Docparser": [
+    {
+      "input": "docparser = 1761d026b1202108b5f9ecd28d1ecae826b0aee8",
+      "results": [
+        {
+          "raw": "1761d026b1202108b5f9ecd28d1ecae826b0aee8",
+          "secret_parts": {
+            "key": "1761d026b1202108b5f9ecd28d1ecae826b0aee8"
+          }
+        }
+      ]
+    }
+  ]
+}

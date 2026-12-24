@@ -22,6 +22,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	defaultClient = common.SaneHttpClient()
@@ -158,4 +159,45 @@ func (s Scanner) verifyHasura(ctx context.Context, client *http.Client, domain, 
 
 func isHasuraProjectUnavailable(bodyBytes []byte) bool {
 	return bytes.Contains(bodyBytes, []byte("Project not reachable")) || bytes.Contains(bodyBytes, []byte("Unable to load this project"))
+}
+
+// Detect pairs every Hasura admin secret in the input with every Hasura cloud domain.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	var uniqueKeyMatches, uniqueDomainMatches = make(map[string]struct{}), make(map[string]struct{})
+
+	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueKeyMatches[match[1]] = struct{}{}
+	}
+
+	for _, match := range domainPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueDomainMatches[match[1]] = struct{}{}
+	}
+
+	candidates := make([]detectors.Candidate, 0, len(uniqueKeyMatches)*len(uniqueDomainMatches))
+	for key := range uniqueKeyMatches {
+		for domain := range uniqueDomainMatches {
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_Hasura,
+				SecretParts: map[string]string{
+					"domain": domain,
+					"key":    key,
+				},
+			})
+		}
+	}
+
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["domain"] + ":" + parts["key"])
+}
+
+// Verify checks a Hasura admin secret against its domain.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, extraData, verificationErr := s.verifyHasura(ctx, s.getClient(), candidate.SecretParts["domain"], candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData, VerificationError: verificationErr}, nil
 }

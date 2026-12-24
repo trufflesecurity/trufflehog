@@ -1,0 +1,94 @@
+{
+  "SpectralOps": [
+    {
+      "input": "spu-11111111111111111111111111111111",
+      "results": [
+        {
+          "raw": "spu-11111111111111111111111111111111",
+          "secret_parts": {
+            "token": "spu-11111111111111111111111111111111"
+          }
+        }
+      ]
+    },
+    {
+      "input": "spu-22222222222222222222222222222222",
+      "results": [
+        {
+          "raw": "spu-22222222222222222222222222222222",
+          "secret_parts": {
+            "token": "spu-22222222222222222222222222222222"
+          }
+        }
+      ]
+    },
+    {
+      "input": "spu-3f10194ca38240ddb880bab79492384b",
+      "results": [
+        {
+          "raw": "spu-3f10194ca38240ddb880bab79492384b",
+          "secret_parts": {
+            "token": "spu-3f10194ca38240ddb880bab79492384b"
+          }
+        }
+      ]
+    },
+    {
+      "input": "spu-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "results": [
+        {
+          "raw": "spu-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "secret_parts": {
+            "token": "spu-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\tspu-11111111111111111111111111111111\n\t\t\t\tspu-22222222222222222222222222222222\n\t\t\t",
+      "results": [
+        {
+          "raw": "spu-11111111111111111111111111111111",
+          "secret_parts": {
+            "token": "spu-11111111111111111111111111111111"
+          }
+        },
+        {
+          "raw": "spu-22222222222222222222222222222222",
+          "secret_parts": {
+            "token": "spu-22222222222222222222222222222222"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern - basic\n\n\t\t\t\t[INFO] Running spectral scan\n\t\t\t\t[DEBUG] Using token spu-3f10194ca38240ddb880bab79492384b\n\t\t\t\t[INFO] Scan complete\n\t\t\t\nspu-3f10194ca38240ddb880bab79492384b\nvalid pattern - with keyword spectral nearby\n\n\t\t\t\t[INFO] spectral initialized\n\t\t\t\t[DEBUG] SPECTRAL_API_KEY=spu-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\t\t\t\nspu-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nvalid pattern - multiple tokens\n\n\t\t\t\tspu-11111111111111111111111111111111\n\t\t\t\tspu-22222222222222222222222222222222\n\t\t\t\nspu-11111111111111111111111111111111\nspu-22222222222222222222222222222222\ninvalid pattern - uppercase characters\n\n\t\t\t\t[DEBUG] token=spu-3F10194CA38240DDB880BAB79492384B\n\t\t\t\ninvalid pattern - too short\n\n\t\t\t\t[DEBUG] token=spu-1234\n\t\t\t\ninvalid pattern - invalid token length\n\n\t\t\t\t[DEBUG] token=spu-3f10194ca38240ddb880bab79492384badwad\n\t\t\t\ninvalid pattern - keyword only\n\n\t\t\t\t[INFO] spectral scan started spu-\n\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "spu-11111111111111111111111111111111",
+          "secret_parts": {
+            "token": "spu-11111111111111111111111111111111"
+          }
+        },
+        {
+          "raw": "spu-22222222222222222222222222222222",
+          "secret_parts": {
+            "token": "spu-22222222222222222222222222222222"
+          }
+        },
+        {
+          "raw": "spu-3f10194ca38240ddb880bab79492384b",
+          "secret_parts": {
+            "token": "spu-3f10194ca38240ddb880bab79492384b"
+          }
+        },
+        {
+          "raw": "spu-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "secret_parts": {
+            "token": "spu-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ]
+    }
+  ]
+}

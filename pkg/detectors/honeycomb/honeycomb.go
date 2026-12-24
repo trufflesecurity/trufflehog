@@ -31,40 +31,49 @@ func (s Scanner) Keywords() []string {
 	return []string{"Honeycomb"}
 }
 
-// FromData will find and optionally verify Honeycomb secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Honeycomb secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+	var candidates []detectors.Candidate
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Honeycomb,
-			Raw:          []byte(resMatch),
 			SecretParts:  map[string]string{"key": resMatch},
 		}
 
-		if verify {
-			req, err := http.NewRequestWithContext(ctx, "GET", "https://api.honeycomb.io/1/auth", nil)
-			if err != nil {
-				continue
-			}
-			req.Header.Add("X-Honeycomb-Team", resMatch)
-			res, err := client.Do(req)
-			if err == nil {
-				defer func() { _ = res.Body.Close() }()
-				if res.StatusCode >= 200 && res.StatusCode < 300 {
-					s1.Verified = true
-				}
-			}
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Honeycomb secret against its API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	var s1 detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.honeycomb.io/1/auth", nil)
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+	req.Header.Add("X-Honeycomb-Team", resMatch)
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			s1.Verified = true
+		}
+	}
+	return s1, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

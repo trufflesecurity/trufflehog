@@ -1,7 +1,9 @@
 package zipbooks
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -35,9 +37,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"zipbooks"}
 }
 
-// FromData will find and optionally verify Zipbooks secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Zipbooks secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	pwordMatches := pwordPat.FindAllStringSubmatch(dataStr, -1)
 
@@ -50,22 +53,31 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, pwordMatch := range pwordMatches {
 			resPword := strings.TrimSpace(pwordMatch[1])
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_ZipBooks,
-				Raw:          []byte(emailMatch),
-				SecretParts:  map[string]string{"key": emailMatch},
+				SecretParts:  map[string]string{"key": emailMatch, "password": resPword},
 			}
 
-			if verify {
-				isVerified, verificationErr := verifyZipBooksCredentials(ctx, client, emailMatch, resPword)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, emailMatch)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks whether a Zipbooks candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	emailMatch := candidate.SecretParts["key"]
+	resPword := candidate.SecretParts["password"]
+	var verification detectors.VerificationResult
+	isVerified, verificationErr := verifyZipBooksCredentials(ctx, client, emailMatch, resPword)
+	verification.Verified = isVerified
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {
@@ -77,7 +89,17 @@ func (s Scanner) Description() string {
 }
 
 func verifyZipBooksCredentials(ctx context.Context, client *http.Client, email, password string) (bool, error) {
-	payload := strings.NewReader(fmt.Sprintf(`{"email": "%s", "password": "%s"}`, email, password))
+	reqBody, err := json.Marshal(struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}{
+		Email:    email,
+		Password: password,
+	})
+	if err != nil {
+		return false, err
+	}
+	payload := bytes.NewReader(reqBody)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.zipbooks.com/v2/auth/login", payload)
 	if err != nil {
 		return false, err

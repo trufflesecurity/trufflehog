@@ -1,0 +1,15 @@
+{
+  "PureStake": [
+    {
+      "input": "purestake = uR05tbMNjbrrHCVDGinuNn54QqYiSiSZn5BN3AGW",
+      "results": [
+        {
+          "raw": "uR05tbMNjbrrHCVDGinuNn54QqYiSiSZn5BN3AGW",
+          "secret_parts": {
+            "key": "uR05tbMNjbrrHCVDGinuNn54QqYiSiSZn5BN3AGW"
+          }
+        }
+      ]
+    }
+  ]
+}

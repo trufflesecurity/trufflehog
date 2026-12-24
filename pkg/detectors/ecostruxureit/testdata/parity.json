@@ -1,0 +1,15 @@
+{
+  "EcoStruxureIT": [
+    {
+      "input": "ecostruxureit = AK1CI5QsL1zvRE5KBX/uL9KuiZOJq27GwcJu4fV/xyTJcYCrYP0ykE",
+      "results": [
+        {
+          "raw": "AK1CI5QsL1zvRE5KBX/uL9KuiZOJq27GwcJu4fV/xyTJcYCrYP0ykE",
+          "secret_parts": {
+            "key": "AK1CI5QsL1zvRE5KBX/uL9KuiZOJq27GwcJu4fV/xyTJcYCrYP0ykE"
+          }
+        }
+      ]
+    }
+  ]
+}

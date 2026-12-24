@@ -1,0 +1,15 @@
+{
+  "Spoonacular": [
+    {
+      "input": "spoonacular = xyclb6zdiq9hyexe74ah4lvp3ea02sbv",
+      "results": [
+        {
+          "raw": "xyclb6zdiq9hyexe74ah4lvp3ea02sbv",
+          "secret_parts": {
+            "key": "xyclb6zdiq9hyexe74ah4lvp3ea02sbv"
+          }
+        }
+      ]
+    }
+  ]
+}

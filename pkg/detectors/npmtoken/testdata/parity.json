@@ -1,0 +1,18 @@
+{
+  "NpmToken/v1": [
+    {
+      "input": "npm = 3aAcac6c-9847-23d9-ce65-917590b81cf0",
+      "results": [
+        {
+          "raw": "3aAcac6c-9847-23d9-ce65-917590b81cf0",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/npm/"
+          },
+          "secret_parts": {
+            "key": "3aAcac6c-9847-23d9-ce65-917590b81cf0"
+          }
+        }
+      ]
+    }
+  ]
+}

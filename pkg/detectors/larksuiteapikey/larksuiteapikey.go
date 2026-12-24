@@ -1,6 +1,7 @@
 package larksuiteapikey
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -37,9 +38,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"lark", "larksuite", "cli_"}
 }
 
-// FromData will find and optionally verify larksuite secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds larksuite secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	// find for app id + secrets
 	idMatches := make(map[string]struct{})
@@ -56,31 +59,39 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			resMatch := strings.TrimSpace(appId)
 			resSecretMatch := strings.TrimSpace(appSecret)
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_LarkSuiteApiKey,
-				Raw:          []byte(resMatch),
 				SecretParts: map[string]string{
 					"key":    resMatch,
 					"secret": resSecretMatch,
 				},
-				RawV2: []byte(resMatch + resSecretMatch),
 			}
 
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-				isVerified, verificationErr := verifyCredentials(ctx, client, resMatch, resSecretMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resMatch)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["secret"])
+}
+
+// Verify checks a larksuite secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	resSecretMatch := candidate.SecretParts["secret"]
+	var result detectors.VerificationResult
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	isVerified, verificationErr := verifyCredentials(ctx, client, resMatch, resSecretMatch)
+	result.Verified = isVerified
+	result.VerificationError = verificationErr
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {
@@ -92,7 +103,17 @@ func (s Scanner) Description() string {
 }
 
 func verifyCredentials(ctx context.Context, client *http.Client, appId, appSecret string) (bool, error) {
-	payload := strings.NewReader(fmt.Sprintf(`{"app_id": "%s", "app_secret": "%s"}`, appId, appSecret))
+	reqBody, err := json.Marshal(struct {
+		AppID     string `json:"app_id"`
+		AppSecret string `json:"app_secret"`
+	}{
+		AppID:     appId,
+		AppSecret: appSecret,
+	})
+	if err != nil {
+		return false, err
+	}
+	payload := bytes.NewReader(reqBody)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://open.larksuite.com/open-apis/auth/v3/tenant_access_token/internal", payload)
 	if err != nil {
 		return false, err

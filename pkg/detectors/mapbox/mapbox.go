@@ -21,7 +21,7 @@ type Scanner struct {
 }
 
 // Ensure the Scanner satisfies the interface at compile time.
-var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	client = common.SaneHttpClient()
@@ -123,6 +123,34 @@ func verifyToken(
 	}
 
 	return
+}
+
+// Detect finds MapBox tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
+	candidates := make([]detectors.Candidate, 0, len(matches))
+	for _, match := range matches {
+		resMatch := strings.TrimSpace(match[1])
+		candidates = append(candidates, detectors.Candidate{
+			DetectorType: detector_typepb.DetectorType_MapBox,
+			SecretParts:  map[string]string{"key": resMatch},
+		})
+	}
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a MapBox token against the API. A malformed or invalid token is reported as unverified; FromData
+// drops it instead, which is why this detector is still a LegacyDetector.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	verified, _, err := verifyToken(ctx, client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: verified, VerificationError: err}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

@@ -1,0 +1,15 @@
+{
+  "Getgist": [
+    {
+      "input": "getgist = N8Br7K+jbDiuLtKWw9Jd1Gr3OvC+vNSJYkGEmVYWduJ6tDmSaX0r3iWmUZT6cfWC=31u",
+      "results": [
+        {
+          "raw": "N8Br7K+jbDiuLtKWw9Jd1Gr3OvC+vNSJYkGEmVYWduJ6tDmSaX0r3iWmUZT6cfWC=31u",
+          "secret_parts": {
+            "key": "N8Br7K+jbDiuLtKWw9Jd1Gr3OvC+vNSJYkGEmVYWduJ6tDmSaX0r3iWmUZT6cfWC=31u"
+          }
+        }
+      ]
+    }
+  ]
+}

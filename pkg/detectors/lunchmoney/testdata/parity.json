@@ -1,0 +1,15 @@
+{
+  "LunchMoney": [
+    {
+      "input": "lunchmoney = c7d3c5b3bb87a43f6ecb66b93b467248a7914b9c8bbe135d3d",
+      "results": [
+        {
+          "raw": "c7d3c5b3bb87a43f6ecb66b93b467248a7914b9c8bbe135d3d",
+          "secret_parts": {
+            "key": "c7d3c5b3bb87a43f6ecb66b93b467248a7914b9c8bbe135d3d"
+          }
+        }
+      ]
+    }
+  ]
+}

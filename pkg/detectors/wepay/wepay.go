@@ -34,9 +34,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"wepay"}
 }
 
-// FromData will find and optionally verify WePay secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds WePay secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	appIDmatches := appIDPat.FindAllStringSubmatch(dataStr, -1)
@@ -48,36 +49,45 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_WePay,
-			Raw:          []byte(resMatch),
-			SecretParts:  map[string]string{"key": resMatch},
+			SecretParts:  map[string]string{"key": resMatch, "app_id": resAppIDMatch},
 		}
 
-		if verify {
-			req, err := http.NewRequestWithContext(ctx, "GET", "https://stage-api.wepay.com/payments?type=credit_card&credit_card=4003830171874018", nil)
-			if err != nil {
-				continue
-			}
-			req.Header.Add("App-Token", resMatch)
-			req.Header.Add("App-Id", resAppIDMatch)
-			req.Header.Add("Api-Version", "3.0")
-			req.Header.Add("Accept", "application/json")
-			req.Header.Add("Unique-Key", "Unique-Key0")
-
-			res, err := client.Do(req)
-			if err == nil {
-				defer func() { _ = res.Body.Close() }()
-				if res.StatusCode >= 200 && res.StatusCode < 300 {
-					s1.Verified = true
-				}
-			}
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks whether a WePay candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	resAppIDMatch := candidate.SecretParts["app_id"]
+	var verification detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://stage-api.wepay.com/payments?type=credit_card&credit_card=4003830171874018", nil)
+	if err != nil {
+		return verification, err
+	}
+	req.Header.Add("App-Token", resMatch)
+	req.Header.Add("App-Id", resAppIDMatch)
+	req.Header.Add("Api-Version", "3.0")
+	req.Header.Add("Accept", "application/json")
+	req.Header.Add("Unique-Key", "Unique-Key0")
+
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			verification.Verified = true
+		}
+	}
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

@@ -31,7 +31,7 @@ func TestGeneric_FromChunk(t *testing.T) {
 	}
 
 	for _, data := range found {
-		got, _ := s.FromData(ctx, false, []byte(data))
+		got, _ := detectors.DetectAndVerify(ctx, s, false, []byte(data))
 		if len(got) == 0 {
 			t.Errorf("Generic.FromData() expected secret for data: %s", data)
 			return
@@ -39,7 +39,7 @@ func TestGeneric_FromChunk(t *testing.T) {
 	}
 
 	for _, data := range notFound {
-		got, _ := s.FromData(ctx, false, []byte(data))
+		got, _ := detectors.DetectAndVerify(ctx, s, false, []byte(data))
 		if len(got) != 0 {
 			t.Errorf("Generic.FromData() expected no secret for data: %s", data)
 			return
@@ -54,7 +54,7 @@ func BenchmarkFromData(benchmark *testing.B) {
 		benchmark.Run(name, func(b *testing.B) {
 			b.ResetTimer()
 			for n := 0; n < b.N; n++ {
-				_, err := s.FromData(ctx, false, data)
+				_, err := detectors.DetectAndVerify(ctx, s, false, data)
 				if err != nil {
 					b.Fatal(err)
 				}

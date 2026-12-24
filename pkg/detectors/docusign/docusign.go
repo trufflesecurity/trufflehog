@@ -25,6 +25,7 @@ type Response struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	client = common.SaneHttpClient()
@@ -109,4 +110,69 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "Docusign is an electronic signature and digital transaction management service. Docusign credentials can be used to access and manage digital transactions and documents."
+}
+
+// Detect pairs every Docusign client ID in the input with every secret.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
+	secretMatches := secretPat.FindAllStringSubmatch(dataStr, -1)
+
+	candidates := make([]detectors.Candidate, 0, len(idMatches)*len(secretMatches))
+	for _, idMatch := range idMatches {
+		resIDMatch := strings.TrimSpace(idMatch[1])
+
+		for _, secretMatch := range secretMatches {
+			resSecretMatch := strings.TrimSpace(secretMatch[1])
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_Docusign,
+				SecretParts: map[string]string{
+					"id":     resIDMatch,
+					"secret": resSecretMatch,
+				},
+				Redacted: resIDMatch,
+			})
+		}
+	}
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["id"]), []byte(parts["id"] + parts["secret"])
+}
+
+// Verify checks a Docusign client ID / secret pair.
+//
+// Verify client id and secret pair by using an *undocumented* client_credentials grant type on the oauth2 endpoint.
+// If verifier breaks in the future, confirm that the oauth2 endpoint is still accepting the client_credentials grant type.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var result detectors.VerificationResult
+	req, err := http.NewRequestWithContext(ctx, "POST", "https://account-d.docusign.com/oauth/token?grant_type=client_credentials", nil)
+	if err != nil {
+		return result, err
+	}
+
+	encodedCredentials := base64.StdEncoding.EncodeToString([]byte(fmt.Sprintf("%s:%s", candidate.SecretParts["id"], candidate.SecretParts["secret"])))
+
+	req.Header.Add("Accept", "application/vnd.docusign+json; version=3")
+	req.Header.Add("Authorization", fmt.Sprintf("Basic %s", encodedCredentials))
+	res, err := client.Do(req)
+
+	if err != nil {
+		return result, errors.WrapPrefix(err, "Error making request", 0)
+	}
+
+	verifiedBodyResponse, err := common.ResponseContainsSubstring(res.Body, "ey")
+	_ = res.Body.Close()
+
+	if err != nil {
+		return result, err
+	}
+
+	if res.StatusCode >= 200 && res.StatusCode < 300 && verifiedBodyResponse {
+		result.Verified = true
+	}
+	return result, nil
 }

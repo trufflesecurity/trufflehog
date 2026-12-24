@@ -38,9 +38,17 @@ type slowOverrunDetector struct{}
 var _ detectors.Detector = (*slowOverrunDetector)(nil)
 var _ detectors.Versioner = (*slowOverrunDetector)(nil)
 
-func (f slowOverrunDetector) FromData(_ aCtx.Context, _ bool, _ []byte) ([]detectors.Result, error) {
+func (f slowOverrunDetector) Detect(_ aCtx.Context, _ detectors.DetectInput) ([]detectors.Candidate, error) {
 	time.Sleep(2 * time.Second)
 	return nil, nil
+}
+
+func (f slowOverrunDetector) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+func (f slowOverrunDetector) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, nil
 }
 
 func (f slowOverrunDetector) Keywords() []string { return []string{slowOverrunKeyword} }
@@ -59,8 +67,16 @@ type fastNoOverrunDetector struct{}
 var _ detectors.Detector = (*fastNoOverrunDetector)(nil)
 var _ detectors.Versioner = (*fastNoOverrunDetector)(nil)
 
-func (f fastNoOverrunDetector) FromData(_ aCtx.Context, _ bool, _ []byte) ([]detectors.Result, error) {
+func (fastNoOverrunDetector) Detect(aCtx.Context, detectors.DetectInput) ([]detectors.Candidate, error) {
 	return nil, nil
+}
+
+func (f fastNoOverrunDetector) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+func (fastNoOverrunDetector) Verify(aCtx.Context, detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, nil
 }
 
 func (f fastNoOverrunDetector) Keywords() []string { return []string{fastNoOverrunKeyword} }

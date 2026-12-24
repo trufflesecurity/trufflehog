@@ -1,0 +1,15 @@
+{
+  "Coveralls": [
+    {
+      "input": "coveralls = tPfhjkzKJyWtUdxDLYMjNDEfP7Yn9WvWb2-K3",
+      "results": [
+        {
+          "raw": "tPfhjkzKJyWtUdxDLYMjNDEfP7Yn9WvWb2-K3",
+          "secret_parts": {
+            "key": "tPfhjkzKJyWtUdxDLYMjNDEfP7Yn9WvWb2-K3"
+          }
+        }
+      ]
+    }
+  ]
+}

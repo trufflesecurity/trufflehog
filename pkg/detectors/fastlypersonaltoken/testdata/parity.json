@@ -1,0 +1,15 @@
+{
+  "FastlyPersonalToken": [
+    {
+      "input": "fastly = TVAWji0p7uDI6OP9DyWvmV-vgoUoXIuf",
+      "results": [
+        {
+          "raw": "TVAWji0p7uDI6OP9DyWvmV-vgoUoXIuf",
+          "secret_parts": {
+            "key": "TVAWji0p7uDI6OP9DyWvmV-vgoUoXIuf"
+          }
+        }
+      ]
+    }
+  ]
+}

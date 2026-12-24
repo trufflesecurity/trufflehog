@@ -34,9 +34,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"clickup"}
 }
 
-// FromData will find and optionally verify ClickupPersonalToken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds ClickupPersonalToken secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	uniqueMatches := make(map[string]struct{})
 	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
@@ -44,26 +46,34 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for resMatch := range uniqueMatches {
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_ClickupPersonalToken,
-			Raw:          []byte(resMatch),
 			SecretParts:  map[string]string{"key": resMatch},
 		}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-			isVerified, err := verifyToken(ctx, client, resMatch)
-			s1.Verified = isVerified
-			s1.SetVerificationError(err, resMatch)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a ClickupPersonalToken secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	var result detectors.VerificationResult
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	isVerified, err := verifyToken(ctx, client, resMatch)
+	result.Verified = isVerified
+	result.VerificationError = err
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

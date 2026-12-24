@@ -1,0 +1,18 @@
+{
+  "SonarCloud/v1": [
+    {
+      "input": "sonar = hxrxxgxtcjxj7ta3dn33c5r5i2h0i6cqjv9kwkye",
+      "results": [
+        {
+          "raw": "hxrxxgxtcjxj7ta3dn33c5r5i2h0i6cqjv9kwkye",
+          "extra_data": {
+            "version": "1"
+          },
+          "secret_parts": {
+            "key": "hxrxxgxtcjxj7ta3dn33c5r5i2h0i6cqjv9kwkye"
+          }
+        }
+      ]
+    }
+  ]
+}

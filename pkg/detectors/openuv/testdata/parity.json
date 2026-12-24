@@ -1,0 +1,15 @@
+{
+  "Openuv": [
+    {
+      "input": "openuv = 2f1wbkmd2zg23eqkn4i5lpehcev7xlm3",
+      "results": [
+        {
+          "raw": "2f1wbkmd2zg23eqkn4i5lpehcev7xlm3",
+          "secret_parts": {
+            "key": "2f1wbkmd2zg23eqkn4i5lpehcev7xlm3"
+          }
+        }
+      ]
+    }
+  ]
+}

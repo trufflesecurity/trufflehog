@@ -1,0 +1,15 @@
+{
+  "TravisCI": [
+    {
+      "input": "travis = M1BeOsJ75okEpkQUqupx0Q",
+      "results": [
+        {
+          "raw": "M1BeOsJ75okEpkQUqupx0Q",
+          "secret_parts": {
+            "key": "M1BeOsJ75okEpkQUqupx0Q"
+          }
+        }
+      ]
+    }
+  ]
+}

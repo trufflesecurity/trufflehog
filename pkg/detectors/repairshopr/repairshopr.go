@@ -18,6 +18,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	client = detectors.DetectorHttpClientWithNoLocalAddresses
@@ -82,4 +83,57 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "RepairShopr is a CRM and ticketing system designed for repair shops. The API keys allow access to various functionalities such as managing appointments, customers, and invoices."
+}
+
+// Detect finds Repairshopr secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+	var candidates []detectors.Candidate
+
+	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
+	domainMatches := domainPat.FindAllStringSubmatch(dataStr, -1)
+
+	for _, match := range matches {
+		resMatch := strings.TrimSpace(match[1])
+
+		for _, domainmatch := range domainMatches {
+			resDomainMatch := strings.TrimSpace(domainmatch[1])
+			s1 := detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_Repairshopr,
+				SecretParts:  map[string]string{"key": resMatch, "domain": resDomainMatch},
+			}
+
+			candidates = append(candidates, s1)
+		}
+
+	}
+
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Repairshopr secret.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	resDomainMatch := candidate.SecretParts["domain"]
+	var verified bool
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://"+resDomainMatch+".repairshopr.com/api/v1/appointment_types", nil)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	req.Header.Add("Accept", "application/vnd.sugester+json; version=3")
+	req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", resMatch))
+
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			verified = true
+		}
+	}
+	return detectors.VerificationResult{Verified: verified}, nil
 }

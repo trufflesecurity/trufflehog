@@ -1,0 +1,15 @@
+{
+  "Zerobounce": [
+    {
+      "input": "zerobounce = dclyjj1w13g1hwkny2qz47ba6zq10fpn",
+      "results": [
+        {
+          "raw": "dclyjj1w13g1hwkny2qz47ba6zq10fpn",
+          "secret_parts": {
+            "key": "dclyjj1w13g1hwkny2qz47ba6zq10fpn"
+          }
+        }
+      ]
+    }
+  ]
+}

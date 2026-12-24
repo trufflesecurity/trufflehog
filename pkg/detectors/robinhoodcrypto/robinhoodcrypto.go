@@ -42,9 +42,9 @@ func (s Scanner) Keywords() []string {
 	return []string{"rh-api-"}
 }
 
-// FromData will find and optionally verify RobinhoodCrypto secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every RobinhoodCrypto API key in the input with every base64 private key.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	apiKeyMatches := make(map[string]struct{})
 	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
@@ -56,35 +56,36 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		base64PrivateKeyMatches[match] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for apiKey := range apiKeyMatches {
 		for base64PrivateKey := range base64PrivateKeyMatches {
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_RobinhoodCrypto,
-				Raw:          []byte(apiKey),
 				SecretParts: map[string]string{
 					"key":         apiKey,
 					"private_key": base64PrivateKey,
 				},
-				RawV2: []byte(apiKey + base64PrivateKey),
-			}
-
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-
-				isVerified, extraData, verificationErr := verifyMatch(ctx, client, apiKey, base64PrivateKey)
-				s1.Verified = isVerified
-				s1.ExtraData = extraData
-				s1.SetVerificationError(verificationErr, apiKey, base64PrivateKey)
-			}
-
-			results = append(results, s1)
+			})
 		}
 	}
 
-	return
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["private_key"])
+}
+
+// Verify checks a RobinhoodCrypto API key and private key pair against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, extraData, verificationErr := verifyMatch(ctx, client, candidate.SecretParts["key"], candidate.SecretParts["private_key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr, ExtraData: extraData}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, apiKey, base64PrivateKey string) (

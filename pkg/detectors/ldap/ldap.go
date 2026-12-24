@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net"
 	"net/url"
-	"strings"
 	"time"
 
 	ldap "github.com/trufflesecurity/ldap-verify"
@@ -51,10 +50,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"ldaps://", "ldap://"}
 }
 
-// FromData will find and optionally verify Ldap secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds LDAP URL, username and password combinations in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
+	var candidates []detectors.Candidate
 	// Check for matches in the URI + username + password format
 	uriMatches := uriPat.FindAllString(dataStr, -1)
 	for _, uri := range uriMatches {
@@ -67,25 +67,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, username := range usernameMatches {
 			passwordMatches := passwordPat.FindAllStringSubmatch(dataStr, -1)
 			for _, password := range passwordMatches {
-				s1 := detectors.Result{
-					DetectorType: detector_typepb.DetectorType_LDAP,
-					Raw:          []byte(strings.Join([]string{ldapURL.String(), username[1], password[1]}, "\t")),
-					SecretParts: map[string]string{
-						"url":      ldapURL.String(),
-						"username": username[1],
-						"password": password[1],
-					},
-				}
-
-				if verify {
-					verificationErr := verifyLDAP(ctx, username[1], password[1], ldapURL)
-					s1.Verified = verificationErr == nil
-					if !isErrDeterminate(verificationErr) {
-						s1.SetVerificationError(verificationErr, password[1])
-					}
-				}
-
-				results = append(results, s1)
+				candidates = append(candidates, newCandidate(ldapURL, username[1], password[1]))
 			}
 		}
 	}
@@ -102,29 +84,42 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			continue
 		}
 
-		s1 := detectors.Result{
-			DetectorType: detector_typepb.DetectorType_LDAP,
-			Raw:          []byte(strings.Join([]string{ldapURL.String(), username, password}, "\t")),
-			SecretParts: map[string]string{
-				"url":      ldapURL.String(),
-				"username": username,
-				"password": password,
-			},
-		}
-
-		if verify {
-			verificationError := verifyLDAP(ctx, username, password, ldapURL)
-
-			s1.Verified = verificationError == nil
-			if !isErrDeterminate(verificationError) {
-				s1.SetVerificationError(verificationError, password)
-			}
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, newCandidate(ldapURL, username, password))
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["url"] + "\t" + parts["username"] + "\t" + parts["password"]), nil
+}
+
+func newCandidate(ldapURL *url.URL, username, password string) detectors.Candidate {
+	return detectors.Candidate{
+		DetectorType: detector_typepb.DetectorType_LDAP,
+		SecretParts: map[string]string{
+			"url":      ldapURL.String(),
+			"username": username,
+			"password": password,
+		},
+	}
+}
+
+// Verify binds to the LDAP server with the candidate's username and password.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	ldapURL, err := url.Parse(candidate.SecretParts["url"])
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+
+	var result detectors.VerificationResult
+	verificationErr := verifyLDAP(ctx, candidate.SecretParts["username"], candidate.SecretParts["password"], ldapURL)
+	result.Verified = verificationErr == nil
+	if !isErrDeterminate(verificationErr) {
+		result.VerificationError = verificationErr
+	}
+	return result, nil
 }
 
 func isErrDeterminate(err error) bool {

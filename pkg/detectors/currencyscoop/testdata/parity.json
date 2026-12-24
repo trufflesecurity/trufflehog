@@ -1,0 +1,15 @@
+{
+  "CurrencyScoop": [
+    {
+      "input": "currencyscoop = 70x6tezndca5dqlm5tnn7s03bm6c27jt",
+      "results": [
+        {
+          "raw": "70x6tezndca5dqlm5tnn7s03bm6c27jt",
+          "secret_parts": {
+            "key": "70x6tezndca5dqlm5tnn7s03bm6c27jt"
+          }
+        }
+      ]
+    }
+  ]
+}

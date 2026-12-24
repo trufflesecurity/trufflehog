@@ -2,6 +2,7 @@ package endorlabs
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -33,9 +34,9 @@ func (s Scanner) Keywords() []string {
 	return []string{"endr+"}
 }
 
-// FromData will find and optionally verify Endorlabs secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every unique Endor Labs key in the input with every other unique secret.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	keyMatches := make(map[string]struct{})
 	for _, match := range keyAndSecretPat.FindAllStringSubmatch(dataStr, -1) {
@@ -47,43 +48,53 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		secretMatches[match[1]] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for key := range keyMatches {
 		for secret := range secretMatches {
 			if key == secret { // Minor optimization
 				continue
 			}
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_EndorLabs,
-				Raw:          []byte(key),
 				SecretParts: map[string]string{
 					"key":    key,
 					"secret": secret,
 				},
-				RawV2: []byte(key + secret),
-			}
-
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-
-				isVerified, extraData, verificationErr := verifyMatch(ctx, client, key, secret)
-				s1.Verified = isVerified
-				s1.ExtraData = extraData
-				s1.SetVerificationError(verificationErr, key, secret)
-			}
-
-			results = append(results, s1)
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["secret"])
+}
+
+// Verify checks an Endor Labs key / secret pair against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, extraData, err := verifyMatch(ctx, client, candidate.SecretParts["key"], candidate.SecretParts["secret"])
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData, VerificationError: err}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, key, secret string) (bool, map[string]string, error) {
-	authData := fmt.Sprintf(`{"key":"%s", "secret":"%s"}`, key, secret)
+	reqBody, err := json.Marshal(struct {
+		Key    string `json:"key"`
+		Secret string `json:"secret"`
+	}{
+		Key:    key,
+		Secret: secret,
+	})
+	if err != nil {
+		return false, nil, err
+	}
+	authData := string(reqBody)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.endorlabs.com/v1/auth/api-key", strings.NewReader(authData))
 	if err != nil {

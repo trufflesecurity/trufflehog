@@ -1,0 +1,15 @@
+{
+  "Simplesat": [
+    {
+      "input": "simplesat = 52dfk83ssx3hnz3ke35jqqucwy5ojdtyd0at5v4c",
+      "results": [
+        {
+          "raw": "52dfk83ssx3hnz3ke35jqqucwy5ojdtyd0at5v4c",
+          "secret_parts": {
+            "key": "52dfk83ssx3hnz3ke35jqqucwy5ojdtyd0at5v4c"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -39,9 +39,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"twitter"}
 }
 
-// FromData will find and optionally verify Twitter secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Twitter secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	keyMatches := make(map[string]struct{})
 	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
@@ -51,29 +52,37 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	for match := range keyMatches {
 		match = strings.TrimSpace(match)
 
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Twitter,
-			Raw:          []byte(match),
 			SecretParts:  map[string]string{"key": match},
 			ExtraData: map[string]string{
 				"version": fmt.Sprintf("%d", s.Version()),
 			},
 		}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-			isVerified, err := s.VerifyTwitterToken(ctx, client, match)
-			s1.Verified = isVerified
-			s1.SetVerificationError(err)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks whether a Twitter candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	match := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	isVerified, err := s.VerifyTwitterToken(ctx, client, match)
+	verification.Verified = isVerified
+	verification.VerificationError = err
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

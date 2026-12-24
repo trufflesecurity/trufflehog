@@ -1,0 +1,17 @@
+{
+  "SauceLabs": [
+    {
+      "input": "saucelabs = 9toqmh6r-g2ly-k3fr-fiyr-5jnnewlxy3u9",
+      "results": [
+        {
+          "raw": "9toqmh6r-g2ly-k3fr-fiyr-5jnnewlxy3u9",
+          "raw_v2": "9toqmh6r-g2ly-k3fr-fiyr-5jnnewlxy3u99toqmh6r-g2ly-k3fr-fiyr-5jnnewlxy3u9",
+          "secret_parts": {
+            "key": "9toqmh6r-g2ly-k3fr-fiyr-5jnnewlxy3u9",
+            "username": "9toqmh6r-g2ly-k3fr-fiyr-5jnnewlxy3u9"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "Apptivo": [
+    {
+      "input": "\n\t\t\t\t[INFO] Sending request to the apptivo API\n\t\t\t\t[DEBUG] Using apptivo Key=fox94at7-8dj92ns-cdxhag4470yqp0o2c8y\n\t\t\t\t[DEBUG] Using apptivo ID=C27YfQFKcUue8OxfEiAcqzrPVII-pb3V\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t",
+      "results": [
+        {
+          "raw": "fox94at7-8dj92ns-cdxhag4470yqp0o2c8y",
+          "raw_v2": "fox94at7-8dj92ns-cdxhag4470yqp0o2c8yC27YfQFKcUue8OxfEiAcqzrPVII-pb3V",
+          "secret_parts": {
+            "id": "C27YfQFKcUue8OxfEiAcqzrPVII-pb3V",
+            "key": "fox94at7-8dj92ns-cdxhag4470yqp0o2c8y"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{apptivo o9qB77Q9cCXfuV-TWyCWUumiAbZc2Z7i}</id>\n  \t\t\t\t\t<secret>{apptivo AQAAABAAA juqc5-sw846p0cj43wy8eex6rr4v8-9oa3dh}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t",
+      "results": [
+        {
+          "raw": "juqc5-sw846p0cj43wy8eex6rr4v8-9oa3dh",
+          "raw_v2": "juqc5-sw846p0cj43wy8eex6rr4v8-9oa3dho9qB77Q9cCXfuV-TWyCWUumiAbZc2Z7i",
+          "secret_parts": {
+            "id": "o9qB77Q9cCXfuV-TWyCWUumiAbZc2Z7i",
+            "key": "juqc5-sw846p0cj43wy8eex6rr4v8-9oa3dh"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\t[INFO] Sending request to the apptivo API\n\t\t\t\t[DEBUG] Using apptivo Key=fox94at7-8dj92ns-cdxhag4470yqp0o2c8y\n\t\t\t\t[DEBUG] Using apptivo ID=C27YfQFKcUue8OxfEiAcqzrPVII-pb3V\n\t\t\t\t[INFO] Response received: 200 OK\n\t\t\t\nfox94at7-8dj92ns-cdxhag4470yqp0o2c8yC27YfQFKcUue8OxfEiAcqzrPVII-pb3V\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{apptivo o9qB77Q9cCXfuV-TWyCWUumiAbZc2Z7i}</id>\n  \t\t\t\t\t<secret>{apptivo AQAAABAAA juqc5-sw846p0cj43wy8eex6rr4v8-9oa3dh}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\njuqc5-sw846p0cj43wy8eex6rr4v8-9oa3dho9qB77Q9cCXfuV-TWyCWUumiAbZc2Z7i\ninvalid pattern\n\n\t\t\t\t[INFO] Sending request to the apptivo API\n\t\t\t\t[DEBUG] Using apptivo Key=fOx94aT7-8dj92ns-cdxhag4470yqp0o2c8y\n\t\t\t\t[DEBUG] Using apptivo ID=C27YfQF-cUue8OxfEiAcqzrPVII-pb3V\n\t\t\t\t[ERROR] Response received: 401 UnAuthorized\n\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "fox94at7-8dj92ns-cdxhag4470yqp0o2c8y",
+          "raw_v2": "fox94at7-8dj92ns-cdxhag4470yqp0o2c8yC27YfQF-cUue8OxfEiAcqzrPVII-pb3V",
+          "secret_parts": {
+            "id": "C27YfQF-cUue8OxfEiAcqzrPVII-pb3V",
+            "key": "fox94at7-8dj92ns-cdxhag4470yqp0o2c8y"
+          }
+        },
+        {
+          "raw": "fox94at7-8dj92ns-cdxhag4470yqp0o2c8y",
+          "raw_v2": "fox94at7-8dj92ns-cdxhag4470yqp0o2c8yC27YfQFKcUue8OxfEiAcqzrPVII-pb3V",
+          "secret_parts": {
+            "id": "C27YfQFKcUue8OxfEiAcqzrPVII-pb3V",
+            "key": "fox94at7-8dj92ns-cdxhag4470yqp0o2c8y"
+          }
+        },
+        {
+          "raw": "fox94at7-8dj92ns-cdxhag4470yqp0o2c8y",
+          "raw_v2": "fox94at7-8dj92ns-cdxhag4470yqp0o2c8yo9qB77Q9cCXfuV-TWyCWUumiAbZc2Z7i",
+          "secret_parts": {
+            "id": "o9qB77Q9cCXfuV-TWyCWUumiAbZc2Z7i",
+            "key": "fox94at7-8dj92ns-cdxhag4470yqp0o2c8y"
+          }
+        },
+        {
+          "raw": "juqc5-sw846p0cj43wy8eex6rr4v8-9oa3dh",
+          "raw_v2": "juqc5-sw846p0cj43wy8eex6rr4v8-9oa3dhC27YfQF-cUue8OxfEiAcqzrPVII-pb3V",
+          "secret_parts": {
+            "id": "C27YfQF-cUue8OxfEiAcqzrPVII-pb3V",
+            "key": "juqc5-sw846p0cj43wy8eex6rr4v8-9oa3dh"
+          }
+        },
+        {
+          "raw": "juqc5-sw846p0cj43wy8eex6rr4v8-9oa3dh",
+          "raw_v2": "juqc5-sw846p0cj43wy8eex6rr4v8-9oa3dhC27YfQFKcUue8OxfEiAcqzrPVII-pb3V",
+          "secret_parts": {
+            "id": "C27YfQFKcUue8OxfEiAcqzrPVII-pb3V",
+            "key": "juqc5-sw846p0cj43wy8eex6rr4v8-9oa3dh"
+          }
+        },
+        {
+          "raw": "juqc5-sw846p0cj43wy8eex6rr4v8-9oa3dh",
+          "raw_v2": "juqc5-sw846p0cj43wy8eex6rr4v8-9oa3dho9qB77Q9cCXfuV-TWyCWUumiAbZc2Z7i",
+          "secret_parts": {
+            "id": "o9qB77Q9cCXfuV-TWyCWUumiAbZc2Z7i",
+            "key": "juqc5-sw846p0cj43wy8eex6rr4v8-9oa3dh"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "UploadCare": [
+    {
+      "input": "uploadcare = ktoicf994nsq4ht02f1k",
+      "results": [
+        {
+          "raw": "ktoicf994nsq4ht02f1k",
+          "secret_parts": {
+            "key": "ktoicf994nsq4ht02f1k"
+          }
+        }
+      ]
+    },
+    {
+      "input": "uploadcare = vq2fk1qxwn4bker4ukk1",
+      "results": [
+        {
+          "raw": "vq2fk1qxwn4bker4ukk1",
+          "secret_parts": {
+            "key": "vq2fk1qxwn4bker4ukk1"
+          }
+        }
+      ]
+    }
+  ]
+}

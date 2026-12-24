@@ -39,9 +39,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"currentsapi"}
 }
 
-// FromData will find and optionally verify CurrentsAPI secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds CurrentsAPI secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	var uniqueTokens = make(map[string]struct{})
 
@@ -50,22 +52,30 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for token := range uniqueTokens {
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_CurrentsAPI,
-			Raw:          []byte(token),
 			SecretParts:  map[string]string{"key": token},
 		}
 
-		if verify {
-			isVerified, verificationErr := verifyCurrentsAPI(ctx, client, token)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr, token)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a CurrentsAPI secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	token := candidate.SecretParts["key"]
+	var result detectors.VerificationResult
+	isVerified, verificationErr := verifyCurrentsAPI(ctx, client, token)
+	result.Verified = isVerified
+	result.VerificationError = verificationErr
+	return result, nil
 }
 
 func verifyCurrentsAPI(ctx context.Context, client *http.Client, token string) (bool, error) {

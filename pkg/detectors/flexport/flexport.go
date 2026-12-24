@@ -32,40 +32,40 @@ func (s Scanner) Keywords() []string {
 	return []string{"shltm_"}
 }
 
-// FromData will find and optionally verify Flexport secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
-
+// Detect finds unique Flexport keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	uniqueMatches := make(map[string]struct{})
-	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, match := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		uniqueMatches[match[1]] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueMatches))
 	for match := range uniqueMatches {
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Flexport,
-			Raw:          []byte(match),
 			SecretParts:  map[string]string{"key": match},
 			ExtraData: map[string]string{
 				"rotation_guide": "https://howtorotate.com/docs/tutorials/flexport/",
 			},
-		}
+		})
+	}
+	return candidates, nil
+}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
 
-			isVerified, verificationErr := verifyMatch(ctx, client, match)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr, match)
-		}
-
-		results = append(results, s1)
+// Verify checks a Flexport key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
 	}
 
-	return
+	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, token string) (bool, error) {

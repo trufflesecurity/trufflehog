@@ -21,6 +21,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	client = common.SaneHttpClient()
@@ -108,4 +109,73 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "GitHub Apps allow you to automate and improve your workflow. GitHub App keys can be used to authenticate and interact with the GitHub API on behalf of the app."
+}
+
+// Detect pairs every GitHub App private key in the input with every app ID.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
+	appMatches := appPat.FindAllStringSubmatch(dataStr, -1)
+
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(appMatches))
+	for _, match := range matches {
+
+		resMatch := strings.TrimSpace(match[1])
+		for _, appMatch := range appMatches {
+			appResMatch := strings.TrimSpace(appMatch[1])
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_GitHubApp,
+				SecretParts:  map[string]string{"key": resMatch, "app_id": appResMatch},
+				ExtraData: map[string]string{
+					"rotation_guide": "https://howtorotate.com/docs/tutorials/github/",
+				},
+			})
+		}
+
+	}
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a GitHub App private key and app ID against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	signKey, err := jwt.ParseRSAPrivateKeyFromPEM([]byte(candidate.SecretParts["key"]))
+	if err != nil {
+		// Not a usable private key, so it can't be verified.
+		return detectors.VerificationResult{}, nil
+	}
+	// issued at time
+	iat := time.Now().Add(-60 * time.Second)
+	exp := time.Now().Add(9 * 60 * time.Second)
+
+	iss := candidate.SecretParts["app_id"]
+	token := jwt.New(jwt.SigningMethodRS256)
+	claims := token.Claims.(jwt.MapClaims)
+	claims["iat"] = iat.Unix()
+	claims["exp"] = exp.Unix()
+	claims["iss"] = iss
+	tokenString, err := token.SignedString(signKey)
+	if err != nil {
+		return detectors.VerificationResult{}, nil
+	}
+	// end get token
+
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.github.com/app", nil)
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+	req.Header.Add("Accept", "application/vnd.github.v3+json")
+	req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", tokenString))
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			return detectors.VerificationResult{Verified: true}, nil
+		}
+	}
+	return detectors.VerificationResult{}, nil
 }

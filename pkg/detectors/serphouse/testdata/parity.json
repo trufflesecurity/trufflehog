@@ -1,0 +1,15 @@
+{
+  "Serphouse": [
+    {
+      "input": "serphouse = H8VuKAcg3pmwH3NbhOSDJSbVqCxslaOQ7lVqF61be25HEGzCJXzzCGoxw8sE",
+      "results": [
+        {
+          "raw": "H8VuKAcg3pmwH3NbhOSDJSbVqCxslaOQ7lVqF61be25HEGzCJXzzCGoxw8sE",
+          "secret_parts": {
+            "key": "H8VuKAcg3pmwH3NbhOSDJSbVqCxslaOQ7lVqF61be25HEGzCJXzzCGoxw8sE"
+          }
+        }
+      ]
+    }
+  ]
+}

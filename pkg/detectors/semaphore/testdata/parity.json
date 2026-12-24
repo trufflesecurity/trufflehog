@@ -1,0 +1,15 @@
+{
+  "Semaphore": [
+    {
+      "input": "semaphore.co = e90jcvaioqwdzi0thnnpx59nv2k4efom",
+      "results": [
+        {
+          "raw": "e90jcvaioqwdzi0thnnpx59nv2k4efom",
+          "secret_parts": {
+            "key": "e90jcvaioqwdzi0thnnpx59nv2k4efom"
+          }
+        }
+      ]
+    }
+  ]
+}

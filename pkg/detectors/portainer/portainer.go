@@ -33,9 +33,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"portainer"}
 }
 
-// FromData will find and optionally verify Portainer secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := tokenPat.FindAllStringSubmatch(dataStr, -1)
 	endpointMatches := endpointPat.FindAllStringSubmatch(dataStr, -1)
@@ -52,51 +53,61 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				continue
 			}
 			u.Path = "/api/endpoints"
+			endpoint := u.String()
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Portainer,
-				Raw:          []byte(resMatch),
 				SecretParts: map[string]string{
-					"key": resMatch,
-					"url": resEndpointMatch,
+					"key":      resMatch,
+					"url":      resEndpointMatch,
+					"endpoint": endpoint,
 				},
-				RawV2: []byte(resMatch + resEndpointMatch),
 			}
 
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-				req, err := http.NewRequestWithContext(ctx, "GET", u.String(), nil)
-				if err != nil {
-					continue
-				}
-				req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", resMatch))
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					} else if res.StatusCode == 401 || res.StatusCode == 403 {
-						// The secret is determinately not verified (nothing to do)
-					} else {
-						err = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
-						s1.SetVerificationError(err, resMatch)
-					}
-				} else {
-					s1.SetVerificationError(err, resMatch)
-				}
-			}
-
-			if len(endpointMatches) > 0 {
-				results = append(results, s1)
-			}
+			candidates = append(candidates, s1)
 
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["url"])
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	endpoint := candidate.SecretParts["endpoint"]
+	resMatch := candidate.SecretParts["key"]
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	req, err := http.NewRequestWithContext(ctx, "GET", endpoint, nil)
+	if err != nil {
+		return s1, err
+	}
+	req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", resMatch))
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			s1.Verified = true
+		} else if res.StatusCode == 401 || res.StatusCode == 403 {
+			// The secret is determinately not verified (nothing to do)
+		} else {
+			err = fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
+			s1.VerificationError = err
+		}
+	} else {
+		s1.VerificationError = err
+	}
+
+	return s1, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

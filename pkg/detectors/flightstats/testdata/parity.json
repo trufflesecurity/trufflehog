@@ -1,0 +1,32 @@
+{
+  "Flightstats": [
+    {
+      "input": "[{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"FlightStats\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"flightstats_id\":\"35o5omng\",\n\t\t\t\"flightstats_secret\": \"ksqxv0hkdkli9s71bd7ebfl5cijbab7f\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]",
+      "results": [
+        {
+          "raw": "ksqxv0hkdkli9s71bd7ebfl5cijbab7f",
+          "secret_parts": {
+            "key": "ksqxv0hkdkli9s71bd7ebfl5cijbab7f"
+          }
+        }
+      ]
+    },
+    {
+      "input": "flightstats = [{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"FlightStats\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"flightstats_id\":\"35o5omng\",\n\t\t\t\"flightstats_secret\": \"ksqxv0hkdkli9s71bd7ebfl5cijbab7f\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]",
+      "results": [
+        {
+          "raw": "ksqxv0hkdkli9s71bd7ebfl5cijbab7f",
+          "secret_parts": {
+            "key": "ksqxv0hkdkli9s71bd7ebfl5cijbab7f"
+          }
+        },
+        {
+          "raw": "ksqxv0hkdkli9s71bd7ebfl5cijbab7f",
+          "secret_parts": {
+            "key": "ksqxv0hkdkli9s71bd7ebfl5cijbab7f"
+          }
+        }
+      ]
+    }
+  ]
+}

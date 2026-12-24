@@ -1,0 +1,15 @@
+{
+  "Tradier": [
+    {
+      "input": "tradier = RgH1pJ0XZKv9jh5UXHP1qGDsAxaw",
+      "results": [
+        {
+          "raw": "RgH1pJ0XZKv9jh5UXHP1qGDsAxaw",
+          "secret_parts": {
+            "key": "RgH1pJ0XZKv9jh5UXHP1qGDsAxaw"
+          }
+        }
+      ]
+    }
+  ]
+}

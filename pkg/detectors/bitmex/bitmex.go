@@ -41,40 +41,41 @@ func (s Scanner) Keywords() []string {
 	return []string{"bitmex"}
 }
 
-// FromData will find and optionally verify Bitmex secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every BitMEX API key in the input with every API secret.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	secretMatches := secretPat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(secretMatches))
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
 		for _, secretMatch := range secretMatches {
 			resSecretMatch := strings.TrimSpace(secretMatch[1])
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Bitmex,
-				Raw:          []byte(resSecretMatch),
 				SecretParts: map[string]string{
 					"key":    resMatch,
 					"secret": resSecretMatch,
 				},
-				RawV2: []byte(resMatch + resSecretMatch),
-			}
-
-			if verify {
-				isVerified, verificationErr := verifyBitmex(ctx, client, resMatch, resSecretMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr)
-			}
-
-			results = append(results, s1)
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["secret"]), []byte(parts["key"] + parts["secret"])
+}
+
+// Verify checks a BitMEX API key and secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyBitmex(ctx, client, candidate.SecretParts["key"], candidate.SecretParts["secret"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

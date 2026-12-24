@@ -25,7 +25,7 @@ func (s Scanner) Version() int { return 2 }
 
 func (s Scanner) Keywords() []string { return []string{"wandb_v1_"} }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	return s.BaseScanner.FromData(ctx, verify, data, keyPat, s.Version())
+// Detect finds WeightsAndBiases keys in the input. Verify comes from the embedded BaseScanner.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	return s.BaseScanner.Detect(input, keyPat, s.Version()), nil
 }
-

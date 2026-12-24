@@ -1,0 +1,15 @@
+{
+  "Codemagic": [
+    {
+      "input": "codemagic = PSIYbVgfkbEPQoqJfzHpACTtihONkQ_cKmOpNDPNiCU",
+      "results": [
+        {
+          "raw": "PSIYbVgfkbEPQoqJfzHpACTtihONkQ_cKmOpNDPNiCU",
+          "secret_parts": {
+            "key": "PSIYbVgfkbEPQoqJfzHpACTtihONkQ_cKmOpNDPNiCU"
+          }
+        }
+      ]
+    }
+  ]
+}

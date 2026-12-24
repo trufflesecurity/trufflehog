@@ -1,0 +1,15 @@
+{
+  "PushBulletApiKey": [
+    {
+      "input": "pushbullet = S2QPKsMCE3hpR1ac2HYl5EvzdvbrugJCpP",
+      "results": [
+        {
+          "raw": "S2QPKsMCE3hpR1ac2HYl5EvzdvbrugJCpP",
+          "secret_parts": {
+            "key": "S2QPKsMCE3hpR1ac2HYl5EvzdvbrugJCpP"
+          }
+        }
+      ]
+    }
+  ]
+}

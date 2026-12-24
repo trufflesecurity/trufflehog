@@ -41,9 +41,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"copper"}
 }
 
-// FromData will find and optionally verify Copper secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Copper secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idmatches := idPat.FindAllStringSubmatch(dataStr, -1)
@@ -53,29 +55,37 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, idmatch := range idmatches {
 			resIdMatch := strings.TrimSpace(idmatch[1])
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Copper,
-				Raw:          []byte(resMatch),
 				SecretParts: map[string]string{
 					"key": resMatch,
 					"id":  resIdMatch,
 				},
-				RawV2: []byte(resMatch + resIdMatch),
 			}
 
-			if verify {
-				isVerified, verificationErr := verifyCopper(ctx, client, resIdMatch, resMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resMatch)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 
 		}
 
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["id"])
+}
+
+// Verify checks a Copper secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	resIdMatch := candidate.SecretParts["id"]
+	var result detectors.VerificationResult
+	isVerified, verificationErr := verifyCopper(ctx, client, resIdMatch, resMatch)
+	result.Verified = isVerified
+	result.VerificationError = verificationErr
+	return result, nil
 }
 
 func verifyCopper(ctx context.Context, client *http.Client, email, apiKey string) (bool, error) {

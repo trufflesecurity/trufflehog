@@ -1,0 +1,15 @@
+{
+  "Owlbot": [
+    {
+      "input": "owlbot = ujxs1kktljev8g7oijfynoykedznskiheijttwm3",
+      "results": [
+        {
+          "raw": "ujxs1kktljev8g7oijfynoykedznskiheijttwm3",
+          "secret_parts": {
+            "key": "ujxs1kktljev8g7oijfynoykedznskiheijttwm3"
+          }
+        }
+      ]
+    }
+  ]
+}

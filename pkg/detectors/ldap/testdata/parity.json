@@ -1,0 +1,1385 @@
+{
+  "LDAP": [
+    {
+      "input": "OpenDSObject(\"ldaps://www\", \"ABC\", \"XYZ\", 123)",
+      "results": [
+        {
+          "raw": "ldaps://www\tABC\tXYZ",
+          "secret_parts": {
+            "password": "XYZ",
+            "url": "ldaps://www",
+            "username": "ABC"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\tldap://badhost:1389\n\t\tbinddn=\"cn=admin,dc=example,dc=org\"\n\t\tpass=\"P@55w0rd\"",
+      "results": [
+        {
+          "raw": "ldap://badhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\tldap://localhost:1389\n\t\tbinddn=\"cn=admin,dc=example,dc=org\"\n\t\tpass=\"P@55w0rd\"",
+      "results": [
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\tldap://localhost:1389\n\t\tbinddn=\"cn=someuser,dc=example,dc=org\"\n\t\tpass=\"P@55w0rd\"",
+      "results": [
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Set ou = dso.OpenDSObject(\"LDAP://localhost:1389\", \"cn=admin,dc=example,dc=org\", \"invalid\", 1)",
+      "results": [
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tinvalid",
+          "secret_parts": {
+            "password": "invalid",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Set ou = dso.OpenDSObject(\"LDAP://DC.business.com/OU=IT,DC=Business,DC=com\", \"Business\\administrator\", \"Pa$$word01\", 1)",
+      "results": [
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tBusiness\\administrator\tPa$$word01",
+          "secret_parts": {
+            "password": "Pa$$word01",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "Business\\administrator"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/google/go-cmp/cmp/cmpopts\ngithub.com/kylelemons/godebug/pretty\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb\nfound with URI and separate user+password usage, verified\n\n\t\tldap://localhost:1389\n\t\tbinddn=\"cn=admin,dc=example,dc=org\"\n\t\tpass=\"P@55w0rd\"\nfound with URI and separate user+password usage, unverified\n\n\t\tldap://localhost:1389\n\t\tbinddn=\"cn=someuser,dc=example,dc=org\"\n\t\tpass=\"P@55w0rd\"\nfound with IAD lib usage, verified\nSet ou = dso.OpenDSObject(\"LDAP://localhost:1389\", \"cn=admin,dc=example,dc=org\", \"P@55w0rd\", 1)\nfound with IAD lib usage, verified\nSet ou = dso.OpenDSObject(\"LDAP://localhost:1389\", \"cn=admin,dc=example,dc=org\", \"P@55w0rd\", 1)\nfound with IAD lib usage, unverified\nSet ou = dso.OpenDSObject(\"LDAP://localhost:1389\", \"cn=admin,dc=example,dc=org\", \"invalid\", 1)\ninaccessible host\n\n\t\tldap://badhost:1389\n\t\tbinddn=\"cn=admin,dc=example,dc=org\"\n\t\tpass=\"P@55w0rd\"\nnot found\nYou cannot find the secret within\nLdap.FromData() error = %v, wantErr %v\nno raw secret present: \n %+v\nwantVerificationError = %v, verification error = %v\nverificationError\nLdap.FromData() %s diff: (-got +want)\n%s\n1389:1389\nLDAP_ROOT=dc=example,dc=org\nLDAP_ADMIN_USERNAME=admin\nLDAP_ADMIN_PASSWORD=P@55w0rd\nbitnami/openldap:latest\nslapd starting\ntimeout waiting for ldap service to be ready\nfound with IAD lib usage, unverified\nSet ou = dso.OpenDSObject(\"LDAP://DC.business.com/OU=IT,DC=Business,DC=com\", \"Business\\administrator\", \"Pa$$word01\", 1)\nnot found\nYou cannot find the secret within\nLdap.FromData() error = %v, wantErr %v\nno raw secret present: \n %+v\nLdap.FromData() %s diff: (-got +want)\n%s",
+      "results": [
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tBusiness\\administrator\tPa$$word01",
+          "secret_parts": {
+            "password": "Pa$$word01",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "Business\\administrator"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tinvalid",
+          "secret_parts": {
+            "password": "invalid",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        }
+      ]
+    },
+    {
+      "input": "package ldap\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"net\"\n\t\"testing\"\n\n\t\"github.com/google/go-cmp/cmp\"\n\tldap \"github.com/trufflesecurity/ldap-verify\"\n\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/detectors\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\"\n)\n\nvar (\n\tvalidUriPattern        = \"ldaps://127.0.0.1:389\"\n\tinvalidUriPattern      = \"idaps://127.0.0.1:389\"\n\tvalidUsernamePattern   = \"cCOfHuyrVdDdcWCAbKLCSAlospWAdCmfKwr=\"\n\tinvalidUsernamePattern = \"0fHuy2VdDdcWCAbKLC412lospWAdCmfKwr9=\"\n\tvalidPasswordPattern   = \"A:J$NL9~6:u:L$_:VO4tf))h#v0i}O\"\n\tinvalidPasswordPattern = \"A:J$NL9~6:u:L$_:VO4tf))h#v0i}O\"\n\tvalidIadPattern        = \"OpenDSObject(\\\"ldaps://www\\\", \\\"ABC\\\", \\\"XYZ\\\", 123)\"\n\tinvalidIadPattern      = \"OpenDSObject(\\\"ldaps://www\\\", \\\"ABC\\\", \\\"XYZ\\\", ?)\"\n)\n\nfunc TestLdap_Pattern(t *testing.T) {\n\td := Scanner{}\n\tahoCorasickCore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})\n\ttests := []struct {\n\t\tname  string\n\t\tinput string\n\t\twant  []string\n\t}{\n\t\t{\n\t\t\tname:  \"valid pattern\",\n\t\t\tinput: fmt.Sprintf(\"%s bind '%s' pass '%s' %s\", validUriPattern, validIadPattern, validPasswordPattern, validUsernamePattern),\n\t\t\twant:  []string{\"ldaps://www\\tABC\\tXYZ\"},\n\t\t},\n\t\t{\n\t\t\tname:  \"invalid pattern\",\n\t\t\tinput: fmt.Sprintf(\"%s key = bind '%s' pass '%s %s\", invalidUriPattern, invalidUsernamePattern, invalidPasswordPattern, invalidIadPattern),\n\t\t\twant:  []string{},\n\t\t},\n\t}\n\n\tfor _, test := range tests {\n\t\tt.Run(test.name, func(t *testing.T) {\n\t\t\tmatchedDetectors := ahoCorasickCore.FindDetectorMatches([]byte(test.input))\n\t\t\tif len(matchedDetectors) == 0 {\n\t\t\t\tt.Errorf(\"keywords '%v' not matched by: %s\", d.Keywords(), test.input)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tresults, err := d.FromData(context.Background(), false, []byte(test.input))\n\t\t\tif err != nil {\n\t\t\t\tt.Errorf(\"error = %v\", err)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tif len(results) != len(test.want) {\n\t\t\t\tif len(results) == 0 {\n\t\t\t\t\tt.Errorf(\"did not receive result\")\n\t\t\t\t} else {\n\t\t\t\t\tt.Errorf(\"expected %d results, only received %d\", len(test.want), len(results))\n\t\t\t\t}\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tactual := make(map[string]struct{}, len(results))\n\t\t\tfor _, r := range results {\n\t\t\t\tif len(r.RawV2) > 0 {\n\t\t\t\t\tactual[string(r.RawV2)] = struct{}{}\n\t\t\t\t} else {\n\t\t\t\t\tactual[string(r.Raw)] = struct{}{}\n\t\t\t\t}\n\t\t\t}\n\t\t\texpected := make(map[string]struct{}, len(test.want))\n\t\t\tfor _, v := range test.want {\n\t\t\t\texpected[v] = struct{}{}\n\t\t\t}\n\n\t\t\tif diff := cmp.Diff(expected, actual); diff != \"\" {\n\t\t\t\tt.Errorf(\"%s diff: (-want +got)\\n%s\", test.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n\nfunc Test_isErrDeterminate(t *testing.T) {\n\tif isErrDeterminate(fmt.Errorf(\"anything\")) != true {\n\t\tt.Errorf(\"general errors should be determinate\")\n\t}\n\n\tif isErrDeterminate(&ldap.Error{Err: fmt.Errorf(\"anything\")}) != true {\n\t\tt.Errorf(\"ldap general errors should be determinate\")\n\t}\n\n\tif isErrDeterminate(&ldap.Error{Err: &net.OpError{}}) == true {\n\t\tt.Errorf(\"ldap net.OpError{} should be indeterminate\")\n\t}\n\n\tif isErrDeterminate(&ldap.Error{Err: context.DeadlineExceeded}) == true {\n\t\tt.Errorf(\"ldap context deadline should be indeterminate\")\n\t}\n\n\tif isErrDeterminate(&ldap.Error{Err: context.Canceled}) == true {\n\t\tt.Errorf(\"ldap context deadline should be indeterminate\")\n\t}\n}\n",
+      "results": [
+        {
+          "raw": "ldaps://127.0.0.1:389\tcCOfHuyrVdDdcWCAbKLCSAlospWAdCmfKwr=\tA:J$NL9~6:u:L$_:VO4tf))h#v0i}O",
+          "secret_parts": {
+            "password": "A:J$NL9~6:u:L$_:VO4tf))h#v0i}O",
+            "url": "ldaps://127.0.0.1:389",
+            "username": "cCOfHuyrVdDdcWCAbKLCSAlospWAdCmfKwr="
+          }
+        },
+        {
+          "raw": "ldaps://127.0.0.1:389\tcCOfHuyrVdDdcWCAbKLCSAlospWAdCmfKwr=\tA:J$NL9~6:u:L$_:VO4tf))h#v0i}O",
+          "secret_parts": {
+            "password": "A:J$NL9~6:u:L$_:VO4tf))h#v0i}O",
+            "url": "ldaps://127.0.0.1:389",
+            "username": "cCOfHuyrVdDdcWCAbKLCSAlospWAdCmfKwr="
+          }
+        },
+        {
+          "raw": "ldaps://www\tcCOfHuyrVdDdcWCAbKLCSAlospWAdCmfKwr=\tA:J$NL9~6:u:L$_:VO4tf))h#v0i}O",
+          "secret_parts": {
+            "password": "A:J$NL9~6:u:L$_:VO4tf))h#v0i}O",
+            "url": "ldaps://www",
+            "username": "cCOfHuyrVdDdcWCAbKLCSAlospWAdCmfKwr="
+          }
+        },
+        {
+          "raw": "ldaps://www\tcCOfHuyrVdDdcWCAbKLCSAlospWAdCmfKwr=\tA:J$NL9~6:u:L$_:VO4tf))h#v0i}O",
+          "secret_parts": {
+            "password": "A:J$NL9~6:u:L$_:VO4tf))h#v0i}O",
+            "url": "ldaps://www",
+            "username": "cCOfHuyrVdDdcWCAbKLCSAlospWAdCmfKwr="
+          }
+        },
+        {
+          "raw": "ldaps://www\tcCOfHuyrVdDdcWCAbKLCSAlospWAdCmfKwr=\tA:J$NL9~6:u:L$_:VO4tf))h#v0i}O",
+          "secret_parts": {
+            "password": "A:J$NL9~6:u:L$_:VO4tf))h#v0i}O",
+            "url": "ldaps://www",
+            "username": "cCOfHuyrVdDdcWCAbKLCSAlospWAdCmfKwr="
+          }
+        },
+        {
+          "raw": "ldaps://www\tcCOfHuyrVdDdcWCAbKLCSAlospWAdCmfKwr=\tA:J$NL9~6:u:L$_:VO4tf))h#v0i}O",
+          "secret_parts": {
+            "password": "A:J$NL9~6:u:L$_:VO4tf))h#v0i}O",
+            "url": "ldaps://www",
+            "username": "cCOfHuyrVdDdcWCAbKLCSAlospWAdCmfKwr="
+          }
+        }
+      ]
+    },
+    {
+      "input": "//go:build detectors && integration\n// +build detectors,integration\n\npackage ldap\n\nimport (\n\t\"bytes\"\n\t\"context\"\n\t\"errors\"\n\t\"os\"\n\t\"os/exec\"\n\t\"strings\"\n\t\"testing\"\n\t\"time\"\n\n\t\"github.com/google/go-cmp/cmp\"\n\t\"github.com/google/go-cmp/cmp/cmpopts\"\n\t\"github.com/kylelemons/godebug/pretty\"\n\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/detectors\"\n\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb\"\n)\n\nfunc TestMain(m *testing.M) {\n\tcode, err := runMain(m)\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tos.Exit(code)\n}\n\nfunc runMain(m *testing.M) (int, error) {\n\tif err := startOpenLDAP(); err != nil {\n\t\treturn 0, err\n\t}\n\tdefer stopOpenLDAP()\n\treturn m.Run(), nil\n}\n\nfunc dockerLogLine(hash string, needle string) chan struct{} {\n\tch := make(chan struct{}, 1)\n\tgo func() {\n\t\tfor {\n\t\t\tout, err := exec.Command(\"docker\", \"logs\", hash).CombinedOutput()\n\t\t\tif err != nil {\n\t\t\t\tpanic(err)\n\t\t\t}\n\t\t\tif strings.Contains(string(out), needle) {\n\t\t\t\tch <- struct{}{}\n\t\t\t\treturn\n\t\t\t}\n\t\t\ttime.Sleep(1 * time.Second)\n\t\t}\n\t}()\n\treturn ch\n}\n\nfunc TestLdap_Integration_FromChunk(t *testing.T) {\n\ttype args struct {\n\t\tctx    context.Context\n\t\tdata   []byte\n\t\tverify bool\n\t}\n\ttests := []struct {\n\t\tname                string\n\t\ts                   Scanner\n\t\targs                args\n\t\twant                []detectors.Result\n\t\twantErr             bool\n\t\twantVerificationErr bool\n\t}{\n\t\t{\n\t\t\tname: \"found with URI and separate user+password usage, verified\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx: context.Background(),\n\t\t\t\tdata: []byte(`\n\t\tldap://localhost:1389\n\t\tbinddn=\"cn=admin,dc=example,dc=org\"\n\t\tpass=\"P@55w0rd\"`),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_LDAP,\n\t\t\t\t\tVerified:     true,\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"found with URI and separate user+password usage, unverified\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx: context.Background(),\n\t\t\t\tdata: []byte(`\n\t\tldap://localhost:1389\n\t\tbinddn=\"cn=someuser,dc=example,dc=org\"\n\t\tpass=\"P@55w0rd\"`),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_LDAP,\n\t\t\t\t\tVerified:     false,\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"found with IAD lib usage, verified\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(`Set ou = dso.OpenDSObject(\"LDAP://localhost:1389\", \"cn=admin,dc=example,dc=org\", \"P@55w0rd\", 1)`),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_LDAP,\n\t\t\t\t\tVerified:     true,\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"found with IAD lib usage, verified\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(`Set ou = dso.OpenDSObject(\"LDAP://localhost:1389\", \"cn=admin,dc=example,dc=org\", \"P@55w0rd\", 1)`),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_LDAP,\n\t\t\t\t\tVerified:     true,\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"found with IAD lib usage, unverified\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(`Set ou = dso.OpenDSObject(\"LDAP://localhost:1389\", \"cn=admin,dc=example,dc=org\", \"invalid\", 1)`),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_LDAP,\n\t\t\t\t\tVerified:     false,\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"inaccessible host\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx: context.Background(),\n\t\t\t\tdata: []byte(`\n\t\tldap://badhost:1389\n\t\tbinddn=\"cn=admin,dc=example,dc=org\"\n\t\tpass=\"P@55w0rd\"`),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_LDAP,\n\t\t\t\t\tVerified:     false,\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr:             false,\n\t\t\twantVerificationErr: true,\n\t\t},\n\t\t{\n\t\t\tname: \"not found\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(\"You cannot find the secret within\"),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant:    nil,\n\t\t\twantErr: false,\n\t\t},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\ts := Scanner{}\n\t\t\tgot, err := s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)\n\t\t\tif (err != nil) != tt.wantErr {\n\t\t\t\tt.Errorf(\"Ldap.FromData() error = %v, wantErr %v\", err, tt.wantErr)\n\t\t\t\treturn\n\t\t\t}\n\t\t\tfor i := range got {\n\t\t\t\tif len(got[i].Raw) == 0 {\n\t\t\t\t\tt.Fatalf(\"no raw secret present: \\n %+v\", got[i])\n\t\t\t\t}\n\t\t\t\tif (got[i].VerificationError() != nil) != tt.wantVerificationErr {\n\t\t\t\t\tt.Fatalf(\"wantVerificationError = %v, verification error = %v\", tt.wantVerificationErr, got[i].VerificationError())\n\t\t\t\t}\n\t\t\t}\n\t\t\tignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, \"Raw\", \"verificationError\")\n\t\t\tif diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != \"\" {\n\t\t\t\tt.Errorf(\"Ldap.FromData() %s diff: (-got +want)\\n%s\", tt.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n\nvar containerID string\n\nfunc startOpenLDAP() error {\n\tcmd := exec.Command(\n\t\t\"docker\", \"run\", \"--rm\", \"-p\", \"1389:1389\",\n\t\t\"-e\", \"LDAP_ROOT=dc=example,dc=org\",\n\t\t\"-e\", \"LDAP_ADMIN_USERNAME=admin\",\n\t\t\"-e\", \"LDAP_ADMIN_PASSWORD=P@55w0rd\",\n\t\t\"-d\", \"bitnami/openldap:latest\",\n\t)\n\tout, err := cmd.Output()\n\tif err != nil {\n\t\treturn err\n\t}\n\tcontainerID = string(bytes.TrimSpace(out))\n\tselect {\n\tcase <-dockerLogLine(containerID, \"slapd starting\"):\n\t\treturn nil\n\tcase <-time.After(30 * time.Second):\n\t\tstopOpenLDAP()\n\t\treturn errors.New(\"timeout waiting for ldap service to be ready\")\n\t}\n}\n\nfunc stopOpenLDAP() {\n\texec.Command(\"docker\", \"kill\", containerID).Run()\n}\n\nfunc TestLdap_FromChunk(t *testing.T) {\n\ttype args struct {\n\t\tctx    context.Context\n\t\tdata   []byte\n\t\tverify bool\n\t}\n\ttests := []struct {\n\t\tname    string\n\t\ts       Scanner\n\t\targs    args\n\t\twant    []detectors.Result\n\t\twantErr bool\n\t}{\n\t\t{\n\t\t\tname: \"found with IAD lib usage, unverified\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(`Set ou = dso.OpenDSObject(\"LDAP://DC.business.com/OU=IT,DC=Business,DC=com\", \"Business\\administrator\", \"Pa$$word01\", 1)`),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_LDAP,\n\t\t\t\t\tVerified:     false,\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"not found\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(\"You cannot find the secret within\"),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant:    nil,\n\t\t\twantErr: false,\n\t\t},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\ts := Scanner{}\n\t\t\tgot, err := s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)\n\t\t\tif (err != nil) != tt.wantErr {\n\t\t\t\tt.Errorf(\"Ldap.FromData() error = %v, wantErr %v\", err, tt.wantErr)\n\t\t\t\treturn\n\t\t\t}\n\t\t\tfor i := range got {\n\t\t\t\tif len(got[i].Raw) == 0 {\n\t\t\t\t\tt.Fatalf(\"no raw secret present: \\n %+v\", got[i])\n\t\t\t\t}\n\t\t\t\tgot[i].Raw = nil\n\t\t\t}\n\t\t\tif diff := pretty.Compare(got, tt.want); diff != \"\" {\n\t\t\t\tt.Errorf(\"Ldap.FromData() %s diff: (-got +want)\\n%s\", tt.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n\nfunc BenchmarkFromData(benchmark *testing.B) {\n\tctx := context.Background()\n\ts := Scanner{}\n\tfor name, data := range detectors.MustGetBenchmarkData() {\n\t\tbenchmark.Run(name, func(b *testing.B) {\n\t\t\tb.ResetTimer()\n\t\t\tfor n := 0; n < b.N; n++ {\n\t\t\t\t_, err := s.FromData(ctx, false, data)\n\t\t\t\tif err != nil {\n\t\t\t\t\tb.Fatal(err)\n\t\t\t\t}\n\t\t\t}\n\t\t})\n\t}\n}\n",
+      "results": [
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tBusiness\\administrator\tPa$$word01",
+          "secret_parts": {
+            "password": "Pa$$word01",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "Business\\administrator"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=admin,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=admin,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://DC.business.com/OU=IT,DC=Business,DC=com\tcn=someuser,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://DC.business.com/OU=IT,DC=Business,DC=com",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=admin,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://badhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=admin,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://badhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://badhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://badhost:1389\tcn=someuser,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://badhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=admin,dc=example,dc=org\tinvalid",
+          "secret_parts": {
+            "password": "invalid",
+            "url": "ldap://localhost:1389",
+            "username": "cn=admin,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tP@55w0rd",
+          "secret_parts": {
+            "password": "P@55w0rd",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        },
+        {
+          "raw": "ldap://localhost:1389\tcn=someuser,dc=example,dc=org\tbitnami/openldap:latest",
+          "secret_parts": {
+            "password": "bitnami/openldap:latest",
+            "url": "ldap://localhost:1389",
+            "username": "cn=someuser,dc=example,dc=org"
+          }
+        }
+      ]
+    }
+  ]
+}

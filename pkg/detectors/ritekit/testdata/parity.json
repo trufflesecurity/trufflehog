@@ -1,0 +1,15 @@
+{
+  "RiteKit": [
+    {
+      "input": "ritekit = 6c2428ff83181c3dcf94e97cb0b15b23599a3cb22857",
+      "results": [
+        {
+          "raw": "6c2428ff83181c3dcf94e97cb0b15b23599a3cb22857",
+          "secret_parts": {
+            "key": "6c2428ff83181c3dcf94e97cb0b15b23599a3cb22857"
+          }
+        }
+      ]
+    }
+  ]
+}

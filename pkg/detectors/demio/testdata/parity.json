@@ -1,0 +1,32 @@
+{
+  "Demio": [
+    {
+      "input": "\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tauth_type: \"API-Key\"\n\t\t\tin: \"Header\"\n\t\t\tdemio_key: \"KL0F0y61VeIixRmn2A4Sha3h0xiLMX7J\"\n\t\t\tdemio_secret: \"PWkiVWEw7s7JjtzR\"\n\t\t\tbase_url: \"https://api.example.com/v1/example\"\n\t\t\tresponse_code: 200\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t",
+      "results": [
+        {
+          "raw": "KL0F0y61VeIixRmn2A4Sha3h0xiLMX7J",
+          "secret_parts": {
+            "key": "KL0F0y61VeIixRmn2A4Sha3h0xiLMX7J"
+          }
+        }
+      ]
+    },
+    {
+      "input": "demio = \n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tauth_type: \"API-Key\"\n\t\t\tin: \"Header\"\n\t\t\tdemio_key: \"KL0F0y61VeIixRmn2A4Sha3h0xiLMX7J\"\n\t\t\tdemio_secret: \"PWkiVWEw7s7JjtzR\"\n\t\t\tbase_url: \"https://api.example.com/v1/example\"\n\t\t\tresponse_code: 200\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t",
+      "results": [
+        {
+          "raw": "KL0F0y61VeIixRmn2A4Sha3h0xiLMX7J",
+          "secret_parts": {
+            "key": "KL0F0y61VeIixRmn2A4Sha3h0xiLMX7J"
+          }
+        },
+        {
+          "raw": "KL0F0y61VeIixRmn2A4Sha3h0xiLMX7J",
+          "secret_parts": {
+            "key": "KL0F0y61VeIixRmn2A4Sha3h0xiLMX7J"
+          }
+        }
+      ]
+    }
+  ]
+}

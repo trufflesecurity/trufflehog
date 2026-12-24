@@ -1,8 +1,9 @@
 package onedesk
 
 import (
+	"bytes"
 	"context"
-	"fmt"
+	"encoding/json"
 	"io"
 	"net/http"
 	"strings"
@@ -35,9 +36,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"onedesk"}
 }
 
-// FromData will find and optionally verify Onedesk secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	pwordMatches := pwordPat.FindAllStringSubmatch(dataStr, -1)
 
@@ -50,26 +52,47 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, pwordMatch := range pwordMatches {
 			resPword := strings.TrimSpace(pwordMatch[1])
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Onedesk,
-				Raw:          []byte(emailMatch),
-				SecretParts:  map[string]string{"key": emailMatch},
+				SecretParts:  map[string]string{"key": emailMatch, "password": resPword},
 			}
 
-			if verify {
-				isVerified, verificationErr := verifyMatch(ctx, client, emailMatch, resPword)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, emailMatch, resPword)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	emailMatch := candidate.SecretParts["key"]
+	resPword := candidate.SecretParts["password"]
+
+	isVerified, verificationErr := verifyMatch(ctx, client, emailMatch, resPword)
+	s1.Verified = isVerified
+	s1.VerificationError = verificationErr
+
+	return s1, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, emailMatch string, resPword string) (bool, error) {
-	payload := strings.NewReader(fmt.Sprintf(`{"email": "%s", "password": "%s"}`, emailMatch, resPword))
+	reqBody, err := json.Marshal(struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}{
+		Email:    emailMatch,
+		Password: resPword,
+	})
+	if err != nil {
+		return false, err
+	}
+	payload := bytes.NewReader(reqBody)
 	req, err := http.NewRequestWithContext(ctx, "POST", "https://app.onedesk.com/rest/2.0/login/loginUser", payload)
 	if err != nil {
 		return false, err

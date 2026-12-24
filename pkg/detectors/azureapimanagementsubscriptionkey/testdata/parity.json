@@ -1,0 +1,141 @@
+{
+  "AzureAPIManagementSubscriptionKey": [
+    {
+      "input": "https://trufflesecuritytest.azure-api.net:2c69j0dc327c4929b74d3a832a04266b",
+      "results": [
+        {
+          "raw": "https://trufflesecuritytest.azure-api.net",
+          "raw_v2": "https://trufflesecuritytest.azure-api.net:2c69j0dc327c4929b74d3a832a04266b",
+          "secret_parts": {
+            "key": "2c69j0dc327c4929b74d3a832a04266b",
+            "url": "https://trufflesecuritytest.azure-api.net"
+          }
+        }
+      ]
+    },
+    {
+      "input": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net:uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv",
+      "results": [
+        {
+          "raw": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net",
+          "raw_v2": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net:uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv",
+          "secret_parts": {
+            "key": "uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv",
+            "url": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net"
+          }
+        }
+      ]
+    },
+    {
+      "input": ".azure-api.net = https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net:uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv",
+      "results": [
+        {
+          "raw": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net",
+          "raw_v2": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net:dffe5e2teoezcct050ch-2au74tmls8j",
+          "secret_parts": {
+            "key": "dffe5e2teoezcct050ch-2au74tmls8j",
+            "url": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net"
+          }
+        },
+        {
+          "raw": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net",
+          "raw_v2": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net:uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv",
+          "secret_parts": {
+            "key": "uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv",
+            "url": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\tAZURE_API_MANAGEMENT_GATEWAY_URL=https://trufflesecuritytest.azure-api.net\n\t\t\t\tAZURE_API_MANAGEMENT_SUBSCRIPTION_KEY=2c69j0dc327c4929b74d3a832a04266b\n\t\t\t\nhttps://trufflesecuritytest.azure-api.net:2c69j0dc327c4929b74d3a832a04266b\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net}</id>\n  \t\t\t\t\t<secret>{AQAAABAAA uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\nhttps://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net:uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv\ninvalid pattern\n\n\t\t\t\tAZURE_API_MANAGEMENT_GATEWAY_URL=https://trufflesecuritytest.azure-api.net\n\t\t\t\tAZURE_API_MANAGEMENT_SUBSCRIPTION_KEY=2c69j2dc3f7c4929b74d3a832a042\n\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net",
+          "raw_v2": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net:2c69j0dc327c4929b74d3a832a04266b",
+          "secret_parts": {
+            "key": "2c69j0dc327c4929b74d3a832a04266b",
+            "url": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net"
+          }
+        },
+        {
+          "raw": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net",
+          "raw_v2": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net:uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv",
+          "secret_parts": {
+            "key": "uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv",
+            "url": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net"
+          }
+        },
+        {
+          "raw": "https://trufflesecuritytest.azure-api.net",
+          "raw_v2": "https://trufflesecuritytest.azure-api.net:2c69j0dc327c4929b74d3a832a04266b",
+          "secret_parts": {
+            "key": "2c69j0dc327c4929b74d3a832a04266b",
+            "url": "https://trufflesecuritytest.azure-api.net"
+          }
+        },
+        {
+          "raw": "https://trufflesecuritytest.azure-api.net",
+          "raw_v2": "https://trufflesecuritytest.azure-api.net:uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv",
+          "secret_parts": {
+            "key": "uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv",
+            "url": "https://trufflesecuritytest.azure-api.net"
+          }
+        }
+      ]
+    },
+    {
+      "input": ".azure-api.net = package azureapimanagementsubscriptionkey\n\nimport (\n\t\"context\"\n\t\"testing\"\n\n\t\"github.com/google/go-cmp/cmp\"\n\t\"github.com/stretchr/testify/require\"\n\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/detectors\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\"\n)\n\nfunc TestAzureAPIManagementSubscriptionKey_Pattern(t *testing.T) {\n\td := Scanner{}\n\tahoCorasickCore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})\n\n\ttests := []struct {\n\t\tname  string\n\t\tinput string\n\t\twant  []string\n\t}{\n\t\t{\n\t\t\tname: \"valid pattern\",\n\t\t\tinput: `\n\t\t\t\tAZURE_API_MANAGEMENT_GATEWAY_URL=https://trufflesecuritytest.azure-api.net\n\t\t\t\tAZURE_API_MANAGEMENT_SUBSCRIPTION_KEY=2c69j0dc327c4929b74d3a832a04266b\n\t\t\t`,\n\t\t\twant: []string{\"https://trufflesecuritytest.azure-api.net:2c69j0dc327c4929b74d3a832a04266b\"},\n\t\t},\n\t\t{\n\t\t\tname: \"valid pattern - xml\",\n\t\t\tinput: `\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net}</id>\n  \t\t\t\t\t<secret>{AQAAABAAA uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t`,\n\t\t\twant: []string{\"https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net:uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv\"},\n\t\t},\n\t\t{\n\t\t\tname: \"invalid pattern\",\n\t\t\tinput: `\n\t\t\t\tAZURE_API_MANAGEMENT_GATEWAY_URL=https://trufflesecuritytest.azure-api.net\n\t\t\t\tAZURE_API_MANAGEMENT_SUBSCRIPTION_KEY=2c69j2dc3f7c4929b74d3a832a042\n\t\t\t`,\n\t\t\twant: nil,\n\t\t},\n\t}\n\n\tfor _, test := range tests {\n\t\tt.Run(test.name, func(t *testing.T) {\n\t\t\tmatchedDetectors := ahoCorasickCore.FindDetectorMatches([]byte(test.input))\n\t\t\tif len(matchedDetectors) == 0 {\n\t\t\t\tt.Errorf(\"test %q failed: expected keywords %v to be found in the input\", test.name, d.Keywords())\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tresults, err := d.FromData(context.Background(), false, []byte(test.input))\n\t\t\trequire.NoError(t, err)\n\n\t\t\tif len(results) != len(test.want) {\n\t\t\t\tt.Errorf(\"mismatch in result count: expected %d, got %d\", len(test.want), len(results))\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tactual := make(map[string]struct{}, len(results))\n\t\t\tfor _, r := range results {\n\t\t\t\tif len(r.RawV2) > 0 {\n\t\t\t\t\tactual[string(r.RawV2)] = struct{}{}\n\t\t\t\t} else {\n\t\t\t\t\tactual[string(r.Raw)] = struct{}{}\n\t\t\t\t}\n\t\t\t}\n\n\t\t\texpected := make(map[string]struct{}, len(test.want))\n\t\t\tfor _, v := range test.want {\n\t\t\t\texpected[v] = struct{}{}\n\t\t\t}\n\n\t\t\tif diff := cmp.Diff(expected, actual); diff != \"\" {\n\t\t\t\tt.Errorf(\"%s diff: (-want +got)\\n%s\", test.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n",
+      "results": [
+        {
+          "raw": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net",
+          "raw_v2": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net:2c69j0dc327c4929b74d3a832a04266b",
+          "secret_parts": {
+            "key": "2c69j0dc327c4929b74d3a832a04266b",
+            "url": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net"
+          }
+        },
+        {
+          "raw": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net",
+          "raw_v2": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net:azureapimanagementsubscriptionke",
+          "secret_parts": {
+            "key": "azureapimanagementsubscriptionke",
+            "url": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net"
+          }
+        },
+        {
+          "raw": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net",
+          "raw_v2": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net:uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv",
+          "secret_parts": {
+            "key": "uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv",
+            "url": "https://dffe5e2teoezcct050ch-2au74tmls8jm1p.azure-api.net"
+          }
+        },
+        {
+          "raw": "https://trufflesecuritytest.azure-api.net",
+          "raw_v2": "https://trufflesecuritytest.azure-api.net:2c69j0dc327c4929b74d3a832a04266b",
+          "secret_parts": {
+            "key": "2c69j0dc327c4929b74d3a832a04266b",
+            "url": "https://trufflesecuritytest.azure-api.net"
+          }
+        },
+        {
+          "raw": "https://trufflesecuritytest.azure-api.net",
+          "raw_v2": "https://trufflesecuritytest.azure-api.net:azureapimanagementsubscriptionke",
+          "secret_parts": {
+            "key": "azureapimanagementsubscriptionke",
+            "url": "https://trufflesecuritytest.azure-api.net"
+          }
+        },
+        {
+          "raw": "https://trufflesecuritytest.azure-api.net",
+          "raw_v2": "https://trufflesecuritytest.azure-api.net:uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv",
+          "secret_parts": {
+            "key": "uEDFd7-zSeH6dwwzLbGjVrAlfgXoV1Xv",
+            "url": "https://trufflesecuritytest.azure-api.net"
+          }
+        }
+      ]
+    }
+  ]
+}

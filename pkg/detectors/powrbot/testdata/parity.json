@@ -1,0 +1,15 @@
+{
+  "Powrbot": [
+    {
+      "input": "powrbot = BuvR1k59n67R96aInATbIUbchmLcpLVN10oyqKuB",
+      "results": [
+        {
+          "raw": "BuvR1k59n67R96aInATbIUbchmLcpLVN10oyqKuB",
+          "secret_parts": {
+            "key": "BuvR1k59n67R96aInATbIUbchmLcpLVN10oyqKuB"
+          }
+        }
+      ]
+    }
+  ]
+}

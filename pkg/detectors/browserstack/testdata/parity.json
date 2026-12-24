@@ -1,0 +1,376 @@
+{
+  "BrowserStack": [
+    {
+      "input": "\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{BS_USERNAME Q8fo0ADq_-_Cj4HtE4Gr}</id>\n  \t\t\t\t\t<secret>{BROWSERSTACK_ACCESS_KEY AQAAABAAA 25IQfQKfEm26vKV96nao}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t",
+      "results": [
+        {
+          "raw": "25IQfQKfEm26vKV96nao",
+          "raw_v2": "25IQfQKfEm26vKV96naoQ8fo0ADq_-_Cj4HtE4Gr",
+          "secret_parts": {
+            "key": "25IQfQKfEm26vKV96nao",
+            "username": "Q8fo0ADq_-_Cj4HtE4Gr"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\tfunc main() {\n\t\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\t\tif err != nil {\n\t\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\t\treturn\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t\tif browserstackKey, _ := os.GetEnv(\"ACCESS_KEY\"); browserstackKey != \"cK1bq7JREJtMf1meaGgs\" {\n\t\t\t\t\t\treturn fmt.Errorf(\"invalid accessKey: %v expected: %v\", browserstackKey, \"1YZazUAPFOiaIFljWDhC\")\n\t\t\t\t\t}\n\n\t\t\t\t\tif browserstackUser, _ := os.GetEnv(\"USER_NAME\"); browserstackUser != \"truffle-security91\" {\n\t\t\t\t\t\treturn fmt.Errorf(\"invalid userName: %v\", \"truffle-security91\")\n\t\t\t\t\t}\n\n\t\t\t\t\t// Perform the request\n\t\t\t\t\tclient := &http.Client{}\n\t\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\t\t\t\t}\n\t\t\t\t",
+      "results": [
+        {
+          "raw": "1YZazUAPFOiaIFljWDhC",
+          "raw_v2": "1YZazUAPFOiaIFljWDhCbrowserstackUser",
+          "secret_parts": {
+            "key": "1YZazUAPFOiaIFljWDhC",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "1YZazUAPFOiaIFljWDhC",
+          "raw_v2": "1YZazUAPFOiaIFljWDhCtruffle-security91",
+          "secret_parts": {
+            "key": "1YZazUAPFOiaIFljWDhC",
+            "username": "truffle-security91"
+          }
+        },
+        {
+          "raw": "cK1bq7JREJtMf1meaGgs",
+          "raw_v2": "cK1bq7JREJtMf1meaGgsbrowserstackUser",
+          "secret_parts": {
+            "key": "cK1bq7JREJtMf1meaGgs",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "cK1bq7JREJtMf1meaGgs",
+          "raw_v2": "cK1bq7JREJtMf1meaGgstruffle-security91",
+          "secret_parts": {
+            "key": "cK1bq7JREJtMf1meaGgs",
+            "username": "truffle-security91"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\tfunc main() {\n\t\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\t\tif err != nil {\n\t\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\t\treturn\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t\tif browserstackKey, _ := os.GetEnv(\"ACCESS_KEY\"); browserstackKey != \"cK1bq7JREJtMf1meaGgs\" {\n\t\t\t\t\t\treturn fmt.Errorf(\"invalid accessKey: %v expected: %v\", browserstackKey, \"1YZazUAPFOiaIFljWDhC\")\n\t\t\t\t\t}\n\n\t\t\t\t\tif browserstackUser, _ := os.GetEnv(\"USER_NAME\"); browserstackUser != \"truffle-security91\" {\n\t\t\t\t\t\treturn fmt.Errorf(\"invalid userName: %v\", \"truffle-security91\")\n\t\t\t\t\t}\n\n\t\t\t\t\t// Perform the request\n\t\t\t\t\tclient := &http.Client{}\n\t\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\t\t\t\t}\n\t\t\t\t\ncK1bq7JREJtMf1meaGgstruffle-security91\n1YZazUAPFOiaIFljWDhCbrowserstackUser\n1YZazUAPFOiaIFljWDhCtruffle-security91\ncK1bq7JREJtMf1meaGgsbrowserstackUser\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{BS_USERNAME Q8fo0ADq_-_Cj4HtE4Gr}</id>\n  \t\t\t\t\t<secret>{BROWSERSTACK_ACCESS_KEY AQAAABAAA 25IQfQKfEm26vKV96nao}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\n25IQfQKfEm26vKV96naoQ8fo0ADq_-_Cj4HtE4Gr\ninvalid pattern\n\n\t\t\t\tfunc main() {\n\t\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\t\tif err != nil {\n\t\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\t\treturn\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t\tif browserstackKey, _ := os.GetEnv(\"ACCESS_KEY\"); browserstackKey != \"RxLVnOlvj3#V4bh4RBwOd\" {\n\t\t\t\t\t\treturn fmt.Errorf(\"invalid accessKey: %v expected: %v\", browserstackKey, \"RxLVnOlvj3#V4bh4RBwOd\")\n\t\t\t\t\t}\n\n\t\t\t\t\tif browserstackUser, _ := os.GetEnv(\"USER_NAME\"); browserstackUser != \"test\" {\n\t\t\t\t\t\treturn fmt.Errorf(\"invalid userName: %v\", browserstackUser)\n\t\t\t\t\t}\n\n\t\t\t\t\t// Perform the request\n\t\t\t\t\tclient := &http.Client{}\n\t\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\t\t\t\t}\n\t\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "1YZazUAPFOiaIFljWDhC",
+          "raw_v2": "1YZazUAPFOiaIFljWDhC1YZazUAPFOiaIFljWDhCtruffle",
+          "secret_parts": {
+            "key": "1YZazUAPFOiaIFljWDhC",
+            "username": "1YZazUAPFOiaIFljWDhCtruffle"
+          }
+        },
+        {
+          "raw": "1YZazUAPFOiaIFljWDhC",
+          "raw_v2": "1YZazUAPFOiaIFljWDhCQ8fo0ADq_-_Cj4HtE4Gr",
+          "secret_parts": {
+            "key": "1YZazUAPFOiaIFljWDhC",
+            "username": "Q8fo0ADq_-_Cj4HtE4Gr"
+          }
+        },
+        {
+          "raw": "1YZazUAPFOiaIFljWDhC",
+          "raw_v2": "1YZazUAPFOiaIFljWDhCbrowserstackUser",
+          "secret_parts": {
+            "key": "1YZazUAPFOiaIFljWDhC",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "1YZazUAPFOiaIFljWDhC",
+          "raw_v2": "1YZazUAPFOiaIFljWDhCbrowserstackUser",
+          "secret_parts": {
+            "key": "1YZazUAPFOiaIFljWDhC",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "1YZazUAPFOiaIFljWDhC",
+          "raw_v2": "1YZazUAPFOiaIFljWDhCbrowserstackUser",
+          "secret_parts": {
+            "key": "1YZazUAPFOiaIFljWDhC",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "1YZazUAPFOiaIFljWDhC",
+          "raw_v2": "1YZazUAPFOiaIFljWDhCcom.cloudbees",
+          "secret_parts": {
+            "key": "1YZazUAPFOiaIFljWDhC",
+            "username": "com.cloudbees"
+          }
+        },
+        {
+          "raw": "1YZazUAPFOiaIFljWDhC",
+          "raw_v2": "1YZazUAPFOiaIFljWDhCtruffle-security91",
+          "secret_parts": {
+            "key": "1YZazUAPFOiaIFljWDhC",
+            "username": "truffle-security91"
+          }
+        },
+        {
+          "raw": "25IQfQKfEm26vKV96nao",
+          "raw_v2": "25IQfQKfEm26vKV96nao1YZazUAPFOiaIFljWDhCtruffle",
+          "secret_parts": {
+            "key": "25IQfQKfEm26vKV96nao",
+            "username": "1YZazUAPFOiaIFljWDhCtruffle"
+          }
+        },
+        {
+          "raw": "25IQfQKfEm26vKV96nao",
+          "raw_v2": "25IQfQKfEm26vKV96naoQ8fo0ADq_-_Cj4HtE4Gr",
+          "secret_parts": {
+            "key": "25IQfQKfEm26vKV96nao",
+            "username": "Q8fo0ADq_-_Cj4HtE4Gr"
+          }
+        },
+        {
+          "raw": "25IQfQKfEm26vKV96nao",
+          "raw_v2": "25IQfQKfEm26vKV96naobrowserstackUser",
+          "secret_parts": {
+            "key": "25IQfQKfEm26vKV96nao",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "25IQfQKfEm26vKV96nao",
+          "raw_v2": "25IQfQKfEm26vKV96naobrowserstackUser",
+          "secret_parts": {
+            "key": "25IQfQKfEm26vKV96nao",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "25IQfQKfEm26vKV96nao",
+          "raw_v2": "25IQfQKfEm26vKV96naobrowserstackUser",
+          "secret_parts": {
+            "key": "25IQfQKfEm26vKV96nao",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "25IQfQKfEm26vKV96nao",
+          "raw_v2": "25IQfQKfEm26vKV96naocom.cloudbees",
+          "secret_parts": {
+            "key": "25IQfQKfEm26vKV96nao",
+            "username": "com.cloudbees"
+          }
+        },
+        {
+          "raw": "25IQfQKfEm26vKV96nao",
+          "raw_v2": "25IQfQKfEm26vKV96naotruffle-security91",
+          "secret_parts": {
+            "key": "25IQfQKfEm26vKV96nao",
+            "username": "truffle-security91"
+          }
+        },
+        {
+          "raw": "cK1bq7JREJtMf1meaGgs",
+          "raw_v2": "cK1bq7JREJtMf1meaGgs1YZazUAPFOiaIFljWDhCtruffle",
+          "secret_parts": {
+            "key": "cK1bq7JREJtMf1meaGgs",
+            "username": "1YZazUAPFOiaIFljWDhCtruffle"
+          }
+        },
+        {
+          "raw": "cK1bq7JREJtMf1meaGgs",
+          "raw_v2": "cK1bq7JREJtMf1meaGgsQ8fo0ADq_-_Cj4HtE4Gr",
+          "secret_parts": {
+            "key": "cK1bq7JREJtMf1meaGgs",
+            "username": "Q8fo0ADq_-_Cj4HtE4Gr"
+          }
+        },
+        {
+          "raw": "cK1bq7JREJtMf1meaGgs",
+          "raw_v2": "cK1bq7JREJtMf1meaGgsbrowserstackUser",
+          "secret_parts": {
+            "key": "cK1bq7JREJtMf1meaGgs",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "cK1bq7JREJtMf1meaGgs",
+          "raw_v2": "cK1bq7JREJtMf1meaGgsbrowserstackUser",
+          "secret_parts": {
+            "key": "cK1bq7JREJtMf1meaGgs",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "cK1bq7JREJtMf1meaGgs",
+          "raw_v2": "cK1bq7JREJtMf1meaGgsbrowserstackUser",
+          "secret_parts": {
+            "key": "cK1bq7JREJtMf1meaGgs",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "cK1bq7JREJtMf1meaGgs",
+          "raw_v2": "cK1bq7JREJtMf1meaGgscom.cloudbees",
+          "secret_parts": {
+            "key": "cK1bq7JREJtMf1meaGgs",
+            "username": "com.cloudbees"
+          }
+        },
+        {
+          "raw": "cK1bq7JREJtMf1meaGgs",
+          "raw_v2": "cK1bq7JREJtMf1meaGgstruffle-security91",
+          "secret_parts": {
+            "key": "cK1bq7JREJtMf1meaGgs",
+            "username": "truffle-security91"
+          }
+        }
+      ]
+    },
+    {
+      "input": "package browserstack\n\nimport (\n\t\"context\"\n\t\"testing\"\n\n\t\"github.com/google/go-cmp/cmp\"\n\t\"github.com/stretchr/testify/require\"\n\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/detectors\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\"\n)\n\nfunc TestBrowserStack_Pattern(t *testing.T) {\n\td := Scanner{}\n\tahoCorasickCore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})\n\n\ttests := []struct {\n\t\tname  string\n\t\tinput string\n\t\twant  []string\n\t}{\n\t\t{\n\t\t\tname: \"valid pattern\",\n\t\t\tinput: `\n\t\t\t\tfunc main() {\n\t\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\t\tif err != nil {\n\t\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\t\treturn\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t\tif browserstackKey, _ := os.GetEnv(\"ACCESS_KEY\"); browserstackKey != \"cK1bq7JREJtMf1meaGgs\" {\n\t\t\t\t\t\treturn fmt.Errorf(\"invalid accessKey: %v expected: %v\", browserstackKey, \"1YZazUAPFOiaIFljWDhC\")\n\t\t\t\t\t}\n\n\t\t\t\t\tif browserstackUser, _ := os.GetEnv(\"USER_NAME\"); browserstackUser != \"truffle-security91\" {\n\t\t\t\t\t\treturn fmt.Errorf(\"invalid userName: %v\", \"truffle-security91\")\n\t\t\t\t\t}\n\n\t\t\t\t\t// Perform the request\n\t\t\t\t\tclient := &http.Client{}\n\t\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\t\t\t\t}\n\t\t\t\t`,\n\t\t\twant: []string{\n\t\t\t\t\"cK1bq7JREJtMf1meaGgstruffle-security91\",\n\t\t\t\t\"1YZazUAPFOiaIFljWDhCbrowserstackUser\",\n\t\t\t\t\"1YZazUAPFOiaIFljWDhCtruffle-security91\",\n\t\t\t\t\"cK1bq7JREJtMf1meaGgsbrowserstackUser\",\n\t\t\t},\n\t\t},\n\t\t{\n\t\t\tname: \"valid pattern - xml\",\n\t\t\tinput: `\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{BS_USERNAME Q8fo0ADq_-_Cj4HtE4Gr}</id>\n  \t\t\t\t\t<secret>{BROWSERSTACK_ACCESS_KEY AQAAABAAA 25IQfQKfEm26vKV96nao}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t`,\n\t\t\twant: []string{\"25IQfQKfEm26vKV96naoQ8fo0ADq_-_Cj4HtE4Gr\"},\n\t\t},\n\t\t{\n\t\t\tname: \"invalid pattern\",\n\t\t\tinput: `\n\t\t\t\tfunc main() {\n\t\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\t\tif err != nil {\n\t\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\t\treturn\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t\tif browserstackKey, _ := os.GetEnv(\"ACCESS_KEY\"); browserstackKey != \"RxLVnOlvj3#V4bh4RBwOd\" {\n\t\t\t\t\t\treturn fmt.Errorf(\"invalid accessKey: %v expected: %v\", browserstackKey, \"RxLVnOlvj3#V4bh4RBwOd\")\n\t\t\t\t\t}\n\n\t\t\t\t\tif browserstackUser, _ := os.GetEnv(\"USER_NAME\"); browserstackUser != \"test\" {\n\t\t\t\t\t\treturn fmt.Errorf(\"invalid userName: %v\", browserstackUser)\n\t\t\t\t\t}\n\n\t\t\t\t\t// Perform the request\n\t\t\t\t\tclient := &http.Client{}\n\t\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\t\t\t\t}\n\t\t\t\t`,\n\t\t\twant: nil,\n\t\t},\n\t}\n\n\tfor _, test := range tests {\n\t\tt.Run(test.name, func(t *testing.T) {\n\t\t\tmatchedDetectors := ahoCorasickCore.FindDetectorMatches([]byte(test.input))\n\t\t\tif len(matchedDetectors) == 0 {\n\t\t\t\tt.Errorf(\"test %q failed: expected keywords %v to be found in the input\", test.name, d.Keywords())\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tresults, err := d.FromData(context.Background(), false, []byte(test.input))\n\t\t\trequire.NoError(t, err)\n\n\t\t\tif len(results) != len(test.want) {\n\t\t\t\tt.Errorf(\"mismatch in result count: expected %d, got %d\", len(test.want), len(results))\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tactual := make(map[string]struct{}, len(results))\n\t\t\tfor _, r := range results {\n\t\t\t\tif len(r.RawV2) > 0 {\n\t\t\t\t\tactual[string(r.RawV2)] = struct{}{}\n\t\t\t\t} else {\n\t\t\t\t\tactual[string(r.Raw)] = struct{}{}\n\t\t\t\t}\n\t\t\t}\n\n\t\t\texpected := make(map[string]struct{}, len(test.want))\n\t\t\tfor _, v := range test.want {\n\t\t\t\texpected[v] = struct{}{}\n\t\t\t}\n\n\t\t\tif diff := cmp.Diff(expected, actual); diff != \"\" {\n\t\t\t\tt.Errorf(\"%s diff: (-want +got)\\n%s\", test.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n",
+      "results": [
+        {
+          "raw": "1YZazUAPFOiaIFljWDhC",
+          "raw_v2": "1YZazUAPFOiaIFljWDhC1YZazUAPFOiaIFljWDhCtruffle",
+          "secret_parts": {
+            "key": "1YZazUAPFOiaIFljWDhC",
+            "username": "1YZazUAPFOiaIFljWDhCtruffle"
+          }
+        },
+        {
+          "raw": "1YZazUAPFOiaIFljWDhC",
+          "raw_v2": "1YZazUAPFOiaIFljWDhCQ8fo0ADq_-_Cj4HtE4Gr",
+          "secret_parts": {
+            "key": "1YZazUAPFOiaIFljWDhC",
+            "username": "Q8fo0ADq_-_Cj4HtE4Gr"
+          }
+        },
+        {
+          "raw": "1YZazUAPFOiaIFljWDhC",
+          "raw_v2": "1YZazUAPFOiaIFljWDhCbrowserstackUser",
+          "secret_parts": {
+            "key": "1YZazUAPFOiaIFljWDhC",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "1YZazUAPFOiaIFljWDhC",
+          "raw_v2": "1YZazUAPFOiaIFljWDhCbrowserstackUser",
+          "secret_parts": {
+            "key": "1YZazUAPFOiaIFljWDhC",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "1YZazUAPFOiaIFljWDhC",
+          "raw_v2": "1YZazUAPFOiaIFljWDhCbrowserstackUser",
+          "secret_parts": {
+            "key": "1YZazUAPFOiaIFljWDhC",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "1YZazUAPFOiaIFljWDhC",
+          "raw_v2": "1YZazUAPFOiaIFljWDhCtruffle-security91",
+          "secret_parts": {
+            "key": "1YZazUAPFOiaIFljWDhC",
+            "username": "truffle-security91"
+          }
+        },
+        {
+          "raw": "25IQfQKfEm26vKV96nao",
+          "raw_v2": "25IQfQKfEm26vKV96nao1YZazUAPFOiaIFljWDhCtruffle",
+          "secret_parts": {
+            "key": "25IQfQKfEm26vKV96nao",
+            "username": "1YZazUAPFOiaIFljWDhCtruffle"
+          }
+        },
+        {
+          "raw": "25IQfQKfEm26vKV96nao",
+          "raw_v2": "25IQfQKfEm26vKV96naoQ8fo0ADq_-_Cj4HtE4Gr",
+          "secret_parts": {
+            "key": "25IQfQKfEm26vKV96nao",
+            "username": "Q8fo0ADq_-_Cj4HtE4Gr"
+          }
+        },
+        {
+          "raw": "25IQfQKfEm26vKV96nao",
+          "raw_v2": "25IQfQKfEm26vKV96naobrowserstackUser",
+          "secret_parts": {
+            "key": "25IQfQKfEm26vKV96nao",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "25IQfQKfEm26vKV96nao",
+          "raw_v2": "25IQfQKfEm26vKV96naobrowserstackUser",
+          "secret_parts": {
+            "key": "25IQfQKfEm26vKV96nao",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "25IQfQKfEm26vKV96nao",
+          "raw_v2": "25IQfQKfEm26vKV96naobrowserstackUser",
+          "secret_parts": {
+            "key": "25IQfQKfEm26vKV96nao",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "25IQfQKfEm26vKV96nao",
+          "raw_v2": "25IQfQKfEm26vKV96naotruffle-security91",
+          "secret_parts": {
+            "key": "25IQfQKfEm26vKV96nao",
+            "username": "truffle-security91"
+          }
+        },
+        {
+          "raw": "cK1bq7JREJtMf1meaGgs",
+          "raw_v2": "cK1bq7JREJtMf1meaGgs1YZazUAPFOiaIFljWDhCtruffle",
+          "secret_parts": {
+            "key": "cK1bq7JREJtMf1meaGgs",
+            "username": "1YZazUAPFOiaIFljWDhCtruffle"
+          }
+        },
+        {
+          "raw": "cK1bq7JREJtMf1meaGgs",
+          "raw_v2": "cK1bq7JREJtMf1meaGgsQ8fo0ADq_-_Cj4HtE4Gr",
+          "secret_parts": {
+            "key": "cK1bq7JREJtMf1meaGgs",
+            "username": "Q8fo0ADq_-_Cj4HtE4Gr"
+          }
+        },
+        {
+          "raw": "cK1bq7JREJtMf1meaGgs",
+          "raw_v2": "cK1bq7JREJtMf1meaGgsbrowserstackUser",
+          "secret_parts": {
+            "key": "cK1bq7JREJtMf1meaGgs",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "cK1bq7JREJtMf1meaGgs",
+          "raw_v2": "cK1bq7JREJtMf1meaGgsbrowserstackUser",
+          "secret_parts": {
+            "key": "cK1bq7JREJtMf1meaGgs",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "cK1bq7JREJtMf1meaGgs",
+          "raw_v2": "cK1bq7JREJtMf1meaGgsbrowserstackUser",
+          "secret_parts": {
+            "key": "cK1bq7JREJtMf1meaGgs",
+            "username": "browserstackUser"
+          }
+        },
+        {
+          "raw": "cK1bq7JREJtMf1meaGgs",
+          "raw_v2": "cK1bq7JREJtMf1meaGgstruffle-security91",
+          "secret_parts": {
+            "key": "cK1bq7JREJtMf1meaGgs",
+            "username": "truffle-security91"
+          }
+        }
+      ]
+    }
+  ]
+}

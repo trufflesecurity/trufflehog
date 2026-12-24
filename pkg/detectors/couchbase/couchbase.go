@@ -20,6 +20,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	// Make sure that your group is surrounded in boundary characters such as below to reduce false positives.
@@ -168,4 +169,57 @@ func isValidCouchbasePassword(password string) bool {
 	}
 
 	return hasLower && hasUpper && hasNumber && hasSpecialChar
+}
+
+// Detect finds every Couchbase connection string, username and password combination in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	data := input.Data
+	dataStr := string(data)
+
+	var uniqueConnStrings, uniqueUsernames, uniquePasswords = make(map[string]struct{}), make(map[string]struct{}), make(map[string]struct{})
+
+	for _, match := range connectionStringPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueConnStrings["couchbases://"+match[1]] = struct{}{}
+	}
+
+	for _, match := range usernamePat.Matches(data) {
+		uniqueUsernames[match] = struct{}{}
+	}
+
+	for _, match := range passwordPat.Matches(data) {
+		uniquePasswords[match] = struct{}{}
+	}
+
+	var candidates []detectors.Candidate
+	for connString := range uniqueConnStrings {
+		for username := range uniqueUsernames {
+			for password := range uniquePasswords {
+				if !isValidCouchbasePassword(password) {
+					continue
+				}
+
+				candidates = append(candidates, detectors.Candidate{
+					DetectorType: detector_typepb.DetectorType_Couchbase,
+					SecretParts: map[string]string{
+						"host":     connString,
+						"username": username,
+						"password": password,
+					},
+					PrimarySecret: connString,
+				})
+			}
+		}
+	}
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return fmt.Appendf(nil, "%s:%s@%s", parts["username"], parts["password"], parts["host"]), nil
+}
+
+// Verify checks a Couchbase username and password against the cluster.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyCouchBase(ctx, candidate.SecretParts["username"], candidate.SecretParts["password"], candidate.SecretParts["host"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }

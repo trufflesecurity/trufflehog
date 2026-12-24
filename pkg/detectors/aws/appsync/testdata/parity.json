@@ -1,0 +1,253 @@
+{
+  "AWSAppSync": [
+    {
+      "input": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql:da2-aaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "results": [
+        {
+          "raw": "da2-aaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "raw_v2": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql:da2-aaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "extra_data": {
+            "base_url": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql",
+            "key": "da2-aaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql:da2-bbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "results": [
+        {
+          "raw": "da2-bbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "raw_v2": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql:da2-bbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "extra_data": {
+            "base_url": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql",
+            "key": "da2-bbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        }
+      ]
+    },
+    {
+      "input": "https://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql:da2-abcdefghijklmnopqrstuvwxyz",
+      "results": [
+        {
+          "raw": "da2-abcdefghijklmnopqrstuvwxyz",
+          "raw_v2": "https://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql:da2-abcdefghijklmnopqrstuvwxyz",
+          "extra_data": {
+            "base_url": "https://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql",
+            "key": "da2-abcdefghijklmnopqrstuvwxyz"
+          }
+        }
+      ]
+    },
+    {
+      "input": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql:da2-aaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "results": [
+        {
+          "raw": "da2-aaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "raw_v2": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql:da2-aaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "extra_data": {
+            "base_url": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql",
+            "key": "da2-aaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql:da2-bbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "results": [
+        {
+          "raw": "da2-bbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "raw_v2": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql:da2-bbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "extra_data": {
+            "base_url": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql",
+            "key": "da2-bbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        }
+      ]
+    },
+    {
+      "input": "\n\t\t\t\thttps://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql\n\t\t\t\tda2-aaaaaaaaaaaaaaaaaaaaaaaaaa\n\n\t\t\t\thttps://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql\n\t\t\t\tda2-bbbbbbbbbbbbbbbbbbbbbbbbbb\n\t\t\t",
+      "results": [
+        {
+          "raw": "da2-aaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "raw_v2": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql:da2-aaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "extra_data": {
+            "base_url": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql",
+            "key": "da2-aaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        {
+          "raw": "da2-aaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "raw_v2": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql:da2-aaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "extra_data": {
+            "base_url": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql",
+            "key": "da2-aaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        {
+          "raw": "da2-bbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "raw_v2": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql:da2-bbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "extra_data": {
+            "base_url": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql",
+            "key": "da2-bbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        },
+        {
+          "raw": "da2-bbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "raw_v2": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql:da2-bbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "extra_data": {
+            "base_url": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql",
+            "key": "da2-bbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/google/go-cmp/cmp/cmpopts\ngithub.com/trufflesecurity/trufflehog/v3/pkg/common\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb\ntrufflehog-testing\ndetectors6\ncould not get test secrets from GCP: %s\nAPPSYNC_API_KEY\nAPPSYNC_API_URL\nhttps://nr2nchyfwvc53lgrlvsa2pfpzq.appsync-api.us-east-1.amazonaws.com/graphql\nda2-abcdefghijklmnopqrstuvwxyz\nfound, verified\nendpoint=%s key=%s\nfound, verification error due to timeout\nendpoint=%s key=%s\nfound, verification error unexpected api surface\nendpoint=%s key=%s\nfound, Revoked key and endpoint\nendpoint=%s key=%s\nfound, valid endpoint and invalid key\nendpoint=%s key=%s\nnot found\nno secrets here\nAppSync.FromData() error = %v, wantErr %v\nno raw secret present\nwantVerificationError = %v, verification error = %v\nExtraData\nverificationError\nprimarySecret\nSecretParts\nAppSync.FromData() %s diff: (-got +want)\n%s",
+      "results": [
+        {
+          "raw": "da2-abcdefghijklmnopqrstuvwxyz",
+          "raw_v2": "https://nr2nchyfwvc53lgrlvsa2pfpzq.appsync-api.us-east-1.amazonaws.com/graphql:da2-abcdefghijklmnopqrstuvwxyz",
+          "extra_data": {
+            "base_url": "https://nr2nchyfwvc53lgrlvsa2pfpzq.appsync-api.us-east-1.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://nr2nchyfwvc53lgrlvsa2pfpzq.appsync-api.us-east-1.amazonaws.com/graphql",
+            "key": "da2-abcdefghijklmnopqrstuvwxyz"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern - key and endpoint\n\n\t\t\t\tconst endpoint = \"https://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql\";\n\t\t\t\tconst key = \"da2-abcdefghijklmnopqrstuvwxyz\";\n\t\t\t\nhttps://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql:da2-abcdefghijklmnopqrstuvwxyz\nvalid pattern - key and endpoint(endpoint without /graphql)\n\n\t\t\t\tconst endpoint = \"https://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com\";\n\t\t\t\tconst key = \"da2-abcdefghijklmnopqrstuvwxyz\";\n\t\t\t\nhttps://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql:da2-abcdefghijklmnopqrstuvwxyz\nvalid pattern - multiple keys and endpoints\n\n\t\t\t\thttps://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql\n\t\t\t\tda2-aaaaaaaaaaaaaaaaaaaaaaaaaa\n\n\t\t\t\thttps://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql\n\t\t\t\tda2-bbbbbbbbbbbbbbbbbbbbbbbbbb\n\t\t\t\nhttps://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql:da2-aaaaaaaaaaaaaaaaaaaaaaaaaa\nhttps://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql:da2-aaaaaaaaaaaaaaaaaaaaaaaaaa\nhttps://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql:da2-bbbbbbbbbbbbbbbbbbbbbbbbbb\nhttps://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql:da2-bbbbbbbbbbbbbbbbbbbbbbbbbb\ninvalid pattern - uppercase key\n\n\t\t\t\thttps://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql\n\t\t\t\tda2-ABCDEFGHIJKLMNOPQRSTUVWXYZ\n\t\t\t\ninvalid pattern - key too short\n\n\t\t\t\thttps://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql\n\t\t\t\tda2-abc123\n\t\t\t\ninvalid pattern - key only\n\n\t\t\t\tda2-abcdefghijklmnopqrstuvwxyz\n\t\t\t\ninvalid pattern - malformed endpoint\n\n\t\t\t\thttps://abc.appsync-api.us-east-1.amazonaws.com/graphql\n\t\t\t\tda2-abcdefghijklmnopqrstuvwxyz\n\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "da2-aaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "raw_v2": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql:da2-aaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "extra_data": {
+            "base_url": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql",
+            "key": "da2-aaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        {
+          "raw": "da2-aaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "raw_v2": "https://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql:da2-aaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "extra_data": {
+            "base_url": "https://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql",
+            "key": "da2-aaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        {
+          "raw": "da2-aaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "raw_v2": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql:da2-aaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "extra_data": {
+            "base_url": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql",
+            "key": "da2-aaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        {
+          "raw": "da2-abcdefghijklmnopqrstuvwxyz",
+          "raw_v2": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql:da2-abcdefghijklmnopqrstuvwxyz",
+          "extra_data": {
+            "base_url": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql",
+            "key": "da2-abcdefghijklmnopqrstuvwxyz"
+          }
+        },
+        {
+          "raw": "da2-abcdefghijklmnopqrstuvwxyz",
+          "raw_v2": "https://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql:da2-abcdefghijklmnopqrstuvwxyz",
+          "extra_data": {
+            "base_url": "https://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql",
+            "key": "da2-abcdefghijklmnopqrstuvwxyz"
+          }
+        },
+        {
+          "raw": "da2-abcdefghijklmnopqrstuvwxyz",
+          "raw_v2": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql:da2-abcdefghijklmnopqrstuvwxyz",
+          "extra_data": {
+            "base_url": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql",
+            "key": "da2-abcdefghijklmnopqrstuvwxyz"
+          }
+        },
+        {
+          "raw": "da2-bbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "raw_v2": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql:da2-bbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "extra_data": {
+            "base_url": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://aaaaaaaaaaaaaaaaaaaaaaaaaa.appsync-api.us-west-2.amazonaws.com/graphql",
+            "key": "da2-bbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        },
+        {
+          "raw": "da2-bbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "raw_v2": "https://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql:da2-bbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "extra_data": {
+            "base_url": "https://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql",
+            "key": "da2-bbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        },
+        {
+          "raw": "da2-bbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "raw_v2": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql:da2-bbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "extra_data": {
+            "base_url": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql"
+          },
+          "secret_parts": {
+            "endpoint": "https://bbbbbbbbbbbbbbbbbbbbbbbbbb.appsync-api.eu-central-1.amazonaws.com/graphql",
+            "key": "da2-bbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        }
+      ]
+    }
+  ]
+}

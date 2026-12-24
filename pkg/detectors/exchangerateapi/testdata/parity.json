@@ -1,0 +1,15 @@
+{
+  "ExchangeRateAPI": [
+    {
+      "input": "exchangerate = a1039cd66170a7bf214199d4",
+      "results": [
+        {
+          "raw": "a1039cd66170a7bf214199d4",
+          "secret_parts": {
+            "key": "a1039cd66170a7bf214199d4"
+          }
+        }
+      ]
+    }
+  ]
+}

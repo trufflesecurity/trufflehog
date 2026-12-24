@@ -32,39 +32,34 @@ func (s Scanner) Keywords() []string {
 	return []string{"wit"}
 }
 
-// FromData will find and optionally verify Wit secrets in a given set of bytes.
-func (s Scanner) FromData(
-	ctx context.Context,
-	verify bool,
-	data []byte,
-) (results []detectors.Result, err error) {
-
-	dataStr := string(data)
-
+// Detect finds unique keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	uniqueKeys := make(map[string]struct{})
-	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, match := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		uniqueKeys[strings.TrimSpace(match[1])] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueKeys))
 	for key := range uniqueKeys {
-		result := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Wit,
-			Raw:          []byte(key),
 			SecretParts: map[string]string{
 				"key": key,
 			},
-		}
-
-		if verify {
-			verified, verificationErr := verifyWitKey(ctx, client, key)
-			result.SetVerificationError(verificationErr, key)
-			result.Verified = verified
-		}
-
-		results = append(results, result)
+		})
 	}
+	return candidates, nil
+}
 
-	return
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	verified, verificationErr := verifyWitKey(ctx, client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: verified, VerificationError: verificationErr}, nil
 }
 
 func verifyWitKey(

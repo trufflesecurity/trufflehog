@@ -46,48 +46,53 @@ func (s Scanner) Keywords() []string {
 	return []string{"master-", "account-"}
 }
 
-// FromData will find and optionally verify Gemini secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every Gemini API key in the input with every secret.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	idMatches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	secretMatches := secretPat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(idMatches)*len(secretMatches))
 	for _, match := range idMatches {
 		resMatch := strings.TrimSpace(match[1])
 
 		for _, secretMatch := range secretMatches {
 			resSecretMatch := strings.TrimSpace(secretMatch[0])
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Gemini,
-				Raw:          []byte(resMatch),
 				SecretParts: map[string]string{
 					"key":    resMatch,
 					"secret": resSecretMatch,
 				},
-				RawV2: []byte(resMatch + resSecretMatch),
-			}
-
-			if verify {
-				req, err := constructRequest(ctx, resSecretMatch, resMatch)
-				if err != nil {
-					continue
-				}
-
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					}
-				}
-			}
-			results = append(results, s1)
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + parts["secret"])
+}
+
+// Verify checks a Gemini API key and secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	req, err := constructRequest(ctx, candidate.SecretParts["secret"], candidate.SecretParts["key"])
+	if err != nil {
+		return detectors.VerificationResult{VerificationError: err}, nil
+	}
+
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			return detectors.VerificationResult{Verified: true}, nil
+		}
+	}
+	return detectors.VerificationResult{}, nil
 }
 
 func constructRequest(ctx context.Context, secret, keyID string) (*http.Request, error) {

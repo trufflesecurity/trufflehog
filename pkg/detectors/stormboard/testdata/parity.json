@@ -1,0 +1,15 @@
+{
+  "Stormboard": [
+    {
+      "input": "stormboard = 46e7fa9b370dd56209a5610630a45bb9a54fa1e9",
+      "results": [
+        {
+          "raw": "46e7fa9b370dd56209a5610630a45bb9a54fa1e9",
+          "secret_parts": {
+            "key": "46e7fa9b370dd56209a5610630a45bb9a54fa1e9"
+          }
+        }
+      ]
+    }
+  ]
+}

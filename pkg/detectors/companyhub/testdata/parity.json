@@ -1,0 +1,165 @@
+{
+  "CompanyHub": [
+    {
+      "input": "\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tauth_type: \"\"\n\t\t\tin: \"Header\"\n\t\t\tcompanyhub_key: \"A5zrYt9xY4X1Q9mG6IX6\"\n\t\t\tcompanyhub_id: \"xzAMMncOTR7^5d5NS6\"\n\t\t\tbase_url: \"https://api.example.com/v1/user\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t",
+      "results": [
+        {
+          "raw": "A5zrYt9xY4X1Q9mG6IX6",
+          "raw_v2": "A5zrYt9xY4X1Q9mG6IX6A5zrYt9xY4X1Q9mG6IX6",
+          "secret_parts": {
+            "id": "A5zrYt9xY4X1Q9mG6IX6",
+            "key": "A5zrYt9xY4X1Q9mG6IX6"
+          }
+        },
+        {
+          "raw": "A5zrYt9xY4X1Q9mG6IX6",
+          "raw_v2": "A5zrYt9xY4X1Q9mG6IX6xzAMMncOTR7^5d5NS6",
+          "secret_parts": {
+            "id": "xzAMMncOTR7^5d5NS6",
+            "key": "A5zrYt9xY4X1Q9mG6IX6"
+          }
+        }
+      ]
+    },
+    {
+      "input": "companyhub = \n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tauth_type: \"\"\n\t\t\tin: \"Header\"\n\t\t\tcompanyhub_key: \"A5zrYt9xY4X1Q9mG6IX6\"\n\t\t\tcompanyhub_id: \"xzAMMncOTR7^5d5NS6\"\n\t\t\tbase_url: \"https://api.example.com/v1/user\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t",
+      "results": [
+        {
+          "raw": "A5zrYt9xY4X1Q9mG6IX6",
+          "raw_v2": "A5zrYt9xY4X1Q9mG6IX6A5zrYt9xY4X1Q9mG6IX6",
+          "secret_parts": {
+            "id": "A5zrYt9xY4X1Q9mG6IX6",
+            "key": "A5zrYt9xY4X1Q9mG6IX6"
+          }
+        },
+        {
+          "raw": "A5zrYt9xY4X1Q9mG6IX6",
+          "raw_v2": "A5zrYt9xY4X1Q9mG6IX6Configuration",
+          "secret_parts": {
+            "id": "Configuration",
+            "key": "A5zrYt9xY4X1Q9mG6IX6"
+          }
+        },
+        {
+          "raw": "A5zrYt9xY4X1Q9mG6IX6",
+          "raw_v2": "A5zrYt9xY4X1Q9mG6IX6xzAMMncOTR7^5d5NS6",
+          "secret_parts": {
+            "id": "xzAMMncOTR7^5d5NS6",
+            "key": "A5zrYt9xY4X1Q9mG6IX6"
+          }
+        }
+      ]
+    },
+    {
+      "input": "companyhub = github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\n\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tauth_type: \"\"\n\t\t\tin: \"Header\"\n\t\t\tcompanyhub_key: \"A5zrYt9xY4X1Q9mG6IX6\"\n\t\t\tcompanyhub_id: \"xzAMMncOTR7^5d5NS6\"\n\t\t\tbase_url: \"https://api.example.com/v1/user\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t\nA5zrYt9xY4X1Q9mG6IX6xzAMMncOTR7^5d5NS6\nA5zrYt9xY4X1Q9mG6IX6A5zrYt9xY4X1Q9mG6IX6\nvalid pattern\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "A5zrYt9xY4X1Q9mG6IX6",
+          "raw_v2": "A5zrYt9xY4X1Q9mG6IX6A5zrYt9xY4X1Q9mG6IX6",
+          "secret_parts": {
+            "id": "A5zrYt9xY4X1Q9mG6IX6",
+            "key": "A5zrYt9xY4X1Q9mG6IX6"
+          }
+        },
+        {
+          "raw": "A5zrYt9xY4X1Q9mG6IX6",
+          "raw_v2": "A5zrYt9xY4X1Q9mG6IX6github",
+          "secret_parts": {
+            "id": "github",
+            "key": "A5zrYt9xY4X1Q9mG6IX6"
+          }
+        },
+        {
+          "raw": "A5zrYt9xY4X1Q9mG6IX6",
+          "raw_v2": "A5zrYt9xY4X1Q9mG6IX6xzAMMncOTR7^5d5NS6",
+          "secret_parts": {
+            "id": "xzAMMncOTR7^5d5NS6",
+            "key": "A5zrYt9xY4X1Q9mG6IX6"
+          }
+        }
+      ]
+    },
+    {
+      "input": "package companyhub\n\nimport (\n\t\"context\"\n\t\"testing\"\n\n\t\"github.com/google/go-cmp/cmp\"\n\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/detectors\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\"\n)\n\nvar (\n\tvalidPattern = `\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tauth_type: \"\"\n\t\t\tin: \"Header\"\n\t\t\tcompanyhub_key: \"A5zrYt9xY4X1Q9mG6IX6\"\n\t\t\tcompanyhub_id: \"xzAMMncOTR7^5d5NS6\"\n\t\t\tbase_url: \"https://api.example.com/v1/user\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t`\n\tsecrets = []string{\n\t\t\"A5zrYt9xY4X1Q9mG6IX6xzAMMncOTR7^5d5NS6\",\n\t\t\"A5zrYt9xY4X1Q9mG6IX6A5zrYt9xY4X1Q9mG6IX6\",\n\t}\n)\n\nfunc TestCompanyHub_Pattern(t *testing.T) {\n\td := Scanner{}\n\tahoCorasickCore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})\n\n\ttests := []struct {\n\t\tname  string\n\t\tinput string\n\t\twant  []string\n\t}{\n\t\t{\n\t\t\tname:  \"valid pattern\",\n\t\t\tinput: validPattern,\n\t\t\twant:  secrets,\n\t\t},\n\t}\n\n\tfor _, test := range tests {\n\t\tt.Run(test.name, func(t *testing.T) {\n\t\t\tmatchedDetectors := ahoCorasickCore.FindDetectorMatches([]byte(test.input))\n\t\t\tif len(matchedDetectors) == 0 {\n\t\t\t\tt.Errorf(\"keywords '%v' not matched by: %s\", d.Keywords(), test.input)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tresults, err := d.FromData(context.Background(), false, []byte(test.input))\n\t\t\tif err != nil {\n\t\t\t\tt.Errorf(\"error = %v\", err)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tif len(results) != len(test.want) {\n\t\t\t\tif len(results) == 0 {\n\t\t\t\t\tt.Errorf(\"did not receive result\")\n\t\t\t\t} else {\n\t\t\t\t\tt.Errorf(\"expected %d results, only received %d\", len(test.want), len(results))\n\t\t\t\t}\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tactual := make(map[string]struct{}, len(results))\n\t\t\tfor _, r := range results {\n\t\t\t\tif len(r.RawV2) > 0 {\n\t\t\t\t\tactual[string(r.RawV2)] = struct{}{}\n\t\t\t\t} else {\n\t\t\t\t\tactual[string(r.Raw)] = struct{}{}\n\t\t\t\t}\n\t\t\t}\n\t\t\texpected := make(map[string]struct{}, len(test.want))\n\t\t\tfor _, v := range test.want {\n\t\t\t\texpected[v] = struct{}{}\n\t\t\t}\n\n\t\t\tif diff := cmp.Diff(expected, actual); diff != \"\" {\n\t\t\t\tt.Errorf(\"%s diff: (-want +got)\\n%s\", test.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n",
+      "results": [
+        {
+          "raw": "A5zrYt9xY4X1Q9mG6IX6",
+          "raw_v2": "A5zrYt9xY4X1Q9mG6IX6A5zrYt9xY4X1Q9mG6IX6",
+          "secret_parts": {
+            "id": "A5zrYt9xY4X1Q9mG6IX6",
+            "key": "A5zrYt9xY4X1Q9mG6IX6"
+          }
+        },
+        {
+          "raw": "A5zrYt9xY4X1Q9mG6IX6",
+          "raw_v2": "A5zrYt9xY4X1Q9mG6IX6import",
+          "secret_parts": {
+            "id": "import",
+            "key": "A5zrYt9xY4X1Q9mG6IX6"
+          }
+        },
+        {
+          "raw": "A5zrYt9xY4X1Q9mG6IX6",
+          "raw_v2": "A5zrYt9xY4X1Q9mG6IX6testing",
+          "secret_parts": {
+            "id": "testing",
+            "key": "A5zrYt9xY4X1Q9mG6IX6"
+          }
+        },
+        {
+          "raw": "A5zrYt9xY4X1Q9mG6IX6",
+          "raw_v2": "A5zrYt9xY4X1Q9mG6IX6xzAMMncOTR7^5d5NS6",
+          "secret_parts": {
+            "id": "xzAMMncOTR7^5d5NS6",
+            "key": "A5zrYt9xY4X1Q9mG6IX6"
+          }
+        }
+      ]
+    },
+    {
+      "input": "companyhub = package companyhub\n\nimport (\n\t\"context\"\n\t\"testing\"\n\n\t\"github.com/google/go-cmp/cmp\"\n\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/detectors\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\"\n)\n\nvar (\n\tvalidPattern = `\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tauth_type: \"\"\n\t\t\tin: \"Header\"\n\t\t\tcompanyhub_key: \"A5zrYt9xY4X1Q9mG6IX6\"\n\t\t\tcompanyhub_id: \"xzAMMncOTR7^5d5NS6\"\n\t\t\tbase_url: \"https://api.example.com/v1/user\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t`\n\tsecrets = []string{\n\t\t\"A5zrYt9xY4X1Q9mG6IX6xzAMMncOTR7^5d5NS6\",\n\t\t\"A5zrYt9xY4X1Q9mG6IX6A5zrYt9xY4X1Q9mG6IX6\",\n\t}\n)\n\nfunc TestCompanyHub_Pattern(t *testing.T) {\n\td := Scanner{}\n\tahoCorasickCore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})\n\n\ttests := []struct {\n\t\tname  string\n\t\tinput string\n\t\twant  []string\n\t}{\n\t\t{\n\t\t\tname:  \"valid pattern\",\n\t\t\tinput: validPattern,\n\t\t\twant:  secrets,\n\t\t},\n\t}\n\n\tfor _, test := range tests {\n\t\tt.Run(test.name, func(t *testing.T) {\n\t\t\tmatchedDetectors := ahoCorasickCore.FindDetectorMatches([]byte(test.input))\n\t\t\tif len(matchedDetectors) == 0 {\n\t\t\t\tt.Errorf(\"keywords '%v' not matched by: %s\", d.Keywords(), test.input)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tresults, err := d.FromData(context.Background(), false, []byte(test.input))\n\t\t\tif err != nil {\n\t\t\t\tt.Errorf(\"error = %v\", err)\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tif len(results) != len(test.want) {\n\t\t\t\tif len(results) == 0 {\n\t\t\t\t\tt.Errorf(\"did not receive result\")\n\t\t\t\t} else {\n\t\t\t\t\tt.Errorf(\"expected %d results, only received %d\", len(test.want), len(results))\n\t\t\t\t}\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tactual := make(map[string]struct{}, len(results))\n\t\t\tfor _, r := range results {\n\t\t\t\tif len(r.RawV2) > 0 {\n\t\t\t\t\tactual[string(r.RawV2)] = struct{}{}\n\t\t\t\t} else {\n\t\t\t\t\tactual[string(r.Raw)] = struct{}{}\n\t\t\t\t}\n\t\t\t}\n\t\t\texpected := make(map[string]struct{}, len(test.want))\n\t\t\tfor _, v := range test.want {\n\t\t\t\texpected[v] = struct{}{}\n\t\t\t}\n\n\t\t\tif diff := cmp.Diff(expected, actual); diff != \"\" {\n\t\t\t\tt.Errorf(\"%s diff: (-want +got)\\n%s\", test.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n",
+      "results": [
+        {
+          "raw": "A5zrYt9xY4X1Q9mG6IX6",
+          "raw_v2": "A5zrYt9xY4X1Q9mG6IX6A5zrYt9xY4X1Q9mG6IX6",
+          "secret_parts": {
+            "id": "A5zrYt9xY4X1Q9mG6IX6",
+            "key": "A5zrYt9xY4X1Q9mG6IX6"
+          }
+        },
+        {
+          "raw": "A5zrYt9xY4X1Q9mG6IX6",
+          "raw_v2": "A5zrYt9xY4X1Q9mG6IX6import",
+          "secret_parts": {
+            "id": "import",
+            "key": "A5zrYt9xY4X1Q9mG6IX6"
+          }
+        },
+        {
+          "raw": "A5zrYt9xY4X1Q9mG6IX6",
+          "raw_v2": "A5zrYt9xY4X1Q9mG6IX6package",
+          "secret_parts": {
+            "id": "package",
+            "key": "A5zrYt9xY4X1Q9mG6IX6"
+          }
+        },
+        {
+          "raw": "A5zrYt9xY4X1Q9mG6IX6",
+          "raw_v2": "A5zrYt9xY4X1Q9mG6IX6testing",
+          "secret_parts": {
+            "id": "testing",
+            "key": "A5zrYt9xY4X1Q9mG6IX6"
+          }
+        },
+        {
+          "raw": "A5zrYt9xY4X1Q9mG6IX6",
+          "raw_v2": "A5zrYt9xY4X1Q9mG6IX6xzAMMncOTR7^5d5NS6",
+          "secret_parts": {
+            "id": "xzAMMncOTR7^5d5NS6",
+            "key": "A5zrYt9xY4X1Q9mG6IX6"
+          }
+        }
+      ]
+    }
+  ]
+}

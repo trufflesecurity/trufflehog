@@ -1,0 +1,43 @@
+{
+  "BlitApp": [
+    {
+      "input": "blitapp = 188hN_78_V86WbCBVJd6OLMQJTHva7cbSf8HDFo",
+      "results": [
+        {
+          "raw": "188hN_78_V86WbCBVJd6OLMQJTHva7cbSf8HDFo",
+          "secret_parts": {
+            "key": "188hN_78_V86WbCBVJd6OLMQJTHva7cbSf8HDFo"
+          }
+        }
+      ]
+    },
+    {
+      "input": "blitapp = I_MncTA8nlFcqlBCakI5vwkwFD4_zRUYZKt8hyd",
+      "results": [
+        {
+          "raw": "I_MncTA8nlFcqlBCakI5vwkwFD4_zRUYZKt8hyd",
+          "secret_parts": {
+            "key": "I_MncTA8nlFcqlBCakI5vwkwFD4_zRUYZKt8hyd"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\tfunc main() {\n\t\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\t\tif err != nil {\n\t\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\t\treturn\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t\tblitAppKey := \"I_MncTA8nlFcqlBCakI5vwkwFD4_zRUYZKt8hyd\"\n\t\t\t\t\treq.Header.Set(\"API-Key\", blitAppKey)\n\n\t\t\t\t\t// Perform the request\n\t\t\t\t\tclient := &http.Client{}\n\t\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\t\t\t\t}\n\t\t\t\t\nI_MncTA8nlFcqlBCakI5vwkwFD4_zRUYZKt8hyd\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{blitapp}</id>\n  \t\t\t\t\t<secret>{blitapp AQAAABAAA 188hN_78_V86WbCBVJd6OLMQJTHva7cbSf8HDFo}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\n188hN_78_V86WbCBVJd6OLMQJTHva7cbSf8HDFo\ninvalid pattern\n\n\t\t\t\tfunc main() {\n\t\t\t\t\turl := \"https://api.example.com/v1/resource\"\n\n\t\t\t\t\t// Create a new request with the secret as a header\n\t\t\t\t\treq, err := http.NewRequest(\"GET\", url, http.NoBody)\n\t\t\t\t\tif err != nil {\n\t\t\t\t\t\tfmt.Println(\"Error creating request:\", err)\n\t\t\t\t\t\treturn\n\t\t\t\t\t}\n\t\t\t\t\t\n\t\t\t\t\tblitAppKey := \"I_Mn%^&*qlBCakI5vwkwFD4_zRUY\"\n\t\t\t\t\treq.Header.Set(\"API-Key\", blitAppKey)\n\n\t\t\t\t\t// Perform the request\n\t\t\t\t\tclient := &http.Client{}\n\t\t\t\t\tresp, _ := client.Do(req)\n\t\t\t\t\tdefer func() { _ = resp.Body.Close() }()\n\t\t\t\t}\n\t\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "188hN_78_V86WbCBVJd6OLMQJTHva7cbSf8HDFo",
+          "secret_parts": {
+            "key": "188hN_78_V86WbCBVJd6OLMQJTHva7cbSf8HDFo"
+          }
+        },
+        {
+          "raw": "I_MncTA8nlFcqlBCakI5vwkwFD4_zRUYZKt8hyd",
+          "secret_parts": {
+            "key": "I_MncTA8nlFcqlBCakI5vwkwFD4_zRUYZKt8hyd"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "Numverify": [
+    {
+      "input": "numverify = aeo8h39fhjoa5txhrx633ad7t5ozankv",
+      "results": [
+        {
+          "raw": "aeo8h39fhjoa5txhrx633ad7t5ozankv",
+          "secret_parts": {
+            "key": "aeo8h39fhjoa5txhrx633ad7t5ozankv"
+          }
+        }
+      ]
+    }
+  ]
+}

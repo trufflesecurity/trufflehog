@@ -1,7 +1,6 @@
 package gcp
 
 import (
-	"bytes"
 	"context"
 	"crypto/rsa"
 	"crypto/x509"
@@ -70,15 +69,16 @@ func (s Scanner) Description() string {
 	return "GCP (Google Cloud Platform) is a suite of cloud computing services that runs on the same infrastructure that Google uses internally for its end-user products. GCP keys can be used to access and manage these services."
 }
 
-// FromData will find and optionally verify GCP secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds GCP service account key JSON objects in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	uniqueMatches := make(map[string]struct{})
 	for _, match := range keyPat.FindAllString(dataStr, -1) {
 		uniqueMatches[match] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for match := range uniqueMatches {
 		key := cleanInput(match)
 
@@ -96,23 +96,16 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		creds.ClientX509CertURL = trimCarets(creds.ClientX509CertURL)
 		creds.TokenURI = trimCarets(creds.TokenURI)
 
-		// Not sure why this might happen, but we've observed this with a verified cred
-		raw := []byte(creds.ClientEmail)
-		if len(raw) == 0 {
-			raw = []byte(key)
-		}
 		// This is an unprivileged service account used in Kubernetes' tests. It is intentionally public.
 		// https://github.com/kubernetes/kubernetes/blob/10a06602223eab17e02e197d1da591727c756d32/test/e2e_node/runtime_conformance_test.go#L50
-		if bytes.Equal(raw, []byte("image-pulling@authenticated-image-pulling.iam.gserviceaccount.com")) {
+		if creds.ClientEmail == "image-pulling@authenticated-image-pulling.iam.gserviceaccount.com" {
 			continue
 		}
 
 		credBytes, _ := json.Marshal(creds)
 
-		result := detectors.Result{
+		candidate := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_GCP,
-			Raw:          raw,
-			RawV2:        credBytes,
 			Redacted:     creds.ClientEmail,
 			ExtraData: map[string]string{
 				"rotation_guide": "https://howtorotate.com/docs/tutorials/gcp/",
@@ -123,45 +116,68 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			},
 		}
 
-		// Populate private_key_id by matching the private key to certificates from the x509 endpoint.
-		// Only do this when verification is enabled to avoid network calls during fast scans/tests.
-		// Falls back to the value present in the found data when fetching fails or is disabled.
-		var privateKeyID string
-		if verify && creds.PrivateKey != "" {
-			certsURL := strings.TrimSpace(creds.ClientX509CertURL)
-			if certsURL == "" && creds.ClientEmail != "" {
-				certsURL = "https://www.googleapis.com/robot/v1/metadata/x509/" + url.PathEscape(creds.ClientEmail)
-			}
-			if certsURL != "" {
-				if matchedKID, err := findMatchingCertificateKID(ctx, certsURL, creds.PrivateKey); err == nil && matchedKID != "" {
-					privateKeyID = matchedKID
-				}
-			}
-		}
-		if privateKeyID == "" {
-			privateKeyID = creds.PrivateKeyID
-		}
-		if result.ExtraData == nil {
-			result.ExtraData = map[string]string{}
-		}
-		if privateKeyID != "" {
-			result.ExtraData["private_key_id"] = privateKeyID
+		// Verify replaces this with the ID of the certificate matching the private key, when it can find one.
+		if creds.PrivateKeyID != "" {
+			candidate.ExtraData["private_key_id"] = creds.PrivateKeyID
 		}
 
 		if creds.Type != "" {
-			result.SecretParts["type"] = creds.Type
+			candidate.SecretParts["type"] = creds.Type
 		}
 
-		if verify {
-			isVerified, verificationErr := verifyMatch(ctx, credBytes)
-			result.Verified = isVerified
-			result.SetVerificationError(verificationErr, match)
+		// Not sure why this might happen, but we've observed this with a verified cred. Raw is then the key as found,
+		// which differs from the re-encoded "key" part.
+		if creds.ClientEmail == "" {
+			candidate.SecretParts[inputPart] = key
 		}
 
-		results = append(results, result)
+		candidates = append(candidates, candidate)
 	}
 
-	return
+	return candidates, nil
+}
+
+// inputPart is the SecretParts key holding the key as found, for a key without a client email.
+const inputPart = "input"
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	// Raw is the client email, which is not a secret part, so it is read from the key.
+	var creds gcpKey
+	_ = json.Unmarshal([]byte(parts["key"]), &creds)
+	if creds.ClientEmail != "" {
+		return []byte(creds.ClientEmail), []byte(parts["key"])
+	}
+	return []byte(parts[inputPart]), []byte(parts["key"])
+}
+
+// Verify checks a GCP service account key by requesting a token with it.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	credBytes := []byte(candidate.SecretParts["key"])
+	creds := gcpKey{}
+	if err := json.Unmarshal(credBytes, &creds); err != nil {
+		return detectors.VerificationResult{}, err
+	}
+
+	var verification detectors.VerificationResult
+
+	// Populate private_key_id by matching the private key to certificates from the x509 endpoint.
+	// Only do this when verification is enabled to avoid network calls during fast scans/tests.
+	// Falls back to the value present in the found data when fetching fails or is disabled.
+	if creds.PrivateKey != "" {
+		certsURL := strings.TrimSpace(creds.ClientX509CertURL)
+		if certsURL == "" && creds.ClientEmail != "" {
+			certsURL = "https://www.googleapis.com/robot/v1/metadata/x509/" + url.PathEscape(creds.ClientEmail)
+		}
+		if certsURL != "" {
+			if matchedKID, err := findMatchingCertificateKID(ctx, certsURL, creds.PrivateKey); err == nil && matchedKID != "" {
+				verification.ExtraData = map[string]string{"private_key_id": matchedKID}
+			}
+		}
+	}
+
+	verification.Verified, verification.VerificationError = verifyMatch(ctx, credBytes)
+	return verification, nil
 }
 
 func verifyMatch(ctx context.Context, credBytes []byte) (bool, error) {

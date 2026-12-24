@@ -1,0 +1,15 @@
+{
+  "Loadmill": [
+    {
+      "input": "loadmill = YbQOeyGBV5J1ri9hUGn5WfRfZrmGGQRWQblsyesK",
+      "results": [
+        {
+          "raw": "YbQOeyGBV5J1ri9hUGn5WfRfZrmGGQRWQblsyesK",
+          "secret_parts": {
+            "key": "YbQOeyGBV5J1ri9hUGn5WfRfZrmGGQRWQblsyesK"
+          }
+        }
+      ]
+    }
+  ]
+}

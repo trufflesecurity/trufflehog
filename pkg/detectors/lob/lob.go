@@ -43,9 +43,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"live_", "test_"}
 }
 
-// FromData will find and optionally verify Lob secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Lob secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
@@ -55,25 +57,33 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for resMatch := range uniqueMatches {
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Lob,
-			Raw:          []byte(resMatch),
 			SecretParts:  map[string]string{"key": resMatch},
 			ExtraData: map[string]string{
 				"environment": resMatch[:4], // live or test
 			},
 		}
 
-		if verify {
-			verified, err := s.verify(ctx, resMatch)
-			s1.Verified = verified
-			s1.SetVerificationError(err)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Lob secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	var result detectors.VerificationResult
+	verified, err := s.verify(ctx, resMatch)
+	result.Verified = verified
+	result.VerificationError = err
+	return result, nil
 }
 
 func (s Scanner) verify(ctx context.Context, key string) (bool, error) {

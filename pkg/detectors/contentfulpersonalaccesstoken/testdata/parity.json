@@ -1,0 +1,16 @@
+{
+  "ContentfulPersonalAccessToken": [
+    {
+      "input": "CFPAT-fakeabcdefghijklmnopqrstuvwxyz0123456789xyz",
+      "results": [
+        {
+          "raw": "CFPAT-fakeabcdefghijklmnopqrstuvwxyz0123456789xyz",
+          "redacted": "...9xyz",
+          "secret_parts": {
+            "key": "CFPAT-fakeabcdefghijklmnopqrstuvwxyz0123456789xyz"
+          }
+        }
+      ]
+    }
+  ]
+}

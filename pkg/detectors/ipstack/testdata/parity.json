@@ -1,0 +1,15 @@
+{
+  "IpStack": [
+    {
+      "input": "ipstack = FA0E2B0be2fd6076b59c8696783eadeB",
+      "results": [
+        {
+          "raw": "FA0E2B0be2fd6076b59c8696783eadeB",
+          "secret_parts": {
+            "key": "FA0E2B0be2fd6076b59c8696783eadeB"
+          }
+        }
+      ]
+    }
+  ]
+}

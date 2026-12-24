@@ -44,34 +44,35 @@ func (s Scanner) Keywords() []string {
 	return []string{"re_"}
 }
 
-// FromData will find and optionally verify Resend secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Resend API keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	uniqueMatches := make(map[string]struct{})
 	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
 		uniqueMatches[match[1]] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for token := range uniqueMatches {
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Resend,
-			Raw:          []byte(token),
 			SecretParts:  map[string]string{"key": token},
-		}
-
-		if verify {
-			client := s.getClient()
-			isVerified, extraData, verificationErr := verifyMatch(ctx, client, token)
-			s1.Verified = isVerified
-			s1.ExtraData = extraData
-			s1.SetVerificationError(verificationErr, token)
-		}
-
-		results = append(results, s1)
+		})
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Resend API key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, extraData, verificationErr := verifyMatch(ctx, s.getClient(), candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr, ExtraData: extraData}, nil
 }
 
 func (s Scanner) getClient() *http.Client {

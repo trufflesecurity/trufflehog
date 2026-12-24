@@ -1,0 +1,15 @@
+{
+  "TatumIO": [
+    {
+      "input": "tatum = xu4iyzk6fa6ld8nz9ayms4yq3wbh48qmiu8k",
+      "results": [
+        {
+          "raw": "xu4iyzk6fa6ld8nz9ayms4yq3wbh48qmiu8k",
+          "secret_parts": {
+            "key": "xu4iyzk6fa6ld8nz9ayms4yq3wbh48qmiu8k"
+          }
+        }
+      ]
+    }
+  ]
+}

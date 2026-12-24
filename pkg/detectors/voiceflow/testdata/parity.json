@@ -1,0 +1,170 @@
+{
+  "Voiceflow": [
+    {
+      "input": "VF.62bcb0cca5184300066f5ac7.dmC8KKO1oX8JO5az",
+      "results": [
+        {
+          "raw": "VF.62bcb0cca5184300066f5ac7.dmC8KKO1oX8JO5az",
+          "secret_parts": {
+            "key": "VF.62bcb0cca5184300066f5ac7.dmC8KKO1oX8JO5az"
+          }
+        }
+      ]
+    },
+    {
+      "input": "VF.DM.628d5d92faf688001bda7907.dmC8KKO1oX8JO5ai",
+      "results": [
+        {
+          "raw": "VF.DM.628d5d92faf688001bda7907.dmC8KKO1oX8JO5ai",
+          "secret_parts": {
+            "key": "VF.DM.628d5d92faf688001bda7907.dmC8KKO1oX8JO5ai"
+          }
+        }
+      ]
+    },
+    {
+      "input": "VF.DM.646388eb1419c80007bbbaa4.XHOqETFO3cvTxlGl",
+      "results": [
+        {
+          "raw": "VF.DM.646388eb1419c80007bbbaa4.XHOqETFO3cvTxlGl",
+          "secret_parts": {
+            "key": "VF.DM.646388eb1419c80007bbbaa4.XHOqETFO3cvTxlGl"
+          }
+        }
+      ]
+    },
+    {
+      "input": "VF.DM.6469b4e5909a470007b96250.k4ip0SMy84jWlCsF",
+      "results": [
+        {
+          "raw": "VF.DM.6469b4e5909a470007b96250.k4ip0SMy84jWlCsF",
+          "secret_parts": {
+            "key": "VF.DM.6469b4e5909a470007b96250.k4ip0SMy84jWlCsF"
+          }
+        }
+      ]
+    },
+    {
+      "input": "VF.DM.652da078cde70b0008e1c5df.zsIo23VTxNXKfb9f",
+      "results": [
+        {
+          "raw": "VF.DM.652da078cde70b0008e1c5df.zsIo23VTxNXKfb9f",
+          "secret_parts": {
+            "key": "VF.DM.652da078cde70b0008e1c5df.zsIo23VTxNXKfb9f"
+          }
+        }
+      ]
+    },
+    {
+      "input": "VF.DM.652ecc210267ec00078fc726.ZFPdEwvU0d1jiIMq",
+      "results": [
+        {
+          "raw": "VF.DM.652ecc210267ec00078fc726.ZFPdEwvU0d1jiIMq",
+          "secret_parts": {
+            "key": "VF.DM.652ecc210267ec00078fc726.ZFPdEwvU0d1jiIMq"
+          }
+        }
+      ]
+    },
+    {
+      "input": "VF.WS.62bcb0cca5184300066f5ac7.egnKyyzZksiS5iGa",
+      "results": [
+        {
+          "raw": "VF.WS.62bcb0cca5184300066f5ac7.egnKyyzZksiS5iGa",
+          "secret_parts": {
+            "key": "VF.WS.62bcb0cca5184300066f5ac7.egnKyyzZksiS5iGa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "valid_result1\n// z0MG IT'S NOT A SECRET (but we'll delete it)\nconst API_KEY = \"VF.DM.6469b4e5909a470007b96250.k4ip0SMy84jWlCsF\"; // it should look like this: VF.DM.XXXXXXX.XXXXXX... keep this a secret!\nVF.DM.6469b4e5909a470007b96250.k4ip0SMy84jWlCsF\nvalid_result2\n  const runtime = useRuntime({\n    verify: { authorization: 'VF.DM.652da078cde70b0008e1c5df.zsIo23VTxNXKfb9f' },\n    session: { userID: 'user_123' },\n  });\nVF.DM.652da078cde70b0008e1c5df.zsIo23VTxNXKfb9f\nvalid_result3\n    this.http.delete('https://general-runtime.voiceflow.com/state/user/TEST_USER', {\n      headers: {\n        Authorization: \"VF.DM.652ecc210267ec00078fc726.ZFPdEwvU0d1jiIMq\"\n      }\n    }).subscribe(res => {\n      this.loading = false;\n      this.doPrompt('', { action: { type: 'launch' } });\n    })\nVF.DM.652ecc210267ec00078fc726.ZFPdEwvU0d1jiIMq\nvalid_result4\n\nAPI_KEY = 'VF.DM.646388eb1419c80007bbbaa4.XHOqETFO3cvTxlGl'\nVERSION_ID = '646bc'\nVF.DM.646388eb1419c80007bbbaa4.XHOqETFO3cvTxlGl\nvalid_result5\n it('extracts ID from a Dialog Manager API key', () => {\n      // eslint-disable-next-line no-secrets/no-secrets\n      const key = 'VF.DM.628d5d92faf688001bda7907.dmC8KKO1oX8JO5ai';\n      const result = utils.extractAPIKeyID(key);\n\n      expect(result).to.equal('628d5d92faf688001bda7907');\n    });\nVF.DM.628d5d92faf688001bda7907.dmC8KKO1oX8JO5ai\nvalid_result6_legacy\n    it('extracts ID from a Workspace API key', () => {\n      // eslint-disable-next-line no-secrets/no-secrets\n      const key = 'VF.WS.62bcb0cca5184300066f5ac7.egnKyyzZksiS5iGa';\n      const result = utils.extractAPIKeyID(key);\n\n      expect(result).to.equal('62bcb0cca5184300066f5ac7');\n    });\n\nVF.WS.62bcb0cca5184300066f5ac7.egnKyyzZksiS5iGa\nvalid_result7_legacy\n    it('extracts ID from a Legacy Workspace API key', () => {\n      // eslint-disable-next-line no-secrets/no-secrets\n      const key = 'VF.62bcb0cca5184300066f5ac7.dmC8KKO1oX8JO5az';\n      const result = utils.extractAPIKeyID(key);\n\n      expect(result).to.equal('62bcb0cca5184300066f5ac7');\n    });\nVF.62bcb0cca5184300066f5ac7.dmC8KKO1oX8JO5az\ninvalid_result1\nNow, paste it in your .env file for the **VF_PROJECT_API** variable<br>\n```VF_PROJECT_API='VF.DM.62xxxxxxxxxxxxxxxxxxxxxxx'```\ninvalid_result2\nconst API_KEY: &str = \"YOUR_API_KEY_HERE\"; // it should look like this: VF.DM.XXXXXXX.XXXXXX... keep this a secret!\nVoiceflow.FromData() error = %v\n%s: did not receive a match for '%v' when one was expected\n%s: did not receive expected match.\n\texpected: '%s'\n\t  actual: '%s'\n%s: received a match for '%v' when one wasn't wanted",
+      "results": [
+        {
+          "raw": "VF.62bcb0cca5184300066f5ac7.dmC8KKO1oX8JO5az",
+          "secret_parts": {
+            "key": "VF.62bcb0cca5184300066f5ac7.dmC8KKO1oX8JO5az"
+          }
+        },
+        {
+          "raw": "VF.62bcb0cca5184300066f5ac7.dmC8KKO1oX8JO5az",
+          "secret_parts": {
+            "key": "VF.62bcb0cca5184300066f5ac7.dmC8KKO1oX8JO5az"
+          }
+        },
+        {
+          "raw": "VF.DM.628d5d92faf688001bda7907.dmC8KKO1oX8JO5ai",
+          "secret_parts": {
+            "key": "VF.DM.628d5d92faf688001bda7907.dmC8KKO1oX8JO5ai"
+          }
+        },
+        {
+          "raw": "VF.DM.628d5d92faf688001bda7907.dmC8KKO1oX8JO5ai",
+          "secret_parts": {
+            "key": "VF.DM.628d5d92faf688001bda7907.dmC8KKO1oX8JO5ai"
+          }
+        },
+        {
+          "raw": "VF.DM.646388eb1419c80007bbbaa4.XHOqETFO3cvTxlGl",
+          "secret_parts": {
+            "key": "VF.DM.646388eb1419c80007bbbaa4.XHOqETFO3cvTxlGl"
+          }
+        },
+        {
+          "raw": "VF.DM.646388eb1419c80007bbbaa4.XHOqETFO3cvTxlGl",
+          "secret_parts": {
+            "key": "VF.DM.646388eb1419c80007bbbaa4.XHOqETFO3cvTxlGl"
+          }
+        },
+        {
+          "raw": "VF.DM.6469b4e5909a470007b96250.k4ip0SMy84jWlCsF",
+          "secret_parts": {
+            "key": "VF.DM.6469b4e5909a470007b96250.k4ip0SMy84jWlCsF"
+          }
+        },
+        {
+          "raw": "VF.DM.6469b4e5909a470007b96250.k4ip0SMy84jWlCsF",
+          "secret_parts": {
+            "key": "VF.DM.6469b4e5909a470007b96250.k4ip0SMy84jWlCsF"
+          }
+        },
+        {
+          "raw": "VF.DM.652da078cde70b0008e1c5df.zsIo23VTxNXKfb9f",
+          "secret_parts": {
+            "key": "VF.DM.652da078cde70b0008e1c5df.zsIo23VTxNXKfb9f"
+          }
+        },
+        {
+          "raw": "VF.DM.652da078cde70b0008e1c5df.zsIo23VTxNXKfb9f",
+          "secret_parts": {
+            "key": "VF.DM.652da078cde70b0008e1c5df.zsIo23VTxNXKfb9f"
+          }
+        },
+        {
+          "raw": "VF.DM.652ecc210267ec00078fc726.ZFPdEwvU0d1jiIMq",
+          "secret_parts": {
+            "key": "VF.DM.652ecc210267ec00078fc726.ZFPdEwvU0d1jiIMq"
+          }
+        },
+        {
+          "raw": "VF.DM.652ecc210267ec00078fc726.ZFPdEwvU0d1jiIMq",
+          "secret_parts": {
+            "key": "VF.DM.652ecc210267ec00078fc726.ZFPdEwvU0d1jiIMq"
+          }
+        },
+        {
+          "raw": "VF.WS.62bcb0cca5184300066f5ac7.egnKyyzZksiS5iGa",
+          "secret_parts": {
+            "key": "VF.WS.62bcb0cca5184300066f5ac7.egnKyyzZksiS5iGa"
+          }
+        },
+        {
+          "raw": "VF.WS.62bcb0cca5184300066f5ac7.egnKyyzZksiS5iGa",
+          "secret_parts": {
+            "key": "VF.WS.62bcb0cca5184300066f5ac7.egnKyyzZksiS5iGa"
+          }
+        }
+      ]
+    }
+  ]
+}

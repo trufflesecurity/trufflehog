@@ -89,57 +89,51 @@ func (s Scanner) Keywords() []string {
 	return []string{"ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_"}
 }
 
-// FromData will find and optionally verify GitHub secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds GitHub tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(matches))
 	for _, match := range matches {
 		// First match is entire regex, second is the first group.
 
 		token := match[1]
 
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Github,
-			Raw:          []byte(token),
 			ExtraData: map[string]string{
 				"rotation_guide": "https://howtorotate.com/docs/tutorials/github/",
 				"version":        fmt.Sprintf("%d", s.Version()),
 				"token_type":     githubTokenType(token),
 			},
 			SecretParts: map[string]string{"key": token},
-		}
-
-		if verify {
-			client := s.VerificationClient(common.SaneHttpClient())
-
-			// Installation tokens have no user behind them, so /user always
-			// returns 403 for them. They are checked against /rate_limit instead.
-			if strings.HasPrefix(token, "ghs_") {
-				isVerified, err := s.verifyInstallationToken(ctx, client, token)
-				s1.Verified = isVerified
-				s1.SetVerificationError(err, token)
-				results = append(results, s1)
-				continue
-			}
-
-			isVerified, userResponse, headers, err := s.VerifyGithub(ctx, client, token)
-			s1.Verified = isVerified
-			s1.SetVerificationError(err, token)
-
-			if userResponse != nil {
-				v1.SetUserResponse(userResponse, &s1)
-			}
-			if headers != nil {
-				v1.SetHeaderInfo(headers, &s1)
-			}
-		}
-
-		results = append(results, s1)
+		})
 	}
 
-	return
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a GitHub token against the configured endpoints.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.VerificationClient(common.SaneHttpClient())
+	token := candidate.SecretParts["key"]
+
+	// Installation tokens have no user behind them, so /user always
+	// returns 403 for them. They are checked against /rate_limit instead.
+	if strings.HasPrefix(token, "ghs_") {
+		isVerified, err := s.verifyInstallationToken(ctx, client, token)
+		return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
+	}
+
+	isVerified, userResponse, headers, err := s.VerifyGithub(ctx, client, token)
+	return v1.VerificationFromResponse(isVerified, userResponse, headers, err), nil
 }
 
 // verifyInstallationToken checks a ghs_ token with GET /rate_limit, which

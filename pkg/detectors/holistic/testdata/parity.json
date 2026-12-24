@@ -1,0 +1,15 @@
+{
+  "Holistic": [
+    {
+      "input": "holistic = 5a65a90cd2dfa75cf21eeb16bb828bcec1911ebe0a2a11942b9d8be17261be1e",
+      "results": [
+        {
+          "raw": "5a65a90cd2dfa75cf21eeb16bb828bcec1911ebe0a2a11942b9d8be17261be1e",
+          "secret_parts": {
+            "key": "5a65a90cd2dfa75cf21eeb16bb828bcec1911ebe0a2a11942b9d8be17261be1e"
+          }
+        }
+      ]
+    }
+  ]
+}

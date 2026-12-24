@@ -1,0 +1,15 @@
+{
+  "Urlscan": [
+    {
+      "input": "urlscan = 0l8zbe7ucnhdermmblvndjb2p22abcs7y7j8",
+      "results": [
+        {
+          "raw": "0l8zbe7ucnhdermmblvndjb2p22abcs7y7j8",
+          "secret_parts": {
+            "key": "0l8zbe7ucnhdermmblvndjb2p22abcs7y7j8"
+          }
+        }
+      ]
+    }
+  ]
+}

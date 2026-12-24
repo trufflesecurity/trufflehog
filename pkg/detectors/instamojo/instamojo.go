@@ -37,40 +37,42 @@ func (s Scanner) Keywords() []string {
 	return []string{"instamojo"}
 }
 
-// FromData will find and optionally verify Instamojo secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every Instamojo client secret in the input with every client ID.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	secretMatches := secretPat.FindAllStringSubmatch(dataStr, -1)
 	clientIdmatches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(secretMatches)*len(clientIdmatches))
 	for _, match := range secretMatches {
 		resSecret := strings.TrimSpace(match[1])
 
 		for _, clientIdMatch := range clientIdmatches {
 			resClientId := strings.TrimSpace(clientIdMatch[1])
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Instamojo,
-				Raw:          []byte(resClientId),
 				SecretParts:  map[string]string{"key": resClientId, "secret": resSecret},
-			}
-
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-				isVerified, verificationErr := verifyMatch(ctx, client, resClientId, resSecret)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resClientId, resSecret)
-			}
-
-			results = append(results, s1)
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks an Instamojo client ID and secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["key"], candidate.SecretParts["secret"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, resClientId, resSecret string) (bool, error) {

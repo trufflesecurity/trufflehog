@@ -1,0 +1,15 @@
+{
+  "GTMetrix": [
+    {
+      "input": "gtmetrix = 79f713655fe19fc451b4ae9e8e8e2fb9",
+      "results": [
+        {
+          "raw": "79f713655fe19fc451b4ae9e8e8e2fb9",
+          "secret_parts": {
+            "key": "79f713655fe19fc451b4ae9e8e8e2fb9"
+          }
+        }
+      ]
+    }
+  ]
+}

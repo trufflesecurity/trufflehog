@@ -1,0 +1,15 @@
+{
+  "JupiterOne": [
+    {
+      "input": "jupiterone = k62e5DggsqyrvjehnWM11M6h4kznOBmLYPcV1MfjNOncXis7cX90yAUyNXnlGNld1KT8iHYZoQxm",
+      "results": [
+        {
+          "raw": "k62e5DggsqyrvjehnWM11M6h4kznOBmLYPcV1MfjNOncXis7cX90yAUyNXnlGNld1KT8iHYZoQxm",
+          "secret_parts": {
+            "key": "k62e5DggsqyrvjehnWM11M6h4kznOBmLYPcV1MfjNOncXis7cX90yAUyNXnlGNld1KT8iHYZoQxm"
+          }
+        }
+      ]
+    }
+  ]
+}

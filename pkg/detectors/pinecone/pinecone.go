@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"maps"
 	"net/http"
 	"strconv"
 	"strings"
@@ -47,9 +46,10 @@ func (s Scanner) getClient() *http.Client {
 	return defaultClient
 }
 
-// FromData will find and optionally verify Pinecone secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	uniqueMatches := make(map[string]string)
 	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
@@ -57,25 +57,35 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for token, keyID := range uniqueMatches {
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: s.Type(),
-			Raw:          []byte(token),
 			Redacted:     token[:8] + "..." + token[len(token)-4:],
 			ExtraData:    map[string]string{"key_id": keyID},
 			SecretParts:  map[string]string{"key": token},
 		}
 
-		if verify {
-			isVerified, extraData, verificationErr := s.verifyMatch(ctx, s.getClient(), token)
-			s1.Verified = isVerified
-			maps.Copy(s1.ExtraData, extraData)
-			s1.SetVerificationError(verificationErr, token)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	token := candidate.SecretParts["key"]
+
+	isVerified, extraData, verificationErr := s.verifyMatch(ctx, s.getClient(), token)
+	s1.Verified = isVerified
+	s1.ExtraData = extraData
+	s1.VerificationError = verificationErr
+
+	return s1, nil
 }
 
 // verifyMatch calls the Pinecone List Indexes endpoint (GET /indexes) to validate the key.

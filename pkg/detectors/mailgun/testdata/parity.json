@@ -1,0 +1,54 @@
+{
+  "Mailgun": [
+    {
+      "input": "key-dirirygl04i92ww1uuvz9owuc9sb0fpm",
+      "results": [
+        {
+          "raw": "key-dirirygl04i92ww1uuvz9owuc9sb0fpm",
+          "secret_parts": {
+            "key": "key-dirirygl04i92ww1uuvz9owuc9sb0fpm"
+          }
+        }
+      ]
+    },
+    {
+      "input": "55c3a879d7efe24929506f368dcff6d4-5eeb6406-757a4247",
+      "results": [
+        {
+          "raw": "55c3a879d7efe24929506f368dcff6d4-5eeb6406-757a4247",
+          "secret_parts": {
+            "key": "55c3a879d7efe24929506f368dcff6d4-5eeb6406-757a4247"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mailgun = gRtZTX7RaarK8pXdNcUBDcgvmIP6qiX5QCjxGlABBFJwHO3531XAFxCzlaSZS6KNkBQH7Lmk",
+      "results": [
+        {
+          "raw": "gRtZTX7RaarK8pXdNcUBDcgvmIP6qiX5QCjxGlABBFJwHO3531XAFxCzlaSZS6KNkBQH7Lmk",
+          "secret_parts": {
+            "key": "gRtZTX7RaarK8pXdNcUBDcgvmIP6qiX5QCjxGlABBFJwHO3531XAFxCzlaSZS6KNkBQH7Lmk"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\ngRtZTX7RaarK8pXdNcUBDcgvmIP6qiX5QCjxGlABBFJwHO3531XAFxCzlaSZS6KNkBQH7Lmk\n=RtZTX7RaarK8pXdNcUBDcgvmIP6qi-5QCjxGlABBFJwHO353-1AFxCzlaSZS6KNkBQH7Lmk\nkey-dirirygl04i92ww1uuvz9owuc9sb0fpm\nkey-dirirygl04i92ww1uuvz9owuc9sb0fp=\n55c3a879d7efe24929506f368dcff6d4-5eeb6406-757a4247\nG5c3a879d7efe24929506f368dcff6d4-5eeb6406-757a4247\nvalid pattern - with keyword mailgun\n%s '%s' pass '%s' %s\ninvalid pattern\n%s '%s' '%s' '%s\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "55c3a879d7efe24929506f368dcff6d4-5eeb6406-757a4247",
+          "secret_parts": {
+            "key": "55c3a879d7efe24929506f368dcff6d4-5eeb6406-757a4247"
+          }
+        },
+        {
+          "raw": "key-dirirygl04i92ww1uuvz9owuc9sb0fpm",
+          "secret_parts": {
+            "key": "key-dirirygl04i92ww1uuvz9owuc9sb0fpm"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "Ipapi": [
+    {
+      "input": "ipapi = af6dmku2agtwytrdfxxyf3gcszoa6one",
+      "results": [
+        {
+          "raw": "af6dmku2agtwytrdfxxyf3gcszoa6one",
+          "secret_parts": {
+            "key": "af6dmku2agtwytrdfxxyf3gcszoa6one"
+          }
+        }
+      ]
+    }
+  ]
+}

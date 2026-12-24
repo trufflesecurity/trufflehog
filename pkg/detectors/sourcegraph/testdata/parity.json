@@ -1,0 +1,18 @@
+{
+  "Sourcegraph": [
+    {
+      "input": "sgp_4a2aD05B07721CE0_EEBdEacB356CdC6Dc8CD317A4276e2cEE9cb118a",
+      "results": [
+        {
+          "raw": "sgp_4a2aD05B07721CE0_EEBdEacB356CdC6Dc8CD317A4276e2cEE9cb118a",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/sourcegraph/"
+          },
+          "secret_parts": {
+            "key": "sgp_4a2aD05B07721CE0_EEBdEacB356CdC6Dc8CD317A4276e2cEE9cb118a"
+          }
+        }
+      ]
+    }
+  ]
+}

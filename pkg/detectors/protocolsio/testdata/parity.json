@@ -1,0 +1,15 @@
+{
+  "ProtocolsIO": [
+    {
+      "input": "protocols = 4aphfkag41i9kow1la6gm7sj9zsj5i8xznwlg5j9eq0e1xl3dzr44b19llppaiut",
+      "results": [
+        {
+          "raw": "4aphfkag41i9kow1la6gm7sj9zsj5i8xznwlg5j9eq0e1xl3dzr44b19llppaiut",
+          "secret_parts": {
+            "key": "4aphfkag41i9kow1la6gm7sj9zsj5i8xznwlg5j9eq0e1xl3dzr44b19llppaiut"
+          }
+        }
+      ]
+    }
+  ]
+}

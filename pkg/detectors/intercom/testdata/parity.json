@@ -1,0 +1,15 @@
+{
+  "Intercom": [
+    {
+      "input": "intercom = dG9rOmE2EzJhNmQwXzdsOpFfNDcxNV84GPU2XzMnMWRiYTIxOTc2ZDevLcB=",
+      "results": [
+        {
+          "raw": "dG9rOmE2EzJhNmQwXzdsOpFfNDcxNV84GPU2XzMnMWRiYTIxOTc2ZDevLcB=",
+          "secret_parts": {
+            "key": "dG9rOmE2EzJhNmQwXzdsOpFfNDcxNV84GPU2XzMnMWRiYTIxOTc2ZDevLcB="
+          }
+        }
+      ]
+    }
+  ]
+}

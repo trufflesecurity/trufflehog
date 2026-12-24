@@ -40,31 +40,30 @@ func (s Scanner) Description() string {
 	return "An API key for determining the exchange rate of currencies"
 }
 
-// FromData will find and optionally verify ExchangeRateAPI secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds ExchangeRateAPI keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)
 
-	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
-
+	candidates := make([]detectors.Candidate, 0, len(matches))
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
-
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_ExchangeRateAPI,
-			Raw:          []byte(resMatch),
 			SecretParts:  map[string]string{"key": resMatch},
-		}
-
-		if verify {
-			isVerified, verificationErr := verifyExchangeRateKey(ctx, client, resMatch)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr, resMatch)
-		}
-
-		results = append(results, s1)
+		})
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a ExchangeRateAPI key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyExchangeRateKey(ctx, client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyExchangeRateKey(ctx context.Context, client *http.Client, key string) (bool, error) {

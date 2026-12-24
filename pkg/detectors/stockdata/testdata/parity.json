@@ -1,0 +1,15 @@
+{
+  "Stockdata": [
+    {
+      "input": "stockdata = 94ny9HMpy5rGR7jI3Z2fjBQpuU8gQofhlw4u3sRr",
+      "results": [
+        {
+          "raw": "94ny9HMpy5rGR7jI3Z2fjBQpuU8gQofhlw4u3sRr",
+          "secret_parts": {
+            "key": "94ny9HMpy5rGR7jI3Z2fjBQpuU8gQofhlw4u3sRr"
+          }
+        }
+      ]
+    }
+  ]
+}

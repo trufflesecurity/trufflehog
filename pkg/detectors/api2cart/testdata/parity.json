@@ -1,0 +1,43 @@
+{
+  "Api2Cart": [
+    {
+      "input": "api2cart = 2afddb813193eb9d3b5bd99bf5d834cd",
+      "results": [
+        {
+          "raw": "2afddb813193eb9d3b5bd99bf5d834cd",
+          "secret_parts": {
+            "key": "2afddb813193eb9d3b5bd99bf5d834cd"
+          }
+        }
+      ]
+    },
+    {
+      "input": "api2cart = b36c17e9dc0dba67480e864cf69879c3",
+      "results": [
+        {
+          "raw": "b36c17e9dc0dba67480e864cf69879c3",
+          "secret_parts": {
+            "key": "b36c17e9dc0dba67480e864cf69879c3"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/require\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nvalid pattern\n\n\t\t\t\tTo integrate with API2Cart, ensure you have the following credentials in your configuration file.\n\t\t\t\tYour API2CART key is 2afddb813193eb9d3b5bd99bf5d834cd, which you will need to access the API securely. \n\n\t\t\t\tThe following endpoints are available for your use:\n\t\t\t\t- Get Products: https://api.api2cart.com/v1.0/products/get\n\t\t\t\t- Add Product: https://api.api2cart.com/v1.0/products/add\n\t\t\t\t\n2afddb813193eb9d3b5bd99bf5d834cd\nvalid pattern - xml\n\n\t\t\t\t<com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n  \t\t\t\t\t<scope>GLOBAL</scope>\n  \t\t\t\t\t<id>{api2cart}</id>\n  \t\t\t\t\t<secret>{AQAAABAAA b36c17e9dc0dba67480e864cf69879c3}</secret>\n  \t\t\t\t\t<description>configuration for production</description>\n\t\t\t\t\t<creationDate>2023-05-18T14:32:10Z</creationDate>\n  \t\t\t\t\t<owner>jenkins-admin</owner>\n\t\t\t\t</com.cloudbees.plugins.credentials.impl.StringCredentialsImpl>\n\t\t\t\nb36c17e9dc0dba67480e864cf69879c3\ninvalid pattern\n\n\t\t\t\tTo integrate with API2Cart, ensure you have the following credentials in your configuration file.\n\t\t\t\tYour API2CART key is 68d746609J4240840734c22836725d76, which you will need to access the API securely. \n\n\t\t\t\tThe following endpoints are available for your use:\n\t\t\t\t- Get Products: https://api.api2cart.com/v1.0/products/get\n\t\t\t\t- Add Product: https://api.api2cart.com/v1.0/products/add\n\t\t\t\t\ntest %q failed: expected keywords %v to be found in the input\nmismatch in result count: expected %d, got %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "2afddb813193eb9d3b5bd99bf5d834cd",
+          "secret_parts": {
+            "key": "2afddb813193eb9d3b5bd99bf5d834cd"
+          }
+        },
+        {
+          "raw": "b36c17e9dc0dba67480e864cf69879c3",
+          "secret_parts": {
+            "key": "b36c17e9dc0dba67480e864cf69879c3"
+          }
+        }
+      ]
+    }
+  ]
+}

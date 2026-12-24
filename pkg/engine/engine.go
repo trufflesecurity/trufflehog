@@ -121,7 +121,7 @@ type Config struct {
 	// VerifierEndpoints entry: auth only ever applies to configured
 	// endpoints. Detectors receive it through VerifierAuthCustomizer and
 	// attach the token inside their own HTTP client, so verification still
-	// runs through each detector's FromData.
+	// runs through each detector's Verify or FromData.
 	VerifierAuth map[config.DetectorID]*verifierauth.Config
 
 	// Verify determines whether the scanner will verify candidate secrets.
@@ -1204,7 +1204,7 @@ func fromDataWithoutVerifyRecoveringPanic(
 	defer common.RecoverWithHandler(ctx, func(panicErr error) {
 		err = fmt.Errorf("%w: %w", errDetectorPanic, panicErr)
 	})
-	return d.FromData(ctx, false, data)
+	return detectors.DetectAndVerify(ctx, d, false, data)
 }
 
 func (e *Engine) detectorWorker(ctx context.Context) {

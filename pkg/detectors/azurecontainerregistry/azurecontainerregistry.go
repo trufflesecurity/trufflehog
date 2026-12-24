@@ -24,6 +24,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 var _ detectors.CustomFalsePositiveChecker = (*Scanner)(nil)
 
 var (
@@ -156,4 +157,81 @@ func verifyMatch(ctx context.Context, client *http.Client, username string, pass
 	default:
 		return false, fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
 	}
+}
+
+// Detect pairs every unique registry name in the input with every unique password.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	// Deduplicate matches.
+	registryMatches := make(map[string]struct{})
+	for _, matches := range urlPat.FindAllStringSubmatch(dataStr, -1) {
+		u := matches[1]
+		// Ignore https://learn.microsoft.com/en-us/azure/container-registry/container-registry-private-link
+		if u == "privatelink" || u == "myacr" {
+			continue
+		}
+		registryMatches[u] = struct{}{}
+	}
+	passwordMatches := make(map[string]struct{})
+	for _, matches := range passwordPat.FindAllStringSubmatch(dataStr, -1) {
+		p := matches[0]
+		if detectors.StringShannonEntropy(p) < 4 {
+			continue
+		}
+		passwordMatches[p] = struct{}{}
+	}
+
+	candidates := make([]detectors.Candidate, 0, len(registryMatches)*len(passwordMatches))
+	for username := range registryMatches {
+		for password := range passwordMatches {
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_AzureContainerRegistry,
+				SecretParts: map[string]string{
+					"username": username,
+					"password": password,
+				},
+				Redacted: username,
+			})
+		}
+	}
+
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["password"]), detectors.RawV2JSON(struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}{parts["username"], parts["password"]})
+}
+
+// Verify checks a registry name and password pair.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	logger := logContext.AddLogger(ctx).Logger().WithName("azurecr")
+	username := candidate.SecretParts["username"]
+
+	if invalidHosts.Exists(username) {
+		// An earlier candidate already proved this host does not resolve, so the lookup is
+		// skipped. The finding is still reported: dropping it here would make the reported
+		// secrets depend on whether verification was requested, and on the order in which
+		// candidates happened to be processed.
+		logger.V(3).Info("Skipping verification: no such host", "username", username)
+		return detectors.VerificationResult{VerificationError: errNoSuchHost}, nil
+	}
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, verificationErr := verifyMatch(ctx, client, username, candidate.SecretParts["password"])
+	if verificationErr != nil {
+		var dnsErr *net.DNSError
+		if errors.As(verificationErr, &dnsErr) && dnsErr.IsNotFound {
+			invalidHosts.Set(username, struct{}{})
+		}
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }

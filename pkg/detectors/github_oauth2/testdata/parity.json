@@ -1,0 +1,47 @@
+{
+  "GitHubOauth2": [
+    {
+      "input": "github = '9c14koUc3f04PrzlpCcU', 'caa3224b5ddb83924e6a487ee3f6543bae428309'",
+      "results": [
+        {
+          "raw": "9c14koUc3f04PrzlpCcU",
+          "raw_v2": "9c14koUc3f04PrzlpCcUcaa3224b5ddb83924e6a487ee3f6543bae428309",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/github/"
+          },
+          "secret_parts": {
+            "id": "9c14koUc3f04PrzlpCcU",
+            "secret": "caa3224b5ddb83924e6a487ee3f6543bae428309"
+          }
+        }
+      ]
+    },
+    {
+      "input": "net/http\nnet/http/httptest\ngithub.com/google/go-cmp/cmp\ngithub.com/stretchr/testify/assert\ngolang.org/x/oauth2\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\ntypical pattern - with keyword github\ngithub = '9c14koUc3f04PrzlpCcU', 'caa3224b5ddb83924e6a487ee3f6543bae428309'\n9c14koUc3f04PrzlpCcUcaa3224b5ddb83924e6a487ee3f6543bae428309\ntypical pattern - invalid client ID\ngithub = '10c14koUc3f04PrzlpCcU', 'caa3224b5ddb83924e6a487ee3f6543bae428309'\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s\n9c14koUc3f04PrzlpCcU\ncaa3224b5ddb83924e6a487ee3f6543bae428309\nlive credential - bad_verification_code\napplication/x-www-form-urlencoded\nerror=bad_verification_code&error_description=The+code+passed+is+incorrect+or+expired.\nlive credential - bad_verification_code as JSON\napplication/json\n{\"error\":\"bad_verification_code\",\"error_description\":\"The code passed is incorrect or expired.\"}\ndead credential - incorrect_client_credentials\napplication/x-www-form-urlencoded\nerror=incorrect_client_credentials\ndead credential - unknown client ID returns 404\ntext/plain; charset=utf-8\nNot Found\nserver error - unknown\ntext/plain\nrate limited - unknown\ntext/html\n<html>rate limited</html>\nunrecognized error code - unknown\napplication/x-www-form-urlencoded\nerror=slow_down\nclient_id\nclient_secret\nContent-Type\nverification error: %v",
+      "results": [
+        {
+          "raw": "9c14koUc3f04PrzlpCcU",
+          "raw_v2": "9c14koUc3f04PrzlpCcUcaa3224b5ddb83924e6a487ee3f6543bae428309",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/github/"
+          },
+          "secret_parts": {
+            "id": "9c14koUc3f04PrzlpCcU",
+            "secret": "caa3224b5ddb83924e6a487ee3f6543bae428309"
+          }
+        },
+        {
+          "raw": "9c14koUc3f04PrzlpCcU",
+          "raw_v2": "9c14koUc3f04PrzlpCcUcaa3224b5ddb83924e6a487ee3f6543bae428309",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/github/"
+          },
+          "secret_parts": {
+            "id": "9c14koUc3f04PrzlpCcU",
+            "secret": "caa3224b5ddb83924e6a487ee3f6543bae428309"
+          }
+        }
+      ]
+    }
+  ]
+}

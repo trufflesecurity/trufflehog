@@ -1,0 +1,43 @@
+{
+  "Klaviyo": [
+    {
+      "input": "pk_a1b2c3d4e5f60718293a4b5c6d7e8f9012",
+      "results": [
+        {
+          "raw": "pk_a1b2c3d4e5f60718293a4b5c6d7e8f9012",
+          "secret_parts": {
+            "key": "pk_a1b2c3d4e5f60718293a4b5c6d7e8f9012"
+          }
+        }
+      ]
+    },
+    {
+      "input": "pk_AbCdEf_f0e1d2c3b4a5968778695a4b3c2d1e0f00",
+      "results": [
+        {
+          "raw": "pk_AbCdEf_f0e1d2c3b4a5968778695a4b3c2d1e0f00",
+          "secret_parts": {
+            "key": "pk_AbCdEf_f0e1d2c3b4a5968778695a4b3c2d1e0f00"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/stretchr/testify/suite\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\npk_a1b2c3d4e5f60718293a4b5c6d7e8f9012\nklaviyo token = '%s'\nkeyword prefilter should fire\npk_AbCdEf_f0e1d2c3b4a5968778695a4b3c2d1e0f00\nklaviyo token = '%s'\nkeyword prefilter should fire\nklaviyo = 'pk_1234567890abcdefghijklmnopqrstu-_='\nklaviyo = 'pk_A1B2C3D4E5F60718293A4B5C6D7E8F9012'\nklaviyo = 'pk_a1b2c3d4e5f60718293a4b5c6d7e8f901'\nklaviyo = 'pk_AbCdEf_f0e1d2c3b4a5968778695a4b3c2d1e0f001'",
+      "results": [
+        {
+          "raw": "pk_AbCdEf_f0e1d2c3b4a5968778695a4b3c2d1e0f00",
+          "secret_parts": {
+            "key": "pk_AbCdEf_f0e1d2c3b4a5968778695a4b3c2d1e0f00"
+          }
+        },
+        {
+          "raw": "pk_a1b2c3d4e5f60718293a4b5c6d7e8f9012",
+          "secret_parts": {
+            "key": "pk_a1b2c3d4e5f60718293a4b5c6d7e8f9012"
+          }
+        }
+      ]
+    }
+  ]
+}

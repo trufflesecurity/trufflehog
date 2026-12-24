@@ -1,0 +1,15 @@
+{
+  "Ubidots": [
+    {
+      "input": "BBFF-ZgyYQIXWnkYcnga3ShOXhm4DlMJpSE",
+      "results": [
+        {
+          "raw": "BBFF-ZgyYQIXWnkYcnga3ShOXhm4DlMJpSE",
+          "secret_parts": {
+            "key": "BBFF-ZgyYQIXWnkYcnga3ShOXhm4DlMJpSE"
+          }
+        }
+      ]
+    }
+  ]
+}

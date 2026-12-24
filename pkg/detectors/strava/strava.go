@@ -34,9 +34,11 @@ func (s Scanner) Keywords() []string {
 	return []string{"strava"}
 }
 
-// FromData will find and optionally verify Strava secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Strava secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
 	secretMatches := secretPat.FindAllStringSubmatch(dataStr, -1)
@@ -51,39 +53,49 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			for _, keyMatch := range keyMatches {
 				resKey := strings.TrimSpace(keyMatch[1])
 
-				s1 := detectors.Result{
+				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_Strava,
-					Raw:          []byte(resId),
 					SecretParts: map[string]string{
-						"id":     resId,
-						"secret": resSecret,
+						"id":            resId,
+						"secret":        resSecret,
+						"refresh_token": resKey,
 					},
-					RawV2: []byte(resId + resSecret),
 				}
 
-				if verify {
-					payload := strings.NewReader("grant_type=refresh_token&client_id=" + resId + "&client_secret=" + resSecret + "&refresh_token=" + resKey)
-
-					req, err := http.NewRequestWithContext(ctx, "POST", "https://www.strava.com/oauth/token", payload)
-					if err != nil {
-						continue
-					}
-					req.Header.Add("Content-Type", "application/x-www-form-urlencoded")
-					res, err := client.Do(req)
-					if err == nil {
-						defer func() { _ = res.Body.Close() }()
-						if res.StatusCode >= 200 && res.StatusCode < 300 {
-							s1.Verified = true
-						}
-					}
-				}
-
-				results = append(results, s1)
+				candidates = append(candidates, s1)
 			}
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["id"]), []byte(parts["id"] + parts["secret"])
+}
+
+// Verify checks a Strava candidate against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resId := candidate.SecretParts["id"]
+	resKey := candidate.SecretParts["refresh_token"]
+	resSecret := candidate.SecretParts["secret"]
+	var verification detectors.VerificationResult
+	payload := strings.NewReader("grant_type=refresh_token&client_id=" + resId + "&client_secret=" + resSecret + "&refresh_token=" + resKey)
+
+	req, err := http.NewRequestWithContext(ctx, "POST", "https://www.strava.com/oauth/token", payload)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+	req.Header.Add("Content-Type", "application/x-www-form-urlencoded")
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			verification.Verified = true
+		}
+	}
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

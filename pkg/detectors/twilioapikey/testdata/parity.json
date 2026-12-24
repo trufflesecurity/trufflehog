@@ -1,0 +1,18 @@
+{
+  "TwilioApiKey": [
+    {
+      "input": "net/http\ngithub.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/common\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nSKbddcfb88fake8f7c4d9aefake7de1fc5\nSK_bddcfb88fake8f7c4d9aefake7de1fc\nk7JXtY3WBtUqthisisfakeZDqVcjZxYI\nk6JXtY3WBtU$thisisfakeZDqVcjZxYI\nvalid pattern - with keyword twilio\n%s token - '%s'\n%s token - '%s'\n\ninvalid pattern\n%s token - '%s'\n%s token - '%s'\n\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s\n%s token - '%s'\n%s token - '%s'\n\nerror = %v\ndid not receive result\nexpected redacted secret to be '%s', got '%s'\ntwilio %s %s\nauthenticated rejection is determinate\nsuccess is determinate\n{\"services\":[{\"friendly_name\":\"n\",\"sid\":\"s\",\"account_sid\":\"a\"}]}\nrate limit is indeterminate\nconnection reset is indeterminate\nread: connection reset by peer\ntimeout is indeterminate\nserver error is indeterminate\nFromData() error = %v\nexpected 1 result, got %d\nVerified = %v, want %v\nVerificationError() = %v, want error presence %v\nverification error leaks the credential: %v",
+      "results": [
+        {
+          "raw": "SKbddcfb88fake8f7c4d9aefake7de1fc5",
+          "raw_v2": "SKbddcfb88fake8f7c4d9aefake7de1fc5k7JXtY3WBtUqthisisfakeZDqVcjZxYI",
+          "redacted": "k7JXt...",
+          "secret_parts": {
+            "key": "SKbddcfb88fake8f7c4d9aefake7de1fc5",
+            "secret": "k7JXtY3WBtUqthisisfakeZDqVcjZxYI"
+          }
+        }
+      ]
+    }
+  ]
+}

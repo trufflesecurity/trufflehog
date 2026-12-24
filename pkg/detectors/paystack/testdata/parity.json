@@ -1,0 +1,15 @@
+{
+  "Paystack": [
+    {
+      "input": "sk_xigrvarm_cJHGpWQwCTHajG2A2o8eC8TQaQGZdoMVhgXUA9Lm",
+      "results": [
+        {
+          "raw": "sk_xigrvarm_cJHGpWQwCTHajG2A2o8eC8TQaQGZdoMVhgXUA9Lm",
+          "secret_parts": {
+            "key": "sk_xigrvarm_cJHGpWQwCTHajG2A2o8eC8TQaQGZdoMVhgXUA9Lm"
+          }
+        }
+      ]
+    }
+  ]
+}

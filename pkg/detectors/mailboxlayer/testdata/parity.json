@@ -1,0 +1,15 @@
+{
+  "Mailboxlayer": [
+    {
+      "input": "mailboxlayer = n0rsfta3vmx8fgdnvx6qmzlfbzr1ras2",
+      "results": [
+        {
+          "raw": "n0rsfta3vmx8fgdnvx6qmzlfbzr1ras2",
+          "secret_parts": {
+            "key": "n0rsfta3vmx8fgdnvx6qmzlfbzr1ras2"
+          }
+        }
+      ]
+    }
+  ]
+}

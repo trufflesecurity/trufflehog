@@ -1,0 +1,15 @@
+{
+  "RequestFinance": [
+    {
+      "input": "requestfinance = IZAT6SA-AJUQES1-BZWZYWJ-VDIXPVG",
+      "results": [
+        {
+          "raw": "IZAT6SA-AJUQES1-BZWZYWJ-VDIXPVG",
+          "secret_parts": {
+            "key": "IZAT6SA-AJUQES1-BZWZYWJ-VDIXPVG"
+          }
+        }
+      ]
+    }
+  ]
+}

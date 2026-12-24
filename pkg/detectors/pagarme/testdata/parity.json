@@ -1,0 +1,15 @@
+{
+  "Pagarme": [
+    {
+      "input": "ak_live_ubMaiZa2EwqPZXC3wN0ezZtiCl1Hep",
+      "results": [
+        {
+          "raw": "ak_live_ubMaiZa2EwqPZXC3wN0ezZtiCl1Hep",
+          "secret_parts": {
+            "key": "ak_live_ubMaiZa2EwqPZXC3wN0ezZtiCl1Hep"
+          }
+        }
+      ]
+    }
+  ]
+}

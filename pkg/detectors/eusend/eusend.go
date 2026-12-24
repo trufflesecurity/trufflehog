@@ -40,34 +40,37 @@ func (s Scanner) Keywords() []string {
 	return []string{"eu_live_", "eu_test_"}
 }
 
-// FromData will find and optionally verify eusend API keys in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds eusend API keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	keys := make(map[string]string)
 	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
 		keys[match[1]] = match[2]
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(keys))
 	for key, mode := range keys {
-		r := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_EUSend,
-			Raw:          []byte(key),
 			SecretParts:  map[string]string{"key": key},
 			ExtraData:    map[string]string{"mode": mode},
-		}
-
-		if verify {
-			client := cmp.Or(s.client, defaultClient)
-			isVerified, vErr := verifyKey(ctx, client, key)
-			r.Verified = isVerified
-			r.SetVerificationError(vErr, key)
-		}
-
-		results = append(results, r)
+		})
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks whether an eusend API key is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := cmp.Or(s.client, defaultClient)
+	isVerified, err := verifyKey(ctx, client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 // verifyKey lists the key's domains, a read with no side effects.

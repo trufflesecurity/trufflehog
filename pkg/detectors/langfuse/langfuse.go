@@ -30,9 +30,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"pk-lf-", "sk-lf-"}
 }
 
-// FromData will find and optionally verify Langfuse secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Langfuse secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	publicKeyMatches := make(map[string]struct{})
 	for _, match := range publicKey.FindAllStringSubmatch(dataStr, -1) {
@@ -46,30 +47,40 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	for pkMatch := range publicKeyMatches {
 		for skMatch := range secretKeyMatches {
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Langfuse,
-				Raw:          []byte(skMatch),
 				SecretParts:  map[string]string{"key": skMatch, "pkey": pkMatch},
 			}
 
-			if verify {
-				client := s.client
-				if client == nil {
-					client = defaultClient
-				}
-
-				isVerified, verificationErr := verifyMatch(ctx, client, pkMatch, skMatch)
-				s1.Verified = isVerified
-				if verificationErr != nil {
-					s1.SetVerificationError(verificationErr, pkMatch)
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Langfuse secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	skMatch := candidate.SecretParts["key"]
+	pkMatch := candidate.SecretParts["pkey"]
+	var result detectors.VerificationResult
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, verificationErr := verifyMatch(ctx, client, pkMatch, skMatch)
+	result.Verified = isVerified
+	if verificationErr != nil {
+		result.VerificationError = verificationErr
+	}
+	return result, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, pkMatch string, skMatch string) (bool, error) {

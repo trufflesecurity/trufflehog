@@ -18,6 +18,7 @@ type Scanner struct{}
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	client = common.SaneHttpClient()
@@ -88,4 +89,53 @@ type Response struct {
 
 func (s Scanner) Type() detector_typepb.DetectorType {
 	return detector_typepb.DetectorType_FormBucket
+}
+
+// Detect finds FormBucket keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)
+
+	candidates := make([]detectors.Candidate, 0, len(matches))
+	for _, match := range matches {
+		resMatch := strings.TrimSpace(match[1])
+		candidates = append(candidates, detectors.Candidate{
+			DetectorType: detector_typepb.DetectorType_FormBucket,
+			SecretParts:  map[string]string{"key": resMatch},
+		})
+	}
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a FormBucket key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var result detectors.VerificationResult
+	resMatch := candidate.SecretParts["key"]
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://www.formbucket.com/v1/profile", nil)
+	if err != nil {
+		return result, err
+	}
+	req.Header.Add("Accept", "application/json")
+	req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", resMatch))
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		body, errBody := io.ReadAll(res.Body)
+		if errBody != nil {
+			return result, errBody
+		}
+		bodyString := string(body)
+		validResponse := strings.Contains(bodyString, `created_on`)
+		defer func() { _ = res.Body.Close() }()
+		if errBody == nil {
+			if res.StatusCode >= 200 && res.StatusCode < 300 && validResponse {
+				result.Verified = true
+			}
+		}
+	}
+	return result, nil
 }

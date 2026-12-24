@@ -1,0 +1,15 @@
+{
+  "Onfleet": [
+    {
+      "input": "onfleet = fhyki1ktfg7upk93qmzm424mn8p3tbm1",
+      "results": [
+        {
+          "raw": "fhyki1ktfg7upk93qmzm424mn8p3tbm1",
+          "secret_parts": {
+            "key": "fhyki1ktfg7upk93qmzm424mn8p3tbm1"
+          }
+        }
+      ]
+    }
+  ]
+}

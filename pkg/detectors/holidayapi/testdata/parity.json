@@ -1,0 +1,32 @@
+{
+  "HolidayAPI": [
+    {
+      "input": "holidayapi = 2l094-ldfa8kc3kxn4v6976q76k8z7h1hdro",
+      "results": [
+        {
+          "raw": "2l094-ldfa8kc3kxn4v6976q76k8z7h1hdro",
+          "secret_parts": {
+            "key": "2l094-ldfa8kc3kxn4v6976q76k8z7h1hdro"
+          }
+        }
+      ]
+    },
+    {
+      "input": "holidayapi = [{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"HolidayAPI\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"holidayapi_secret\": \"2l094-ldfa8kc3kxn4v6976q76k8z7h1hdro\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]",
+      "results": [
+        {
+          "raw": "1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5",
+          "secret_parts": {
+            "key": "1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5"
+          }
+        },
+        {
+          "raw": "2l094-ldfa8kc3kxn4v6976q76k8z7h1hdro",
+          "secret_parts": {
+            "key": "2l094-ldfa8kc3kxn4v6976q76k8z7h1hdro"
+          }
+        }
+      ]
+    }
+  ]
+}

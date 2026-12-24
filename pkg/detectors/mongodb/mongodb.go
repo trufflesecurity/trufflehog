@@ -40,10 +40,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"mongodb"}
 }
 
-// FromData will find and optionally verify MongoDB secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
+// Detect finds MongoDB connection strings with non-placeholder passwords in the input.
+func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	logger := logContext.AddLogger(ctx).Logger().WithName("mongodb")
-	dataStr := string(data)
+	dataStr := string(input.Data)
 
 	type mongoMatch struct {
 		password  string
@@ -87,6 +87,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueMatches[connStr] = mongoMatch{password: password, parsedURL: connUrl, original: original}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueMatches))
 	for connStr, m := range uniqueMatches {
 		extraData := map[string]string{
 			"rotation_guide": "https://howtorotate.com/docs/tutorials/mongo/",
@@ -101,36 +102,56 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			extraData["database"] = db
 		}
 
-		r := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_MongoDB,
-			Raw:          []byte(connStr),
 			ExtraData:    extraData,
 			SecretParts: map[string]string{
 				"key":                    connStr,
+				"password":               m.password,
 				"orig_connection_string": m.original,
 			},
-		}
-
-		if verify {
-			timeout := s.timeout
-			if timeout == 0 {
-				timeout = defaultTimeout
-			}
-
-			isVerified, vErr := verifyUri(ctx, connStr, timeout)
-			r.Verified = isVerified
-			// An auth error means the server tested the credential and rejected it. That is a determinate result,
-			// so it is reported as unverified with no verification error attached. Anything else,
-			// a timeout, an unreachable host, a malformed connection string is indeterminate and keeps its
-			// error so the credential is retried on a later scan.
-			if !isErrDeterminate(vErr) {
-				r.SetVerificationError(vErr, m.password)
-			}
-		}
-		results = append(results, r)
+			// The raw password is redacted from verification errors.
+		})
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify connects to the MongoDB server and pings it.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	timeout := s.timeout
+	if timeout == 0 {
+		timeout = defaultTimeout
+	}
+
+	isVerified, vErr := verifyUri(ctx, candidate.SecretParts["key"], timeout)
+	result := detectors.VerificationResult{Verified: isVerified}
+	// An auth error means the server tested the credential and rejected it. That is a determinate result,
+	// so it is reported as unverified with no verification error attached. Anything else,
+	// a timeout, an unreachable host, a malformed connection string is indeterminate and keeps its
+	// error so the credential is retried on a later scan.
+	if vErr != nil && !isErrDeterminate(vErr) {
+		result.VerificationError = redactPassword(vErr, candidate.SecretParts["password"])
+	}
+	return result, nil
+}
+
+// redactPassword reduces err to the last error in its chain with password redacted, as SetVerificationError does.
+// ToResult redacts every secret part too, but Verify's own result should hold no password for callers that use it
+// directly, such as reverification.
+func redactPassword(err error, password string) error {
+	for unwrapped := errors.Unwrap(err); unwrapped != nil; unwrapped = errors.Unwrap(err) {
+		err = unwrapped
+	}
+	if password == "" {
+		return errors.New(err.Error())
+	}
+	return errors.New(strings.ReplaceAll(err.Error(), password, "[REDACTED]"))
 }
 
 func (s Scanner) IsFalsePositive(_ detectors.Result) (bool, string) {

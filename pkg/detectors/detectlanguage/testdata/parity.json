@@ -1,0 +1,15 @@
+{
+  "DetectLanguage": [
+    {
+      "input": "detectlanguage = 6esicmhsdpu8blum1wzr8a6bae9s507u",
+      "results": [
+        {
+          "raw": "6esicmhsdpu8blum1wzr8a6bae9s507u",
+          "secret_parts": {
+            "key": "6esicmhsdpu8blum1wzr8a6bae9s507u"
+          }
+        }
+      ]
+    }
+  ]
+}

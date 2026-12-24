@@ -1,0 +1,15 @@
+{
+  "SegmentApiKey": [
+    {
+      "input": "segment = ENTvbxIazIP8g_chwXUfz4M930vr4YArS00iBPtBADI.E7RjExdT9CXgjFO-EhFE1WQGjRflI9YSJG-cCYPUB5x",
+      "results": [
+        {
+          "raw": "ENTvbxIazIP8g_chwXUfz4M930vr4YArS00iBPtBADI.E7RjExdT9CXgjFO-EhFE1WQGjRflI9YSJG-cCYPUB5x",
+          "secret_parts": {
+            "key": "ENTvbxIazIP8g_chwXUfz4M930vr4YArS00iBPtBADI.E7RjExdT9CXgjFO-EhFE1WQGjRflI9YSJG-cCYPUB5x"
+          }
+        }
+      ]
+    }
+  ]
+}

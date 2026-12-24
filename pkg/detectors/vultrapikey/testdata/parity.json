@@ -1,0 +1,15 @@
+{
+  "VultrApiKey": [
+    {
+      "input": "vultr = F7CTEQ0FK6XSPCSG24XMBULREVNG4AL3RTQK",
+      "results": [
+        {
+          "raw": "F7CTEQ0FK6XSPCSG24XMBULREVNG4AL3RTQK",
+          "secret_parts": {
+            "key": "F7CTEQ0FK6XSPCSG24XMBULREVNG4AL3RTQK"
+          }
+        }
+      ]
+    }
+  ]
+}

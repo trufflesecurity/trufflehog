@@ -38,9 +38,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"netlify"}
 }
 
-// FromData will find and optionally verify Netlify secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	uniqueMatches := make(map[string]struct{})
 
@@ -49,9 +50,8 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	for match := range uniqueMatches {
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Netlify,
-			Raw:          []byte(match),
 			SecretParts:  map[string]string{"key": match},
 		}
 		s1.ExtraData = map[string]string{
@@ -59,16 +59,27 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			"version":        strconv.Itoa(s.Version()),
 		}
 
-		if verify {
-			isVerified, verificationErr := verifyMatch(ctx, client, match)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr, match)
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	match := candidate.SecretParts["key"]
+
+	isVerified, verificationErr := verifyMatch(ctx, client, match)
+	s1.Verified = isVerified
+	s1.VerificationError = verificationErr
+
+	return s1, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, token string) (bool, error) {

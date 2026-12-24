@@ -1,0 +1,84 @@
+{
+  "Typeform/v2": [
+    {
+      "input": "tfp_943af478d3ff3d4d760020c11af102b79c440513",
+      "results": [
+        {
+          "raw": "tfp_943af478d3ff3d4d760020c11af102b79c440513",
+          "secret_parts": {
+            "key": "tfp_943af478d3ff3d4d760020c11af102b79c440513"
+          }
+        }
+      ]
+    },
+    {
+      "input": "tfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB",
+      "results": [
+        {
+          "raw": "tfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB",
+          "secret_parts": {
+            "key": "tfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB"
+          }
+        }
+      ]
+    },
+    {
+      "input": "typeform_token1 = 'tfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB'\ntypeform_token2 = 'tfp_943af478d3ff3d4d760020c11af102b79c440513'",
+      "results": [
+        {
+          "raw": "tfp_943af478d3ff3d4d760020c11af102b79c440513",
+          "secret_parts": {
+            "key": "tfp_943af478d3ff3d4d760020c11af102b79c440513"
+          }
+        },
+        {
+          "raw": "tfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB",
+          "secret_parts": {
+            "key": "tfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\ntypical pattern (v2)\ntypeform_token = 'tfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB'\ntfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB\nfinds all matches (v2)\ntypeform_token1 = 'tfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB'\ntypeform_token2 = 'tfp_943af478d3ff3d4d760020c11af102b79c440513'\ntfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB\ntfp_943af478d3ff3d4d760020c11af102b79c440513\ninvalid pattern\ntypeform_token = 'tfp_1'\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "tfp_943af478d3ff3d4d760020c11af102b79c440513",
+          "secret_parts": {
+            "key": "tfp_943af478d3ff3d4d760020c11af102b79c440513"
+          }
+        },
+        {
+          "raw": "tfp_943af478d3ff3d4d760020c11af102b79c440513",
+          "secret_parts": {
+            "key": "tfp_943af478d3ff3d4d760020c11af102b79c440513"
+          }
+        },
+        {
+          "raw": "tfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB",
+          "secret_parts": {
+            "key": "tfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB"
+          }
+        },
+        {
+          "raw": "tfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB",
+          "secret_parts": {
+            "key": "tfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB"
+          }
+        },
+        {
+          "raw": "tfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB",
+          "secret_parts": {
+            "key": "tfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB"
+          }
+        },
+        {
+          "raw": "tfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB",
+          "secret_parts": {
+            "key": "tfp_ABCDEfghijKLMNOPqrstuvWXYZ0123456789ABCDEFGH_ijK12340qqqBBB"
+          }
+        }
+      ]
+    }
+  ]
+}

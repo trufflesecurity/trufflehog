@@ -34,6 +34,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 var _ detectors.CustomFalsePositiveChecker = (*Scanner)(nil)
 var _ detectors.MaxSecretSizeProvider = (*Scanner)(nil)
 
@@ -45,6 +46,12 @@ var (
 
 // Keywords are used for efficiently pre-filtering chunks.
 // Use identifiers in the secret preferably, or the provider name.
+// passphrasePart is the SecretParts key holding a cracked key's passphrase.
+const passphrasePart = "passphrase"
+
+// errPassphraseNotFound is Verify's error for an encrypted key without a passphrase part.
+var errPassphraseNotFound = errors.New("private key is passphrase protected and its passphrase was not found")
+
 func (s Scanner) Keywords() []string {
 	return []string{"private key"}
 }
@@ -110,6 +117,8 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				results = append(results, s1)
 				continue
 			}
+			// Verify needs the passphrase to parse the key again.
+			s1.SecretParts[passphrasePart] = passphrase
 			if passphrase != "" {
 				s1.ExtraData["cracked_encryption_passphrase"] = "true"
 			}
@@ -318,4 +327,177 @@ func (e *VerificationErrors) Add(err error) {
 
 func (s Scanner) Type() detector_typepb.DetectorType {
 	return detector_typepb.DetectorType_PrivateKey
+}
+
+// Detect finds private keys in the input. It parses each key, cracking its passphrase if it is encrypted, and reads
+// its metadata. A key that is encrypted but cannot be cracked is kept, and Verify reports why it could not be cracked.
+func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
+
+	matches := keyPat.FindAllString(dataStr, -1)
+	for _, match := range matches {
+		token := Normalize(match)
+		if len(token) < 64 {
+			continue
+		}
+
+		s1 := detectors.Candidate{
+			DetectorType: detector_typepb.DetectorType_PrivateKey,
+			Redacted:     token[0:64],
+			ExtraData:    make(map[string]string),
+			SecretParts:  map[string]string{"token": token},
+		}
+
+		// set not normalized match as primary secret value so it is used to calculate line of code
+		s1.PrimarySecret = match
+
+		var passphrase string
+		parsedKey, err := ssh.ParseRawPrivateKey([]byte(token))
+		if err != nil && strings.Contains(err.Error(), "private key is passphrase protected") {
+			s1.ExtraData["encrypted"] = "true"
+			// Instrument the passphrase walk: the key's own header says how
+			// expensive each attempt is (the KDF round count is chosen by
+			// the key's author), which is the cost the engine-level metrics
+			// cannot attribute. crackMetricLabels reads the same header
+			// addKeyMetadata parses for the finding's ExtraData, so a
+			// metric series and a finding always describe the same key.
+			// The per-walk attempt count is deliberately absent from the
+			// log: on a cracked key it is the passphrase's position in the
+			// wordlist, so the attempts counter's aggregate carries it.
+			crackStart := time.Now()
+			parsedKey, passphrase, err = Crack(ctx, []byte(token))
+			crackElapsed := time.Since(crackStart)
+			crackDuration.WithLabelValues(crackMetricLabels([]byte(token))).Observe(crackElapsed.Seconds())
+			logContext.AddLogger(ctx).Logger().WithName("privatekey").V(2).Info(crackLogMsg,
+				"outcome", crackOutcome(err),
+				"duration", crackElapsed.String(),
+			)
+			if err != nil {
+				// The key is encrypted but could not be cracked: the
+				// passphrase is not in the wordlist, the key's KDF exceeded
+				// the crack budget, or the scan context ended first. It still
+				// represents a real exposure (offline-crackable, weak/legacy
+				// KDFs, passphrase often reused or committed nearby), so
+				// surface it as an unverified finding instead of dropping it
+				// silently. With no passphrase part, Verify reports that the
+				// key is passphrase protected.
+				addKeyMetadata(s1.ExtraData, []byte(token), nil)
+				candidates = append(candidates, s1)
+				continue
+			}
+			// Verify needs the passphrase to parse the key again.
+			s1.SecretParts[passphrasePart] = passphrase
+			if passphrase != "" {
+				s1.ExtraData["cracked_encryption_passphrase"] = "true"
+			}
+		} else if err != nil {
+			// couldn't parse key, probably invalid
+			continue
+		}
+
+		if _, err := FingerprintPEMKey(parsedKey); err != nil {
+			continue
+		}
+
+		addKeyMetadata(s1.ExtraData, []byte(token), parsedKey)
+
+		candidates = append(candidates, s1)
+	}
+
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["token"]), nil
+}
+
+// Verify looks up certificates for the key's fingerprint and tests it against GitHub and GitLab.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+
+	token := []byte(candidate.SecretParts["token"])
+	var (
+		parsedKey any
+		err       error
+	)
+	if passphrase, ok := candidate.SecretParts[passphrasePart]; ok {
+		parsedKey, err = ssh.ParseRawPrivateKeyWithPassphrase(token, []byte(passphrase))
+	} else {
+		parsedKey, err = ssh.ParseRawPrivateKey(token)
+	}
+	if err != nil {
+		var missing *ssh.PassphraseMissingError
+		if errors.As(err, &missing) {
+			// Detect couldn't crack the passphrase, so the key can't be tested.
+			s1.VerificationError = errPassphraseNotFound
+			return s1, nil
+		}
+		return s1, err
+	}
+	fingerprint, err := FingerprintPEMKey(parsedKey)
+	if err != nil {
+		return s1, err
+	}
+
+	var (
+		wg                 sync.WaitGroup
+		extraData          = newExtraData()
+		verificationErrors = NewVerificationErrors(3)
+	)
+
+	// Look up certificate information.
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		data, err := lookupFingerprintCertificateUrls(ctx, fingerprint, s.IncludeExpired)
+		if err == nil {
+			if data != nil {
+				extraData.Add("certificate_urls", strings.Join(data.CertificateURLs, ", "))
+			}
+		} else {
+			verificationErrors.Add(err)
+		}
+	}()
+
+	// Test SSH key against github.com
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		username, err := VerifyGitHubUser(ctx, parsedKey)
+		if err != nil && !errors.Is(err, errPermissionDenied) {
+			verificationErrors.Add(err)
+		}
+		if username != nil {
+			isFalsePositive, _ := detectors.IsKnownFalsePositive(*username, falsePositiveGHUsernames, false)
+			if !isFalsePositive {
+				extraData.Add("github_user", *username)
+			}
+		}
+	}()
+
+	// Test SSH key against gitlab.com
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		user, err := VerifyGitLabUser(ctx, parsedKey)
+		if err != nil && !errors.Is(err, errPermissionDenied) {
+			verificationErrors.Add(err)
+		}
+		if user != nil {
+			extraData.Add("gitlab_user", *user)
+		}
+	}()
+
+	wg.Wait()
+	if len(extraData.data) > 0 {
+		s1.Verified = true
+		s1.ExtraData = extraData.data
+	}
+	if len(verificationErrors.Errors) > 0 {
+		s1.VerificationError = fmt.Errorf("verification failures: %s", strings.Join(verificationErrors.Errors, ", "))
+	}
+
+	return s1, nil
 }

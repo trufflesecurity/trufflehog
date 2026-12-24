@@ -1,0 +1,15 @@
+{
+  "Coinlayer": [
+    {
+      "input": "coinlayer = gg2einqoe3zxu0ju7c3wqg9vql662vdj",
+      "results": [
+        {
+          "raw": "gg2einqoe3zxu0ju7c3wqg9vql662vdj",
+          "secret_parts": {
+            "key": "gg2einqoe3zxu0ju7c3wqg9vql662vdj"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -50,77 +50,89 @@ func (s Scanner) Keywords() []string {
 	return []string{"xoxb-", "xoxp-", "xoxa-", "xoxr-"}
 }
 
-// FromData will find and optionally verify Slack secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Slack tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+
+	dataStr := string(input.Data)
 
 	for key, tokenPat := range tokenPats {
 		tokens := tokenPat.FindAllString(dataStr, -1)
 
 		for _, token := range tokens {
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Slack,
-				Raw:          []byte(token),
 				SecretParts:  map[string]string{"key": token},
 			}
 			s1.ExtraData = map[string]string{
 				"rotation_guide": "https://howtorotate.com/docs/tutorials/slack/",
 				"token_type":     key,
 			}
-			if verify {
-				client := s.client
-				if s.client == nil {
-					client = defaultClient
-				}
-
-				req, err := http.NewRequestWithContext(ctx, "POST", verifyURL, nil)
-				if err != nil {
-					continue
-				}
-
-				req.Header.Add("Content-Type", "application/json; charset=utf-8")
-				req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", token))
-
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					var authResponse authRes
-					if err := json.NewDecoder(res.Body).Decode(&authResponse); err != nil {
-						err = fmt.Errorf("failed to decode auth response: %w", err)
-						s1.SetVerificationError(err, token)
-					}
-
-					if authResponse.Ok {
-						s1.Verified = true
-						// Store name of user and team in extra data received from slack's api
-						s1.ExtraData["team"] = authResponse.Team
-						s1.ExtraData["name"] = authResponse.User
-						// Slack API returns 200 even if the token is invalid. We need to check the error field.
-					} else if authResponse.Error == "invalid_auth" {
-						// The secret is determinately not verified (nothing to do)
-					} else if authResponse.Error == "account_inactive" {
-						// "Authentication token is for a deleted user or workspace when using a bot token."
-						// https://api.slack.com/methods/auth.test) (Per
-						// https://slack.com/help/articles/360000446446-Manage-deactivated-members-apps-and-integrations,
-						// reactivating a bot regenerates its tokens, so this candidate is determinately unverified.)
-					} else if authResponse.Error == "token_revoked" {
-						// "Authentication token is for a deleted user or workspace, or the app has been removed when using a user token."
-						// This indicates the token is no longer valid and determinately unverified.
-						// https://api.slack.com/methods/auth.test
-					} else {
-						err = fmt.Errorf("unexpected error auth response %+v", authResponse.Error)
-						s1.SetVerificationError(err, token)
-					}
-				} else {
-					s1.SetVerificationError(err, token)
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Slack token with auth.test.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	token := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	client := s.client
+	if s.client == nil {
+		client = defaultClient
+	}
+
+	req, err := http.NewRequestWithContext(ctx, "POST", verifyURL, nil)
+	if err != nil {
+		return detectors.VerificationResult{}, err
+	}
+
+	req.Header.Add("Content-Type", "application/json; charset=utf-8")
+	req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", token))
+
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		var authResponse authRes
+		if err := json.NewDecoder(res.Body).Decode(&authResponse); err != nil {
+			err = fmt.Errorf("failed to decode auth response: %w", err)
+			verification.VerificationError = err
+		}
+
+		if authResponse.Ok {
+			verification.Verified = true
+			// Store name of user and team in extra data received from slack's api
+			verification.ExtraData = map[string]string{
+				"team": authResponse.Team,
+				"name": authResponse.User,
+			}
+			// Slack API returns 200 even if the token is invalid. We need to check the error field.
+		} else if authResponse.Error == "invalid_auth" {
+			// The secret is determinately not verified (nothing to do)
+		} else if authResponse.Error == "account_inactive" {
+			// "Authentication token is for a deleted user or workspace when using a bot token."
+			// https://api.slack.com/methods/auth.test) (Per
+			// https://slack.com/help/articles/360000446446-Manage-deactivated-members-apps-and-integrations,
+			// reactivating a bot regenerates its tokens, so this candidate is determinately unverified.)
+		} else if authResponse.Error == "token_revoked" {
+			// "Authentication token is for a deleted user or workspace, or the app has been removed when using a user token."
+			// This indicates the token is no longer valid and determinately unverified.
+			// https://api.slack.com/methods/auth.test
+		} else {
+			err = fmt.Errorf("unexpected error auth response %+v", authResponse.Error)
+			verification.VerificationError = err
+		}
+	} else {
+		verification.VerificationError = err
+	}
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

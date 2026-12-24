@@ -62,12 +62,11 @@ func (s Scanner) Keywords() []string {
 	return keywords
 }
 
-// FromData will find and optionally verify Generic secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds generic secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)
 
-	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
-
+	var candidates []detectors.Candidate
 	for _, match := range matches {
 
 		token := match[1]
@@ -90,16 +89,22 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			continue
 		}
 
-		s := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Generic,
-			Raw:          []byte(token),
 			SecretParts:  map[string]string{"key": token},
-		}
-
-		results = append(results, s)
+		})
 	}
+	return candidates, nil
+}
 
-	return
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify does nothing: generic secrets can't be verified.
+func (s Scanner) Verify(_ context.Context, _ detectors.Candidate) (detectors.VerificationResult, error) {
+	return detectors.VerificationResult{}, nil
 }
 
 func hasReMatch(matchers []*regexp.Regexp, token string) bool {

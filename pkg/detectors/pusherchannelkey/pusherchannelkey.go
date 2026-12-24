@@ -48,9 +48,10 @@ const (
 	auth_version = "1.0"
 )
 
-// FromData will find and optionally verify PusherChannelKey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	uniqueKeyMatches, uniqueAppMatches, uniqueSecretMatches := make(map[string]struct{}), make(map[string]struct{}), make(map[string]struct{})
 
@@ -69,30 +70,42 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	for app := range uniqueAppMatches {
 		for key := range uniqueKeyMatches {
 			for secret := range uniqueSecretMatches {
-				s1 := detectors.Result{
+				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_PusherChannelKey,
-					Raw:          []byte(app),
 					SecretParts: map[string]string{
-						"app": app,
-						"key": key,
+						"app":    app,
+						"key":    key,
+						"secret": secret,
 					},
-					RawV2: []byte(app + key),
 				}
 
-				if verify {
-					isVerified, verificationErr := verifyPusherChannelKey(ctx, client, app, key, secret)
-					s1.Verified = isVerified
-					s1.SetVerificationError(verificationErr)
-				}
-
-				results = append(results, s1)
+				candidates = append(candidates, s1)
 			}
 
 		}
 
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["app"]), []byte(parts["app"] + parts["key"])
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	app := candidate.SecretParts["app"]
+	key := candidate.SecretParts["key"]
+	secret := candidate.SecretParts["secret"]
+
+	isVerified, verificationErr := verifyPusherChannelKey(ctx, client, app, key, secret)
+	s1.Verified = isVerified
+	s1.VerificationError = verificationErr
+
+	return s1, nil
 }
 func hmacBytes(toSign, secret []byte) []byte {
 	_authSignature := hmac.New(sha256.New, secret)

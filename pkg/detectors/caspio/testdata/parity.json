@@ -1,0 +1,45 @@
+{
+  "Caspio": [
+    {
+      "input": "\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tcaspio_id: \"qye6c979b55w55hz7nqrdgax3pufdsigwvhofsrxalgk01asty\"\n\t\t\tcaspio_secret: \"x5vzi1o2fmnjywilv3obwx5n041f56v54lgral6znyccet8ibe\"\n\t\t\tcaspio_domain: xlo0xo2s\n\t\t\tauth_type: Client Credentials\n\t\t\tbase_url: \"https://$caspio_domain.caspio.com/v1/user\"\n\t\t\tauth_token: \"\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t",
+      "results": [
+        {
+          "raw": "qye6c979b55w55hz7nqrdgax3pufdsigwvhofsrxalgk01asty",
+          "raw_v2": "qye6c979b55w55hz7nqrdgax3pufdsigwvhofsrxalgk01astyqye6c979b55w55hz7nqrdgax3pufdsigwvhofsrxalgk01astyxlo0xo2s",
+          "secret_parts": {
+            "domain": "xlo0xo2s",
+            "id": "qye6c979b55w55hz7nqrdgax3pufdsigwvhofsrxalgk01asty",
+            "key": "qye6c979b55w55hz7nqrdgax3pufdsigwvhofsrxalgk01asty"
+          }
+        },
+        {
+          "raw": "qye6c979b55w55hz7nqrdgax3pufdsigwvhofsrxalgk01asty",
+          "raw_v2": "qye6c979b55w55hz7nqrdgax3pufdsigwvhofsrxalgk01astyx5vzi1o2fmnjywilv3obwx5n041f56v54lgral6znyccet8ibexlo0xo2s",
+          "secret_parts": {
+            "domain": "xlo0xo2s",
+            "id": "x5vzi1o2fmnjywilv3obwx5n041f56v54lgral6znyccet8ibe",
+            "key": "qye6c979b55w55hz7nqrdgax3pufdsigwvhofsrxalgk01asty"
+          }
+        },
+        {
+          "raw": "x5vzi1o2fmnjywilv3obwx5n041f56v54lgral6znyccet8ibe",
+          "raw_v2": "x5vzi1o2fmnjywilv3obwx5n041f56v54lgral6znyccet8ibeqye6c979b55w55hz7nqrdgax3pufdsigwvhofsrxalgk01astyxlo0xo2s",
+          "secret_parts": {
+            "domain": "xlo0xo2s",
+            "id": "qye6c979b55w55hz7nqrdgax3pufdsigwvhofsrxalgk01asty",
+            "key": "x5vzi1o2fmnjywilv3obwx5n041f56v54lgral6znyccet8ibe"
+          }
+        },
+        {
+          "raw": "x5vzi1o2fmnjywilv3obwx5n041f56v54lgral6znyccet8ibe",
+          "raw_v2": "x5vzi1o2fmnjywilv3obwx5n041f56v54lgral6znyccet8ibex5vzi1o2fmnjywilv3obwx5n041f56v54lgral6znyccet8ibexlo0xo2s",
+          "secret_parts": {
+            "domain": "xlo0xo2s",
+            "id": "x5vzi1o2fmnjywilv3obwx5n041f56v54lgral6znyccet8ibe",
+            "key": "x5vzi1o2fmnjywilv3obwx5n041f56v54lgral6znyccet8ibe"
+          }
+        }
+      ]
+    }
+  ]
+}

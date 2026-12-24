@@ -1,0 +1,15 @@
+{
+  "Cicero": [
+    {
+      "input": "cicero = sbxod2yo56quitbyujhkig3mgtu6z49f4hh56va6",
+      "results": [
+        {
+          "raw": "sbxod2yo56quitbyujhkig3mgtu6z49f4hh56va6",
+          "secret_parts": {
+            "key": "sbxod2yo56quitbyujhkig3mgtu6z49f4hh56va6"
+          }
+        }
+      ]
+    }
+  ]
+}

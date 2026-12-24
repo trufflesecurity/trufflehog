@@ -32,8 +32,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"secret_"}
 }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]detectors.Result, error) {
-	var results []detectors.Result
+// Detect finds Lambda Cloud API keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	data := input.Data
+	var candidates []detectors.Candidate
 	seen := make(map[string]struct{})
 	for _, match := range keyPat.FindAllSubmatchIndex(data, -1) {
 		token := string(data[match[2]:match[3]])
@@ -42,25 +44,27 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) ([]dete
 		}
 		seen[token] = struct{}{}
 
-		result := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: s.Type(),
-			Raw:          []byte(token),
 			SecretParts:  map[string]string{"key": token},
-		}
-
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-			verified, extraData, verificationErr := verifyToken(ctx, client, token)
-			result.Verified = verified
-			result.ExtraData = extraData
-			result.SetVerificationError(verificationErr, token)
-		}
-		results = append(results, result)
+		})
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Lambda Cloud API key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	verified, extraData, verificationErr := verifyToken(ctx, client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: verified, ExtraData: extraData, VerificationError: verificationErr}, nil
 }
 
 func verifyToken(ctx context.Context, client *http.Client, token string) (bool, map[string]string, error) {

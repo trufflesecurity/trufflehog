@@ -1,0 +1,18 @@
+{
+  "Eraser": [
+    {
+      "input": "eraser = KkBmh6TUBIcyFAp20XXa",
+      "results": [
+        {
+          "raw": "KkBmh6TUBIcyFAp20XXa",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/eraser/"
+          },
+          "secret_parts": {
+            "key": "KkBmh6TUBIcyFAp20XXa"
+          }
+        }
+      ]
+    }
+  ]
+}

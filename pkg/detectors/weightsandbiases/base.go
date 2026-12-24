@@ -25,38 +25,35 @@ type BaseScanner struct {
 
 var defaultClient = common.SaneHttpClient()
 
-// FromData finds and optionally verifies WeightsAndBiases secrets in data using the provided
-// pattern. version is included in ExtraData of each result.
-func (s BaseScanner) FromData(ctx context.Context, verify bool, data []byte, keyPat *regexp.Regexp, version int) ([]detectors.Result, error) {
-	dataStr := string(data)
+// Detect finds WeightsAndBiases secrets in input using the provided pattern. version is included in ExtraData of each
+// candidate. Versioned scanners call it from their own Detect.
+func (s BaseScanner) Detect(input detectors.DetectInput, keyPat *regexp.Regexp, version int) []detectors.Candidate {
+	dataStr := string(input.Data)
 	uniqueMatches := make(map[string]struct{})
 	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
 		uniqueMatches[match[1]] = struct{}{}
 	}
 
-	var results []detectors.Result
+	var candidates []detectors.Candidate
 	for match := range uniqueMatches {
-		r := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_WeightsAndBiases,
-			Raw:          []byte(match),
 			SecretParts:  map[string]string{"key": match},
-		}
-
-		if verify {
-			isVerified, extraData, verificationErr := s.verifyMatch(ctx, match)
-			r.Verified = isVerified
-			r.ExtraData = extraData
-			r.SetVerificationError(verificationErr, match)
-		}
-
-		if r.ExtraData == nil {
-			r.ExtraData = make(map[string]string)
-		}
-		r.ExtraData["version"] = strconv.Itoa(version)
-
-		results = append(results, r)
+			ExtraData:    map[string]string{"version": strconv.Itoa(version)},
+		})
 	}
-	return results, nil
+	return candidates
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s BaseScanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a WeightsAndBiases key against the W&B API. Versioned scanners get it by embedding BaseScanner.
+func (s BaseScanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, extraData, verificationErr := s.verifyMatch(ctx, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, ExtraData: extraData, VerificationError: verificationErr}, nil
 }
 
 type viewerResponse struct {

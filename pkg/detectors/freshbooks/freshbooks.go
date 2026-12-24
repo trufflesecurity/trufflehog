@@ -34,35 +34,36 @@ func (s Scanner) Keywords() []string {
 	return []string{"freshbooks"}
 }
 
-// FromData will find and optionally verify Freshbooks secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every Freshbooks key in the input with every redirect URI.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	uriMatches := uriPat.FindAllStringSubmatch(dataStr, -1)
 
+	candidates := make([]detectors.Candidate, 0, len(matches)*len(uriMatches))
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 		for _, uriMatch := range uriMatches {
 			resURI := strings.TrimSpace(uriMatch[1])
-
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Freshbooks,
-				Raw:          []byte(resMatch),
 				SecretParts:  map[string]string{"key": resMatch, "uri": resURI},
-			}
-
-			if verify {
-				isVerified, verificationErr := verifyMatch(ctx, client, resMatch, resURI)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resMatch, resURI)
-			}
-
-			results = append(results, s1)
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Freshbooks key / redirect URI pair against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["key"], candidate.SecretParts["uri"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, resMatch string, resURI string) (bool, error) {

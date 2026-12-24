@@ -1,0 +1,15 @@
+{
+  "Stormglass": [
+    {
+      "input": "stormglass = 1sijzovx0w8ru40qteilgbxej6a5A1moc7s9b1p3mx9472dho5svv5yA7b0aqzu-Ai-z-r1xz",
+      "results": [
+        {
+          "raw": "1sijzovx0w8ru40qteilgbxej6a5A1moc7s9b1p3mx9472dho5svv5yA7b0aqzu-Ai-z-r1xz",
+          "secret_parts": {
+            "key": "1sijzovx0w8ru40qteilgbxej6a5A1moc7s9b1p3mx9472dho5svv5yA7b0aqzu-Ai-z-r1xz"
+          }
+        }
+      ]
+    }
+  ]
+}

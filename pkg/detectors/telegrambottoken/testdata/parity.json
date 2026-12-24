@@ -1,0 +1,15 @@
+{
+  "TelegramBotToken": [
+    {
+      "input": "telegram = 869511423:BctOM4-oBANUkq653PAPbo4HLs3DCd9NCDe",
+      "results": [
+        {
+          "raw": "869511423:BctOM4-oBANUkq653PAPbo4HLs3DCd9NCDe",
+          "secret_parts": {
+            "key": "869511423:BctOM4-oBANUkq653PAPbo4HLs3DCd9NCDe"
+          }
+        }
+      ]
+    }
+  ]
+}

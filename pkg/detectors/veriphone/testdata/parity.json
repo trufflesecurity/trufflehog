@@ -1,0 +1,15 @@
+{
+  "Veriphone": [
+    {
+      "input": "veriphone = T7OWX9ATDTVE1ITA1HON9MAASLBDWNZA",
+      "results": [
+        {
+          "raw": "T7OWX9ATDTVE1ITA1HON9MAASLBDWNZA",
+          "secret_parts": {
+            "key": "T7OWX9ATDTVE1ITA1HON9MAASLBDWNZA"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "ConvertApi": [
+    {
+      "input": "convertapi = secret_H9ZGTfAERfN5W0AX",
+      "results": [
+        {
+          "raw": "secret_H9ZGTfAERfN5W0AX",
+          "secret_parts": {
+            "key": "secret_H9ZGTfAERfN5W0AX"
+          }
+        }
+      ]
+    }
+  ]
+}

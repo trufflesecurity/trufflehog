@@ -47,10 +47,9 @@ func (s Scanner) Keywords() []string {
 	return []string{".management.azure-api.net"}
 }
 
-// FromData will find and optionally verify Azure Management API keys in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	logger := logContext.AddLogger(ctx).Logger().WithName("azuredirectmanagementkey")
-	dataStr := string(data)
+// Detect pairs every unique management URL in the input with every unique key.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	urlMatchesUnique := make(map[string]string)
 	for _, urlMatch := range urlPat.FindAllStringSubmatch(dataStr, -1) {
@@ -61,49 +60,55 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		keyMatchesUnique[strings.TrimSpace(keyMatch[1])] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(urlMatchesUnique)*len(keyMatchesUnique))
 	for baseUrl, serviceName := range urlMatchesUnique {
 		for key := range keyMatchesUnique {
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AzureDirectManagementKey,
-				Raw:          []byte(baseUrl),
 				SecretParts: map[string]string{
-					"url": baseUrl,
-					"key": key,
+					"url":          baseUrl,
+					"key":          key,
+					"service_name": serviceName,
 				},
-				RawV2: []byte(baseUrl + ":" + key),
-			}
-
-			if verify {
-				if invalidHosts.Exists(baseUrl) {
-					// An earlier candidate already proved this host does not resolve, so the lookup is
-					// skipped. The finding is still reported: dropping it here would make the reported
-					// secrets depend on whether verification was requested, and on the order in which
-					// candidates happened to be processed.
-					logger.V(3).Info("Skipping verification: no such host", "baseUrl", baseUrl)
-					s1.SetVerificationError(errNoSuchHost, baseUrl)
-				} else {
-					client := s.client
-					if client == nil {
-						client = defaultClient
-					}
-
-					isVerified, verificationErr := s.verifyMatch(ctx, client, baseUrl, serviceName, key)
-					s1.Verified = isVerified
-					if verificationErr != nil {
-						var dnsErr *net.DNSError
-						if errors.As(verificationErr, &dnsErr) && dnsErr.IsNotFound {
-							invalidHosts.Set(baseUrl, struct{}{})
-						}
-						s1.SetVerificationError(verificationErr, baseUrl)
-					}
-				}
-			}
-
-			results = append(results, s1)
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["url"]), []byte(parts["url"] + ":" + parts["key"])
+}
+
+// Verify checks a management key against its URL.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	logger := logContext.AddLogger(ctx).Logger().WithName("azuredirectmanagementkey")
+	baseUrl := candidate.SecretParts["url"]
+
+	if invalidHosts.Exists(baseUrl) {
+		// An earlier candidate already proved this host does not resolve, so the lookup is
+		// skipped. The finding is still reported: dropping it here would make the reported
+		// secrets depend on whether verification was requested, and on the order in which
+		// candidates happened to be processed.
+		logger.V(3).Info("Skipping verification: no such host", "baseUrl", baseUrl)
+		return detectors.VerificationResult{VerificationError: errNoSuchHost}, nil
+	}
+
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	isVerified, verificationErr := s.verifyMatch(ctx, client, baseUrl, candidate.SecretParts["service_name"], candidate.SecretParts["key"])
+	if verificationErr != nil {
+		var dnsErr *net.DNSError
+		if errors.As(verificationErr, &dnsErr) && dnsErr.IsNotFound {
+			invalidHosts.Set(baseUrl, struct{}{})
+		}
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

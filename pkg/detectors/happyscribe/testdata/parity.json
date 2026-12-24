@@ -1,0 +1,15 @@
+{
+  "Happyscribe": [
+    {
+      "input": "happyscribe = 6vEt7Yfgm8nkZ5AM4CvBHPbD",
+      "results": [
+        {
+          "raw": "6vEt7Yfgm8nkZ5AM4CvBHPbD",
+          "secret_parts": {
+            "key": "6vEt7Yfgm8nkZ5AM4CvBHPbD"
+          }
+        }
+      ]
+    }
+  ]
+}

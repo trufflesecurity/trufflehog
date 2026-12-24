@@ -1,0 +1,791 @@
+{
+  "SQLServer": [
+    {
+      "input": "Server=localhost;User ID=sa;Password=123",
+      "results": [
+        {
+          "raw": "123",
+          "raw_v2": "sqlserver://sa:123@localhost?dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@localhost?dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=localhost;User ID=sa;Password=123",
+            "database": "",
+            "host": "localhost",
+            "password": "123",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Server= = Server=localhost;User ID=sa;Password=123",
+      "results": [
+        {
+          "raw": "123",
+          "raw_v2": "sqlserver://sa:123@=%20Server=localhost?dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@=%20Server=localhost?dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server= = Server=localhost;User ID=sa;Password=123",
+            "database": "",
+            "host": "= Server=localhost",
+            "password": "123",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "database = Server=localhost;User ID=sa;Password=123",
+      "results": [
+        {
+          "raw": "123",
+          "raw_v2": "sqlserver://sa:123@localhost?database=Server%3Dlocalhost&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@localhost?database=Server%3Dlocalhost&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "database = Server=localhost;User ID=sa;Password=123",
+            "database": "Server=localhost",
+            "host": "localhost",
+            "password": "123",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Data Source = Server=localhost;User ID=sa;Password=123",
+      "results": [
+        {
+          "raw": "123",
+          "raw_v2": "sqlserver://sa:123@Server=localhost?dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@Server=localhost?dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Data Source = Server=localhost;User ID=sa;Password=123",
+            "database": "",
+            "host": "Server=localhost",
+            "password": "123",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Server=db01;Database=master;User ID=sa;Password=P@ssw0rd!;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@db01?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@db01?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=db01;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Server=db01,1444;Database=master;User ID=sa;Password=P@ssw0rd!;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@db01:1444?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@db01:1444?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=db01,1444;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Server=db01\\SALES;Database=master;User ID=sa;Password=P@ssw0rd!;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@db01/SALES?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@db01/SALES?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=db01\\SALES;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "sql = Server=db01;Database=master;User ID=sa;Password=P@ssw0rd!;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@localhost?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@localhost?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "sql = Server=db01;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "localhost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Server= = Server=db01;Database=master;User ID=sa;Password=P@ssw0rd!;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@=%20Server=db01?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@=%20Server=db01?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server= = Server=db01;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "= Server=db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Server=db01\\SALES,1444;Database=master;User ID=sa;Password=P@ssw0rd!;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@db01:1444/SALES?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@db01:1444/SALES?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=db01\\SALES,1444;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Data Source = Server=db01;Database=master;User ID=sa;Password=P@ssw0rd!;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@Server=db01?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@Server=db01?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Data Source = Server=db01;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "Server=db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Server= = Data Source=db01;Database=master;User ID=sa;Password=P@ssw0rd!;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@=%20Data%20Source=db01?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@=%20Data%20Source=db01?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server= = Data Source=db01;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "= Data Source=db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Server= = Server=db01,1444;Database=master;User ID=sa;Password=P@ssw0rd!;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@=%20Server=db01:1444?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@=%20Server=db01:1444?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server= = Server=db01,1444;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "= Server=db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Server= = Server=db01\\SALES;Database=master;User ID=sa;Password=P@ssw0rd!;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@=%20Server=db01/SALES?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@=%20Server=db01/SALES?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server= = Server=db01\\SALES;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "= Server=db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "sql = Server=db01;Port=1444;Database=master;User ID=sa;Password=P@ssw0rd!;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@localhost:1444?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@localhost:1444?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "sql = Server=db01;Port=1444;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "localhost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Data Source = Data Source=db01;Database=master;User ID=sa;Password=P@ssw0rd!;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@Data%20Source=db01?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@Data%20Source=db01?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Data Source = Data Source=db01;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "Data Source=db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Data Source = Server=db01,1444;Database=master;User ID=sa;Password=P@ssw0rd!;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@Server=db01:1444?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@Server=db01:1444?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Data Source = Server=db01,1444;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "Server=db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Data Source = Server=db01\\SALES;Database=master;User ID=sa;Password=P@ssw0rd!;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@Server=db01/SALES?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@Server=db01/SALES?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Data Source = Server=db01\\SALES;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "Server=db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Server= = Server=db01\\SALES,1444;Database=master;User ID=sa;Password=P@ssw0rd!;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@=%20Server=db01:1444/SALES?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@=%20Server=db01:1444/SALES?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server= = Server=db01\\SALES,1444;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "= Server=db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Data Source = Server=db01\\SALES,1444;Database=master;User ID=sa;Password=P@ssw0rd!;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@Server=db01:1444/SALES?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@Server=db01:1444/SALES?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Data Source = Server=db01\\SALES,1444;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "Server=db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Server=localhost;Initial Catalog=Demo;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@localhost?database=Demo&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@localhost?database=Demo&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=localhost;Initial Catalog=Demo;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;",
+            "database": "Demo",
+            "host": "localhost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Server=unreachablehost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@unreachablehost?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@unreachablehost?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=unreachablehost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;",
+            "database": "master",
+            "host": "unreachablehost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Server= = Server=localhost;Initial Catalog=Demo;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@=%20Server=localhost?database=Demo&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@=%20Server=localhost?database=Demo&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server= = Server=localhost;Initial Catalog=Demo;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;",
+            "database": "Demo",
+            "host": "= Server=localhost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Server= = Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@=%20Server=localhost?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@=%20Server=localhost?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server= = Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true",
+            "database": "master",
+            "host": "= Server=localhost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Data Source = Server=localhost;Initial Catalog=Demo;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@Server=localhost?database=Demo&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@Server=localhost?database=Demo&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Data Source = Server=localhost;Initial Catalog=Demo;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;",
+            "database": "Demo",
+            "host": "Server=localhost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Data Source = Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@Server=localhost?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@Server=localhost?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Data Source = Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true",
+            "database": "master",
+            "host": "Server=localhost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Server= = Server=unreachablehost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@=%20Server=unreachablehost?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@=%20Server=unreachablehost?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server= = Server=unreachablehost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;",
+            "database": "master",
+            "host": "= Server=unreachablehost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Data Source = Server=unreachablehost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@Server=unreachablehost?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@Server=unreachablehost?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Data Source = Server=unreachablehost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;",
+            "database": "master",
+            "host": "Server=unreachablehost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "<add name=\"Sample2\" value=\"SERVER=server_name;DATABASE=database_name;user=user_name;pwd=plaintextpassword;Timeout=120;MultipleActiveResultSets=True;\" />",
+      "results": [
+        {
+          "raw": "plaintextpassword",
+          "raw_v2": "sqlserver://user_name:plaintextpassword@server_name?database=database_name&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://user_name:********@server_name?database=database_name&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "SERVER=server_name;DATABASE=database_name;user=user_name;pwd=plaintextpassword;Timeout=120;MultipleActiveResultSets=True;",
+            "database": "database_name",
+            "host": "server_name",
+            "password": "plaintextpassword",
+            "user": "user_name"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Server= = CONNECTION_STRING: Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@=%20CONNECTION_STRING:%20Server=localhost?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@=%20CONNECTION_STRING:%20Server=localhost?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server= = CONNECTION_STRING: Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true",
+            "database": "master",
+            "host": "= CONNECTION_STRING: Server=localhost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "<add name=\"test db\" value=\"SERVER=server_name;DATABASE=testdb;user=username;password=badpassword;encrypt=true;Timeout=120;MultipleActiveResultSets=True;\" />",
+      "results": [
+        {
+          "raw": "badpassword",
+          "raw_v2": "sqlserver://username:badpassword@server_name?database=testdb&dial+timeout=15&disableretry=false&encrypt=true",
+          "redacted": "sqlserver://username:********@server_name?database=testdb&dial+timeout=15&disableretry=false&encrypt=true",
+          "secret_parts": {
+            "connection_string": "SERVER=server_name;DATABASE=testdb;user=username;password=badpassword;encrypt=true;Timeout=120;MultipleActiveResultSets=True;",
+            "database": "testdb",
+            "host": "server_name",
+            "password": "badpassword",
+            "user": "username"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Data Source = CONNECTION_STRING: Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@CONNECTION_STRING:%20Server=localhost?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@CONNECTION_STRING:%20Server=localhost?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Data Source = CONNECTION_STRING: Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true",
+            "database": "master",
+            "host": "CONNECTION_STRING: Server=localhost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        }
+      ]
+    },
+    {
+      "input": "<add name=\"Sample2\" value=\"SERVER=server_name;DATABASE=database_name;user=user_name;pwd=plaintextpassword;encrypt=true;Timeout=120;MultipleActiveResultSets=True;\" />",
+      "results": [
+        {
+          "raw": "plaintextpassword",
+          "raw_v2": "sqlserver://user_name:plaintextpassword@server_name?database=database_name&dial+timeout=15&disableretry=false&encrypt=true",
+          "redacted": "sqlserver://user_name:********@server_name?database=database_name&dial+timeout=15&disableretry=false&encrypt=true",
+          "secret_parts": {
+            "connection_string": "SERVER=server_name;DATABASE=database_name;user=user_name;pwd=plaintextpassword;encrypt=true;Timeout=120;MultipleActiveResultSets=True;",
+            "database": "database_name",
+            "host": "server_name",
+            "password": "plaintextpassword",
+            "user": "user_name"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/microsoft/go-mssqldb/msdsn\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nbuilder.Services.AddDbContext<Database>(optionsBuilder => optionsBuilder.UseSqlServer(\"Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;\"));\nSQLServer.pattern: did not find connection string from Program.cs\n{\"ConnectionStrings\": {\"Demo\": \"Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;\"}}\nSQLServer.pattern: did not find connection string from appsettings.json\nCONNECTION_STRING: Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true\nSQLServer.pattern: did not find connection string from .env\n<add name=\"Sample2\" value=\"SERVER=server_name;DATABASE=database_name;user=user_name;pwd=plaintextpassword;encrypt=true;Timeout=120;MultipleActiveResultSets=True;\" />\nSQLServer.pattern: did not find connection string in xml format\nbuilder.Services.AddDbContext<Database>(optionsBuilder => optionsBuilder.UseSqlServer(\"Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;\"));\nsqlserver://sa:P%40ssw0rd%21@localhost?database=master&dial+timeout=15&disableretry=false\nsome random text without connection string\nvalid pattern - with keyword sql\nsql - %s\ninvalid pattern\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s\n^Server=localhost\nServer=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true\nFromData() error = %v\nexpected no results, but got %d\nserver without port uses default port\nServer=db01;Database=master;User ID=sa;Password=P@ssw0rd!;\ndb01:1433\ndata source without port uses default port\nData Source=db01;Database=master;User ID=sa;Password=P@ssw0rd!;\ndb01:1433\nport in server value\nServer=db01,1444;Database=master;User ID=sa;Password=P@ssw0rd!;\ndb01:1444\nport parameter\nServer=db01;Port=1444;Database=master;User ID=sa;Password=P@ssw0rd!;\ndb01:1444\nnamed instance without port is resolved by the driver\nServer=db01\\SALES;Database=master;User ID=sa;Password=P@ssw0rd!;\nnamed instance with port\nServer=db01\\SALES,1444;Database=master;User ID=sa;Password=P@ssw0rd!;\ndb01:1444\nmsdsn.Parse() error = %v\npreDialAddress() = (%q, %v), want (%q, %v)",
+      "results": [
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@db01/SALES?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@db01/SALES?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=db01\\SALES;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        },
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@db01:1444/SALES?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@db01:1444/SALES?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=db01\\SALES,1444;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        },
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@db01:1444?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@db01:1444?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=db01,1444;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        },
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@db01:1444?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@db01:1444?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=db01;Port=1444;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        },
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@db01?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@db01?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=db01;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        },
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@db01?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@db01?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Data Source=db01;Database=master;User ID=sa;Password=P@ssw0rd!;",
+            "database": "master",
+            "host": "db01",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        },
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@localhost?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@localhost?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;",
+            "database": "master",
+            "host": "localhost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        },
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@localhost?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@localhost?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;",
+            "database": "master",
+            "host": "localhost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        },
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@localhost?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@localhost?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true",
+            "database": "master",
+            "host": "localhost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        },
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@localhost?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@localhost?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;",
+            "database": "master",
+            "host": "localhost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        },
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@localhost?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@localhost?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=localhost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true",
+            "database": "master",
+            "host": "localhost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        },
+        {
+          "raw": "plaintextpassword",
+          "raw_v2": "sqlserver://user_name:plaintextpassword@server_name?database=database_name&dial+timeout=15&disableretry=false&encrypt=true",
+          "redacted": "sqlserver://user_name:********@server_name?database=database_name&dial+timeout=15&disableretry=false&encrypt=true",
+          "secret_parts": {
+            "connection_string": "SERVER=server_name;DATABASE=database_name;user=user_name;pwd=plaintextpassword;encrypt=true;Timeout=120;MultipleActiveResultSets=True;",
+            "database": "database_name",
+            "host": "server_name",
+            "password": "plaintextpassword",
+            "user": "user_name"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/brianvoe/gofakeit/v7\ngithub.com/google/go-cmp/cmp\ngithub.com/google/go-cmp/cmp/cmpopts\ngithub.com/microsoft/go-mssqldb/msdsn\ngithub.com/testcontainers/testcontainers-go\ngithub.com/testcontainers/testcontainers-go/modules/mssql\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb\nmcr.microsoft.com/azure-sql-edge\ncould not start container: %v\ncould get mapped port: %v\nfound, verified\nServer=localhost;Port=%s;Initial Catalog=master;User ID=sa;Password=%s;Persist Security Info=true;MultipleActiveResultSets=true;\nsqlserver://sa:%s@localhost:%s?database=master&dial+timeout=15&disableretry=false\nsqlserver://sa:********@localhost:%s?database=master&dial+timeout=15&disableretry=false\nfound, unverified\nServer=localhost;Port=%s;User ID=sa;Password=123\nsqlserver://sa:123@localhost:%s?dial+timeout=15&disableretry=false\nsqlserver://sa:********@localhost:%s?dial+timeout=15&disableretry=false\nnot found, in XML, missing password param (pwd is not valid)\n<add name=\"Sample2\" value=\"SERVER=server_name;DATABASE=database_name;user=user_name;pwd=plaintextpassword;Timeout=120;MultipleActiveResultSets=True;\" />\nfound, verified, in XML\n<add name=\"test db\" value=\"SERVER=localhost;PORT=%s;DATABASE=master;user=sa;password=%s;Timeout=120;MultipleActiveResultSets=True;\" />\nsqlserver://sa:********@localhost:%s?database=master&dial+timeout=15&disableretry=false\nsqlserver://sa:%s@localhost:%s?database=master&dial+timeout=15&disableretry=false\nfound, unreachable host\nServer=unreachablehost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;\nP@ssw0rd!\nsqlserver://sa:P%40ssw0rd%21@unreachablehost?database=master&dial+timeout=15&disableretry=false\nsqlserver://sa:********@unreachablehost?database=master&dial+timeout=15&disableretry=false\nnot found\nYou cannot find the secret within\nSQLServer.FromData() error = %v, wantErr %v\nno raw secret present: \n %+v\nwantVerificationError = %v, verification error = %v\nverificationError\nSQLServer.FromData() %s diff: (-got +want)\n%s\nServer=localhost;Initial Catalog=Demo;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;\nServer=localhost;User ID=sa;Password=123\nfound, verified\nYou can find a sqlserver secret %s within\nsqlserver://sa:********@localhost?database=Demo&dial+timeout=15&disableretry=false\nfound, unverified\nYou can find a sqlserver secret %s within but not valid\nsqlserver://sa:********@localhost?dial+timeout=15&disableretry=false\nnot found, in XML, missing password param (pwd is not valid)\n<add name=\"Sample2\" value=\"SERVER=server_name;DATABASE=database_name;user=user_name;pwd=plaintextpassword;encrypt=true;Timeout=120;MultipleActiveResultSets=True;\" />\nfound, verified, in XML\n<add name=\"test db\" value=\"SERVER=server_name;DATABASE=testdb;user=username;password=badpassword;encrypt=true;Timeout=120;MultipleActiveResultSets=True;\" />\nsqlserver://username:********@server_name?database=testdb&dial+timeout=15&disableretry=false&encrypt=true\nserver_name\ninvalid host\nusername\ninvalid database\nbadpassword\ninvalid password\ninvalid database\nnot found\nYou cannot find the secret within\nSQLServer.FromData() error = %v, wantErr %v\nno raw secret present: \n %+v\nSQLServer.FromData() %s diff: (-got +want)\n%s",
+      "results": [
+        {
+          "raw": "123",
+          "raw_v2": "sqlserver://sa:123@localhost?dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@localhost?dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=localhost;User ID=sa;Password=123",
+            "database": "",
+            "host": "localhost",
+            "password": "123",
+            "user": "sa"
+          }
+        },
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@localhost?database=Demo&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@localhost?database=Demo&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=localhost;Initial Catalog=Demo;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;",
+            "database": "Demo",
+            "host": "localhost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        },
+        {
+          "raw": "P@ssw0rd!",
+          "raw_v2": "sqlserver://sa:P%40ssw0rd%21@unreachablehost?database=master&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://sa:********@unreachablehost?database=master&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "Server=unreachablehost;Initial Catalog=master;User ID=sa;Password=P@ssw0rd!;Persist Security Info=true;MultipleActiveResultSets=true;",
+            "database": "master",
+            "host": "unreachablehost",
+            "password": "P@ssw0rd!",
+            "user": "sa"
+          }
+        },
+        {
+          "raw": "badpassword",
+          "raw_v2": "sqlserver://username:badpassword@server_name?database=testdb&dial+timeout=15&disableretry=false&encrypt=true",
+          "redacted": "sqlserver://username:********@server_name?database=testdb&dial+timeout=15&disableretry=false&encrypt=true",
+          "secret_parts": {
+            "connection_string": "SERVER=server_name;DATABASE=testdb;user=username;password=badpassword;encrypt=true;Timeout=120;MultipleActiveResultSets=True;",
+            "database": "testdb",
+            "host": "server_name",
+            "password": "badpassword",
+            "user": "username"
+          }
+        },
+        {
+          "raw": "plaintextpassword",
+          "raw_v2": "sqlserver://user_name:plaintextpassword@server_name?database=database_name&dial+timeout=15&disableretry=false",
+          "redacted": "sqlserver://user_name:********@server_name?database=database_name&dial+timeout=15&disableretry=false",
+          "secret_parts": {
+            "connection_string": "SERVER=server_name;DATABASE=database_name;user=user_name;pwd=plaintextpassword;Timeout=120;MultipleActiveResultSets=True;",
+            "database": "database_name",
+            "host": "server_name",
+            "password": "plaintextpassword",
+            "user": "user_name"
+          }
+        },
+        {
+          "raw": "plaintextpassword",
+          "raw_v2": "sqlserver://user_name:plaintextpassword@server_name?database=database_name&dial+timeout=15&disableretry=false&encrypt=true",
+          "redacted": "sqlserver://user_name:********@server_name?database=database_name&dial+timeout=15&disableretry=false&encrypt=true",
+          "secret_parts": {
+            "connection_string": "SERVER=server_name;DATABASE=database_name;user=user_name;pwd=plaintextpassword;encrypt=true;Timeout=120;MultipleActiveResultSets=True;",
+            "database": "database_name",
+            "host": "server_name",
+            "password": "plaintextpassword",
+            "user": "user_name"
+          }
+        }
+      ]
+    }
+  ]
+}

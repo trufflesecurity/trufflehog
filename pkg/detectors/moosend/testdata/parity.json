@@ -1,0 +1,15 @@
+{
+  "Moosend": [
+    {
+      "input": "moosend = 444b05A5-3c4f-cd9c-26df-21eac3f8907a",
+      "results": [
+        {
+          "raw": "444b05A5-3c4f-cd9c-26df-21eac3f8907a",
+          "secret_parts": {
+            "key": "444b05A5-3c4f-cd9c-26df-21eac3f8907a"
+          }
+        }
+      ]
+    }
+  ]
+}

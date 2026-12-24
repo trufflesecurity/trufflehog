@@ -1,0 +1,15 @@
+{
+  "Juro": [
+    {
+      "input": "juro = b2hKUaFGc0nyBmk3xRr0cyPCzRJOGW97G9WIhBtQ",
+      "results": [
+        {
+          "raw": "b2hKUaFGc0nyBmk3xRr0cyPCzRJOGW97G9WIhBtQ",
+          "secret_parts": {
+            "key": "b2hKUaFGc0nyBmk3xRr0cyPCzRJOGW97G9WIhBtQ"
+          }
+        }
+      ]
+    }
+  ]
+}

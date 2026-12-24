@@ -44,32 +44,34 @@ func (s Scanner) getClient() *http.Client {
 	return defaultClient
 }
 
-// FromData will find and optionally verify Accuweather secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	matches := keyPat.FindAllStringSubmatch(string(data), -1)
-	return s.ProcessMatches(ctx, matches, verify)
+// Detect finds Accuweather API keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)
+	return CandidatesFromMatches(matches), nil
 }
 
-func (s Scanner) ProcessMatches(ctx context.Context, matches [][]string, verify bool) (results []detectors.Result, err error) {
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// CandidatesFromMatches returns a candidate for each unique, high-entropy key in matches.
+func CandidatesFromMatches(matches [][]string) []detectors.Candidate {
+	var candidates []detectors.Candidate
 	uniqueMatches := getUniqueMatches(matches)
 	for key := range uniqueMatches {
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Accuweather,
-			Raw:          []byte(key),
 			SecretParts:  map[string]string{"key": key},
-		}
-
-		if verify {
-			client := s.getClient()
-			isVerified, verificationErr := verifyAccuweather(ctx, client, key)
-			s1.Verified = isVerified
-			s1.SetVerificationError(verificationErr, key)
-		}
-
-		results = append(results, s1)
+		})
 	}
+	return candidates
+}
 
-	return
+// Verify checks an Accuweather API key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, verificationErr := verifyAccuweather(ctx, s.getClient(), candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 func getUniqueMatches(allMatches [][]string) map[string]struct{} {

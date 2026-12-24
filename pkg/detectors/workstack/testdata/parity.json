@@ -1,0 +1,15 @@
+{
+  "Workstack": [
+    {
+      "input": "workstack = X6JXXwZhJEOwpIdSAlTZm71XkZFjoLbagkybF4A8U3CiKjPsiIih0xAvQbYB",
+      "results": [
+        {
+          "raw": "X6JXXwZhJEOwpIdSAlTZm71XkZFjoLbagkybF4A8U3CiKjPsiIih0xAvQbYB",
+          "secret_parts": {
+            "key": "X6JXXwZhJEOwpIdSAlTZm71XkZFjoLbagkybF4A8U3CiKjPsiIih0xAvQbYB"
+          }
+        }
+      ]
+    }
+  ]
+}

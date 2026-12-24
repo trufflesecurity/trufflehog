@@ -1,0 +1,15 @@
+{
+  "ExtractorAPI": [
+    {
+      "input": "extractorapi = jSCInysVesUIQ8vn7ZIQg3vKUCB8FgMnXTvJ4CKN",
+      "results": [
+        {
+          "raw": "jSCInysVesUIQ8vn7ZIQg3vKUCB8FgMnXTvJ4CKN",
+          "secret_parts": {
+            "key": "jSCInysVesUIQ8vn7ZIQg3vKUCB8FgMnXTvJ4CKN"
+          }
+        }
+      ]
+    }
+  ]
+}

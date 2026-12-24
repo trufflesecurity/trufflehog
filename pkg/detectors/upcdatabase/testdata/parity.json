@@ -1,0 +1,15 @@
+{
+  "UPCDatabase": [
+    {
+      "input": "upcdatabase = CMJC3HG2BC4MSDUVGGO4ZO4VWDRHB4SO",
+      "results": [
+        {
+          "raw": "CMJC3HG2BC4MSDUVGGO4ZO4VWDRHB4SO",
+          "secret_parts": {
+            "key": "CMJC3HG2BC4MSDUVGGO4ZO4VWDRHB4SO"
+          }
+        }
+      ]
+    }
+  ]
+}

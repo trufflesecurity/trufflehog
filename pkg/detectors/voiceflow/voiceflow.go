@@ -36,62 +36,71 @@ func (s Scanner) Keywords() []string {
 	return []string{"vf", "dm"}
 }
 
-// FromData will find and optionally verify Voiceflow secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Voiceflow secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		s1 := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Voiceflow,
-			Raw:          []byte(resMatch),
 			SecretParts:  map[string]string{"key": resMatch},
 		}
 
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-			// Fetch the state for a random user.
-			payload := []byte(`{"question": "why is the sky blue?"}`)
-			req, err := http.NewRequestWithContext(ctx, "POST", "https://general-runtime.voiceflow.com/knowledge-base/query", bytes.NewBuffer(payload))
-			if err != nil {
-				continue
-			}
-			req.Header.Set("Accept", "application/json")
-			req.Header.Set("Authorization", resMatch)
-			req.Header.Set("Content-Type", "application/json")
-
-			res, err := client.Do(req)
-			if err == nil {
-				switch res.StatusCode {
-				case http.StatusOK:
-					s1.Verified = true
-				case http.StatusUnauthorized:
-					// The secret is determinately not verified (nothing to do)
-				default:
-					var buf bytes.Buffer
-					var bodyString string
-					_, err = io.Copy(&buf, res.Body)
-					if err == nil {
-						bodyString = buf.String()
-					}
-					verificationErr := fmt.Errorf("unexpected HTTP response [status=%d, body=%s]", res.StatusCode, bodyString)
-					s1.SetVerificationError(verificationErr, resMatch)
-				}
-				_ = res.Body.Close()
-			} else {
-				s1.SetVerificationError(err, resMatch)
-			}
-		}
-
-		results = append(results, s1)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks whether a Voiceflow candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	resMatch := candidate.SecretParts["key"]
+	var verification detectors.VerificationResult
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	// Fetch the state for a random user.
+	payload := []byte(`{"question": "why is the sky blue?"}`)
+	req, err := http.NewRequestWithContext(ctx, "POST", "https://general-runtime.voiceflow.com/knowledge-base/query", bytes.NewBuffer(payload))
+	if err != nil {
+		return verification, err
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Authorization", resMatch)
+	req.Header.Set("Content-Type", "application/json")
+
+	res, err := client.Do(req)
+	if err == nil {
+		switch res.StatusCode {
+		case http.StatusOK:
+			verification.Verified = true
+		case http.StatusUnauthorized:
+			// The secret is determinately not verified (nothing to do)
+		default:
+			var buf bytes.Buffer
+			var bodyString string
+			_, err = io.Copy(&buf, res.Body)
+			if err == nil {
+				bodyString = buf.String()
+			}
+			verificationErr := fmt.Errorf("unexpected HTTP response [status=%d, body=%s]", res.StatusCode, bodyString)
+			verification.VerificationError = verificationErr
+		}
+		_ = res.Body.Close()
+	} else {
+		verification.VerificationError = err
+	}
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

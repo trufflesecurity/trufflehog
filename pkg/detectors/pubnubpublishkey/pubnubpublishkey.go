@@ -35,9 +35,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"sub-c-"}
 }
 
-// FromData will find and optionally verify PubNubPublishKey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := pubPat.FindAllStringSubmatch(dataStr, -1)
 	subMatches := subPat.FindAllStringSubmatch(dataStr, -1)
@@ -48,29 +49,39 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, subMatch := range subMatches {
 			ressubMatch := strings.TrimSpace(subMatch[1])
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_PubNubPublishKey,
-				Raw:          []byte(resMatch),
 				SecretParts: map[string]string{
 					"key":           resMatch,
 					"subscribe_key": ressubMatch,
 				},
-				RawV2: []byte(resMatch + "/" + ressubMatch),
 			}
 
-			if verify {
-				client := s.getClient()
-
-				isVerified, verificationErr := verifyPubNub(ctx, client, resMatch, ressubMatch)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, resMatch)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), []byte(parts["key"] + "/" + parts["subscribe_key"])
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	resMatch := candidate.SecretParts["key"]
+	ressubMatch := candidate.SecretParts["subscribe_key"]
+
+	client := s.getClient()
+
+	isVerified, verificationErr := verifyPubNub(ctx, client, resMatch, ressubMatch)
+	s1.Verified = isVerified
+	s1.VerificationError = verificationErr
+
+	return s1, nil
 }
 
 func (s Scanner) getClient() *http.Client {

@@ -67,17 +67,17 @@ var (
 	}
 )
 
-// FromData will find and optionally verify Docker secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Docker auth configs in the input and returns one candidate per registry with credentials.
+func (s Scanner) Detect(ctx context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	logCtx := logContext.AddLogger(ctx)
 	logger := logCtx.Logger().WithName("docker")
 
 	uniqueMatches := make(map[string]struct{})
-	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, match := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		uniqueMatches[match[0]] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for match := range uniqueMatches {
 		// Remove escaped quotes and literal whitespace characters, if present.
 		// It is common for auth to be escaped, however, the json package cannot unmarshal escaped JSON.
@@ -88,7 +88,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		var auths dockerAuths
 		if err := json.NewDecoder(strings.NewReader(match)).Decode(&auths); err != nil {
 			logger.Error(err, "Could not parse Docker auth JSON")
-			return results, err
+			return candidates, err
 		} else if len(auths.Auths) == 0 {
 			continue
 		}
@@ -113,32 +113,37 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				continue
 			}
 
-			r := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Docker,
-				Raw:          []byte(b64encoded),
 				SecretParts: map[string]string{
 					"registry": registry,
 					"auth":     b64encoded,
 				},
-				RawV2:     []byte(`{"registry":"` + registry + `","auth":"` + b64encoded + `"}`),
 				ExtraData: map[string]string{"Username": username},
-			}
-
-			if verify {
-				client := s.client
-				if client == nil {
-					client = common.SaneHttpClient()
-				}
-
-				isVerified, verificationErr := verifyMatch(logCtx, client, registry, username, b64encoded)
-				r.Verified = isVerified
-				r.SetVerificationError(verificationErr, match)
-			}
-
-			results = append(results, r)
+			})
 		}
 	}
-	return
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	// RawV2 is a JSON object, not a join of the parts.
+	return []byte(parts["auth"]), detectors.RawV2JSON(struct {
+		Registry string `json:"registry"`
+		Auth     string `json:"auth"`
+	}{parts["registry"], parts["auth"]})
+}
+
+// Verify checks Docker registry credentials against the registry.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = common.SaneHttpClient()
+	}
+
+	isVerified, err := verifyMatch(logContext.AddLogger(ctx), client, candidate.SecretParts["registry"], usernameFromAuth(candidate.SecretParts["auth"]), candidate.SecretParts["auth"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyMatch(ctx logContext.Context, client *http.Client, registry string, username string, basicAuth string) (bool, error) {
@@ -257,6 +262,16 @@ type dockerAuth struct {
 
 // parseBasicAuth handles cases where configs can have `username` and `password` but no `auth`,
 // or vice-versa.
+// usernameFromAuth returns the username in a base64 "username:password" auth, as parseBasicAuth encoded it.
+func usernameFromAuth(auth string) string {
+	data, err := base64.StdEncoding.DecodeString(auth)
+	if err != nil {
+		return ""
+	}
+	username, _, _ := strings.Cut(string(data), ":")
+	return username
+}
+
 func parseBasicAuth(logger logr.Logger, auth dockerAuth) (string, string, string) {
 	var (
 		username string

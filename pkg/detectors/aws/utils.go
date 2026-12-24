@@ -49,7 +49,7 @@ var FalsePositiveSecretPat = regexp.MustCompile(`[a-f0-9]{40}`)
 func GetAccountNumFromID(id string) (string, error) {
 	// Function to get the account number from an AWS ID (no verification required)
 	// Source: https://medium.com/@TalBeerySec/a-short-note-on-aws-key-id-f88cc4317489
-	if len(id) < 4 {
+	if len(id) < 5 {
 		return "", fmt.Errorf("AWSID is too short")
 	}
 	if id[4] == 'I' || id[4] == 'J' {

@@ -1,0 +1,15 @@
+{
+  "Chartmogul": [
+    {
+      "input": "chartmogul = e8hwspf91879g0u267yq1bkoxquvwndk",
+      "results": [
+        {
+          "raw": "e8hwspf91879g0u267yq1bkoxquvwndk",
+          "secret_parts": {
+            "key": "e8hwspf91879g0u267yq1bkoxquvwndk"
+          }
+        }
+      ]
+    }
+  ]
+}

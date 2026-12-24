@@ -38,12 +38,10 @@ var (
 	keyPat = regexp.MustCompile(detectors.PrefixRegex([]string{"scraping[ _-]?bee"}) + `\b([A-Z0-9]{80})\b`)
 )
 
-// FromData will find and optionally verify ScrapingBee secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
-
+// Detect finds ScrapingBee API keys in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	uniqueMatches := make(map[string]struct{})
-	for _, match := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+	for _, match := range keyPat.FindAllStringSubmatch(string(input.Data), -1) {
 		m := match[1]
 		if detectors.StringShannonEntropy(m) < 3.5 {
 			continue
@@ -51,27 +49,29 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueMatches[m] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueMatches))
 	for key := range uniqueMatches {
-		r := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_ScrapingBee,
-			Raw:          []byte(key),
 			SecretParts:  map[string]string{"key": key},
-		}
+		})
+	}
+	return candidates, nil
+}
 
-		if verify {
-			if s.client == nil {
-				s.client = common.SaneHttpClient()
-			}
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
 
-			isVerified, verificationErr := verifyMatch(ctx, s.client, key)
-			r.Verified = isVerified
-			r.SetVerificationError(verificationErr, key)
-		}
-
-		results = append(results, r)
+// Verify checks a ScrapingBee API key against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	if s.client == nil {
+		s.client = common.SaneHttpClient()
 	}
 
-	return results, nil
+	isVerified, err := verifyMatch(ctx, s.client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, key string) (bool, error) {

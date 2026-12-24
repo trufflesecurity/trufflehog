@@ -21,7 +21,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ interface {
-	detectors.Detector
+	detectors.LegacyDetector
 	detectors.Versioner
 } = (*Scanner)(nil)
 
@@ -87,4 +87,36 @@ func findSecretMatches(data string) map[string]struct{} {
 		uniqueMatches[m] = struct{}{}
 	}
 	return uniqueMatches
+}
+
+// Detect finds client secrets in the input, with one candidate per client and tenant ID they could pair with.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	clientSecrets := findSecretMatches(dataStr)
+	if len(clientSecrets) == 0 {
+		return nil, nil
+	}
+	clientIds := azure_entra.FindClientIdMatches(dataStr)
+	if len(clientIds) == 0 {
+		return nil, nil
+	}
+	tenantIds := azure_entra.FindTenantIdMatches(dataStr)
+
+	// The handling logic is identical for both versions.
+	return v2.DetectCandidates(clientSecrets, clientIds, tenantIds), nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts, as v2 builds them.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return v2.Scanner{}.Raw(parts)
+}
+
+// Verify checks the client secret with the candidate's client and tenant ID.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	return v2.VerifyCandidate(ctx, client, candidate)
 }

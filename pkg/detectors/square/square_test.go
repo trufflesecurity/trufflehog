@@ -58,7 +58,7 @@ func TestSquare_Pattern(t *testing.T) {
 				return
 			}
 
-			results, err := d.FromData(context.Background(), false, []byte(test.input))
+			results, err := detectors.DetectAndVerify(context.Background(), d, false, []byte(test.input))
 			if err != nil {
 				t.Errorf("error = %v", err)
 				return
@@ -161,7 +161,7 @@ func TestSquare_Verification(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			s := Scanner{client: common.ConstantResponseHttpClient(test.status, test.body)}
 
-			results, err := s.FromData(context.Background(), true, []byte(input))
+			results, err := detectors.DetectAndVerify(context.Background(), s, true, []byte(input))
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}

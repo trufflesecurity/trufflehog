@@ -34,9 +34,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"testingbot"}
 }
 
-// FromData will find and optionally verify TestingBot secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds TestingBot secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	uniqueIDMatches, uniqueKeyMatches := make(map[string]struct{}), make(map[string]struct{})
 
@@ -54,23 +55,32 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				continue
 			}
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_TestingBot,
-				Raw:          []byte(key),
 				SecretParts:  map[string]string{"key": key, "id": id},
 			}
 
-			if verify {
-				isVerified, verificationErr := verifyTestingBot(ctx, client, id, key)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, key)
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks whether a TestingBot candidate is live.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	key := candidate.SecretParts["key"]
+	id := candidate.SecretParts["id"]
+	var verification detectors.VerificationResult
+	isVerified, verificationErr := verifyTestingBot(ctx, client, id, key)
+	verification.Verified = isVerified
+	verification.VerificationError = verificationErr
+	return verification, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

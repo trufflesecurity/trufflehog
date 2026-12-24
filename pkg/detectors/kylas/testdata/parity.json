@@ -1,0 +1,15 @@
+{
+  "Kylas": [
+    {
+      "input": "kylas = dozvko9mlnqqxg5ontcanklqzvw2-lo0jvge",
+      "results": [
+        {
+          "raw": "dozvko9mlnqqxg5ontcanklqzvw2-lo0jvge",
+          "secret_parts": {
+            "key": "dozvko9mlnqqxg5ontcanklqzvw2-lo0jvge"
+          }
+        }
+      ]
+    }
+  ]
+}

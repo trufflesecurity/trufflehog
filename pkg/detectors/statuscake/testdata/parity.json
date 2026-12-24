@@ -1,0 +1,15 @@
+{
+  "Statuscake": [
+    {
+      "input": "statuscake = jwI4HrRAbQV4rUYYD76C",
+      "results": [
+        {
+          "raw": "jwI4HrRAbQV4rUYYD76C",
+          "secret_parts": {
+            "key": "jwI4HrRAbQV4rUYYD76C"
+          }
+        }
+      ]
+    }
+  ]
+}

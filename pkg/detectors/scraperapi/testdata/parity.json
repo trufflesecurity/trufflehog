@@ -1,0 +1,15 @@
+{
+  "ScraperAPI": [
+    {
+      "input": "scraperapi = 28ksnqsrn7q12wp11onrmr4bh1dvi7ut",
+      "results": [
+        {
+          "raw": "28ksnqsrn7q12wp11onrmr4bh1dvi7ut",
+          "secret_parts": {
+            "key": "28ksnqsrn7q12wp11onrmr4bh1dvi7ut"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "Circle/v2": [
+    {
+      "input": "CCIPAT_FAKEd5qPreGFAKEaQxBi6i_914bf0042f4f2d34e1d2ef6615c051a5caf70172",
+      "results": [
+        {
+          "raw": "CCIPAT_FAKEd5qPreGFAKEaQxBi6i_914bf0042f4f2d34e1d2ef6615c051a5caf70172",
+          "extra_data": {
+            "Version": "2"
+          },
+          "secret_parts": {
+            "key": "CCIPAT_FAKEd5qPreGFAKEaQxBi6i_914bf0042f4f2d34e1d2ef6615c051a5caf70172"
+          }
+        }
+      ]
+    }
+  ]
+}

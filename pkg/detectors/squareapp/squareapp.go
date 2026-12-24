@@ -22,6 +22,7 @@ type Scanner struct {
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	client = common.SaneHttpClient()
@@ -154,4 +155,66 @@ func hasSamePrefix(id, secret string) bool {
 // isSandbox check if provided key(id or secret) is of sandbox env
 func isSandbox(key string) bool {
 	return strings.HasPrefix(key, "sandbox-")
+}
+
+// Detect pairs every SquareApp ID in the input with every secret from the same environment.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	var uniqueIDMatches, uniqueSecretMatches = make(map[string]struct{}), make(map[string]struct{})
+
+	for _, match := range keyPat.FindAllString(dataStr, -1) {
+		uniqueIDMatches[match] = struct{}{}
+	}
+
+	for _, match := range secPat.FindAllString(dataStr, -1) {
+		uniqueSecretMatches[match] = struct{}{}
+	}
+
+	var candidates []detectors.Candidate
+	for id := range uniqueIDMatches {
+		for secret := range uniqueSecretMatches {
+			// if both are not from same env, continue
+			if !hasSamePrefix(id, secret) {
+				continue
+			}
+
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_SquareApp,
+				SecretParts:  map[string]string{"key": id, "secret": secret},
+				Redacted:     id,
+				ExtraData:    map[string]string{},
+			})
+		}
+	}
+
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a SquareApp ID and secret against the sandbox or production endpoint.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	id, secret := candidate.SecretParts["key"], candidate.SecretParts["secret"]
+
+	// verify against sandbox endpoint
+	if isSandbox(id) {
+		isVerified, verificationErr := verifySquareApp(ctx, client, sandboxEndpoint, id, secret)
+		return detectors.VerificationResult{
+			Verified:          isVerified,
+			VerificationError: verificationErr,
+			ExtraData:         map[string]string{"Env": "Sandbox"},
+		}, nil
+	}
+
+	// verify against prod endpoint
+	isVerified, verificationErr := verifySquareApp(ctx, client, prodEndpoint, id, secret)
+	return detectors.VerificationResult{
+		Verified:          isVerified,
+		VerificationError: verificationErr,
+		ExtraData:         map[string]string{"Env": "Production"},
+	}, nil
 }

@@ -187,7 +187,7 @@ func TestTableau_FromChunk(t *testing.T) {
 			scanner := tt.s
 			scanner.UseFoundEndpoints(true)
 
-			got, err := scanner.FromData(tt.args.ctx, tt.args.verify, tt.args.data)
+			got, err := detectors.DetectAndVerify(tt.args.ctx, scanner, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("Tableau.FromData() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -282,7 +282,7 @@ func TestTableau_FromChunk_MultipleMixedVerificationResults(t *testing.T) {
 		},
 	}
 
-	got, err := scanner.FromData(context.Background(), true, data)
+	got, err := detectors.DetectAndVerify(context.Background(), scanner, true, data)
 	if err != nil {
 		t.Fatalf("Tableau.FromData() unexpected error: %v", err)
 	}

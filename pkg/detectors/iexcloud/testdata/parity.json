@@ -1,0 +1,15 @@
+{
+  "Iexcloud": [
+    {
+      "input": "iexcloud = sk_e51a4bf78d4c4c6ab906bac4c783cb91",
+      "results": [
+        {
+          "raw": "sk_e51a4bf78d4c4c6ab906bac4c783cb91",
+          "secret_parts": {
+            "key": "sk_e51a4bf78d4c4c6ab906bac4c783cb91"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "Clinchpad": [
+    {
+      "input": "clinchpad = 3v1xo5r03ghc538iwzbzeddwqulnun8h",
+      "results": [
+        {
+          "raw": "3v1xo5r03ghc538iwzbzeddwqulnun8h",
+          "secret_parts": {
+            "key": "3v1xo5r03ghc538iwzbzeddwqulnun8h"
+          }
+        }
+      ]
+    }
+  ]
+}

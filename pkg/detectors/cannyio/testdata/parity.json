@@ -1,0 +1,15 @@
+{
+  "CannyIo": [
+    {
+      "input": "canny = faiiahli-goke-db0r-oxli-s20dgab9a0iv",
+      "results": [
+        {
+          "raw": "faiiahli-goke-db0r-oxli-s20dgab9a0iv",
+          "secret_parts": {
+            "key": "faiiahli-goke-db0r-oxli-s20dgab9a0iv"
+          }
+        }
+      ]
+    }
+  ]
+}

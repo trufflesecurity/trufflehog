@@ -27,9 +27,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"pivotal"}
 }
 
-// FromData will find and optionally verify PivotalTracker secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 
@@ -39,35 +40,45 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 		token := match[1]
 
-		result := detectors.Result{
+		s1 := detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_PivotalTracker,
-			Raw:          []byte(token),
 			SecretParts:  map[string]string{"key": token},
 		}
 
-		if verify {
-			client := common.SaneHttpClient()
-			// https://www.pivotaltracker.com/help/api/rest/v5#top
-			req, err := http.NewRequestWithContext(ctx, "GET", "https://www.pivotaltracker.com/services/v5/me", nil)
-			if err != nil {
-				continue
-			}
-			req.Header.Add("Content-Type", "application/json; charset=utf-8")
-			req.Header.Add("X-TrackerToken", token)
-			res, err := client.Do(req)
-			if err == nil {
-				_ = res.Body.Close() // The request body is unused.
-
-				if res.StatusCode >= 200 && res.StatusCode < 300 {
-					result.Verified = true
-				}
-			}
-		}
-
-		results = append(results, result)
+		candidates = append(candidates, s1)
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	token := candidate.SecretParts["key"]
+
+	client := common.SaneHttpClient()
+	// https://www.pivotaltracker.com/help/api/rest/v5#top
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://www.pivotaltracker.com/services/v5/me", nil)
+	if err != nil {
+		return s1, err
+	}
+	req.Header.Add("Content-Type", "application/json; charset=utf-8")
+	req.Header.Add("X-TrackerToken", token)
+	res, err := client.Do(req)
+	if err == nil {
+		_ = res.Body.Close() // The request body is unused.
+
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			s1.Verified = true
+		}
+	}
+
+	return s1, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

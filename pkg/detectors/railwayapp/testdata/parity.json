@@ -1,0 +1,18 @@
+{
+  "RailwayApp": [
+    {
+      "input": "railway = a52a85d1-33c4-4808-8fa0-c375f3c6013a",
+      "results": [
+        {
+          "raw": "a52a85d1-33c4-4808-8fa0-c375f3c6013a",
+          "extra_data": {
+            "rotation_guide": "https://howtorotate.com/docs/tutorials/railwayapp/"
+          },
+          "secret_parts": {
+            "key": "a52a85d1-33c4-4808-8fa0-c375f3c6013a"
+          }
+        }
+      ]
+    }
+  ]
+}

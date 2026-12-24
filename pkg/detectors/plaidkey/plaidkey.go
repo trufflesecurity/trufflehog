@@ -1,7 +1,9 @@
 package plaidkey
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -35,9 +37,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"plaid"}
 }
 
-// FromData will find and optionally verify PlaidKey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	// find all the matching keys and ids in the data and make a unique maps for both.
 	uniqueSecrets, uniqueIds, uniqueTokens := make(map[string]struct{}), make(map[string]struct{}), make(map[string]struct{})
@@ -72,10 +75,8 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	for secret := range uniqueSecrets {
 		for id := range uniqueIds {
 			for token := range uniqueTokens {
-				s1 := detectors.Result{
+				s1 := detectors.Candidate{
 					DetectorType: detector_typepb.DetectorType_PlaidKey,
-					Raw:          []byte(secret),
-					RawV2:        []byte(fmt.Sprintf(`%s:%s:%s`, secret, id, token)),
 					SecretParts: map[string]string{
 						"secret": secret,
 						"id":     id,
@@ -83,26 +84,52 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 					},
 				}
 
-				if verify {
-					environment := "sandbox"
-					if strings.Contains(token, "production") {
-						environment = "production"
-					}
-					isVerified, _, verificationErr := verifyMatch(ctx, client, id, secret, token, environment)
-					s1.Verified = isVerified
-					s1.ExtraData = map[string]string{"environment": fmt.Sprintf("https://%s.plaid.com", environment)}
-					s1.SetVerificationError(verificationErr, id, secret)
-				}
-				results = append(results, s1)
+				candidates = append(candidates, s1)
 			}
 		}
 	}
 
-	return
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["secret"]), []byte(parts["secret"] + ":" + parts["id"] + ":" + parts["token"])
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	id := candidate.SecretParts["id"]
+	secret := candidate.SecretParts["secret"]
+	token := candidate.SecretParts["token"]
+
+	environment := "sandbox"
+	if strings.Contains(token, "production") {
+		environment = "production"
+	}
+	isVerified, _, verificationErr := verifyMatch(ctx, client, id, secret, token, environment)
+	s1.Verified = isVerified
+	s1.ExtraData = map[string]string{"environment": fmt.Sprintf("https://%s.plaid.com", environment)}
+	s1.VerificationError = verificationErr
+
+	return s1, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, id string, secret string, token string, env string) (bool, map[string]string, error) {
-	payload := strings.NewReader(`{"client_id":"` + id + `","secret":"` + secret + `","access_token":"` + token + `"}`)
+	reqBody, err := json.Marshal(struct {
+		ClientID    string `json:"client_id"`
+		Secret      string `json:"secret"`
+		AccessToken string `json:"access_token"`
+	}{
+		ClientID:    id,
+		Secret:      secret,
+		AccessToken: token,
+	})
+	if err != nil {
+		return false, nil, err
+	}
+	payload := bytes.NewReader(reqBody)
 	url := "https://" + env + ".plaid.com/item/get"
 	req, err := http.NewRequestWithContext(ctx, "POST", url, payload)
 	if err != nil {

@@ -43,10 +43,9 @@ func (s Scanner) Keywords() []string {
 	return []string{"azure", ".scm.azure-api.net"}
 }
 
-// FromData will find and optionally verify AzureDevopsPersonalAccessToken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	logger := logContext.AddLogger(ctx).Logger().WithName("azurecr")
-	dataStr := string(data)
+// Detect pairs every unique repository URL in the input with every unique password.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	// Deduplicate matches.
 	uniqueUrlsMatches := make(map[string]struct{})
@@ -60,42 +59,46 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniquePasswordMatches[strings.TrimSpace(matches[1])] = struct{}{}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueUrlsMatches)*len(uniquePasswordMatches))
 	for urlMatch := range uniqueUrlsMatches {
 		for passwordMatch := range uniquePasswordMatches {
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_AzureApiManagementRepositoryKey,
-				Raw:          []byte(passwordMatch),
 				SecretParts: map[string]string{
 					"url":      urlMatch,
 					"password": passwordMatch,
 				},
-				RawV2: []byte(urlMatch + passwordMatch),
-			}
-
-			if verify {
-				if invalidHosts.Exists(urlMatch) {
-					// An earlier candidate already proved this host does not resolve, so the lookup is
-					// skipped. The finding is still reported: dropping it here would make the reported
-					// secrets depend on whether verification was requested, and on the order in which
-					// candidates happened to be processed.
-					logger.V(3).Info("Skipping verification: no such host", "url", urlMatch)
-					s1.SetVerificationError(errNoSuchHost, urlMatch)
-				} else {
-					isVerified, err := verifyUrlPassword(ctx, urlMatch, azureGitUsername, passwordMatch)
-					s1.Verified = isVerified
-					if err != nil {
-						if errors.Is(err, errNoSuchHost) {
-							invalidHosts.Set(urlMatch, struct{}{})
-						}
-						s1.SetVerificationError(err, urlMatch)
-					}
-				}
-			}
-			results = append(results, s1)
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["password"]), []byte(parts["url"] + parts["password"])
+}
+
+// Verify checks a repository URL and password pair with git.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	logger := logContext.AddLogger(ctx).Logger().WithName("azurecr")
+	urlMatch := candidate.SecretParts["url"]
+
+	if invalidHosts.Exists(urlMatch) {
+		// An earlier candidate already proved this host does not resolve, so the lookup is
+		// skipped. The finding is still reported: dropping it here would make the reported
+		// secrets depend on whether verification was requested, and on the order in which
+		// candidates happened to be processed.
+		logger.V(3).Info("Skipping verification: no such host", "url", urlMatch)
+		return detectors.VerificationResult{VerificationError: errNoSuchHost}, nil
+	}
+
+	isVerified, err := verifyUrlPassword(ctx, urlMatch, azureGitUsername, candidate.SecretParts["password"])
+	if err != nil && errors.Is(err, errNoSuchHost) {
+		invalidHosts.Set(urlMatch, struct{}{})
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

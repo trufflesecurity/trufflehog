@@ -1,7 +1,9 @@
 package metrilo
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -30,42 +32,66 @@ func (s Scanner) Keywords() []string {
 	return []string{"metrilo"}
 }
 
-// FromData will find and optionally verify Metrilo secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Metrilo API tokens in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	matches := keyPat.FindAllStringSubmatch(string(input.Data), -1)
 
-	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
-
+	candidates := make([]detectors.Candidate, 0, len(matches))
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
 
-		s1 := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_Metrilo,
-			Raw:          []byte(resMatch),
 			SecretParts:  map[string]string{"key": resMatch},
-		}
-
-		if verify {
-			payload := strings.NewReader(`{"time":1518004715732,"token": "` + resMatch + `" ,"platform":"Wordpress 4.2.7 / Woocommerce 3.5","pluginVersion":"1.1.0","params":{"id":"12","name":"Clothing","url":"https://dummysite.com"}}`)
-			req, err := http.NewRequestWithContext(ctx, "POST", "https://trk.mtrl.me/category", payload)
-			if err != nil {
-				continue
-			}
-			req.Header.Add("Content-Type", "application/json")
-			req.Header.Add("Content-Length", `0`)
-			res, err := client.Do(req)
-			if err == nil {
-				defer func() { _ = res.Body.Close() }()
-				if res.StatusCode >= 200 && res.StatusCode < 300 {
-					s1.Verified = true
-				}
-			}
-		}
-
-		results = append(results, s1)
+		})
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Metrilo API token against the tracking API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var result detectors.VerificationResult
+	type category struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+		URL  string `json:"url"`
+	}
+	reqBody, err := json.Marshal(struct {
+		Time          int64    `json:"time"`
+		Token         string   `json:"token"`
+		Platform      string   `json:"platform"`
+		PluginVersion string   `json:"pluginVersion"`
+		Params        category `json:"params"`
+	}{
+		Time:          1518004715732,
+		Token:         candidate.SecretParts["key"],
+		Platform:      "Wordpress 4.2.7 / Woocommerce 3.5",
+		PluginVersion: "1.1.0",
+		Params:        category{ID: "12", Name: "Clothing", URL: "https://dummysite.com"},
+	})
+	if err != nil {
+		return result, nil
+	}
+	payload := bytes.NewReader(reqBody)
+	req, err := http.NewRequestWithContext(ctx, "POST", "https://trk.mtrl.me/category", payload)
+	if err != nil {
+		return result, nil
+	}
+	req.Header.Add("Content-Type", "application/json")
+	req.Header.Add("Content-Length", `0`)
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			result.Verified = true
+		}
+	}
+	return result, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

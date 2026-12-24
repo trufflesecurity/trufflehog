@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"strings"
 
@@ -56,8 +55,10 @@ func (s Scanner) getClient() *http.Client {
 	return s.VerificationClient(cmp.Or(s.client, defaultClient))
 }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every Confluence Data Center PAT in the input with every URL not cached as unreachable. A token with
+// no such URL is reported on its own.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	uniqueTokens := make(map[string]struct{})
 	for _, m := range tokenPat.FindAllStringSubmatch(dataStr, -1) {
@@ -75,8 +76,8 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	allURLs := atlassiandatacenter.FindEndpoints(dataStr, urlPat, s.Endpoints)
 
 	// Filter hosts cached as unreachable from prior calls once up front.
-	// invalidHosts may also grow during this call (see the verify branch
-	// below); those are skipped lazily inside the inner loop.
+	// Hosts that become unreachable during verification are reported by
+	// Verify as errNoHost.
 	liveURLs := make([]string, 0, len(allURLs))
 	for _, u := range allURLs {
 		if !invalidHosts.Exists(u) {
@@ -84,49 +85,27 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		}
 	}
 
+	var candidates []detectors.Candidate
 	for token := range uniqueTokens {
-		emitted := false
 		for _, baseURL := range liveURLs {
-			if invalidHosts.Exists(baseURL) {
-				continue
-			}
-
-			r := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_ConfluenceDataCenter,
-				Raw:          []byte(token),
 				SecretParts: map[string]string{
 					"token": token,
 					"url":   baseURL,
 				},
-				RawV2: []byte(fmt.Sprintf("%s:%s", token, baseURL)),
 				ExtraData: map[string]string{
 					"base_url": baseURL,
 				},
-			}
-
-			if verify {
-				isVerified, vErr := verifyPAT(ctx, s.getClient(), baseURL, token)
-				r.Verified = isVerified
-				if vErr != nil {
-					if errors.Is(vErr, errNoHost) {
-						invalidHosts.Set(baseURL, struct{}{})
-					}
-					r.SetVerificationError(vErr, token)
-				}
-			}
-
-			results = append(results, r)
-			emitted = true
+			})
 		}
 
-		if !emitted {
+		if len(liveURLs) == 0 {
 			// No reachable URL in context — emit an unverified token-only
 			// result and annotate why we couldn't verify.
-			results = append(results, detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_ConfluenceDataCenter,
-				Raw:          []byte(token),
 				SecretParts:  map[string]string{"token": token},
-				RawV2:        []byte(token),
 				ExtraData: map[string]string{
 					"verification_note": "no reachable Confluence Data Center URL found in context; token reported unverified",
 				},
@@ -134,7 +113,32 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	if url, ok := parts["url"]; ok {
+		return []byte(parts["token"]), []byte(parts["token"] + ":" + url)
+	}
+	return []byte(parts["token"]), []byte(parts["token"])
+}
+
+// Verify checks a PAT against its URL. A token-only candidate has no URL and is left unverified.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	baseURL, ok := candidate.SecretParts["url"]
+	if !ok {
+		return detectors.VerificationResult{}, nil
+	}
+	if invalidHosts.Exists(baseURL) {
+		return detectors.VerificationResult{VerificationError: errNoHost}, nil
+	}
+
+	isVerified, vErr := verifyPAT(ctx, s.getClient(), baseURL, candidate.SecretParts["token"])
+	if errors.Is(vErr, errNoHost) {
+		invalidHosts.Set(baseURL, struct{}{})
+	}
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: vErr}, nil
 }
 
 func verifyPAT(ctx context.Context, client *http.Client, baseURL, token string) (bool, error) {

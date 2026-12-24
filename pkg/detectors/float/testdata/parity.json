@@ -1,0 +1,15 @@
+{
+  "Float": [
+    {
+      "input": "float = 50604f993cb9e4dfCsmIjdN5bCx5FnnfaukUdv7S9sm9L5wB2fZSUkZqHn=",
+      "results": [
+        {
+          "raw": "50604f993cb9e4dfCsmIjdN5bCx5FnnfaukUdv7S9sm9L5wB2fZSUkZqHn=",
+          "secret_parts": {
+            "key": "50604f993cb9e4dfCsmIjdN5bCx5FnnfaukUdv7S9sm9L5wB2fZSUkZqHn="
+          }
+        }
+      ]
+    }
+  ]
+}

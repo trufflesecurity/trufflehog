@@ -37,9 +37,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"neutrinoapi"}
 }
 
-// FromData will find and optionally verify NeutrinoApi secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	idMatches := idPat.FindAllStringSubmatch(dataStr, -1)
@@ -51,43 +52,54 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 			resIdMatch := strings.TrimSpace(idMatch[1])
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_NeutrinoApi,
-				Raw:          []byte(resMatch),
 				SecretParts:  map[string]string{"key": resMatch, "id": resIdMatch},
 			}
 
-			if verify {
-				body := &bytes.Buffer{}
-				writer := multipart.NewWriter(body)
-				fw, err := writer.CreateFormField("url")
-				if err != nil {
-					continue
-				}
-				_, err = io.Copy(fw, strings.NewReader("https://google.com"))
-				if err != nil {
-					continue
-				}
-				_ = writer.Close()
-				req, err := http.NewRequestWithContext(ctx, "POST", fmt.Sprintf("https://neutrinoapi.net/url-info?user-id=%s&api-key=%s", resIdMatch, resMatch), bytes.NewReader(body.Bytes()))
-				if err != nil {
-					continue
-				}
-				req.Header.Add("Content-Type", writer.FormDataContentType())
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					}
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	resIdMatch := candidate.SecretParts["id"]
+	resMatch := candidate.SecretParts["key"]
+
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+	fw, err := writer.CreateFormField("url")
+	if err != nil {
+		return s1, err
+	}
+	_, err = io.Copy(fw, strings.NewReader("https://google.com"))
+	if err != nil {
+		return s1, err
+	}
+	_ = writer.Close()
+	req, err := http.NewRequestWithContext(ctx, "POST", fmt.Sprintf("https://neutrinoapi.net/url-info?user-id=%s&api-key=%s", resIdMatch, resMatch), bytes.NewReader(body.Bytes()))
+	if err != nil {
+		return s1, err
+	}
+	req.Header.Add("Content-Type", writer.FormDataContentType())
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			s1.Verified = true
+		}
+	}
+
+	return s1, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

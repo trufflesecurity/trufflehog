@@ -18,6 +18,7 @@ type Scanner struct{}
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.LegacyDetector = (*Scanner)(nil)
 
 var (
 	keyPat = regexp.MustCompile(`\b(?:amqps?):\/\/[\S]{3,50}:([\S]{3,50})@[-.%\w\/:]+\b`)
@@ -121,4 +122,56 @@ func (s Scanner) Type() detector_typepb.DetectorType {
 
 func (s Scanner) Description() string {
 	return "RabbitMQ is an open-source message broker software that originally implemented the Advanced Message Queuing Protocol (AMQP). RabbitMQ credentials can be used to access and manage message queues."
+}
+
+// Detect finds RabbitMQ connection URLs in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
+
+	var uniqueMatches = make(map[string]string)
+	for _, matches := range keyPat.FindAllStringSubmatch(dataStr, -1) {
+		uniqueMatches[matches[0]] = matches[1]
+	}
+
+	var candidates []detectors.Candidate
+	for urlMatch, password := range uniqueMatches {
+		// Skip common test hosts.
+		if strings.Contains(urlMatch, "127.0.0.1") ||
+			strings.Contains(urlMatch, "localhost") ||
+			strings.Contains(urlMatch, "contoso.com") ||
+			strings.Contains(urlMatch, "example.com") {
+			continue
+		}
+		// Skip findings where the password only has "*" characters, this is a redacted password
+		if strings.Trim(password, "*") == "" {
+			continue
+		}
+
+		parsedURL, err := url.Parse(urlMatch)
+		if err != nil {
+			continue
+		}
+		if _, ok := parsedURL.User.Password(); !ok {
+			continue
+		}
+
+		candidates = append(candidates, detectors.Candidate{
+			DetectorType: detector_typepb.DetectorType_RabbitMQ,
+			SecretParts:  map[string]string{"key": urlMatch},
+			Redacted:     strings.TrimSpace(strings.ReplaceAll(parsedURL.String(), password, "********")),
+		})
+	}
+
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a RabbitMQ connection URL by connecting to it.
+func (s Scanner) Verify(_ context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, verificationErr := s.verify(candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }

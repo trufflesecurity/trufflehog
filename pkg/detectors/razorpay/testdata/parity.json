@@ -1,0 +1,18 @@
+{
+  "RazorPay": [
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\nrzp_live_oE9IEkoNYnmwkG\nrzp_live_oE?IEkoNYnmwkG\nu5FJFQ0KuTe4hD8iwza076e2\nu5FJFQ0KuTe4?D8iwza076e2\nrazorpay\nvalid pattern - with keyword razorpay\n%s token - '%s'\n%s token - '%s'\n\ninvalid pattern\n%s token - '%s'\n%s token - '%s'\n\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "rzp_live_oE9IEkoNYnmwkG",
+          "raw_v2": "rzp_live_oE9IEkoNYnmwkGu5FJFQ0KuTe4hD8iwza076e2",
+          "redacted": "rzp_live_oE9IEkoNYnmwkG",
+          "secret_parts": {
+            "key": "rzp_live_oE9IEkoNYnmwkG",
+            "secret": "u5FJFQ0KuTe4hD8iwza076e2"
+          }
+        }
+      ]
+    }
+  ]
+}

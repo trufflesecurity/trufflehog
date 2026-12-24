@@ -1,0 +1,26 @@
+{
+  "Parsehub": [
+    {
+      "input": "parsehub = vZrEclFwOqeA",
+      "results": [
+        {
+          "raw": "vZrEclFwOqeA",
+          "secret_parts": {
+            "key": "vZrEclFwOqeA"
+          }
+        }
+      ]
+    },
+    {
+      "input": "//go:build detectors\n// +build detectors\n\npackage parsehub\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"testing\"\n\t\"time\"\n\n\t\"github.com/kylelemons/godebug/pretty\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/detectors\"\n\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/common\"\n\t\"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb\"\n)\n\nfunc TestParsehub_FromChunk(t *testing.T) {\n\tctx, cancel := context.WithTimeout(context.Background(), time.Second*5)\n\tdefer cancel()\n\ttestSecrets, err := common.GetSecret(ctx, \"trufflehog-testing\", \"detectors3\")\n\tif err != nil {\n\t\tt.Fatalf(\"could not get test secrets from GCP: %s\", err)\n\t}\n\tsecret := testSecrets.MustGetField(t, \"PARSEHUB\")\n\tinactiveSecret := testSecrets.MustGetField(t, \"PARSEHUB_INACTIVE\")\n\n\ttype args struct {\n\t\tctx    context.Context\n\t\tdata   []byte\n\t\tverify bool\n\t}\n\ttests := []struct {\n\t\tname    string\n\t\ts       Scanner\n\t\targs    args\n\t\twant    []detectors.Result\n\t\twantErr bool\n\t}{\n\t\t{\n\t\t\tname: \"found, verified\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(fmt.Sprintf(\"You can find a parsehub secret %s within\", secret)),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_Parsehub,\n\t\t\t\t\tVerified:     true,\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"found, unverified\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(fmt.Sprintf(\"You can find a parsehub secret %s within but not valid\", inactiveSecret)), // the secret would satisfy the regex but not pass validation\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant: []detectors.Result{\n\t\t\t\t{\n\t\t\t\t\tDetectorType: detector_typepb.DetectorType_Parsehub,\n\t\t\t\t\tVerified:     false,\n\t\t\t\t},\n\t\t\t},\n\t\t\twantErr: false,\n\t\t},\n\t\t{\n\t\t\tname: \"not found\",\n\t\t\ts:    Scanner{},\n\t\t\targs: args{\n\t\t\t\tctx:    context.Background(),\n\t\t\t\tdata:   []byte(\"You cannot find the secret within\"),\n\t\t\t\tverify: true,\n\t\t\t},\n\t\t\twant:    nil,\n\t\t\twantErr: false,\n\t\t},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\ts := Scanner{}\n\t\t\tgot, err := s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)\n\t\t\tif (err != nil) != tt.wantErr {\n\t\t\t\tt.Errorf(\"Parsehub.FromData() error = %v, wantErr %v\", err, tt.wantErr)\n\t\t\t\treturn\n\t\t\t}\n\t\t\tfor i := range got {\n\t\t\t\tif len(got[i].Raw) == 0 {\n\t\t\t\t\tt.Fatalf(\"no raw secret present: \\n %+v\", got[i])\n\t\t\t\t}\n\t\t\t\tgot[i].Raw = nil\n\t\t\t}\n\t\t\tif diff := pretty.Compare(got, tt.want); diff != \"\" {\n\t\t\t\tt.Errorf(\"Parsehub.FromData() %s diff: (-got +want)\\n%s\", tt.name, diff)\n\t\t\t}\n\t\t})\n\t}\n}\n\nfunc BenchmarkFromData(benchmark *testing.B) {\n\tctx := context.Background()\n\ts := Scanner{}\n\tfor name, data := range detectors.MustGetBenchmarkData() {\n\t\tbenchmark.Run(name, func(b *testing.B) {\n\t\t\tb.ResetTimer()\n\t\t\tfor n := 0; n < b.N; n++ {\n\t\t\t\t_, err := s.FromData(ctx, false, data)\n\t\t\t\tif err != nil {\n\t\t\t\t\tb.Fatal(err)\n\t\t\t\t}\n\t\t\t}\n\t\t})\n\t}\n}\n",
+      "results": [
+        {
+          "raw": "MustGetField",
+          "secret_parts": {
+            "key": "MustGetField"
+          }
+        }
+      ]
+    }
+  ]
+}

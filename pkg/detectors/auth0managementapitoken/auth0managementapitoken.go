@@ -38,13 +38,14 @@ const maxSecretSize = 5000
 
 func (Scanner) MaxSecretSize() int64 { return maxSecretSize }
 
-// FromData will find and optionally verify Auth0ManagementApiToken secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every management API token in the input with every Auth0 domain.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	managementAPITokenMatches := managementAPITokenPat.FindAllStringSubmatch(dataStr, -1)
 	domainMatches := domainPat.FindAllStringSubmatch(dataStr, -1)
 
+	var candidates []detectors.Candidate
 	for _, managementApiTokenMatch := range managementAPITokenMatches {
 		managementAPITokenRes := strings.TrimSpace(managementApiTokenMatch[1])
 		if len(managementAPITokenRes) < 2000 || len(managementAPITokenRes) > 5000 {
@@ -54,28 +55,29 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, domainMatch := range domainMatches {
 			domainRes := strings.TrimSpace(domainMatch[1])
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Auth0ManagementApiToken,
 				Redacted:     domainRes,
-				Raw:          []byte(managementAPITokenRes),
 				SecretParts: map[string]string{
 					"token":  managementAPITokenRes,
 					"domain": domainRes,
 				},
-				RawV2: []byte(managementAPITokenRes + domainRes),
-			}
-
-			if verify {
-				isVerified, err := verifyMatch(ctx, client, managementAPITokenRes, domainRes)
-				s1.Verified = isVerified
-				s1.SetVerificationError(err, managementAPITokenRes)
-			}
-
-			results = append(results, s1)
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["token"]), []byte(parts["token"] + parts["domain"])
+}
+
+// Verify checks a management API token against its domain.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyMatch(ctx, client, candidate.SecretParts["token"], candidate.SecretParts["domain"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func verifyMatch(ctx context.Context, client *http.Client, token, domain string) (bool, error) {

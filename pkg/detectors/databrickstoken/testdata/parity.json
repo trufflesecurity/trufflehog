@@ -1,0 +1,38 @@
+{
+  "DatabricksToken": [
+    {
+      "input": "\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tauth_type: \"Bearer\"\n\t\t\tin: \"Header\"\n\t\t\tsecret: \"dapib8a799e452bf722cb28874cee50a7abf\"\n\t\t\tdomain: \"nonprod-test.cloud.databricks.com\"\n\t\t\tbase_url: \"https://$domain/v1/example\"\n\t\t\tresponse_code: 200\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t",
+      "results": [
+        {
+          "raw": "dapib8a799e452bf722cb28874cee50a7abf",
+          "raw_v2": "dapib8a799e452bf722cb28874cee50a7abfnonprod-test.cloud.databricks.com",
+          "secret_parts": {
+            "domain": "nonprod-test.cloud.databricks.com",
+            "token": "dapib8a799e452bf722cb28874cee50a7abf"
+          }
+        }
+      ]
+    },
+    {
+      "input": "github.com/google/go-cmp/cmp\ngithub.com/trufflesecurity/trufflehog/v3/pkg/detectors\ngithub.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick\n\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tauth_type: \"Bearer\"\n\t\t\tin: \"Header\"\n\t\t\tsecret: \"dapib8a799e452bf722cb28874cee50a7abf\"\n\t\t\tdomain: \"nonprod-test.cloud.databricks.com\"\n\t\t\tbase_url: \"https://$domain/v1/example\"\n\t\t\tresponse_code: 200\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t\ndapib8a799e452bf722cb28874cee50a7abfnonprod-test.cloud.databricks.com\nvalid pattern\nkeywords '%v' not matched by: %s\nerror = %v\ndid not receive result\nexpected %d results, only received %d\n%s diff: (-want +got)\n%s",
+      "results": [
+        {
+          "raw": "dapib8a799e452bf722cb28874cee50a7abf",
+          "raw_v2": "dapib8a799e452bf722cb28874cee50a7abfdapib8a799e452bf722cb28874cee50a7abfnonprod-test.cloud.databricks.com",
+          "secret_parts": {
+            "domain": "dapib8a799e452bf722cb28874cee50a7abfnonprod-test.cloud.databricks.com",
+            "token": "dapib8a799e452bf722cb28874cee50a7abf"
+          }
+        },
+        {
+          "raw": "dapib8a799e452bf722cb28874cee50a7abf",
+          "raw_v2": "dapib8a799e452bf722cb28874cee50a7abfnonprod-test.cloud.databricks.com",
+          "secret_parts": {
+            "domain": "nonprod-test.cloud.databricks.com",
+            "token": "dapib8a799e452bf722cb28874cee50a7abf"
+          }
+        }
+      ]
+    }
+  ]
+}

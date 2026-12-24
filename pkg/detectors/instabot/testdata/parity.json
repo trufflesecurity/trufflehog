@@ -1,0 +1,59 @@
+{
+  "Instabot": [
+    {
+      "input": "instabot = 7tB=6ZFzMLh7npsKURT3wqCRE0lAAn/4bLgkuR7Q=IFt",
+      "results": [
+        {
+          "raw": "7tB=6ZFzMLh7npsKURT3wqCRE0lAAn/4bLgkuR7Q=IFt",
+          "secret_parts": {
+            "key": "7tB=6ZFzMLh7npsKURT3wqCRE0lAAn/4bLgkuR7Q=IFt"
+          }
+        }
+      ]
+    },
+    {
+      "input": "instabot = github.com/trufflesecurity/trufflehog/v3/pkg/common",
+      "results": [
+        {
+          "raw": "com/trufflesecurity/trufflehog/v3/pkg/common",
+          "secret_parts": {
+            "key": "com/trufflesecurity/trufflehog/v3/pkg/common"
+          }
+        }
+      ]
+    },
+    {
+      "input": "instabot = github.com/trufflesecurity/trufflehog/v3/pkg/detectors",
+      "results": [
+        {
+          "raw": "com/trufflesecurity/trufflehog/v3/pkg/detect",
+          "secret_parts": {
+            "key": "com/trufflesecurity/trufflehog/v3/pkg/detect"
+          }
+        }
+      ]
+    },
+    {
+      "input": "instabot = github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick",
+      "results": [
+        {
+          "raw": "com/trufflesecurity/trufflehog/v3/pkg/engine",
+          "secret_parts": {
+            "key": "com/trufflesecurity/trufflehog/v3/pkg/engine"
+          }
+        }
+      ]
+    },
+    {
+      "input": "instabot = github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb",
+      "results": [
+        {
+          "raw": "com/trufflesecurity/trufflehog/v3/pkg/pb/det",
+          "secret_parts": {
+            "key": "com/trufflesecurity/trufflehog/v3/pkg/pb/det"
+          }
+        }
+      ]
+    }
+  ]
+}

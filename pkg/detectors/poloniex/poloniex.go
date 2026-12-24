@@ -39,9 +39,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"poloniex"}
 }
 
-// FromData will find and optionally verify Poloniex secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds candidate secrets in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	var candidates []detectors.Candidate
+	dataStr := string(input.Data)
 
 	matches := keyPat.FindAllStringSubmatch(dataStr, -1)
 	secretMatches := secretPat.FindAllStringSubmatch(dataStr, -1)
@@ -52,47 +53,56 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		for _, secretMatch := range secretMatches {
 			resSecretMatch := strings.TrimSpace(secretMatch[1])
 
-			s1 := detectors.Result{
+			s1 := detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Poloniex,
-				Raw:          []byte(resSecretMatch),
 				SecretParts: map[string]string{
 					"key":    resMatch,
 					"secret": resSecretMatch,
 				},
-				RawV2: []byte(resMatch + resSecretMatch),
 			}
 
-			if verify {
-
-				timestamp := strconv.FormatInt(time.Now().Unix()*1000, 10)
-
-				payload := url.Values{}
-				payload.Add("command", "returnBalances")
-				payload.Add("nonce", timestamp)
-
-				signature := getPoloniexSignature(resSecretMatch, payload.Encode())
-
-				req, err := http.NewRequestWithContext(ctx, "POST", "https://poloniex.com/tradingApi", strings.NewReader(payload.Encode()))
-				if err != nil {
-					continue
-				}
-				req.Header.Add("Content-Type", "application/x-www-form-urlencoded")
-				req.Header.Add("Key", resMatch)
-				req.Header.Add("Sign", signature)
-				res, err := client.Do(req)
-				if err == nil {
-					defer func() { _ = res.Body.Close() }()
-					if res.StatusCode >= 200 && res.StatusCode < 300 {
-						s1.Verified = true
-					}
-				}
-			}
-
-			results = append(results, s1)
+			candidates = append(candidates, s1)
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["secret"]), []byte(parts["key"] + parts["secret"])
+}
+
+// Verify checks one candidate against the provider.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	var s1 detectors.VerificationResult
+	resMatch := candidate.SecretParts["key"]
+	resSecretMatch := candidate.SecretParts["secret"]
+
+	timestamp := strconv.FormatInt(time.Now().Unix()*1000, 10)
+
+	payload := url.Values{}
+	payload.Add("command", "returnBalances")
+	payload.Add("nonce", timestamp)
+
+	signature := getPoloniexSignature(resSecretMatch, payload.Encode())
+
+	req, err := http.NewRequestWithContext(ctx, "POST", "https://poloniex.com/tradingApi", strings.NewReader(payload.Encode()))
+	if err != nil {
+		return s1, err
+	}
+	req.Header.Add("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Add("Key", resMatch)
+	req.Header.Add("Sign", signature)
+	res, err := client.Do(req)
+	if err == nil {
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			s1.Verified = true
+		}
+	}
+
+	return s1, nil
 }
 
 func getPoloniexSignature(secret string, payload string) string {

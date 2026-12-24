@@ -1,0 +1,17 @@
+{
+  "CustomerGuru": [
+    {
+      "input": "\n\t\t# Configuration File: config.yaml\n\t\tdatabase:\n\t\t\thost: $DB_HOST\n\t\t\tport: $DB_PORT\n\t\t\tusername: $DB_USERNAME\n\t\t\tpassword: $DB_PASS  # IMPORTANT: Do not share this password publicly\n\n\t\tapi:\n\t\t\tauth_type: \"API-Key\"\n\t\t\tin: \"Path\"\n\t\t\tguru_key: \"WWj2zAK0tMkVJqc28Itfu6THQycyfT\"\n\t\t\tguru_id: \"Ic53IHpPK71wIacbCgEkIlFbw0VIMcsz6ir2i2DJ0XDRdirf2K\"\n\t\t\tbase_url: \"https://api.customerguru.com/v1/user?api_secret=$guru_id&api_token=guru_key\"\n\n\t\t# Notes:\n\t\t# - Remember to rotate the secret every 90 days.\n\t\t# - The above credentials should only be used in a secure environment.\n\t",
+      "results": [
+        {
+          "raw": "WWj2zAK0tMkVJqc28Itfu6THQycyfT",
+          "raw_v2": "WWj2zAK0tMkVJqc28Itfu6THQycyfTIc53IHpPK71wIacbCgEkIlFbw0VIMcsz6ir2i2DJ0XDRdirf2K",
+          "secret_parts": {
+            "id": "Ic53IHpPK71wIacbCgEkIlFbw0VIMcsz6ir2i2DJ0XDRdirf2K",
+            "key": "WWj2zAK0tMkVJqc28Itfu6THQycyfT"
+          }
+        }
+      ]
+    }
+  ]
+}

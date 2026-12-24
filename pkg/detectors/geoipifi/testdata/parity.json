@@ -1,0 +1,15 @@
+{
+  "GeoIpifi": [
+    {
+      "input": "ipifi = jd65TO4gFe3ZHb0_6e7lllifgYXLsJLV",
+      "results": [
+        {
+          "raw": "jd65TO4gFe3ZHb0_6e7lllifgYXLsJLV",
+          "secret_parts": {
+            "key": "jd65TO4gFe3ZHb0_6e7lllifgYXLsJLV"
+          }
+        }
+      ]
+    }
+  ]
+}

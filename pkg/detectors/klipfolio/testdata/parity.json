@@ -1,0 +1,15 @@
+{
+  "Klipfolio": [
+    {
+      "input": "klipfolio = 8fd61e953ce814446c36975623c3d77aa97cc35c",
+      "results": [
+        {
+          "raw": "8fd61e953ce814446c36975623c3d77aa97cc35c",
+          "secret_parts": {
+            "key": "8fd61e953ce814446c36975623c3d77aa97cc35c"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "CoinApi": [
+    {
+      "input": "coinapi = 6D8B5AUIRDQCB3NRKSMZZL9RCV9G07GTHUR3",
+      "results": [
+        {
+          "raw": "6D8B5AUIRDQCB3NRKSMZZL9RCV9G07GTHUR3",
+          "secret_parts": {
+            "key": "6D8B5AUIRDQCB3NRKSMZZL9RCV9G07GTHUR3"
+          }
+        }
+      ]
+    }
+  ]
+}

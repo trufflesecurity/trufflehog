@@ -1400,3 +1400,45 @@ func BenchmarkProductIndices(b *testing.B) {
 		_ = productIndices(3, 2, 6)
 	}
 }
+
+func TestDetectThenVerify(t *testing.T) {
+	var gotBody string
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		gotBody = string(body)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer ts.Close()
+
+	detector, err := NewWebhookCustomRegex(&custom_detectorspb.CustomRegex{
+		Name:     "test",
+		Keywords: []string{"password", "user"},
+		Regex:    map[string]string{"password": "password=\"(.*?)\"", "user": "user=\"(.*?)\""},
+		Verify:   []*custom_detectorspb.VerifierConfig{{Endpoint: ts.URL, Unsafe: true}},
+	})
+	require.NoError(t, err)
+	ctx := context.Background()
+	data := []byte(`user="admin" password="123456"`)
+
+	candidates, err := detector.Detect(ctx, detectors.DetectInputFromBytes(data))
+	require.NoError(t, err)
+	require.Len(t, candidates, 1)
+	assert.Equal(t, map[string]string{"password": "123456", "user": "admin"}, candidates[0].SecretParts)
+	assert.Equal(t, map[string]string{"name": "test"}, candidates[0].ExtraData)
+	assert.Empty(t, gotBody, "Detect must not call the webhook")
+
+	t.Run("Raw matches FromData", func(t *testing.T) {
+		results, err := detector.FromData(ctx, false, data)
+		require.NoError(t, err)
+		require.Len(t, results, 1)
+		raw, rawV2 := detector.Raw(candidates[0].SecretParts)
+		assert.Equal(t, results[0].Raw, raw)
+		assert.Equal(t, results[0].RawV2, rawV2)
+	})
+
+	t.Run("verify can't rebuild the payload", func(t *testing.T) {
+		_, err := detector.Verify(ctx, candidates[0])
+		assert.ErrorIs(t, err, errVerifyNeedsChunk)
+		assert.Empty(t, gotBody)
+	})
+}

@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"maps"
 	"math/big"
 	"net/http"
 	"net/url"
@@ -24,11 +25,24 @@ import (
 
 // Detector defines an interface for scanning for and verifying secrets.
 type Detector interface {
-	// FromData will scan bytes for results and optionally verify them.
+	// Detect finds candidate secrets in the input. It must not do network or other I/O: anything that needs a remote
+	// service belongs in Verify. Callers get Results through detectors.DetectAndVerify.
 	//
-	// FromData can be called concurrently from multiple goroutines.
+	// Detect can be called concurrently from multiple goroutines.
 	// Any modification to the receiver or to global variables will need to use some kind of synchronization.
-	FromData(ctx context.Context, verify bool, data []byte) ([]Result, error)
+	Detect(ctx context.Context, input DetectInput) ([]Candidate, error)
+
+	// Verify checks one candidate that Detect returned. It reads only the candidate's DetectorType, DetectorName and
+	// SecretParts, so a candidate rebuilt from stored parts with CandidateFromParts verifies the same way. A failure to
+	// reach a verdict goes in the result's VerificationError; a returned error is treated the same way.
+	//
+	// Verify can be called concurrently from multiple goroutines.
+	Verify(ctx context.Context, candidate Candidate) (VerificationResult, error)
+
+	// Raw builds the Raw and RawV2 that identify the secret with these parts. It is the only place a detector builds
+	// them, so a candidate rebuilt from stored parts gets the same ones the scan did. It must depend only on parts that
+	// Detect sets, not on parts Verify adds.
+	Raw(parts map[string]string) (raw, rawV2 []byte)
 
 	// Keywords are used for efficiently pre-filtering chunks using substring operations.
 	// Use unique identifiers that are part of the secret if you can, or the provider name.
@@ -42,6 +56,118 @@ type Detector interface {
 
 	// Description returns a description for the result being detected
 	Description() string
+}
+
+// LegacyDetector is implemented by detectors that keep their own FromData, because composing Detect and Verify would
+// change their results, the verification requests they make, or how they handle verification errors. For example, a
+// multi-part detector that stops at the first verified pair. DetectAndVerify calls FromData for them instead of Detect
+// and Verify. Switching a detector to Detect and Verify means deleting its FromData.
+type LegacyDetector interface {
+	Detector
+	// FromData finds secrets in data and, if verify is true, verifies them.
+	FromData(ctx context.Context, verify bool, data []byte) ([]Result, error)
+}
+
+// DetectInput is the input to Detect: the bytes to scan, plus optional context about where they came from.
+type DetectInput struct {
+	Data             []byte
+	ContentType      string
+	FilePath         string
+	StructuredFields map[string]string
+	Metadata         map[string]string
+}
+
+// DetectInputFromBytes returns a DetectInput that carries only the bytes to scan.
+func DetectInputFromBytes(data []byte) DetectInput {
+	return DetectInput{Data: data}
+}
+
+// Candidate is a possible secret that Detect found and Verify can check. ToResult turns it into a Result.
+//
+// Verify reads only DetectorType, DetectorName and SecretParts, so a candidate rebuilt from a stored secret's parts with
+// CandidateFromParts verifies the same way. A candidate carries no Raw or RawV2: ToResult builds them with the
+// detector's Raw method.
+type Candidate struct {
+	DetectorType detector_typepb.DetectorType
+	DetectorName string
+	// SecretParts holds the components of the credential, including every value Verify needs.
+	SecretParts    map[string]string
+	ExtraData      map[string]string
+	StructuredData *detectorspb.StructuredData
+	Redacted       string
+	// PrimarySecret is the secret that determines the result's line number, if it differs from the default.
+	PrimarySecret string
+}
+
+// CandidateFromParts builds a candidate for d from a stored secret's parts, such as a vault entry's, so it can be
+// verified again without scanning. It fills only what Verify reads: d's type, the detector name, and a copy of parts.
+// It doesn't check the part keys; a missing part makes Verify return an error, as it would in a scan.
+func CandidateFromParts(d Detector, name string, parts map[string]string) (Candidate, error) {
+	if len(parts) == 0 {
+		return Candidate{}, errors.New("no secret parts")
+	}
+	return Candidate{
+		DetectorType: d.Type(),
+		DetectorName: name,
+		SecretParts:  maps.Clone(parts),
+	}, nil
+}
+
+// VerificationResult is what Verify learned about one candidate.
+type VerificationResult struct {
+	Verified          bool
+	VerificationError error
+	// ExtraData and SecretParts are merged into the candidate's when building the Result.
+	ExtraData   map[string]string
+	SecretParts map[string]string
+}
+
+// ToResult builds the Result for the candidate, found by d, given its verification. Raw and RawV2 come from
+// d.Raw(c.SecretParts), so a candidate rebuilt from the same parts gets the same ones. The verification error has every
+// secret part and the primary secret redacted.
+func (c Candidate) ToResult(d Detector, verification VerificationResult) Result {
+	extraData := mergeStringMaps(c.ExtraData, verification.ExtraData)
+	secretParts := mergeStringMaps(c.SecretParts, verification.SecretParts)
+
+	raw, rawV2 := d.Raw(c.SecretParts)
+	result := Result{
+		DetectorType:   c.DetectorType,
+		DetectorName:   c.DetectorName,
+		Verified:       verification.Verified,
+		Raw:            raw,
+		RawV2:          rawV2,
+		Redacted:       c.Redacted,
+		ExtraData:      extraData,
+		StructuredData: c.StructuredData,
+		SecretParts:    secretParts,
+	}
+	if verification.VerificationError != nil {
+		var secrets []string
+		for _, secret := range secretParts {
+			if secret != "" {
+				secrets = append(secrets, secret)
+			}
+		}
+		if c.PrimarySecret != "" {
+			secrets = append(secrets, c.PrimarySecret)
+		}
+		result.SetVerificationError(verification.VerificationError, secrets...)
+	}
+	result.SetPrimarySecretValue(c.PrimarySecret)
+	return result
+}
+
+// mergeStringMaps returns a copy of base with overrides applied, or nil if both are empty.
+func mergeStringMaps(base, overrides map[string]string) map[string]string {
+	if base == nil && len(overrides) == 0 {
+		return nil
+	}
+	merged := maps.Clone(base)
+	if merged == nil {
+		merged = make(map[string]string, len(overrides))
+	}
+	maps.Copy(merged, overrides)
+	return merged
 }
 
 // CustomResultsCleaner is an optional interface that a detector can implement to customize how its generated results

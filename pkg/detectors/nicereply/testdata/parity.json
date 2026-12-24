@@ -1,0 +1,15 @@
+{
+  "Nicereply": [
+    {
+      "input": "nicereply = 0fdd4fe4c152b466d5b3b79a74c9d620c08c1e89",
+      "results": [
+        {
+          "raw": "0fdd4fe4c152b466d5b3b79a74c9d620c08c1e89",
+          "secret_parts": {
+            "key": "0fdd4fe4c152b466d5b3b79a74c9d620c08c1e89"
+          }
+        }
+      ]
+    }
+  ]
+}

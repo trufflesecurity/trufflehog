@@ -57,9 +57,9 @@ func (s Scanner) getClient() *http.Client {
 	return defaultClient
 }
 
-// FromData will find and optionally verify Bitfinex secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every Bitfinex API key in the input with every API secret.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	var uniqueAPIKeys, uniqueAPISecrets = make(map[string]struct{}), make(map[string]struct{})
 
@@ -71,6 +71,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueAPISecrets[apiSecret[1]] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for apiKey := range uniqueAPIKeys {
 		for apiSecret := range uniqueAPISecrets {
 			// as both patterns are same, avoid verifying same string for both
@@ -78,23 +79,24 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				continue
 			}
 
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_Bitfinex,
-				Raw:          []byte(apiKey),
 				SecretParts:  map[string]string{"key": apiKey, "secret": apiSecret},
-			}
-
-			if verify {
-				isVerified, verificationErr := verifyBitfinex(ctx, s.getClient(), apiKey, apiSecret)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr)
-			}
-
-			results = append(results, s1)
+			})
 		}
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a Bitfinex API key and secret against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifyBitfinex(ctx, s.getClient(), candidate.SecretParts["key"], candidate.SecretParts["secret"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 // docs: https://docs.bitfinex.com/docs/introduction

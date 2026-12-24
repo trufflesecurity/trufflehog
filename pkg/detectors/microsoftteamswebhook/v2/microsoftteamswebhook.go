@@ -40,40 +40,42 @@ func (s Scanner) Keywords() []string {
 	return []string{"environment.api.powerplatform.com"}
 }
 
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
-
+// Detect finds signed Power Automate webhook URLs in the input.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
 	uniqueMatches := make(map[string]struct{})
-	for _, urlMatch := range urlPat.FindAllString(dataStr, -1) {
+	for _, urlMatch := range urlPat.FindAllString(string(input.Data), -1) {
 		// sig is the signing key that authenticates the request; without it the URL is not a valid credential.
 		if sigPat.MatchString(urlMatch) {
 			uniqueMatches[strings.TrimSpace(urlMatch)] = struct{}{}
 		}
 	}
 
+	candidates := make([]detectors.Candidate, 0, len(uniqueMatches))
 	for secret := range uniqueMatches {
-		r := detectors.Result{
+		candidates = append(candidates, detectors.Candidate{
 			DetectorType: detector_typepb.DetectorType_MicrosoftTeamsWebhook,
-			Raw:          []byte(secret),
 			SecretParts:  map[string]string{"key": secret},
 			ExtraData: map[string]string{
 				"version": fmt.Sprintf("%d", s.Version()),
 			},
-		}
-
-		if verify {
-			client := s.client
-			if client == nil {
-				client = defaultClient
-			}
-			isVerified, verificationErr := verifyWebhook(ctx, client, secret)
-			r.Verified = isVerified
-			r.SetVerificationError(verificationErr, secret)
-		}
-
-		results = append(results, r)
+		})
 	}
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["key"]), nil
+}
+
+// Verify checks a webhook URL by posting an empty message.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+	isVerified, verificationErr := verifyWebhook(ctx, client, candidate.SecretParts["key"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: verificationErr}, nil
 }
 
 // verifyWebhook sends a POST request to the webhook URL to verify it is active.

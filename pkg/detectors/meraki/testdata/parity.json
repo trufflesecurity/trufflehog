@@ -1,0 +1,15 @@
+{
+  "Meraki": [
+    {
+      "input": "meraki = e9e0f062f587b423bb6cc6328eb786d75b45783e",
+      "results": [
+        {
+          "raw": "e9e0f062f587b423bb6cc6328eb786d75b45783e",
+          "secret_parts": {
+            "key": "e9e0f062f587b423bb6cc6328eb786d75b45783e"
+          }
+        }
+      ]
+    }
+  ]
+}

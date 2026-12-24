@@ -35,9 +35,9 @@ func (s Scanner) Keywords() []string {
 	return []string{"satismeter"}
 }
 
-// FromData will find and optionally verify SatismeterProjectkey secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect pairs every SatisMeter project ID in the input with every token.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	uniqueProjectMatches, uniqueTokenMatches := make(map[string]struct{}), make(map[string]struct{})
 	for _, match := range projectPat.FindAllStringSubmatch(dataStr, -1) {
@@ -48,30 +48,31 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		uniqueTokenMatches[strings.TrimSpace(match[1])] = struct{}{}
 	}
 
+	var candidates []detectors.Candidate
 	for projectID := range uniqueProjectMatches {
 		for token := range uniqueTokenMatches {
-			s1 := detectors.Result{
+			candidates = append(candidates, detectors.Candidate{
 				DetectorType: detector_typepb.DetectorType_SatismeterProjectkey,
-				Raw:          []byte(projectID),
 				SecretParts: map[string]string{
 					"project_id": projectID,
 					"token":      token,
 				},
-				RawV2: []byte(projectID + token),
-			}
-
-			if verify {
-				isVerified, verificationErr := verifySatisMeterApp(ctx, client, projectID, token)
-				s1.Verified = isVerified
-				s1.SetVerificationError(verificationErr, token)
-			}
-
-			results = append(results, s1)
+			})
 		}
 
 	}
+	return candidates, nil
+}
 
-	return results, nil
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["project_id"]), []byte(parts["project_id"] + parts["token"])
+}
+
+// Verify checks a SatisMeter project ID and token against the API.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	isVerified, err := verifySatisMeterApp(ctx, client, candidate.SecretParts["project_id"], candidate.SecretParts["token"])
+	return detectors.VerificationResult{Verified: isVerified, VerificationError: err}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {

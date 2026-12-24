@@ -1,0 +1,32 @@
+{
+  "Findl": [
+    {
+      "input": "findl = l06ebuli-0k4m-b5yg-xieh-81s5b9s04ssu",
+      "results": [
+        {
+          "raw": "l06ebuli-0k4m-b5yg-xieh-81s5b9s04ssu",
+          "secret_parts": {
+            "key": "l06ebuli-0k4m-b5yg-xieh-81s5b9s04ssu"
+          }
+        }
+      ]
+    },
+    {
+      "input": "findl = [{\n\t\t\"_id\": \"1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5\",\n\t\t\"name\": \"Findl\",\n\t\t\"type\": \"Detector\",\n\t\t\"api\": true,\n\t\t\"authentication_type\": \"\",\n\t\t\"verification_url\": \"https://api.example.com/example\",\n\t\t\"test_secrets\": {\n\t\t\t\"findl_secret\": \"l06ebuli-0k4m-b5yg-xieh-81s5b9s04ssu\"\n\t\t},\n\t\t\"expected_response\": \"200\",\n\t\t\"method\": \"GET\",\n\t\t\"deprecated\": false\n\t}]",
+      "results": [
+        {
+          "raw": "1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5",
+          "secret_parts": {
+            "key": "1a8d0cca-e1a9-4318-bc2f-f5658ab2dcb5"
+          }
+        },
+        {
+          "raw": "l06ebuli-0k4m-b5yg-xieh-81s5b9s04ssu",
+          "secret_parts": {
+            "key": "l06ebuli-0k4m-b5yg-xieh-81s5b9s04ssu"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -10,9 +10,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -64,9 +66,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"netsuite"}
 }
 
-// FromData will find and optionally verify Netsuite secrets in a given set of bytes.
-func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
+// Detect finds Netsuite consumer key and secret pairs that have at least one token key, token secret and account ID
+// to verify with.
+func (s Scanner) Detect(_ context.Context, input detectors.DetectInput) ([]detectors.Candidate, error) {
+	dataStr := string(input.Data)
 
 	// find for credentials
 	consumerKeyMatches := trimUniqueMatches(consumerKeyPat.FindAllStringSubmatch(dataStr, -1))
@@ -81,8 +84,10 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	// Raw and RawV2 hold only the consumer key and secret, so every combination for a pair is a duplicate of the same
-	// finding. Report one result per pair rather than one per combination of all five parts. The token key, token
-	// secret and account ID decide whether the pair is reported and whether it verifies.
+	// finding. Report one candidate per pair rather than one per combination of all five parts. The token key, token
+	// secret and account ID decide whether the pair is reported and whether it verifies, so the candidate carries the
+	// pair's combinations for Verify to try.
+	var candidates []detectors.Candidate
 	for consumerKey := range consumerKeyMatches {
 		for consumerSecret := range consumerSecretMatches {
 			// No combination can use the same value as both consumer key and secret.
@@ -90,11 +95,10 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				continue
 			}
 
-			var pairResult *detectors.Result
-		combinations:
-			for tokenKey := range tokenKeyMatches {
-				for tokenSecret := range tokenSecretMatches {
-					for accountID := range accountIDMatches {
+			var tokenKeys, tokenSecrets, accountIDs []string
+			for _, tokenKey := range slices.Sorted(maps.Keys(tokenKeyMatches)) {
+				for _, tokenSecret := range slices.Sorted(maps.Keys(tokenSecretMatches)) {
+					for _, accountID := range slices.Sorted(maps.Keys(accountIDMatches)) {
 						cs := credentialSet{
 							consumerKey:    consumerKey,
 							consumerSecret: consumerSecret,
@@ -106,58 +110,78 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 						if !isUniqueKeys(cs) {
 							continue
 						}
-
-						s1 := detectors.Result{
-							DetectorType: detector_typepb.DetectorType_Netsuite,
-							Raw:          []byte(consumerKey),
-							SecretParts: map[string]string{
-								"consumer_key":    consumerKey,
-								"consumer_secret": consumerSecret,
-								"token_key":       tokenKey,
-								"token_secret":    tokenSecret,
-								"account_id":      accountID,
-							},
-							RawV2: []byte(consumerKey + consumerSecret),
-						}
-
-						if verify {
-							client := s.client
-							if client == nil {
-								client = defaultClient
-							}
-
-							isVerified, err := verifyCredentials(ctx,
-								client,
-								cs)
-							s1.Verified = isVerified
-							s1.SetVerificationError(err, consumerKey)
-						}
-
-						// Keep the verified result, else the first indeterminate one, else the first one.
-						if pairResult == nil || s1.Verified || (s1.VerificationError() != nil && pairResult.VerificationError() == nil) {
-							pairResult = &s1
-						}
-						if !verify || s1.Verified {
-							break combinations
-						}
-						if err := ctx.Err(); err != nil {
-							// Combinations left untried might have verified.
-							if pairResult.VerificationError() == nil {
-								pairResult.SetVerificationError(err, consumerKey)
-							}
-							break combinations
-						}
+						tokenKeys = append(tokenKeys, tokenKey)
+						tokenSecrets = append(tokenSecrets, tokenSecret)
+						accountIDs = append(accountIDs, accountID)
 					}
 				}
 			}
-
-			if pairResult != nil {
-				results = append(results, *pairResult)
+			if len(tokenKeys) == 0 {
+				continue
 			}
+
+			candidates = append(candidates, detectors.Candidate{
+				DetectorType: detector_typepb.DetectorType_Netsuite,
+				// The matched values cannot contain newlines, so each list is newline-joined, one entry per combination,
+				// in sorted order so the same input always gives the same parts.
+				SecretParts: map[string]string{
+					"consumer_key":    consumerKey,
+					"consumer_secret": consumerSecret,
+					"token_keys":      strings.Join(tokenKeys, "\n"),
+					"token_secrets":   strings.Join(tokenSecrets, "\n"),
+					"account_ids":     strings.Join(accountIDs, "\n"),
+				},
+			})
 		}
 	}
 
-	return results, nil
+	return candidates, nil
+}
+
+// Raw returns the Raw and RawV2 that identify the secret with these parts.
+func (s Scanner) Raw(parts map[string]string) ([]byte, []byte) {
+	return []byte(parts["consumer_key"]), []byte(parts["consumer_key"] + parts["consumer_secret"])
+}
+
+// Verify tries the candidate's combinations in order until one verifies. It reports the verified result, else the
+// first indeterminate one, else an unverified one.
+func (s Scanner) Verify(ctx context.Context, candidate detectors.Candidate) (detectors.VerificationResult, error) {
+	client := s.client
+	if client == nil {
+		client = defaultClient
+	}
+
+	tokenKeys := strings.Split(candidate.SecretParts["token_keys"], "\n")
+	tokenSecrets := strings.Split(candidate.SecretParts["token_secrets"], "\n")
+	accountIDs := strings.Split(candidate.SecretParts["account_ids"], "\n")
+
+	var indeterminate error
+	for i := range tokenKeys {
+		cs := credentialSet{
+			consumerKey:    candidate.SecretParts["consumer_key"],
+			consumerSecret: candidate.SecretParts["consumer_secret"],
+			tokenKey:       tokenKeys[i],
+			tokenSecret:    tokenSecrets[i],
+			accountID:      accountIDs[i],
+		}
+
+		isVerified, err := verifyCredentials(ctx, client, cs)
+		if isVerified {
+			return detectors.VerificationResult{Verified: true}, nil
+		}
+		if indeterminate == nil {
+			indeterminate = err
+		}
+		if err := ctx.Err(); err != nil {
+			// Combinations left untried might have verified.
+			if indeterminate == nil {
+				indeterminate = err
+			}
+			break
+		}
+	}
+
+	return detectors.VerificationResult{VerificationError: indeterminate}, nil
 }
 
 func (s Scanner) Type() detector_typepb.DetectorType {
