@@ -3,6 +3,7 @@ package verificationcache
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -615,6 +616,36 @@ func TestVerificationCache_FromData_ResultVerifier_VerifyFalse(t *testing.T) {
 	assert.Equal(t, int32(0), metrics.ResultCacheHits.Load())
 	assert.Equal(t, int32(0), metrics.ResultCacheMisses.Load())
 	assert.Equal(t, int32(0), metrics.ResultCacheHitsWasted.Load())
+}
+
+// A detector can mark a result skipped when its verifier could not be contacted. Such a result is
+// returned but must not be cached, while the other results in the chunk still are.
+func TestVerificationCache_FromData_SkippedResultIsNotCached(t *testing.T) {
+	detector := skippingDetector{results: []detectors.Result{
+		{Redacted: "hello", Raw: []byte("hello"), Verified: true},
+		{Redacted: "world", Raw: []byte("world"), VerificationSkipped: true},
+	}}
+	detector.results[1].SetVerificationError(errors.New("test verification error"))
+
+	for _, forceCacheUpdate := range []bool{false, true} {
+		cache := New(simple.NewCache[detectors.Result](), &InMemoryMetrics{})
+
+		results, err := cache.FromData(logContext.Background(), &detector, true, forceCacheUpdate, nil)
+
+		require.NoError(t, err)
+		assert.ElementsMatch(t, detector.results, results)
+		assert.ElementsMatch(t, []detectors.Result{{Redacted: "hello", Verified: true}}, cache.resultCache.Values())
+	}
+}
+
+// skippingDetector returns its results unchanged, VerificationSkipped included.
+type skippingDetector struct {
+	testDetector
+	results []detectors.Result
+}
+
+func (d *skippingDetector) FromData(context.Context, bool, []byte) ([]detectors.Result, error) {
+	return slices.Clone(d.results), nil
 }
 
 // Once the detector's deadline has passed, cache misses must not reach the verifier: they are

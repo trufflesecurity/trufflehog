@@ -68,7 +68,7 @@ func (v *VerificationCache) recordDetectorVerifyTime(detectorType detector_typep
 // Otherwise, the detector's FromData method is called with verify=false. The result cache is then checked for each
 // returned result. If there is a cache hit for each result, these cached values are all returned. Otherwise, the
 // detector's FromData method is called again, but with verify=true, and the results are stored in the cache and then
-// returned.
+// returned. Results the detector marked VerificationSkipped are returned but not stored.
 //
 // Detectors that implement detectors.ResultVerifier are handled by verifyCacheMisses instead, which verifies only the
 // results that missed the cache rather than re-running the detector over the whole chunk.
@@ -146,6 +146,10 @@ func (v *VerificationCache) FromData(
 	}
 
 	for _, r := range withRemoteVerification {
+		// The verifier never ran for this result, so there is no verdict to reuse. A later scan verifies it instead.
+		if r.VerificationSkipped {
+			continue
+		}
 		cacheKey, err := v.getResultCacheKey(r)
 		if err != nil {
 			ctx.Logger().Error(err, "error getting result cache key for verification caching",

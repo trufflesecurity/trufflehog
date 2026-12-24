@@ -343,6 +343,9 @@ func (c *CustomRegexWebhook) createResults(ctx context.Context, match map[string
 		// response at all: a network, TLS, or timeout error, or a verifier
 		// auth failure (no access token, or a header collision).
 		requestErr error
+		// onlyTokenErrs stays true while every verifier request has failed
+		// for lack of an access token, so nothing was sent to a verifier.
+		onlyTokenErrs = true
 	)
 
 	// Try each config until we get a definitive answer.
@@ -367,8 +370,12 @@ func (c *CustomRegexWebhook) createResults(ctx context.Context, match map[string
 		resp, err := c.verifyClient(i).Do(req)
 		if err != nil {
 			requestErr = err
+			if tokenErr := (*verifierauth.TokenError)(nil); !errors.As(err, &tokenErr) {
+				onlyTokenErrs = false
+			}
 			continue
 		}
+		onlyTokenErrs = false
 		defer func() {
 			_, _ = io.Copy(io.Discard, resp.Body)
 			_ = resp.Body.Close()
@@ -433,6 +440,10 @@ func (c *CustomRegexWebhook) createResults(ctx context.Context, match map[string
 		switch {
 		case requestErr != nil:
 			result.SetVerificationError(requestErr, secrets...)
+			// Without a token the secret was never checked. Marking it skipped
+			// keeps the verification cache from replaying this error once
+			// tokens are available again.
+			result.VerificationSkipped = onlyTokenErrs
 		case rangesInEffect:
 			result.SetVerificationError(errors.New("verification response status code did not match any configured successRanges or rotatedRanges"))
 		}

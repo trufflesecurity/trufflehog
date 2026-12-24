@@ -119,10 +119,11 @@ type Result struct {
 	// VerificationFromCache indicates whether this result's verification result came from the verification cache rather
 	// than an actual remote request.
 	VerificationFromCache bool
-	// VerificationSkipped indicates that the engine produced this result without attempting remote verification,
+	// VerificationSkipped indicates that this result was produced without the verifier being contacted,
 	// either because verification was disabled for the result's source or detector, because the engine withheld
-	// verification after multiple detectors matched the same secret, or because the detector's deadline passed before
-	// the verification cache could send the result to the verifier. It lets consumers that measure verifier activity
+	// verification after multiple detectors matched the same secret, because the detector's deadline passed before
+	// the verification cache could send the result to the verifier, or because a custom detector could not obtain the
+	// access token its verifier requires. It lets consumers that measure verifier activity
 	// tell "the verifier did not run" apart from "the verifier ran and the credential did not verify". It is purely
 	// informational: Verified and the verification error keep whatever the detector or engine assigned, so a skipped
 	// result still reports as unverified (or with an overlap verification error) exactly as it would without this
