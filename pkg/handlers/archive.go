@@ -233,7 +233,16 @@ func (h *archiveHandler) extractorHandler(dataOrErrChan chan DataOrErr) func(con
 				lCtx.Logger().V(5).Info("empty reader, skipping file")
 				return nil
 			}
-			return fmt.Errorf("error creating reader for file %s: %w", file.Name(), err)
+			if common.IsDone(ctx) {
+				return ctx.Err()
+			}
+			// A corrupted member (for example a bad ZIP CRC32 checksum) fails
+			// while reading this entry. Report it as a warning and continue so
+			// subsequent intact members in the archive are still scanned.
+			h.metrics.incErrors()
+			return common.CancellableWrite(ctx, dataOrErrChan, DataOrErr{
+				Err: fmt.Errorf("%w: error creating reader for file %s: %v", ErrProcessingWarning, file.Name(), err),
+			})
 		}
 		defer func() { _ = rdr.Close() }()
 
@@ -241,6 +250,15 @@ func (h *archiveHandler) extractorHandler(dataOrErrChan chan DataOrErr) func(con
 		h.metrics.observeFileSize(fileSize)
 
 		lCtx.Logger().V(4).Info("Opened file successfully", "filename", file.Name(), "size", file.Size())
-		return h.openArchive(lCtx, depth, rdr, dataOrErrChan)
+		if err := h.openArchive(lCtx, depth, rdr, dataOrErrChan); err != nil {
+			if common.IsDone(ctx) || errors.Is(err, ErrMaxDepthReached) || errors.Is(err, ErrProcessingFatal) {
+				return err
+			}
+			h.metrics.incErrors()
+			return common.CancellableWrite(ctx, dataOrErrChan, DataOrErr{
+				Err: fmt.Errorf("%w: error processing file %s: %v", ErrProcessingWarning, file.Name(), err),
+			})
+		}
+		return nil
 	}
 }
