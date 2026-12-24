@@ -505,6 +505,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/mite"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/mixmax"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/mockaroo"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/modal"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/moderation"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/monday"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/mongodb"
@@ -1441,6 +1442,7 @@ func buildDetectorList() []detectors.Detector {
 		&mixmax.Scanner{},
 		// &mixpanel.Scanner{},
 		&mockaroo.Scanner{},
+		&modal.Scanner{},
 		&moderation.Scanner{},
 		&monday.Scanner{},
 		&mongodb.Scanner{},
