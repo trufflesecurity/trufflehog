@@ -50,6 +50,7 @@ func TestVercel_FromChunk(t *testing.T) {
 				{
 					DetectorType: detector_typepb.DetectorType_Vercel,
 					Verified:     true,
+					ExtraData:    map[string]string{"version": "1"},
 				},
 			},
 			wantErr: false,
@@ -66,6 +67,7 @@ func TestVercel_FromChunk(t *testing.T) {
 				{
 					DetectorType: detector_typepb.DetectorType_Vercel,
 					Verified:     false,
+					ExtraData:    map[string]string{"version": "1"},
 				},
 			},
 			wantErr: false,

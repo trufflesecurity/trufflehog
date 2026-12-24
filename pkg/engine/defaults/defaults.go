@@ -856,7 +856,8 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/vagrantcloudpersonaltoken"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/vatlayer"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/vbout"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/vercel"
+	vercelv1 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/vercel/v1"
+	vercelv2 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/vercel/v2"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/verifier"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/verimail"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/veriphone"
@@ -1799,7 +1800,8 @@ func buildDetectorList() []detectors.Detector {
 		&vagrantcloudpersonaltoken.Scanner{},
 		&vatlayer.Scanner{},
 		&vbout.Scanner{},
-		&vercel.Scanner{},
+		&vercelv1.Scanner{},
+		&vercelv2.Scanner{},
 		&verifier.Scanner{},
 		&verimail.Scanner{},
 		&veriphone.Scanner{},
