@@ -146,34 +146,38 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				}
 			}()
 
-			// Test SSH key against github.com
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				username, err := VerifyGitHubUser(ctx, parsedKey)
-				if err != nil && !errors.Is(err, errPermissionDenied) {
-					verificationErrors.Add(err)
-				}
-				if username != nil {
-					isFalsePositive, _ := detectors.IsKnownFalsePositive(*username, falsePositiveGHUsernames, false)
-					if !isFalsePositive {
-						extraData.Add("github_user", *username)
+			// Test SSH key against github.com and gitlab.com only when the key type/curve is supported by SSH
+			// (e.g. ECDSA P-224 keys are valid PEM/X.509 keys but not supported by RFC 5656 SSH).
+			if _, sshKeyErr := ssh.NewSignerFromKey(parsedKey); sshKeyErr == nil {
+				// Test SSH key against github.com
+				wg.Add(1)
+				go func() {
+					defer wg.Done()
+					username, err := VerifyGitHubUser(ctx, parsedKey)
+					if err != nil && !errors.Is(err, errPermissionDenied) && !errors.Is(err, errUnsupportedSSHKey) {
+						verificationErrors.Add(err)
 					}
-				}
-			}()
+					if username != nil {
+						isFalsePositive, _ := detectors.IsKnownFalsePositive(*username, falsePositiveGHUsernames, false)
+						if !isFalsePositive {
+							extraData.Add("github_user", *username)
+						}
+					}
+				}()
 
-			// Test SSH key against gitlab.com
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				user, err := VerifyGitLabUser(ctx, parsedKey)
-				if err != nil && !errors.Is(err, errPermissionDenied) {
-					verificationErrors.Add(err)
-				}
-				if user != nil {
-					extraData.Add("gitlab_user", *user)
-				}
-			}()
+				// Test SSH key against gitlab.com
+				wg.Add(1)
+				go func() {
+					defer wg.Done()
+					user, err := VerifyGitLabUser(ctx, parsedKey)
+					if err != nil && !errors.Is(err, errPermissionDenied) && !errors.Is(err, errUnsupportedSSHKey) {
+						verificationErrors.Add(err)
+					}
+					if user != nil {
+						extraData.Add("gitlab_user", *user)
+					}
+				}()
+			}
 
 			wg.Wait()
 			if len(extraData.data) > 0 {
