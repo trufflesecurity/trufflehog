@@ -383,6 +383,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/hereapi"
 	heroku_v1 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/heroku/v1"
 	heroku_v2 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/heroku/v2"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/hetznerinference"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/hiveage"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/holidayapi"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/holistic"
@@ -1311,6 +1312,7 @@ func buildDetectorList() []detectors.Detector {
 		&hereapi.Scanner{},
 		&heroku_v1.Scanner{},
 		&heroku_v2.Scanner{},
+		&hetznerinference.Scanner{},
 		// &hive.Scanner{},
 		&hiveage.Scanner{},
 		&holidayapi.Scanner{},
