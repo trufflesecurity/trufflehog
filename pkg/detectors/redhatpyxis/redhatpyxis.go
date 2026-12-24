@@ -23,15 +23,12 @@ var _ detectors.Detector = (*Scanner)(nil)
 var (
 	defaultClient = detectors.NewClientWithDedup(common.SaneHttpClient())
 
-	pyxisAPIKeyPat = regexp.MustCompile(detectors.PrefixRegex([]string{"redhat", "pyxis"}) + `\b([a-z0-9]{32})\b`)
+	pyxisAPIKeyPat = regexp.MustCompile(`\brhpxs_[a-z0-9]{32}\b`)
 )
 
 // Keywords used for fast pre-filtering
 func (s Scanner) Keywords() []string {
-	return []string{
-		"redhat",
-		"pyxis",
-	}
+	return []string{"rhpxs_"}
 }
 
 func (s Scanner) getClient() *http.Client {
@@ -51,8 +48,8 @@ func (s Scanner) FromData(
 	dataStr := string(data)
 
 	uniqueTokens := make(map[string]struct{})
-	for _, match := range pyxisAPIKeyPat.FindAllStringSubmatch(dataStr, -1) {
-		uniqueTokens[match[1]] = struct{}{}
+	for _, token := range pyxisAPIKeyPat.FindAllString(dataStr, -1) {
+		uniqueTokens[token] = struct{}{}
 	}
 
 	for token := range uniqueTokens {
