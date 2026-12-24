@@ -29,8 +29,8 @@ func newARHandler() *arHandler {
 // - Panics during processing (recovered and returned as fatal errors)
 //
 // Non-fatal errors that will be logged but allow processing to continue include:
-// - Errors creating mime-type readers for individual AR entries
-// - Errors handling content within AR entries
+// - Errors creating readers for individual AR entries
+// - Errors extracting or handling content within AR entries
 func (h *arHandler) HandleFile(ctx logContext.Context, input fileReader) chan DataOrErr {
 	dataOrErrChan := make(chan DataOrErr, defaultBufferSize)
 
@@ -93,18 +93,7 @@ func (h *arHandler) processARFiles(ctx logContext.Context, reader *deb.Ar, dataO
 			fileSize := arEntry.Size
 			fileCtx := logContext.WithValues(ctx, "filename", arEntry.Name, "size", fileSize)
 
-			rdr, err := newMimeTypeReader(arEntry.Data)
-			if err != nil {
-				h.metrics.incErrors()
-				if writeErr := common.CancellableWrite(ctx, dataOrErrChan, DataOrErr{
-					Err: fmt.Errorf("%w: error creating AR mime-type reader: %v", ErrProcessingWarning, err),
-				}); writeErr != nil {
-					return writeErr
-				}
-				continue
-			}
-
-			if err := h.handleNonArchiveContent(fileCtx, rdr, dataOrErrChan); err != nil {
+			if err := h.processARFile(fileCtx, arEntry.Data, dataOrErrChan); err != nil {
 				h.metrics.incErrors()
 				if writeErr := common.CancellableWrite(ctx, dataOrErrChan, DataOrErr{
 					Err: fmt.Errorf("%w: error handling archive content in AR: %v", ErrProcessingWarning, err),
@@ -118,4 +107,31 @@ func (h *arHandler) processARFiles(ctx logContext.Context, reader *deb.Ar, dataO
 			h.metrics.observeFileSize(fileSize)
 		}
 	}
+}
+
+// processARFile handles one AR member. Members that are archives or compressed
+// streams, such as data.tar.xz in a Debian package, are extracted the same way
+// as files nested in other archives.
+func (h *arHandler) processARFile(ctx logContext.Context, data io.Reader, dataOrErrChan chan DataOrErr) (err error) {
+	// Archive libraries can panic on malformed input. Recover so that only this
+	// member is skipped.
+	defer func() {
+		if r := recover(); r != nil {
+			err = recoveredPanicError(ctx, r, "Panic occurred when handling ar member")
+		}
+	}()
+
+	rdr, err := newFileReader(ctx, data)
+	if err != nil {
+		if errors.Is(err, ErrEmptyReader) {
+			ctx.Logger().V(5).Info("empty reader, skipping file")
+			return nil
+		}
+		return fmt.Errorf("error creating reader for AR member: %w", err)
+	}
+	defer func() { _ = rdr.Close() }()
+
+	// The member is one level below the AR file itself.
+	archive := &archiveHandler{defaultHandler: h.defaultHandler}
+	return archive.openArchive(ctx, 1, rdr, dataOrErrChan)
 }
