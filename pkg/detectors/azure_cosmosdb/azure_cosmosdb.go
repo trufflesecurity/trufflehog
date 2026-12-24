@@ -109,9 +109,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 					// perform verification based on db type
 					if strings.Contains(accountUrl, ".documents.azure.com") {
-						verified, verificationErr = verifyCosmosDocumentDB(client, accountUrl, key)
+						verified, verificationErr = verifyCosmosDocumentDB(ctx, client, accountUrl, key)
 					} else if strings.Contains(accountUrl, ".table.cosmos.azure.com") {
-						verified, verificationErr = verifyCosmosTableDB(client, accountUrl, key)
+						verified, verificationErr = verifyCosmosTableDB(ctx, client, accountUrl, key)
 					}
 
 					s1.Verified = verified
@@ -134,14 +134,14 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 }
 
 // documentation: https://learn.microsoft.com/en-us/rest/api/cosmos-db/list-databases
-func verifyCosmosDocumentDB(client *http.Client, accountUrl, key string) (bool, error) {
+func verifyCosmosDocumentDB(ctx context.Context, client *http.Client, accountUrl, key string) (bool, error) {
 	// decode the base64 encoded key
 	decodedKey, err := base64.StdEncoding.DecodeString(key)
 	if err != nil {
 		return false, fmt.Errorf("failed to decode key: %v", err)
 	}
 
-	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("https://%s:443/dbs", accountUrl), nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("https://%s:443/dbs", accountUrl), nil)
 	if err != nil {
 		return false, fmt.Errorf("failed to create request: %v", err)
 	}

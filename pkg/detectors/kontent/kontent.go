@@ -70,7 +70,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			}
 
 			if verify {
-				isVerified, verificationErr := verifyKontentAPIKey(client, envID, apiKey)
+				isVerified, verificationErr := verifyKontentAPIKey(ctx, client, envID, apiKey)
 				s1.Verified = isVerified
 				s1.SetVerificationError(verificationErr)
 			}
@@ -91,8 +91,8 @@ func (s Scanner) Description() string {
 }
 
 // api docs: https://kontent.ai/learn/docs/apis/openapi/management-api-v2/#operation/retrieve-environment-information
-func verifyKontentAPIKey(client *http.Client, envID, apiKey string) (bool, error) {
-	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("https://manage.kontent.ai/v2/projects/%s", envID), nil)
+func verifyKontentAPIKey(ctx context.Context, client *http.Client, envID, apiKey string) (bool, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("https://manage.kontent.ai/v2/projects/%s", envID), nil)
 	if err != nil {
 		return false, nil
 	}
