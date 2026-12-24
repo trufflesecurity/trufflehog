@@ -15,8 +15,16 @@ import (
 )
 
 // The previous Base64 decoder, kept to check the current one gives the same output.
+// It tries every encoding on every substring instead of choosing one first.
 
 var legacyB64CharsetMapping [128]bool
+
+var legacyB64Encodings = []*base64.Encoding{
+	base64.StdEncoding,
+	base64.RawStdEncoding,
+	base64.URLEncoding,
+	base64.RawURLEncoding,
+}
 
 func init() {
 	for _, char := range b64Charset {
@@ -30,14 +38,11 @@ func legacyBase64FromChunk(chunk *sources.Chunk) *DecodableChunk {
 	decodedSubstrings := make(map[string][]byte)
 
 	for _, str := range encodedSubstrings {
-		dec, err := base64.StdEncoding.DecodeString(str)
-		if err == nil && len(dec) > 0 && legacyIsASCII(dec) {
-			decodedSubstrings[str] = dec
-		}
-
-		dec, err = base64.RawURLEncoding.DecodeString(str)
-		if err == nil && len(dec) > 0 && legacyIsASCII(dec) {
-			decodedSubstrings[str] = dec
+		for _, enc := range legacyB64Encodings {
+			dec, err := enc.DecodeString(str)
+			if err == nil && len(dec) > 0 && legacyIsASCII(dec) {
+				decodedSubstrings[str] = dec
+			}
 		}
 	}
 
@@ -155,11 +160,8 @@ func randomB64ishInput(r *rand.Rand) []byte {
 			for i := range plain {
 				plain[i] = byte(r.IntN(95) + 32)
 			}
-			if r.IntN(2) == 0 {
-				buf.WriteString(base64.StdEncoding.EncodeToString(plain))
-			} else {
-				buf.WriteString(base64.RawURLEncoding.EncodeToString(plain))
-			}
+			enc := legacyB64Encodings[r.IntN(len(legacyB64Encodings))]
+			buf.WriteString(enc.EncodeToString(plain))
 		case 1:
 			for range r.IntN(50) + 1 {
 				buf.WriteByte(charset[r.IntN(len(charset))])

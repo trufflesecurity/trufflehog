@@ -41,23 +41,13 @@ func (d *Base64) FromChunk(chunk *sources.Chunk) *DecodableChunk {
 	decodedSubstrings := make(map[string][]byte)
 
 	for _, str := range encodedSubstrings {
-		// Skip decodes that Go would reject anyway: padded standard Base64 needs a
-		// length that is a multiple of 4 and has no '-' or '_', and raw URL Base64
-		// can't be one more than a multiple of 4 long or have '+', '/' or '='.
-		// Failed decodes still allocate, so this matters. On 10KB chunks of this
-		// repo's Go source, it cut allocations by about 40% and time by about 6%.
-		if len(str)%4 == 0 && !strings.ContainsAny(str, "-_") {
-			dec, err := base64.StdEncoding.DecodeString(str)
-			if err == nil && len(dec) > 0 && isASCII(dec) {
-				decodedSubstrings[str] = dec
-			}
+		enc := b64Encoding(str)
+		if enc == nil {
+			continue
 		}
-
-		if len(str)%4 != 1 && !strings.ContainsAny(str, "+/=") {
-			dec, err := base64.RawURLEncoding.DecodeString(str)
-			if err == nil && len(dec) > 0 && isASCII(dec) {
-				decodedSubstrings[str] = dec
-			}
+		dec, err := enc.DecodeString(str)
+		if err == nil && len(dec) > 0 && isASCII(dec) {
+			decodedSubstrings[str] = dec
 		}
 	}
 
@@ -82,6 +72,38 @@ func (d *Base64) FromChunk(chunk *sources.Chunk) *DecodableChunk {
 	}
 
 	return nil
+}
+
+// b64Encoding returns the encoding to decode str with, or nil if Go would reject
+// str with all of them. Failed decodes still allocate, so it is worth ruling them
+// out first: '-' and '_' are only in the URL-safe alphabet, '+' and '/' only in the
+// standard one, a padded length is a multiple of 4, and an unpadded length can't be
+// one more than a multiple of 4.
+func b64Encoding(str string) *base64.Encoding {
+	urlSafe := strings.ContainsAny(str, "-_")
+	if urlSafe && strings.ContainsAny(str, "+/") {
+		return nil
+	}
+
+	if strings.Contains(str, "=") {
+		switch {
+		case len(str)%4 != 0:
+			return nil
+		case urlSafe:
+			return base64.URLEncoding
+		default:
+			return base64.StdEncoding
+		}
+	}
+
+	switch {
+	case len(str)%4 == 1:
+		return nil
+	case urlSafe:
+		return base64.RawURLEncoding
+	default:
+		return base64.RawStdEncoding
+	}
 }
 
 func isASCII(b []byte) bool {
