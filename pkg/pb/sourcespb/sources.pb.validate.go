@@ -125,6 +125,35 @@ func (m *LocalSource) validate(all bool) error {
 
 	// no validation rules for Debug
 
+	if all {
+		switch v := interface{}(m.GetSchedule()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, LocalSourceValidationError{
+					field:  "Schedule",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, LocalSourceValidationError{
+					field:  "Schedule",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetSchedule()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return LocalSourceValidationError{
+				field:  "Schedule",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
 	if len(errors) > 0 {
 		return LocalSourceMultiError(errors)
 	}
@@ -201,6 +230,112 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = LocalSourceValidationError{}
+
+// Validate checks the field values on LocalSourceSchedule with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *LocalSourceSchedule) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on LocalSourceSchedule with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// LocalSourceScheduleMultiError, or nil if none found.
+func (m *LocalSourceSchedule) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *LocalSourceSchedule) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Frequency
+
+	// no validation rules for DayOfMonth
+
+	if len(errors) > 0 {
+		return LocalSourceScheduleMultiError(errors)
+	}
+
+	return nil
+}
+
+// LocalSourceScheduleMultiError is an error wrapping multiple validation
+// errors returned by LocalSourceSchedule.ValidateAll() if the designated
+// constraints aren't met.
+type LocalSourceScheduleMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m LocalSourceScheduleMultiError) Error() string {
+	var msgs []string
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m LocalSourceScheduleMultiError) AllErrors() []error { return m }
+
+// LocalSourceScheduleValidationError is the validation error returned by
+// LocalSourceSchedule.Validate if the designated constraints aren't met.
+type LocalSourceScheduleValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e LocalSourceScheduleValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e LocalSourceScheduleValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e LocalSourceScheduleValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e LocalSourceScheduleValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e LocalSourceScheduleValidationError) ErrorName() string {
+	return "LocalSourceScheduleValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e LocalSourceScheduleValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sLocalSourceSchedule.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = LocalSourceScheduleValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = LocalSourceScheduleValidationError{}
 
 // Validate checks the field values on Artifactory with the rules defined in
 // the proto definition for this message. If any rules are violated, the first
