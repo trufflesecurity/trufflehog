@@ -1,9 +1,12 @@
 package common
 
 import (
-	regexp "github.com/wasilibs/go-re2"
+	"bytes"
 	"os"
+	"path/filepath"
 	"testing"
+
+	regexp "github.com/wasilibs/go-re2"
 )
 
 func TestFilterBasic(t *testing.T) {
@@ -175,4 +178,50 @@ func testFilterWriteFile(filename string, content []byte) error {
 		return err
 	}
 	return f.Close()
+}
+
+// A rule file that cannot be read line by line must be reported as an error. An
+// empty include rule set rejects every path, so the scan silently finds nothing
+// and still exits successfully.
+func TestFilterFromFilesUnreadableRuleFile(t *testing.T) {
+	const longLine = 100_000 // bufio.Scanner's limit is 64KiB per line
+	tests := []struct {
+		name    string
+		include func(t *testing.T) string
+		exclude func(t *testing.T) string
+	}{
+		{
+			name:    "include rule file is a directory",
+			include: func(t *testing.T) string { return t.TempDir() },
+			exclude: func(t *testing.T) string { return "" },
+		},
+		{
+			name:    "exclude rule file is a directory",
+			include: func(t *testing.T) string { return "" },
+			exclude: func(t *testing.T) string { return t.TempDir() },
+		},
+		{
+			name: "include rule file has a line longer than the scanner limit",
+			include: func(t *testing.T) string {
+				path := filepath.Join(t.TempDir(), "rules.txt")
+				if err := os.WriteFile(path, bytes.Repeat([]byte("a"), longLine), 0o600); err != nil {
+					t.Fatalf("failed to create rule file: %s", err)
+				}
+				return path
+			},
+			exclude: func(t *testing.T) string { return "" },
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			includePath, excludePath := test.include(t), test.exclude(t)
+
+			filter, err := FilterFromFiles(includePath, excludePath)
+			if err == nil {
+				t.Fatalf("FilterFromFiles(%q, %q) returned no error; filter passes %q: %t",
+					includePath, excludePath, "/src/app/config.yaml", filter.Pass("/src/app/config.yaml"))
+			}
+		})
+	}
 }
