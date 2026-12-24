@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -122,6 +123,34 @@ func TestAPKHandlerFallsBackToArchiveWhenResourcesMissing(t *testing.T) {
 	}
 	require.True(t, sawPayload, "entry outside resources.arsc should be scanned after fallback")
 	require.True(t, sawNested, "nested archive should be scanned after fallback")
+}
+
+func TestAPKHandlerFallbackStopsWhenContextCancelled(t *testing.T) {
+	feature.EnableAPKHandler.Store(true)
+	t.Cleanup(func() { feature.EnableAPKHandler.Store(false) })
+
+	data := makeAPKZip(t, map[string][]byte{
+		"assets/payload.txt": bytes.Repeat([]byte("marker-secret-value\n"), 4096),
+	})
+
+	rdr, err := newFileReader(context.Background(), bytes.NewReader(data))
+	require.NoError(t, err)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	done := make(chan struct{})
+	go func() {
+		for range newAPKHandler().HandleFile(ctx, rdr) {
+		}
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("APK handler did not stop forwarding after context cancellation")
+	}
 }
 
 // TestNewFileReaderAPKCheckErrorFallsThrough ensures that when the APK feature

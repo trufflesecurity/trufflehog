@@ -18,6 +18,7 @@ import (
 	dextk "github.com/csnewman/dextk"
 	"github.com/mholt/archives"
 
+	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	logContext "github.com/trufflesecurity/trufflehog/v3/pkg/context"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/engine/defaults"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/iobuf"
@@ -185,7 +186,9 @@ func (h *apkHandler) HandleFile(ctx logContext.Context, input fileReader) chan D
 					input.format = format
 					ctx.Logger().V(2).Info("error parsing APK resources, falling back to archive handling", "error", err)
 					for result := range newArchiveHandler().HandleFile(ctx, input) {
-						apkChan <- result
+						if writeErr := common.CancellableWrite(ctx, apkChan, result); writeErr != nil {
+							return
+						}
 					}
 					return
 				}
