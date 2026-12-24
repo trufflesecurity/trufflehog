@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -142,6 +143,8 @@ type fakeS3 struct {
 	buckets   map[string]fakeBucket
 	getDelay  time.Duration
 	listCalls atomic.Int32
+	// stallKey is an object whose download stops after 20 KB until the request is cancelled.
+	stallKey string
 }
 
 func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -163,6 +166,13 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	body, ok := bucket.objects[key]
 	if !ok {
 		http.Error(w, "no such key", http.StatusNotFound)
+		return
+	}
+	if key == f.stallKey {
+		w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+		_, _ = w.Write([]byte(body[:20_000]))
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
 		return
 	}
 	_, _ = w.Write([]byte(body))
