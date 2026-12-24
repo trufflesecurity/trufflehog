@@ -27,12 +27,9 @@ var _ detectors.Detector = (*Scanner)(nil)
 var (
 	defaultClient = common.SaneHttpClient()
 
-	// Pinecone API keys follow the pattern: pcsk_{label}_{secret}
-	// where label is 5-6 alphanumeric chars and secret is exactly 63 alphanumeric
-	// chars (total length 74-75). Tight bounds prevent over-reading into adjacent
-	// text and rule out partial/malformed matches.
+	// Pinecone API keys are pcsk_{label}_{secret}: base58 of 4 random bytes (4-6 chars) and of 46 random bytes (up to 63 chars).
 	// Group 1 = whole token, group 2 = label (surfaced as ExtraData["key_id"]).
-	keyPat = regexp.MustCompile(`\b(pcsk_([A-Za-z0-9]{5,6})_[A-Za-z0-9]{63})\b`)
+	keyPat = regexp.MustCompile(`\b(pcsk_([1-9A-HJ-NP-Za-km-z]{4,6})_[1-9A-HJ-NP-Za-km-z]{60,63})\b`)
 )
 
 // Keywords are used for efficiently pre-filtering chunks.
