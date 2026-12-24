@@ -139,7 +139,7 @@ func GenerateLink(repo, commit, file string, line int64) string {
 
 	switch determineProvider(repo) {
 	case providerBitbucket:
-		baseLink := repo[:len(repo)-4] + "/src/" + commit + "/" + file
+		baseLink := strings.TrimSuffix(repo, ".git") + "/src/" + commit + "/" + file
 		if line > 0 {
 			baseLink += "#lines-" + strconv.FormatInt(line, 10)
 		}
@@ -168,7 +168,7 @@ func GenerateLink(repo, commit, file string, line int64) string {
 
 		// Gist links are formatted differently
 		if strings.HasPrefix(repo, "https://gist.github.com") {
-			baseLink = repo[:len(repo)-4] + "/"
+			baseLink = strings.TrimSuffix(repo, ".git") + "/"
 			if commit != "" {
 				baseLink += commit + "/"
 			}
@@ -185,7 +185,7 @@ func GenerateLink(repo, commit, file string, line int64) string {
 			}
 		} else if strings.HasSuffix(repo, ".wiki.git") {
 			// GitHub Wiki links are formatted differently
-			baseLink = repo[:len(repo)-9] + "/wiki/"
+			baseLink = strings.TrimSuffix(repo, ".wiki.git") + "/wiki/"
 			if file != "" {
 				// remove file extension
 				baseLink += strings.TrimSuffix(file, filepath.Ext(file)) + "/"
@@ -197,9 +197,9 @@ func GenerateLink(repo, commit, file string, line int64) string {
 				baseLink += "#L" + strconv.FormatInt(line, 10)
 			}
 		} else if file == "" {
-			baseLink = repo[:len(repo)-4] + "/commit/" + commit
+			baseLink = strings.TrimSuffix(repo, ".git") + "/commit/" + commit
 		} else {
-			baseLink = repo[:len(repo)-4] + "/blob/" + commit + "/" + file
+			baseLink = strings.TrimSuffix(repo, ".git") + "/blob/" + commit + "/" + file
 			if line > 0 {
 				baseLink += "#L" + strconv.FormatInt(line, 10)
 			}
