@@ -11,7 +11,9 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui/styles"
 )
 
-type SetArgsMsg string
+// SetArgsMsg carries the full command, starting with "trufflehog", one
+// argument per element.
+type SetArgsMsg []string
 
 type RunComponent struct {
 	common.Common
@@ -59,10 +61,12 @@ func (m *RunComponent) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.reviewList.SetSize(msg.Width-h, msg.Height/2-v)
 	case tea.KeyMsg:
 		if msg.Type == tea.KeyEnter {
-			command := m.parent.sourceFields.Cmd()
-			if m.parent.truffleFields.Cmd() != "" {
-				command += " " + m.parent.truffleFields.Cmd()
+			// Tab can reach this page without pressing Next, so check the
+			// source form again before running.
+			if problem, _ := m.parent.sourceFields.Validate(); problem != "" {
+				return m, nil
 			}
+			command := m.command()
 			cmd := func() tea.Msg { return SetArgsMsg(command) }
 			return m, cmd
 		}
@@ -91,20 +95,40 @@ func (m *RunComponent) View() string {
 
 	view.WriteString(styles.BoldTextStyle.Render("\n\n🐷 Run TruffleHog for "+m.parent.configTabSource) + " 🐷\n\n")
 
+	if problem, _ := m.parent.sourceFields.Validate(); problem != "" {
+		view.WriteString(m.Styles.ErrorTitle.Render(problem) + "\n")
+		view.WriteString(styles.HintTextStyle.Render("Go back to 1. Source Configuration to fill it in.") + "\n\n")
+		return view.String()
+	}
+
 	view.WriteString("Generated TruffleHog command\n")
 	view.WriteString(styles.HintTextStyle.Render("Save this if you want to run it again later!") + "\n")
 
-	command := m.parent.sourceFields.Cmd()
-	if m.parent.truffleFields.Cmd() != "" {
-		command += " " + m.parent.truffleFields.Cmd()
-	}
-	view.WriteString(styles.CodeTextStyle.Render(command))
+	view.WriteString(styles.CodeTextStyle.Render(shellJoin(m.command())))
 
 	focusedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("205"))
 	view.WriteString("\n\n" + focusedStyle.Render("[ Run TruffleHog ]") + "\n\n")
 
 	// view.WriteString(m.reviewList.View())
 	return view.String()
+}
+
+func (m *RunComponent) command() []string {
+	return append(m.parent.sourceFields.Cmd(), m.parent.truffleFields.Cmd()...)
+}
+
+// shellJoin joins args into a command that can be pasted into a shell.
+// Arguments with spaces or shell characters are single quoted.
+func shellJoin(args []string) string {
+	quoted := make([]string, len(args))
+	for i, arg := range args {
+		if arg != "" && !strings.ContainsAny(arg, " \t\n'\"\\$`!*?[]{}()<>|&;#") {
+			quoted[i] = arg
+			continue
+		}
+		quoted[i] = "'" + strings.ReplaceAll(arg, "'", `'\''`) + "'"
+	}
+	return strings.Join(quoted, " ")
 }
 
 func (m *RunComponent) ShortHelp() []key.Binding {

@@ -83,7 +83,7 @@ func getConnectionKeys(inputs map[string]textinputs.Input) []string {
 	return nil
 }
 
-func (m elasticSearchCmdModel) Cmd() string {
+func (m elasticSearchCmdModel) Cmd() []string {
 	var command []string
 	command = append(command, "trufflehog", "elasticsearch")
 	inputs := m.GetInputs()
@@ -104,7 +104,7 @@ func (m elasticSearchCmdModel) Cmd() string {
 		}
 	}
 
-	return strings.Join(command, " ")
+	return command
 }
 
 func (m elasticSearchCmdModel) Summary() string {
