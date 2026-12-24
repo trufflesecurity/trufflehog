@@ -163,6 +163,7 @@ var excludedFromDefaultList = map[detector_typepb.DetectorType]struct{}{
 	detector_typepb.DetectorType_GitBook:                   {},
 	detector_typepb.DetectorType_Loops:                     {},
 	detector_typepb.DetectorType_Composio:                  {},
+	detector_typepb.DetectorType_RunComputer:               {},
 
 	// Reserved / special types.
 	detector_typepb.DetectorType_CustomRegex: {}, // added dynamically via engine config, not via buildDetectorList()
