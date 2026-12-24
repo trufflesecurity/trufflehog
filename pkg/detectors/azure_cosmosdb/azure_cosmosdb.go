@@ -28,7 +28,9 @@ type Scanner struct {
 var (
 	defaultClient = common.SaneHttpClient()
 
-	dbKeyPattern = regexp.MustCompile(`([A-Za-z0-9]{86}==)`)
+	// Keys are 88 characters of base64, so they can contain + and /. The key must not be the end of a
+	// longer base64 string.
+	dbKeyPattern = regexp.MustCompile(`(?:^|[^A-Za-z0-9+/])([A-Za-z0-9+/]{86}==)`)
 	// account name can contain only lowercase letters, numbers and the `-` character, must be between 3 and 44 characters long.
 	accountUrlPattern = regexp.MustCompile(`([a-z0-9-]{3,44}\.(?:documents|table\.cosmos)\.azure\.com)`)
 
