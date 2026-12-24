@@ -71,6 +71,13 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		if err != nil {
 			continue
 		}
+		// GCP Application Default Credentials must be authorized_user JSON containing
+		// client_id, client_secret, and refresh_token. OAuth client configs (e.g. "web"
+		// or "installed" client secrets) lack "type" and "refresh_token" and cannot be
+		// verified as ADC.
+		if creds.Type != string(google.AuthorizedUser) || creds.ClientID == "" || creds.ClientSecret == "" || creds.RefreshToken == "" {
+			continue
+		}
 
 		// Trim prefix (".apps.googleusercontent.com") because it will be labeled as false positive
 		detectedClientID, _, _ := strings.Cut(creds.ClientID, ".")
