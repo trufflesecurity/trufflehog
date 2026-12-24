@@ -3,6 +3,7 @@ package privatekey
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -51,6 +52,24 @@ func TestPrivatekey_Pattern(t *testing.T) {
 			name:  "invalid pattern",
 			input: fmt.Sprintf("%s = '%s'", keyword, invalidPattern),
 			want:  []string{},
+		},
+		{
+			name: "valid pattern - JSON escaped slashes and newlines",
+			input: fmt.Sprintf("%s = {\"text\": \"%s\"}", keyword,
+				strings.ReplaceAll(
+					strings.ReplaceAll(validPattern, "/", `\/`),
+					"\n", `\n`)),
+			want: []string{validPattern},
+		},
+		{
+			// Lines joined by a literal double backslash, as in source
+			// strings and double-encoded JSON. validPattern has a base64
+			// line starting with /, so this contains a \\/ sequence that
+			// the double-backslash heuristic must turn into a newline
+			// followed by /, not leave as a stray backslash.
+			name:  "valid pattern - double-backslash joined lines",
+			input: fmt.Sprintf("%s = '%s'", keyword, strings.ReplaceAll(validPattern, "\n", `\\`)),
+			want:  []string{validPattern},
 		},
 	}
 
@@ -135,5 +154,49 @@ func TestPrivatekey_EncryptedKeyReported(t *testing.T) {
 	}
 	if r.ExtraData["encrypted"] != "true" {
 		t.Errorf("expected ExtraData[\"encrypted\"] = \"true\", got %q", r.ExtraData["encrypted"])
+	}
+}
+
+// TestNormalize_EscapedSlash asserts that Normalize unescapes the JSON
+// escaped forward slash (\/) without disturbing the other escape handling.
+func TestNormalize_EscapedSlash(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{
+			name: "escaped slash becomes slash",
+			in:   `abc\/def`,
+			want: "abc/def\n",
+		},
+		{
+			name: "escaped slash with escaped newlines",
+			in:   `-----BEGIN RSA PRIVATE KEY-----\nabc\/def\n-----END RSA PRIVATE KEY-----`,
+			want: "-----BEGIN RSA PRIVATE KEY-----\nabc/def\n-----END RSA PRIVATE KEY-----\n",
+		},
+		{
+			name: "plain slashes unchanged",
+			in:   "abc/def",
+			want: "abc/def\n",
+		},
+		{
+			name: "double backslash before slash becomes newline and slash",
+			in:   `abc\\/def`,
+			want: "abc\n/def\n",
+		},
+		{
+			name: "double backslash separator before slash line",
+			in:   `-----BEGIN RSA PRIVATE KEY-----\\abc\\/def\\-----END RSA PRIVATE KEY-----`,
+			want: "-----BEGIN RSA PRIVATE KEY-----\nabc\n/def\n-----END RSA PRIVATE KEY-----\n",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := Normalize(test.in); got != test.want {
+				t.Errorf("Normalize(%q) = %q, want %q", test.in, got, test.want)
+			}
+		})
 	}
 }
