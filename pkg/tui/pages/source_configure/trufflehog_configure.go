@@ -56,7 +56,7 @@ func GetTrufflehogConfiguration() truffleCmdModel {
 	return truffleCmdModel{textinputs.New([]textinputs.InputConfig{jsonOutput, verification, verifiedResults, excludeDetectors, concurrency}).SetSkip(true)}
 }
 
-func (m truffleCmdModel) Cmd() string {
+func (m truffleCmdModel) Cmd() []string {
 	var command []string
 	inputs := m.GetInputs()
 
@@ -81,7 +81,7 @@ func (m truffleCmdModel) Cmd() string {
 		command = append(command, "--concurrency="+inputs["concurrency"].Value)
 	}
 
-	return strings.Join(command, " ")
+	return command
 }
 
 func (m truffleCmdModel) Summary() string {
