@@ -1087,4 +1087,5 @@ enum DetectorType {
   ProntunoApiKey = 1083;
   ProntunoSmtpPassword = 1084;
   EUSend = 1085;
+  E2B = 1086;
 }
