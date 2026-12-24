@@ -1185,6 +1185,7 @@ func (s *Git) gitChunk(ctx context.Context, diff *gitparse.Diff, fileName, email
 					// TODO: Return error.
 					return
 				}
+				lastOffset = offset + 1
 				continue
 			}
 		}
