@@ -40,6 +40,11 @@ var _ detectors.EndpointCustomizer = (*Scanner)(nil)
 func TestCircleCI_Pattern(t *testing.T) {
 	d := Scanner{}
 	ahoCorasickCore := ahocorasick.NewAhoCorasickCore([]detectors.Detector{d})
+	// SHA-256 of the public text "public non-secret CircleCI generated workflow fixture" (from the issue).
+	sha256Digest := "afdeca15f83062e5e89fc23abad4fda786235f563fc0c7102c48b000c07bfd30"
+	lowerHexToken := "0123456789abcdef0123456789abcdef01234567"
+	mixedHexToken := "a4B5c6D7e8F90123456789aBCdEf0123456789Ab"
+	secondHexToken := "fedcba9876543210fedcba9876543210fedcba98"
 
 	tests := []struct {
 		name  string
@@ -50,6 +55,76 @@ func TestCircleCI_Pattern(t *testing.T) {
 			name:  "valid pattern",
 			input: validPattern,
 			want:  []string{secret},
+		},
+		{
+			name:  "64 character lowercase digest",
+			input: `circleci sha256 = "` + sha256Digest + `"`,
+			want:  nil,
+		},
+		{
+			name:  "64 character uppercase digest",
+			input: "circleci sha256 = " + strings.ToUpper(sha256Digest),
+			want:  nil,
+		},
+		{
+			name:  "first 40 characters of the digest",
+			input: `circleci api_token = "` + sha256Digest[:40] + `"`,
+			want:  []string{sha256Digest[:40]},
+		},
+		{
+			name:  "41 character hex run",
+			input: "circleci token = " + strings.Repeat("b", 41),
+			want:  nil,
+		},
+		{
+			name:  "40 character token followed by more hex",
+			input: "circleci token = " + lowerHexToken + "deadbeef",
+			want:  nil,
+		},
+		{
+			name:  "40 character token preceded by hex",
+			input: "circleci token = ab" + lowerHexToken,
+			want:  nil,
+		},
+		{
+			name:  "mixed case token",
+			input: "circleci token = " + mixedHexToken,
+			want:  []string{mixedHexToken},
+		},
+		{
+			name:  "token at end of input",
+			input: "circleci token = " + lowerHexToken,
+			want:  []string{lowerHexToken},
+		},
+		{
+			name:  "token in quotes",
+			input: `circleci token = "` + lowerHexToken + `"`,
+			want:  []string{lowerHexToken},
+		},
+		{
+			name:  "token joined to a variable name by an underscore",
+			input: "export CIRCLE_TOKEN_PROD_" + lowerHexToken,
+			want:  []string{lowerHexToken},
+		},
+		{
+			name:  "token right after a letter that is not hex",
+			input: "circletoken" + mixedHexToken + "_prod",
+			want:  []string{mixedHexToken},
+		},
+		{
+			name:  "token 40 characters after the keyword",
+			input: "circle" + strings.Repeat("x", 40) + lowerHexToken,
+			want:  []string{lowerHexToken},
+		},
+		{
+			name:  "token 41 characters after the keyword",
+			input: "circle" + strings.Repeat("x", 41) + lowerHexToken,
+			want:  nil,
+		},
+		{
+			name:  "two distinct tokens",
+			input: "circleci token = " + lowerHexToken + "\ncircleci token = " + secondHexToken,
+			want:  []string{lowerHexToken, secondHexToken},
 		},
 	}
 
