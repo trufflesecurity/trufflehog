@@ -83,8 +83,8 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	// Raw and RawV2 hold only the consumer key and secret, so every combination for a pair is a duplicate of the same
 	// finding. Report one result per pair rather than one per combination of all five parts. The token key, token
 	// secret and account ID decide whether the pair is reported and whether it verifies.
-	for consumerKey := range consumerKeyMatches {
-		for consumerSecret := range consumerSecretMatches {
+	for _, consumerKey := range consumerKeyMatches {
+		for _, consumerSecret := range consumerSecretMatches {
 			// No combination can use the same value as both consumer key and secret.
 			if consumerKey == consumerSecret {
 				continue
@@ -92,9 +92,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 			var pairResult *detectors.Result
 		combinations:
-			for tokenKey := range tokenKeyMatches {
-				for tokenSecret := range tokenSecretMatches {
-					for accountID := range accountIDMatches {
+			for _, tokenKey := range tokenKeyMatches {
+				for _, tokenSecret := range tokenSecretMatches {
+					for _, accountID := range accountIDMatches {
 						cs := credentialSet{
 							consumerKey:    consumerKey,
 							consumerSecret: consumerSecret,
@@ -301,12 +301,17 @@ func makeSignature(method, baseUrl, path string, params map[string]string) strin
 	return authHeader
 }
 
-func trimUniqueMatches(matches [][]string) (result map[string]struct{}) {
-	result = make(map[string]struct{})
+// trimUniqueMatches returns each distinct match once, in input order, so every scan of the same data tries the same
+// combinations in the same order.
+func trimUniqueMatches(matches [][]string) (result []string) {
+	seen := make(map[string]struct{})
 	for _, match := range matches {
 		if len(match) > 0 {
 			trimmedString := strings.TrimSpace(match[1])
-			result[trimmedString] = struct{}{}
+			if _, ok := seen[trimmedString]; !ok {
+				seen[trimmedString] = struct{}{}
+				result = append(result, trimmedString)
+			}
 		}
 	}
 	return result
