@@ -1,8 +1,6 @@
 package jenkins
 
 import (
-	"strings"
-
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui/components/textinputs"
 )
@@ -45,7 +43,7 @@ func checkIsAuthenticated(inputs map[string]textinputs.Input) bool {
 	return username != "" && password != ""
 }
 
-func (m jenkinsCmdModel) Cmd() string {
+func (m jenkinsCmdModel) Cmd() []string {
 	var command []string
 	command = append(command, "trufflehog", "jenkins")
 	inputs := m.GetInputs()
@@ -63,7 +61,7 @@ func (m jenkinsCmdModel) Cmd() string {
 		command = append(command, "--"+key+"="+val.Value)
 	}
 
-	return strings.Join(command, " ")
+	return command
 }
 
 func (m jenkinsCmdModel) Summary() string {

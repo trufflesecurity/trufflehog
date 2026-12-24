@@ -1,8 +1,6 @@
 package git
 
 import (
-	"strings"
-
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui/components/textinputs"
 )
@@ -23,7 +21,7 @@ func GetFields() gitCmdModel {
 	return gitCmdModel{textinputs.New([]textinputs.InputConfig{uri})}
 }
 
-func (m gitCmdModel) Cmd() string {
+func (m gitCmdModel) Cmd() []string {
 	var command []string
 	command = append(command, "trufflehog", "git")
 
@@ -31,7 +29,7 @@ func (m gitCmdModel) Cmd() string {
 
 	command = append(command, inputs["uri"].Value)
 
-	return strings.Join(command, " ")
+	return command
 }
 
 func (m gitCmdModel) Summary() string {

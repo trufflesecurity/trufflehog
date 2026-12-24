@@ -72,7 +72,50 @@ This guide will walk you through setting up a custom detector in TruffleHog to i
 
    If the verification endpoint sits behind an OAuth2-protected proxy, add an `auth` block. TruffleHog obtains an access token from the identity provider and sends it as `Bearer <token>` on every request to that endpoint's host.
 
-   The only supported grant type is the Resource Owner Password Credentials (ROPC) grant ([RFC 6749 section 4.3](https://datatracker.ietf.org/doc/html/rfc6749#section-4.3)), configured under `ropc`. TruffleHog logs in with a service account's username and password plus the OAuth2 client's credentials, and repeats that login whenever the token expires. Other grants, such as client credentials or refresh tokens, are not supported.
+   Two grant types are supported. Set exactly one:
+
+   - `clientCredentials`: the client credentials grant ([RFC 6749 section 4.4](https://datatracker.ietf.org/doc/html/rfc6749#section-4.4)) with `private_key_jwt` client authentication ([RFC 7523](https://datatracker.ietf.org/doc/html/rfc7523)). TruffleHog signs a new JWT with your private key for each token request. No user account or client secret is needed. Prefer this one if your identity provider supports it.
+   - `ropc`: the Resource Owner Password Credentials grant ([RFC 6749 section 4.3](https://datatracker.ietf.org/doc/html/rfc6749#section-4.3)). TruffleHog logs in with a service account's username and password plus the OAuth2 client's credentials. Many identity providers block this grant.
+
+   Either way, TruffleHog requests a new token whenever the current one is about to expire.
+
+   **Client credentials**
+
+   ```yaml
+       verify:
+         - endpoint: https://verifier.example.com/
+           successRanges: ["200"]
+           rotatedRanges: ["404"] # whatever your endpoint returns for a dead secret
+           auth:
+             oauth2:
+               tokenEndpoint: https://idp.example.com/oauth2/token
+               clientCredentials:
+                 clientId: trufflehog
+                 privateKey: |
+                   -----BEGIN PRIVATE KEY-----
+                   ...
+                   -----END PRIVATE KEY-----
+                 keyId: key-1 # optional, sent as the JWT "kid"
+                 scope: verify # optional, space-separated
+                 audience: https://idp.example.com # optional, the JWT "aud", defaults to tokenEndpoint
+   ```
+
+   The private key must be unencrypted PEM: RSA of at least 2048 bits (signs with RS256) or EC P-256 (signs with ES256). To create one:
+
+   ```bash
+   # RSA
+   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out private.pem
+   # or EC P-256
+   openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out private.pem
+
+   openssl pkey -in private.pem -pubout -out public.pem
+   ```
+
+   Register only the public key with the identity provider. Some take it as a JSON Web Key Set (JWKS) instead of PEM, so convert `public.pem` first. If the key set has a `kid`, set `keyId` to the same value.
+
+   If the identity provider rejects the JWT's audience, set `audience` to the value it expects, usually its issuer identifier.
+
+   **ROPC**
 
    ```yaml
        verify:
@@ -93,6 +136,7 @@ This guide will walk you through setting up a custom detector in TruffleHog to i
 
    - The token is fetched on first use, reused until shortly before it expires, and never sent to any other host. If the identity provider doesn't say when the token expires, it is treated as valid for 5 minutes.
    - `headers` may not set the `tokenHeader`; the config is rejected at startup if it does.
+   - Set both `successRanges` and `rotatedRanges`. If the proxy rejects the token (for example with a 401), a status that matches neither range is reported as a verification error. With only one of them set, or none, that rejection is taken as an answer about the secret, so a live secret can be reported as unverified. This needs an endpoint that doesn't use the proxy's rejection status for a dead secret.
    - If a token can't be obtained, affected results carry a verification error and the scan continues. Failed logins are retried with backoff (5 seconds, doubling up to 5 minutes) to avoid account lockouts.
 
    **Other allowed parameters:**

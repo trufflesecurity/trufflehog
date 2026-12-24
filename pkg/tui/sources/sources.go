@@ -40,8 +40,9 @@ func GetSourceNotes(sourceName string) string {
 
 type CmdModel interface {
 	tea.Model
-	Cmd() string
+	Cmd() []string
 	Summary() string
+	Validate() (string, int)
 }
 
 func GetSourceFields(sourceName string) CmdModel {
