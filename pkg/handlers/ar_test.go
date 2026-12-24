@@ -54,27 +54,29 @@ func appendARMember(t *testing.T, ar *bytes.Buffer, name string, data []byte) {
 	}
 }
 
-func TestHandleARFile_NestedArchive(t *testing.T) {
-	const marker = "marker-inside-nested-archive"
-	content := []byte("value = " + marker + "\n")
+// tarGzWithFile returns a .tar.gz that holds one file with the given content.
+func tarGzWithFile(t *testing.T, content string) []byte {
+	t.Helper()
 
 	var tgz bytes.Buffer
 	gz := gzip.NewWriter(&tgz)
 	tw := tar.NewWriter(gz)
 	require.NoError(t, tw.WriteHeader(&tar.Header{Name: "etc/app.conf", Mode: 0o600, Size: int64(len(content))}))
-	_, err := tw.Write(content)
+	_, err := tw.Write([]byte(content))
 	require.NoError(t, err)
 	require.NoError(t, tw.Close())
 	require.NoError(t, gz.Close())
+	return tgz.Bytes()
+}
 
-	var ar bytes.Buffer
-	ar.WriteString("!<arch>\n")
-	appendARMember(t, &ar, "data.tar.gz", tgz.Bytes())
+// handleAR returns everything the AR handler emits for the file.
+func handleAR(t *testing.T, ar *bytes.Buffer) string {
+	t.Helper()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	rdr, err := newFileReader(ctx, &ar)
+	rdr, err := newFileReader(ctx, ar)
 	require.NoError(t, err)
 
 	var got bytes.Buffer
@@ -82,8 +84,38 @@ func TestHandleARFile_NestedArchive(t *testing.T) {
 		require.NoError(t, dataOrErr.Err)
 		got.Write(dataOrErr.Data)
 	}
+	return got.String()
+}
 
-	assert.Contains(t, got.String(), marker)
+func TestHandleARFile_NestedArchive(t *testing.T) {
+	const marker = "marker-inside-nested-archive"
+
+	var ar bytes.Buffer
+	ar.WriteString("!<arch>\n")
+	appendARMember(t, &ar, "data.tar.gz", tarGzWithFile(t, "value = "+marker+"\n"))
+
+	assert.Contains(t, handleAR(t, &ar), marker)
+}
+
+func TestHandleARFile_SkipsMemberOverMaxSize(t *testing.T) {
+	const (
+		tooLarge = "marker-in-the-large-member"
+		inLimit  = "marker-in-the-small-member"
+	)
+	large := tarGzWithFile(t, tooLarge)
+
+	originalMaxSize := maxSize
+	SetArchiveMaxSize(len(large) - 1)
+	t.Cleanup(func() { SetArchiveMaxSize(originalMaxSize) })
+
+	var ar bytes.Buffer
+	ar.WriteString("!<arch>\n")
+	appendARMember(t, &ar, "data.tar.gz", large)
+	appendARMember(t, &ar, "app.conf", []byte(inLimit))
+
+	got := handleAR(t, &ar)
+	assert.NotContains(t, got, tooLarge)
+	assert.Contains(t, got, inLimit)
 }
 
 // panicReaderAt panics when the byte at offset is read. It stands in for an

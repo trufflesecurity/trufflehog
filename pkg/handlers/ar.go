@@ -29,6 +29,7 @@ func newARHandler() *arHandler {
 // - Panics during processing (recovered and returned as fatal errors)
 //
 // Non-fatal errors that will be logged but allow processing to continue include:
+// - AR entries exceeding the maximum size limit
 // - Errors creating readers for individual AR entries
 // - Errors extracting or handling content within AR entries
 func (h *arHandler) HandleFile(ctx logContext.Context, input fileReader) chan DataOrErr {
@@ -92,6 +93,12 @@ func (h *arHandler) processARFiles(ctx logContext.Context, reader *deb.Ar, dataO
 
 			fileSize := arEntry.Size
 			fileCtx := logContext.WithValues(ctx, "filename", arEntry.Name, "size", fileSize)
+
+			if int(fileSize) > maxSize {
+				fileCtx.Logger().V(2).Info("skipping file: size exceeds max allowed", "limit", maxSize)
+				h.metrics.incFilesSkipped()
+				continue
+			}
 
 			if err := h.processARFile(fileCtx, arEntry.Data, dataOrErrChan); err != nil {
 				h.metrics.incErrors()
