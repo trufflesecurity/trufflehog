@@ -13,12 +13,15 @@ var (
 	UserAgentSuffix                          AtomicString
 	UseSimplifiedGitlabEnumeration           atomic.Bool
 	UseGitMirror                             atomic.Bool
+	UseGitLowMemoryScan                      atomic.Bool
+	GitLowMemoryScanGroupSize                atomic.Int64
 	GitlabProjectsPerPage                    atomic.Int64
 	UseGithubGraphQLAPI                      atomic.Bool // use github graphql api to fetch issues, pr's and comments
 	HTMLDecoderEnabled                       atomic.Bool
 	PineconeDetectorEnabled                  atomic.Bool
 	CloudinaryDetectorEnabled                atomic.Bool
 	GitLabOAuthDetectorEnabled               atomic.Bool
+	SonarCloudV2DetectorEnabled              atomic.Bool
 	EnigmaDetectorEnabled                    atomic.Bool
 	DatadogApiKeyDetectorEnabled             atomic.Bool
 	TlyDetectorEnabled                       atomic.Bool
@@ -38,6 +41,31 @@ var (
 	LobDetectorEnabled                       atomic.Bool
 	HashiCorpVaultBatchTokenDetectorEnabled  atomic.Bool
 	HashiCorpVaultTokenDetectorEnabled       atomic.Bool
+	CloudflareApiTokenV2DetectorEnabled      atomic.Bool
+	CloudflareGlobalApiKeyV2DetectorEnabled  atomic.Bool
+	DuoDetectorEnabled                       atomic.Bool
+	FigmaV3DetectorEnabled                   atomic.Bool
+	NewRelicLicenseKeyDetectorEnabled        atomic.Bool
+	NewRelicBrowserKeyDetectorEnabled        atomic.Bool
+	NewRelicUserKeyDetectorEnabled           atomic.Bool
+	NewRelicInsightsQueryKeyDetectorEnabled  atomic.Bool
+	NewRelicMobileAppTokenDetectorEnabled    atomic.Bool
+	MSTeamsWebhookV2DetectorEnabled          atomic.Bool
+	SolarwindsDetectorEnabled                atomic.Bool
+	ResendDetectorEnabled                    atomic.Bool
+	ComposioDetectorEnabled                  atomic.Bool
+	WeightsAndBiasesV2DetectorEnabled        atomic.Bool
+	HumioAPITokenDetectorEnabled             atomic.Bool
+	EnableS3UnitProgress                     atomic.Bool // count each S3 bucket during a unit scan to report progress inside it
+	KongKonnectDetectorEnabled               atomic.Bool
+	SonarQubeDetectorEnabled                 atomic.Bool
+	InfisicalDetectorEnabled                 atomic.Bool
+	ServalDetectorEnabled                    atomic.Bool
+	ProntunoApiKeyDetectorEnabled            atomic.Bool
+	ProntunoSmtpPasswordDetectorEnabled      atomic.Bool
+	BasetenDetectorEnabled                   atomic.Bool
+	GitBookDetectorEnabled                   atomic.Bool
+	LoopsDetectorEnabled                     atomic.Bool
 )
 
 type AtomicString struct {

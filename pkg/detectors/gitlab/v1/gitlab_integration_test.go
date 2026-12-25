@@ -24,8 +24,8 @@ func TestGitlab_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("GITLAB")
-	secretInactive := testSecrets.MustGetField("GITLAB_INACTIVE")
+	secret := testSecrets.MustGetField(t, "GITLAB")
+	secretInactive := testSecrets.MustGetField(t, "GITLAB_INACTIVE")
 	type args struct {
 		ctx    context.Context
 		data   []byte
@@ -143,7 +143,7 @@ func TestGitlab_FromChunk(t *testing.T) {
 		},
 		{
 			name: "found, good key but wrong scope",
-			s:    Scanner{client: common.ConstantResponseHttpClient(403, "")},
+			s:    Scanner{client: common.ConstantResponseHttpClient(403, `{"error":"insufficient_scope","error_description":"The request requires higher privileges than provided by the access token.","scope":"read_user api read_api"}`)},
 			args: args{
 				ctx:    context.Background(),
 				data:   []byte(fmt.Sprintf("You can find a gitlab super secret %s within", secret)),
@@ -160,6 +160,27 @@ func TestGitlab_FromChunk(t *testing.T) {
 				},
 			},
 			wantErr: false,
+		},
+		{
+			name: "found but ambiguous 403 (not insufficient_scope)",
+			s:    Scanner{client: common.ConstantResponseHttpClient(403, "")},
+			args: args{
+				ctx:    context.Background(),
+				data:   []byte(fmt.Sprintf("You can find a gitlab super secret %s within", secret)),
+				verify: true,
+			},
+			want: []detectors.Result{
+				{
+					DetectorType: detector_typepb.DetectorType_Gitlab,
+					Verified:     false,
+					ExtraData: map[string]string{
+						"rotation_guide": "https://howtorotate.com/docs/tutorials/gitlab/",
+						"version":        "1",
+					},
+				},
+			},
+			wantErr:             false,
+			wantVerificationErr: true,
 		},
 		{
 			name: "not found",
@@ -192,7 +213,7 @@ func TestGitlab_FromChunk(t *testing.T) {
 				got[i].SecretParts = nil
 			}
 			opts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError", "primarySecret")
-			if diff := cmp.Diff(got, tt.want, opts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, opts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Gitlab.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})
@@ -223,8 +244,8 @@ func TestGitlab_FromChunk_WithV2Secrets(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("GITLABV2")
-	secretInactive := testSecrets.MustGetField("GITLABV2_INACTIVE")
+	secret := testSecrets.MustGetField(t, "GITLABV2")
+	secretInactive := testSecrets.MustGetField(t, "GITLABV2_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -290,7 +311,7 @@ func TestGitlab_FromChunk_WithV2Secrets(t *testing.T) {
 				got[i].SecretParts = nil
 			}
 			opts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError")
-			if diff := cmp.Diff(got, tt.want, opts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, opts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Gitlab.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})
@@ -305,8 +326,8 @@ func TestGitlab_FromChunk_WithV3Secrets(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("GITLABV3")
-	secretInactive := testSecrets.MustGetField("GITLABV3_INACTIVE")
+	secret := testSecrets.MustGetField(t, "GITLABV3")
+	secretInactive := testSecrets.MustGetField(t, "GITLABV3_INACTIVE")
 	type args struct {
 		ctx    context.Context
 		data   []byte
@@ -384,7 +405,7 @@ func TestGitlab_FromChunk_WithV3Secrets(t *testing.T) {
 				got[i].SecretParts = nil
 			}
 			opts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError", "primarySecret")
-			if diff := cmp.Diff(got, tt.want, opts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, opts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Gitlab.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

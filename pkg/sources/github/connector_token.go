@@ -49,22 +49,27 @@ func NewTokenConnector(ctx context.Context, apiEndpoint, token, clonePath string
 		return nil, fmt.Errorf("error creating GraphQL client: %w", err)
 	}
 
+	// Treat both GHES and GHE.com as "enterprise" for enumeration purposes.
+	// GHE.com (GHEC with data residency) is a dedicated enterprise environment
+	// with EMU, so enterprise-level enumeration (e.g., addAllVisibleOrgs) applies.
+	isEnterprise := !strings.EqualFold(apiEndpoint, cloudV3Endpoint)
+
 	return &tokenConnector{
 		apiClient:          apiClient,
 		graphqlClient:      graphqlClient,
 		token:              token,
-		isGitHubEnterprise: !strings.EqualFold(apiEndpoint, cloudV3Endpoint),
+		isGitHubEnterprise: isEnterprise,
 		handleRateLimit:    handleRateLimit,
 		authInUrl:          authInUrl,
 		clonePath:          clonePath,
 	}, nil
 }
 
-func (c *tokenConnector) APIClient() *github.Client {
+func (c *tokenConnector) APIClient(_ context.Context) *github.Client {
 	return c.apiClient
 }
 
-func (c *tokenConnector) APIClientForRepo(_ string) (*github.Client, error) {
+func (c *tokenConnector) APIClientForRepo(_ context.Context, _ string) (*github.Client, error) {
 	return c.apiClient, nil
 }
 
@@ -76,7 +81,7 @@ func (c *tokenConnector) Clone(ctx context.Context, repoURL string, args ...stri
 	return git.CloneRepoUsingToken(ctx, c.token, repoURL, c.clonePath, c.user, c.authInUrl, args...)
 }
 
-func (c *tokenConnector) GraphQLClient() *githubv4.Client {
+func (c *tokenConnector) GraphQLClient(_ context.Context) *githubv4.Client {
 	return c.graphqlClient
 }
 

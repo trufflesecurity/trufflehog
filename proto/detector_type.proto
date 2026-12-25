@@ -950,7 +950,7 @@ enum DetectorType {
   VagrantCloudPersonalToken = 946;
   BetterStack = 947;
   ZeroTier = 948;
-  AppOptics = 949;
+  AppOptics = 949 [deprecated = true];
   Metabase = 950;
   CoinbaseWaaS = 951 [deprecated = true];
   LemonSqueezy = 952;
@@ -1023,7 +1023,7 @@ enum DetectorType {
   AzureAPIManagementSubscriptionKey = 1019;
   Harness = 1020;
   Langfuse = 1021;
-  BingSubscriptionKey = 1022;
+  BingSubscriptionKey = 1022 [deprecated = true];
   XAI = 1023;
   AzureDirectManagementKey = 1024;
   AzureAppConfigConnectionString = 1025;
@@ -1064,5 +1064,28 @@ enum DetectorType {
   Shippo = 1060;
   HashiCorpVaultBatchToken = 1061;
   HashiCorpVaultToken = 1062;
-  Cerebras = 1063;
+  Duo = 1063;
+  NewRelicLicenseKey = 1064;
+  NewRelicBrowserKey = 1065;
+  NewRelicUserKey = 1066;
+  NewRelicInsightsQueryKey = 1067;
+  NewRelicMobileAppToken = 1068;
+  SolarWindsObservability = 1069;
+  HumioAPIToken = 1070;
+  Resend = 1071;
+  KongKonnect = 1072;
+  SonarQube = 1073;
+  LambdaCloud = 1074;
+  Infisical = 1075;
+  Fireworks = 1076;
+  Composio = 1077;
+  Serval = 1078;
+  Baseten = 1079;
+  GitBook = 1080;
+  Loops = 1081;
+  Unkey = 1082;
+  ProntunoApiKey = 1083;
+  ProntunoSmtpPassword = 1084;
+  EUSend = 1085;
+  Cerebras = 1086;
 }

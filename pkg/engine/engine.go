@@ -6,6 +6,7 @@ package engine
 import (
 	"bytes"
 	"crypto/md5"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"runtime"
@@ -25,6 +26,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/context"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/decoders"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/verifierauth"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/engine/defaults"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/giturl"
@@ -43,6 +45,8 @@ var errOverlap = errors.New(
 	"more than one detector has found this result; for your safety, verification has been disabled. " +
 		"You can override this behavior by using the --allow-verification-overlap flag",
 )
+
+var errDetectorPanic = errors.New("detector panicked")
 
 // Metrics for the scan engine for external consumption.
 type Metrics struct {
@@ -111,6 +115,15 @@ type Config struct {
 	CustomVerifiersOnly           bool
 	VerifierEndpoints             map[string]string
 
+	// VerifierAuth authenticates verification requests to custom verifier
+	// endpoints that sit behind an auth proxy. It is keyed like the parsed
+	// VerifierEndpoints, and every entry must have a matching
+	// VerifierEndpoints entry: auth only ever applies to configured
+	// endpoints. Detectors receive it through VerifierAuthCustomizer and
+	// attach the token inside their own HTTP client, so verification still
+	// runs through each detector's FromData.
+	VerifierAuth map[config.DetectorID]*verifierauth.Config
+
 	// Verify determines whether the scanner will verify candidate secrets.
 	Verify bool
 
@@ -126,10 +139,17 @@ type Config struct {
 	FilterUnverified      bool
 	ShouldScanEntireChunk bool
 
+	// NoIgnoreTag disables the "trufflehog:ignore" tag. If set to true, results are
+	// reported even when the line they were found on carries the tag.
+	NoIgnoreTag bool
+
 	Dispatcher ResultsDispatcher
 
-	// SourceManager is used to manage the sources and units.
-	// TODO (ahrav): Update this comment, i'm dumb and don't really know what else it does.
+	// SourceManager orchestrates source enumeration and concurrent chunk production.
+	// The engine consumes chunks from its output channel via ChunksChan, and during
+	// Finish it calls SourceManager.Wait() to drain in-flight work before closing the
+	// downstream channels. Callers construct and own the SourceManager; the engine
+	// neither creates nor closes it.
 	SourceManager *sources.SourceManager
 
 	// PrintAvgDetectorTime sets the printAvgDetectorTime flag on the engine. If set to
@@ -162,6 +182,9 @@ type Config struct {
 	// 1 = single pass (no chaining), 2+ = chained (e.g., base64 inside UTF-16).
 	// Default: 5.
 	MaxDecodeDepth int
+
+	// Max size of the deduplication LRU cache
+	DedupeCacheSize int
 }
 
 // Engine represents the core scanning engine responsible for detecting secrets in input data.
@@ -192,6 +215,8 @@ type Engine struct {
 	// By default, the engine will only scan a subset of the chunk if a detector matches the chunk.
 	// If this flag is set to true, the engine will scan the entire chunk.
 	scanEntireChunk bool
+	// noIgnoreTag disables the "trufflehog:ignore" tag, so tagged lines are still reported.
+	noIgnoreTag bool
 
 	// ahoCorasickHandler manages the Aho-Corasick trie and related keyword lookups.
 	AhoCorasickCore *ahocorasick.Core
@@ -233,6 +258,8 @@ type Engine struct {
 
 	maxDecodeDepth int
 
+	dedupeCacheSize int
+
 	// runtimeCollector exposes live channel/worker/scan counters to Prometheus
 	// while the engine is running. Set in Start, cleared in Finish.
 	runtimeCollector *runtimeCollector
@@ -256,11 +283,13 @@ func NewEngine(ctx context.Context, cfg *Config) (*Engine, error) {
 		verificationOverlap:                 cfg.VerificationOverlap,
 		sourceManager:                       cfg.SourceManager,
 		scanEntireChunk:                     cfg.ShouldScanEntireChunk,
+		noIgnoreTag:                         cfg.NoIgnoreTag,
 		detectorVerificationOverrides:       cfg.DetectorVerificationOverrides,
 		detectorWorkerMultiplier:            cfg.DetectorWorkerMultiplier,
 		notificationWorkerMultiplier:        cfg.NotificationWorkerMultiplier,
 		verificationOverlapWorkerMultiplier: cfg.VerificationOverlapWorkerMultiplier,
 		maxDecodeDepth:                      cfg.MaxDecodeDepth,
+		dedupeCacheSize:                     cfg.DedupeCacheSize,
 	}
 	if engine.sourceManager == nil {
 		return nil, fmt.Errorf("source manager is required")
@@ -296,6 +325,12 @@ func NewEngine(ctx context.Context, cfg *Config) (*Engine, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Auth misconfiguration is checked before any filter runs, because a
+	// filter can only keep or drop a detector. Dropping a detector whose auth
+	// can't be applied would silently remove it from the scan.
+	if err := validateVerifierAuth(cfg.VerifierAuth, detectorsWithCustomVerifierEndpoints); err != nil {
+		return nil, err
+	}
 	if len(detectorsWithCustomVerifierEndpoints) > 0 {
 		filters = append(filters, func(d detectors.Detector) bool {
 			urls, ok := getWithDetectorID(d, detectorsWithCustomVerifierEndpoints)
@@ -314,6 +349,17 @@ func NewEngine(ctx context.Context, cfg *Config) (*Engine, error) {
 
 			if err := customizer.SetConfiguredEndpoints(urls...); err != nil {
 				return false
+			}
+
+			// validateVerifierAuth has already confirmed this detector type
+			// supports auth, so the type assertion only fails for a detector
+			// instance that diverges from its registered default.
+			if authCfg, ok := getWithDetectorID(d, cfg.VerifierAuth); ok && authCfg != nil {
+				authCustomizer, ok := d.(detectors.VerifierAuthCustomizer)
+				if !ok {
+					return false
+				}
+				authCustomizer.SetVerifierAuth(authCfg)
 			}
 
 			return true
@@ -443,6 +489,30 @@ func parseCustomVerifierEndpoints(endpoints map[string]string) (map[config.Detec
 	return customVerifierEndpoints, nil
 }
 
+// validateVerifierAuth rejects verifier auth that could not take effect:
+// auth for a detector with no custom verifier endpoints (auth only ever
+// applies to configured endpoints) and auth for a detector type that cannot
+// accept it. Either would otherwise send requests to the auth proxy without
+// the token, which typically reads as every secret being unverified.
+func validateVerifierAuth(auth map[config.DetectorID]*verifierauth.Config, endpoints map[config.DetectorID][]string) error {
+	if len(auth) == 0 {
+		return nil
+	}
+	supportsAuth := defaults.DefaultDetectorTypesImplementing[detectors.VerifierAuthCustomizer]()
+	for id, authCfg := range auth {
+		if authCfg == nil {
+			continue
+		}
+		if _, ok := endpoints[id]; !ok {
+			return fmt.Errorf("verifier auth configured for detector %q without custom verifier endpoints", id.String())
+		}
+		if _, ok := supportsAuth[id.ID]; !ok {
+			return fmt.Errorf("verifier auth configured for detector %q, which does not support verifier auth", id.String())
+		}
+	}
+	return nil
+}
+
 // detectorTypeToSet is a helper function to convert a slice of detector IDs into a set.
 func detectorTypeToSet(detectors []config.DetectorID) map[config.DetectorID]struct{} {
 	out := make(map[config.DetectorID]struct{}, len(detectors))
@@ -508,14 +578,15 @@ func filterDetectors(filterFunc func(detectors.Detector) bool, input []detectors
 // deduplication efforts, allowing the engine to quickly check if a chunk has
 // been processed before, thereby saving computational overhead.
 func (e *Engine) initialize(ctx context.Context) error {
-	// The cache size is set to 5000 entries, which is a balance between memory usage and the need for effective deduplication.
-	// Since the cache entries are md5 hashes so each entry would be 16 bytes, so in total this would be aorund 80KB of memory usage.
-	const cacheSize = 5000
+	if e.dedupeCacheEnabled() {
+		cache, err := lru.New[string, struct{}](e.dedupeCacheSize)
+		if err != nil {
+			return fmt.Errorf("failed to initialize LRU cache: %w", err)
+		}
 
-	cache, err := lru.New[string, struct{}](cacheSize)
-	if err != nil {
-		return fmt.Errorf("failed to initialize LRU cache: %w", err)
+		e.dedupeCache = cache
 	}
+
 	const (
 		// detectableChunksChanMultiplier is set to accommodate a high number of concurrent worker goroutines.
 		// This multiplier ensures that the detectableChunksChan channel has sufficient buffer capacity
@@ -539,7 +610,6 @@ func (e *Engine) initialize(ctx context.Context) error {
 		chan verificationOverlapChunk, defaultChannelBuffer*verificationOverlapChunksChanMultiplier,
 	)
 	e.results = make(chan detectors.ResultWithMetadata, defaultChannelBuffer*resultsChanMultiplier)
-	e.dedupeCache = cache
 	ctx.Logger().V(4).Info("engine initialized")
 
 	// Configure the EntireChunkSpanCalculator if the engine is set to scan the entire chunk.
@@ -553,6 +623,10 @@ func (e *Engine) initialize(ctx context.Context) error {
 	ctx.Logger().V(4).Info("set up aho-corasick core")
 
 	return nil
+}
+
+func (e *Engine) dedupeCacheEnabled() bool {
+	return e.dedupeCacheSize > 0
 }
 
 const ignoreTag = "trufflehog:ignore"
@@ -1004,115 +1078,133 @@ func likelyDuplicate(ctx context.Context, val chunkSecretKey, dupes map[chunkSec
 func (e *Engine) verificationOverlapWorker(ctx context.Context) {
 	var wgDetect sync.WaitGroup
 
-	// Reuse the same map and slice to avoid allocations.
+	for chunk := range e.verificationOverlapChunksChan {
+		e.processVerificationOverlapChunk(ctx, chunk, &wgDetect)
+	}
+
+	wgDetect.Wait()
+}
+
+func (e *Engine) processVerificationOverlapChunk(
+	ctx context.Context,
+	chunk verificationOverlapChunk,
+	wgDetect *sync.WaitGroup,
+) {
+	sourceTypeStr := chunk.chunk.SourceType.String()
+
+	defer chunk.verificationOverlapWgDoneFn()
+	defer common.RecoverWithHandler(ctx, func(error) {
+		chunksDropped.WithLabelValues("verification_overlap", "panic", sourceTypeStr).Inc()
+	})
+
 	const avgSecretsPerDetector = 8
 	detectorKeysWithResults := make(map[ahocorasick.DetectorKey]*ahocorasick.DetectorMatch, avgSecretsPerDetector)
 	chunkSecrets := make(map[chunkSecretKey]struct{}, avgSecretsPerDetector)
 
-	for chunk := range e.verificationOverlapChunksChan {
-		sourceTypeStr := chunk.chunk.SourceType.String()
-		chunksEnteredStage.WithLabelValues("verification_overlap", sourceTypeStr).Inc()
-		for _, detector := range chunk.detectors {
-			isFalsePositive := detectors.GetFalsePositiveCheck(detector.Detector)
-			detectorNameStr := detector.Key.Type().String()
+	chunksEnteredStage.WithLabelValues("verification_overlap", sourceTypeStr).Inc()
+	for _, detector := range chunk.detectors {
+		isFalsePositive := detectors.GetFalsePositiveCheck(detector.Detector)
+		detectorNameStr := detector.Key.Type().String()
 
-			// DO NOT VERIFY at this stage of the pipeline.
-			matchedBytes := detector.Matches()
-			for _, match := range matchedBytes {
-				ctx, cancel := context.WithTimeout(ctx, time.Second*2)
-				results, err := detector.FromData(ctx, false, match)
-				cancel()
-				if err != nil {
-					ctx.Logger().Error(
-						err, "error finding results in chunk during verification overlap",
-						"detector", detectorNameStr,
-					)
-					chunksDropped.WithLabelValues("verification_overlap", "detector_error", sourceTypeStr).Inc()
+		// DO NOT VERIFY at this stage of the pipeline.
+		matchedBytes := detector.Matches()
+		for _, match := range matchedBytes {
+			ctx, cancel := context.WithTimeout(context.WithValue(ctx, "detector", detectorNameStr), time.Second*2)
+			results, err := fromDataWithoutVerifyRecoveringPanic(ctx, detector.Detector, match)
+			cancel()
+			if err != nil {
+				if !errors.Is(err, errDetectorPanic) {
+					ctx.Logger().Error(err, "error finding results in chunk during verification overlap")
+				}
+				chunksDropped.WithLabelValues("verification_overlap", "detector_error", sourceTypeStr).Inc()
+			}
+
+			if len(results) == 0 {
+				continue
+			}
+			if _, ok := detectorKeysWithResults[detector.Key]; !ok {
+				detectorKeysWithResults[detector.Key] = detector
+			}
+
+			// If results filtration eliminates a rotated secret, then that rotation will never be reported. This
+			// problem can theoretically occur for any scan, but we've only actually seen it in practice during
+			// targeted scans. (The reason for this discrepancy is unclear.) The simplest fix is therefore to
+			// disable filtration for targeted scans, but if you're here because this problem surfaced for a
+			// non-targeted scan then we'll have to solve it correctly.
+			if chunk.chunk.SecretID == 0 {
+				results = e.filterResults(ctx, "verification_overlap", detector, results)
+			}
+
+			for _, res := range results {
+				var val []byte
+				if res.RawV2 != nil {
+					val = res.RawV2
+				} else {
+					val = res.Raw
 				}
 
-				if len(results) == 0 {
+				// Use levenstein distance to determine if the secret is likely the same.
+				// Ex:
+				// - postman api key: PMAK-qnwfsLyRSyfCwfpHaQP1UzDhrgpWvHjbYzjpRCMshjt417zWcrzyHUArs7r
+				// - malicious detector "api key": qnwfsLyRSyfCwfpHaQP1UzDhrgpWvHjbYzjpRCMshjt417zWcrzyHUArs7r
+				key := chunkSecretKey{secret: string(val), detectorKey: detector.Key}
+				if _, ok := chunkSecrets[key]; ok {
+					resultsDropped.WithLabelValues("verification_overlap", "intra_chunk_duplicate", detectorNameStr).Inc()
 					continue
 				}
-				if _, ok := detectorKeysWithResults[detector.Key]; !ok {
-					detectorKeysWithResults[detector.Key] = detector
-				}
 
-				// If results filtration eliminates a rotated secret, then that rotation will never be reported. This
-				// problem can theoretically occur for any scan, but we've only actually seen it in practice during
-				// targeted scans. (The reason for this discrepancy is unclear.) The simplest fix is therefore to
-				// disable filtration for targeted scans, but if you're here because this problem surfaced for a
-				// non-targeted scan then we'll have to solve it correctly.
-				if chunk.chunk.SecretID == 0 {
-					results = e.filterResults(ctx, "verification_overlap", detector, results)
-				}
-
-				for _, res := range results {
-					var val []byte
-					if res.RawV2 != nil {
-						val = res.RawV2
-					} else {
-						val = res.Raw
+				if likelyDuplicate(ctx, key, chunkSecrets) {
+					// This indicates that the same secret was found by multiple detectors.
+					// We should NOT VERIFY this chunk's data.
+					if e.verificationOverlapTracker != nil {
+						e.verificationOverlapTracker.Add(1)
 					}
+					// The overlap error stays the verdict; VerificationSkipped additionally records that no
+					// verifier ran, so consumers counting verifier outcomes don't read errOverlap as a provider
+					// failure.
+					res.VerificationSkipped = true
+					res.SetVerificationError(errOverlap)
+					e.processResult(
+						ctx,
+						res,
+						chunk.chunk,
+						chunk.decoder,
+						detector.Description(),
+						isFalsePositive,
+					)
 
-					// Use levenstein distance to determine if the secret is likely the same.
-					// Ex:
-					// - postman api key: PMAK-qnwfsLyRSyfCwfpHaQP1UzDhrgpWvHjbYzjpRCMshjt417zWcrzyHUArs7r
-					// - malicious detector "api key": qnwfsLyRSyfCwfpHaQP1UzDhrgpWvHjbYzjpRCMshjt417zWcrzyHUArs7r
-					key := chunkSecretKey{secret: string(val), detectorKey: detector.Key}
-					if _, ok := chunkSecrets[key]; ok {
-						resultsDropped.WithLabelValues("verification_overlap", "intra_chunk_duplicate", detectorNameStr).Inc()
-						continue
-					}
-
-					if likelyDuplicate(ctx, key, chunkSecrets) {
-						// This indicates that the same secret was found by multiple detectors.
-						// We should NOT VERIFY this chunk's data.
-						if e.verificationOverlapTracker != nil {
-							e.verificationOverlapTracker.Add(1)
-						}
-						res.SetVerificationError(errOverlap)
-						e.processResult(
-							ctx,
-							res,
-							chunk.chunk,
-							chunk.decoder,
-							detector.Description(),
-							isFalsePositive,
-						)
-
-						// Remove the detector key from the list of detector keys with results.
-						// This is to ensure that the chunk is not reprocessed with verification enabled
-						// for this detector.
-						delete(detectorKeysWithResults, detector.Key)
-					}
-					chunkSecrets[key] = struct{}{}
+					// Remove the detector key from the list of detector keys with results.
+					// This is to ensure that the chunk is not reprocessed with verification enabled
+					// for this detector.
+					delete(detectorKeysWithResults, detector.Key)
 				}
+				chunkSecrets[key] = struct{}{}
 			}
 		}
-
-		for _, detector := range detectorKeysWithResults {
-			wgDetect.Add(1)
-			e.detectableChunksChan <- detectableChunk{
-				chunk:    chunk.chunk,
-				detector: detector,
-				decoder:  chunk.decoder,
-				verify:   e.shouldVerifyChunk(chunk.chunk.SourceVerify, detector, e.detectorVerificationOverrides),
-				wgDoneFn: wgDetect.Done,
-			}
-		}
-
-		// Empty the dupes and detectors slice
-		for k := range chunkSecrets {
-			delete(chunkSecrets, k)
-		}
-		for k := range detectorKeysWithResults {
-			delete(detectorKeysWithResults, k)
-		}
-
-		chunk.verificationOverlapWgDoneFn()
 	}
 
-	wgDetect.Wait()
+	for _, detector := range detectorKeysWithResults {
+		verify := e.shouldVerifyChunk(chunk.chunk.SourceVerify, detector, e.detectorVerificationOverrides)
+		wgDetect.Add(1)
+		e.detectableChunksChan <- detectableChunk{
+			chunk:    chunk.chunk,
+			detector: detector,
+			decoder:  chunk.decoder,
+			verify:   verify,
+			wgDoneFn: wgDetect.Done,
+		}
+	}
+}
+
+func fromDataWithoutVerifyRecoveringPanic(
+	ctx context.Context,
+	d detectors.Detector,
+	data []byte,
+) (results []detectors.Result, err error) {
+	defer common.RecoverWithHandler(ctx, func(panicErr error) {
+		err = fmt.Errorf("%w: %w", errDetectorPanic, panicErr)
+	})
+	return d.FromData(ctx, false, data)
 }
 
 func (e *Engine) detectorWorker(ctx context.Context) {
@@ -1124,6 +1216,10 @@ func (e *Engine) detectorWorker(ctx context.Context) {
 }
 
 func (e *Engine) detectChunk(ctx context.Context, data detectableChunk) {
+	// start feeds only the printAvgDetectorTime report, so it is left at its zero value when that option is off and
+	// must not be read outside that report's code. It is taken once per chunk, so each duration the report records
+	// spans every match processed so far. detectorExecutionDuration times each match on its own instead; see
+	// matchStart below.
 	var start time.Time
 	if e.printAvgDetectorTime {
 		start = time.Now()
@@ -1157,16 +1253,46 @@ func (e *Engine) detectChunk(ctx context.Context, data detectableChunk) {
 		detectBytesPerMatch.Observe(float64(len(matchBytes)))
 
 		ctx, cancel := context.WithTimeout(ctx, detectionTimeout)
+		// The callback and the deferred release below hand the worker off through fired. t.Stop() returning false
+		// means the callback started, not that it finished counting, so the release waits for the channel to close
+		// before it decrements the gauge. The release is deferred inside the closure that owns the FromData call,
+		// so it runs on normal return and on panic unwind alike (the common.Recover at the top of detectChunk
+		// catches panics) and a panic inside FromData cannot leave the gauge high. The overrun histogram and the
+		// return log stay on the normal-return path only: a panicked call never returns, so it has no duration to
+		// record.
+		fired := make(chan struct{})
 		t := time.AfterFunc(detectionTimeout+1*time.Second, func() {
+			detectorTimeoutIgnoredTotal.WithLabelValues(detectorNameStr).Inc()
+			detectorWorkersOverTimeout.WithLabelValues(detectorNameStr).Inc()
+			close(fired) // before the log: a slow log sink must not extend the worker hold
 			ctx.Logger().Error(nil, "a detector ignored the context timeout")
 		})
-		results, err := e.verificationCache.FromData(
-			ctx,
-			data.detector.Detector,
-			data.verify,
-			data.chunk.SecretID != 0,
-			matchBytes)
-		t.Stop()
+		// detectorExecutionDuration covers one detector run, which is this single FromData call, so it is timed here
+		// regardless of printAvgDetectorTime.
+		matchStart := time.Now()
+		var timerFired bool
+		results, matchElapsed, err := func() (results []detectors.Result, matchElapsed time.Duration, err error) {
+			defer func() {
+				timerFired = !t.Stop()
+				if timerFired {
+					<-fired
+					detectorWorkersOverTimeout.WithLabelValues(detectorNameStr).Dec()
+				}
+			}()
+			results, err = e.verificationCache.FromData(
+				ctx,
+				data.detector.Detector,
+				data.verify,
+				data.chunk.SecretID != 0,
+				matchBytes)
+			matchElapsed = time.Since(matchStart)
+			return results, matchElapsed, err
+		}()
+		if timerFired {
+			detectorOverrunDuration.WithLabelValues(detectorNameStr).Observe(matchElapsed.Seconds())
+			ctx.Logger().V(2).Info("detector returned after overrunning the context timeout",
+				"duration", matchElapsed.String())
+		}
 		cancel()
 		if err != nil {
 			ctx.Logger().Error(err, "error finding results in chunk")
@@ -1178,14 +1304,24 @@ func (e *Engine) detectChunk(ctx context.Context, data detectableChunk) {
 			resultsProduced.WithLabelValues(detectorNameStr).Add(float64(len(results)))
 		}
 
+		// With verification disabled for this chunk and detector, results carry whatever verdict the detector assigned
+		// without contacting the provider (normally unverified). Leave that verdict untouched and only record that the
+		// verifier never ran. Verifying paths, including cache hits, leave VerificationSkipped false, except for results
+		// the verification cache did not send to the verifier because the detector's deadline had already passed.
+		if !data.verify {
+			for i := range results {
+				results[i].VerificationSkipped = true
+			}
+		}
+
 		detectorExecutionCount.WithLabelValues(
 			detectorNameStr,
-			strconv.Itoa(int(data.chunk.JobID)),
+			sourceTypeStr,
 			data.chunk.SourceName,
 		).Inc()
 		detectorExecutionDuration.WithLabelValues(
 			detectorNameStr,
-		).Observe(float64(time.Since(start).Milliseconds()))
+		).Observe(float64(matchElapsed.Milliseconds()))
 
 		if e.printAvgDetectorTime && len(results) > 0 {
 			elapsed := time.Since(start)
@@ -1243,8 +1379,13 @@ func (e *Engine) filterResults(
 		if !e.filterUnverified && ignoreConfig {
 			reason = "custom_cleaner"
 		}
+		// Cleaners keep unverified results by position, so the input order must not vary between scans. Custom cleaners
+		// (for example aws.CleanResults) also build their output from a map, so the output is sorted again to hand the
+		// caller a stable slice.
+		detectors.SortResults(results)
 		before := len(results)
 		results = clean(results, e.verify)
+		detectors.SortResults(results)
 		if dropped := before - len(results); dropped > 0 {
 			resultsDropped.WithLabelValues(stage, reason, detectorNameStr).Add(float64(dropped))
 		}
@@ -1262,7 +1403,8 @@ func (e *Engine) filterResults(
 }
 
 // processResult generates a detectors.ResultWithMetadata from the provided chunk and result and puts it on the results
-// channel, unless the result exists on a line with an ignore tag, in which case no result is generated.
+// channel, unless the result exists on a line with an ignore tag and --no-ignore-tag is not passed, in which case
+// no result is generated.
 func (e *Engine) processResult(
 	ctx context.Context,
 	res detectors.Result,
@@ -1287,7 +1429,7 @@ func (e *Engine) processResult(
 		}
 		chunk = copyChunk
 	}
-	if ignoreLinePresent {
+	if ignoreLinePresent && !e.noIgnoreTag {
 		resultsDropped.WithLabelValues("process_result", "ignore_line_tag", res.DetectorType.String()).Inc()
 		return
 	}
@@ -1302,6 +1444,26 @@ func (e *Engine) processResult(
 	}
 
 	e.results <- secret
+}
+
+// dedupeKey hashes the fields that identify one finding at one location within one job. Every field is written
+// with its byte length first, so fields that contain NUL bytes or share a prefix (JobID 1 + name "2x" versus JobID
+// 12 + name "x") cannot run together into the same hash input.
+func dedupeKey(result detectors.ResultWithMetadata) string {
+	h := md5.New()
+	var lenBuf [8]byte
+	write := func(field []byte) {
+		binary.BigEndian.PutUint64(lenBuf[:], uint64(len(field)))
+		h.Write(lenBuf[:])
+		h.Write(field)
+	}
+	write([]byte(strconv.FormatInt(int64(result.JobID), 10)))
+	write([]byte(result.DetectorName))
+	write([]byte(result.DetectorType.String()))
+	write(result.Raw)
+	write(result.RawV2)
+	write([]byte(fmt.Sprintf("%+v", result.SourceMetadata)))
+	return string(h.Sum(nil))
 }
 
 func (e *Engine) notifierWorker(ctx context.Context) {
@@ -1333,27 +1495,34 @@ func (e *Engine) notifierWorker(ctx context.Context) {
 		}
 		atomic.AddUint32(&e.numFoundResults, 1)
 
-		// Dedupe results by comparing the detector type, raw result, and source metadata.
+		// Dedupe results by comparing the job, detector type, raw result, and source metadata.
 		// The key includes SourceMetadata (file path, line numbers, etc.) so genuinely
 		// different occurrences of the same credential at different locations are not
 		// suppressed. Only exact duplicates — same credential at the same location — are
 		// filtered, which handles peek-overlap re-scans and cross-decoder duplicates alike.
 		// The key also include the DetectorName to prevent deduping the results for
 		// custom detectors which have the same type.
-		// MD5 hash of the key is used to reduce memory usage of the dedupe cache,
-		// since the raw result and source metadata can be large.
+		//
+		// The key includes the JobID on purpose: dedupe is scoped to a single job. Each job
+		// is expected to report every secret it finds, even when an earlier job in the same
+		// engine run (a long-running engine re-scanning a target, or a CLI run whose sources
+		// overlap) already reported the same secret at the same location. Without the JobID
+		// a later job's finding would be silently dropped until the cache evicted the entry.
+		// See dedupeKey for how the fields are encoded. MD5 hash of the key is used to
+		// reduce memory usage of the dedupe cache, since the raw result and source
+		// metadata can be large.
 		//
 		// This deduplication only applies to results that are *not*
 		// from reverification, since we are expected to see the same
 		// result from reverification and want to Dispatch it below.
-		if result.SecretID == 0 {
-			h := md5.Sum([]byte(fmt.Sprintf("%s%s%s%s%+v", result.DetectorName, result.DetectorType.String(), result.Raw, result.RawV2, result.SourceMetadata)))
-			key := string(h[:])
-			if _, ok := e.dedupeCache.Get(key); ok {
+
+		// Notifier workers share this cache; the check and insert must be one atomic step.
+		if e.dedupeCacheEnabled() && result.SecretID == 0 {
+			key := dedupeKey(result)
+			if found, _ := e.dedupeCache.ContainsOrAdd(key, struct{}{}); found {
 				resultsDropped.WithLabelValues("notifier", "dedupe_cache_hit", detectorNameStr).Inc()
 				continue
 			}
-			e.dedupeCache.Add(key, struct{}{})
 		}
 
 		if result.Verified {
@@ -1420,11 +1589,16 @@ func FragmentLineOffset(chunk *sources.Chunk, result *detectors.Result) (int64, 
 		}
 	}
 
-	lineNumber := int64(bytes.Count(chunk.Data[:offset], []byte("\n")))
+	data := chunk.Data
+	if originalOffset := sourceOffset(chunk.OriginalData, chunk.Data, offset, len(secretBytes)); originalOffset >= 0 {
+		data, offset = chunk.OriginalData, originalOffset
+	}
+
+	lineNumber := int64(bytes.Count(data[:offset], []byte("\n")))
 	result.SetPrimarySecretLine(lineNumber)
 
 	// If the line containing the secret has the ignore tag, we should ignore the result.
-	after := chunk.Data[offset+len(secretBytes):]
+	after := data[offset+len(secretBytes):]
 	endLine := bytes.Index(after, []byte("\n"))
 	if endLine == -1 {
 		endLine = len(after)
@@ -1433,6 +1607,124 @@ func FragmentLineOffset(chunk *sources.Chunk, result *detectors.Result) (int64, 
 		return lineNumber, true
 	}
 	return lineNumber, false
+}
+
+// sourceOffset maps an offset in decoded data back onto the pre-decode buffer,
+// returning -1 when the detected value has no counterpart in the source.
+func sourceOffset(originalData, data []byte, offset, length int) int {
+	if len(originalData) == 0 || length == 0 || offset < 0 || offset+length > len(data) {
+		return -1
+	}
+	if bytes.Equal(originalData, data) {
+		return offset
+	}
+
+	secret := data[offset : offset+length]
+	preceding := bytes.Count(data[:offset], secret)
+	sourceIndex, sourceCount := nthOccurrence(originalData, secret, preceding)
+	if sourceCount == 0 {
+		return -1
+	}
+	// Decoders emit the occurrences they keep in source order, so an unchanged
+	// occurrence count makes the nth decoded match the nth source match.
+	if sourceCount == preceding+bytes.Count(data[offset:], secret) {
+		return sourceIndex
+	}
+	// Decoding dropped or merged occurrences, so order alone no longer identifies
+	// the match and the surrounding text has to break the tie.
+	return bestAlignedOccurrence(originalData, data, offset, length)
+}
+
+// nthOccurrence returns the offset of the nth zero-indexed non-overlapping
+// occurrence of sep in data along with the total occurrence count. The offset is
+// -1 when data holds fewer than n+1 occurrences.
+func nthOccurrence(data, sep []byte, n int) (int, int) {
+	index, count, start := -1, 0, 0
+	for {
+		next := bytes.Index(data[start:], sep)
+		if next == -1 {
+			return index, count
+		}
+		if count == n {
+			index = start + next
+		}
+		count++
+		start += next + len(sep)
+	}
+}
+
+// alignedContextBytes bounds the neighbourhood each candidate source occurrence is
+// scored over, keeping the comparison linear in the number of candidates. A kilobyte
+// is far more context than a decoder needs to give itself away.
+const alignedContextBytes = 1024
+
+// bestAlignedOccurrence picks the source occurrence of the detected value whose
+// neighbourhood best survives into the decoded neighbourhood. No rule is exact here:
+// when a decoder drops one copy of a value and keeps another, the copies are only
+// distinguishable by the text around them.
+func bestAlignedOccurrence(originalData, data []byte, offset, length int) int {
+	secret := data[offset : offset+length]
+	best, bestScore := -1, -1
+	for start := 0; ; {
+		next := bytes.Index(originalData[start:], secret)
+		if next == -1 {
+			return best
+		}
+		candidate := start + next
+		if score := alignmentScore(originalData, data, candidate, offset, length); score > bestScore {
+			best, bestScore = candidate, score
+		}
+		start = candidate + length
+	}
+}
+
+// alignmentScore measures how much of the decoded neighbourhood still reads, in
+// order, out of the source around a candidate. Decoders interleave removals with the
+// text they keep, so the source side is allowed gaps that the decoded side is not.
+func alignmentScore(originalData, data []byte, candidate, offset, length int) int {
+	sourceBefore := lastBytes(originalData[:candidate], alignedContextBytes)
+	decodedBefore := lastBytes(data[:offset], alignedContextBytes)
+	sourceAfter := firstBytes(originalData[candidate+length:], alignedContextBytes)
+	decodedAfter := firstBytes(data[offset+length:], alignedContextBytes)
+	return matchBackward(sourceBefore, decodedBefore) + matchForward(sourceAfter, decodedAfter)
+}
+
+// matchBackward returns the length of the longest suffix of decoded that appears as a
+// subsequence of source. Matching greedily from the right is optimal for that.
+func matchBackward(source, decoded []byte) int {
+	matched, j := 0, len(decoded)-1
+	for i := len(source) - 1; i >= 0 && j >= 0; i-- {
+		if source[i] == decoded[j] {
+			matched, j = matched+1, j-1
+		}
+	}
+	return matched
+}
+
+// matchForward returns the length of the longest prefix of decoded that appears as a
+// subsequence of source.
+func matchForward(source, decoded []byte) int {
+	matched := 0
+	for i := 0; i < len(source) && matched < len(decoded); i++ {
+		if source[i] == decoded[matched] {
+			matched++
+		}
+	}
+	return matched
+}
+
+func lastBytes(data []byte, n int) []byte {
+	if len(data) > n {
+		return data[len(data)-n:]
+	}
+	return data
+}
+
+func firstBytes(data []byte, n int) []byte {
+	if len(data) > n {
+		return data[:n]
+	}
+	return data
 }
 
 // AssignDuplicateLineOffsets pre-computes byte offsets for results that share the same

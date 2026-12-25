@@ -27,7 +27,7 @@ var _ detectors.Detector = (*Scanner)(nil)
 var _ detectors.CustomFalsePositiveChecker = (*Scanner)(nil)
 
 var (
-	defaultTimeout = 5 * time.Second
+	defaultTimeout = 10 * time.Second
 	// Make sure that your group is surrounded in boundary characters such as below to reduce false positives.
 	connStrPat = regexp.MustCompile(`\b(mongodb(?:\+srv)?://(?P<username>\S{3,50}):(?P<password>\S{3,88})@(?P<host>[-.%\w]+(?::\d{1,5})?(?:,[-.%\w]+(?::\d{1,5})?)*)(?:/(?P<authdb>[\w-]+)?(?P<options>\?\w+=[\w@/.$-]+(?:&(?:amp;)?\w+=[\w@/.$-]+)*)?)?)(?:\b|$)`)
 	// TODO: Add support for sharded cluster, replica set and Atlas Deployment.
@@ -46,8 +46,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	dataStr := string(data)
 
 	type mongoMatch struct {
-		password string
+		password  string
 		parsedURL *url.URL
+		original  string // the matched connection string, before URL normalization
 	}
 	uniqueMatches := make(map[string]mongoMatch)
 	for _, match := range connStrPat.FindAllStringSubmatch(dataStr, -1) {
@@ -58,6 +59,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		}
 
 		// If the query string contains `&amp;` the options will not be parsed.
+		original := match[1]
 		connStr := strings.ReplaceAll(strings.TrimSpace(match[1]), "&amp;", "&")
 		connUrl, err := url.Parse(connStr)
 		if err != nil {
@@ -82,7 +84,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		connUrl.RawQuery = params.Encode()
 		connStr = connUrl.String()
 
-		uniqueMatches[connStr] = mongoMatch{password: password, parsedURL: connUrl}
+		uniqueMatches[connStr] = mongoMatch{password: password, parsedURL: connUrl, original: original}
 	}
 
 	for connStr, m := range uniqueMatches {
@@ -102,8 +104,11 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		r := detectors.Result{
 			DetectorType: detector_typepb.DetectorType_MongoDB,
 			Raw:          []byte(connStr),
-			ExtraData:   extraData,
-			SecretParts: map[string]string{"key": connStr},
+			ExtraData:    extraData,
+			SecretParts: map[string]string{
+				"key":                    connStr,
+				"orig_connection_string": m.original,
+			},
 		}
 
 		if verify {
@@ -114,10 +119,13 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 			isVerified, vErr := verifyUri(ctx, connStr, timeout)
 			r.Verified = isVerified
-			if isErrDeterminate(vErr) {
-				continue
+			// An auth error means the server tested the credential and rejected it. That is a determinate result,
+			// so it is reported as unverified with no verification error attached. Anything else,
+			// a timeout, an unreachable host, a malformed connection string is indeterminate and keeps its
+			// error so the credential is retried on a later scan.
+			if !isErrDeterminate(vErr) {
+				r.SetVerificationError(vErr, m.password)
 			}
-			r.SetVerificationError(vErr, m.password)
 		}
 		results = append(results, r)
 	}

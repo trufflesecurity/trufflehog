@@ -34,6 +34,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"graphcms"}
 }
 
+func (s Scanner) MaxSecretSize() int64 {
+	return int64(1200)
+}
+
 // FromData will find and optionally verify GraphCMS secrets in a given set of bytes.
 func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
 	dataStr := string(data)
@@ -51,7 +55,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			s1 := detectors.Result{
 				DetectorType: detector_typepb.DetectorType_GraphCMS,
 				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
+				SecretParts:  map[string]string{"key": resMatch, "id": resIdMatch},
 			}
 
 			if verify {

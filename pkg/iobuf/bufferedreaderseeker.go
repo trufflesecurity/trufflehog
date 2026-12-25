@@ -61,7 +61,35 @@ type BufferedReadSeeker struct {
 	// without having to seek.
 	totalSize int64 // Total size of the reader
 	sizeKnown bool  // Whether the total size of the reader is known
+
+	// Set by DisableBuffering. Bytes from retained on are read through without
+	// being kept, so they cannot be read again.
+	noRetain bool
+	retained int64
+
+	closed bool // Set by Close
 }
+
+// ErrNotRetained is returned by a seek to data that was read after
+// DisableBuffering, which is not kept.
+var ErrNotRetained = errors.New("iobuf: data read after DisableBuffering is not retained")
+
+// DisableBuffering stops keeping data read from a non-seekable reader, so
+// reading a stream that never ends does not grow memory or a temp file without
+// limit. Data already buffered can still be read again. Data read from now on
+// can be read only once, and seeking back to it returns ErrNotRetained.
+//
+// It does nothing for a seekable reader, or once data has spilled to a temp file.
+func (br *BufferedReadSeeker) DisableBuffering() {
+	if br.seeker != nil || br.tempFile != nil {
+		return
+	}
+	br.noRetain = true
+	br.retained = br.bytesRead
+}
+
+// ErrClosed is returned by reads and seeks on a closed BufferedReadSeeker.
+var ErrClosed = errors.New("iobuf: BufferedReadSeeker is closed")
 
 // asSeeker checks if a reader reliably supports seeking operations.
 // Some types, like os.File when used as a pipe, may implement io.Seeker
@@ -110,6 +138,9 @@ func NewBufferedReaderSeeker(r io.Reader) *BufferedReadSeeker {
 // Read reads len(out) bytes from the reader starting at the current index.
 // It handles both seekable and non-seekable underlying readers efficiently.
 func (br *BufferedReadSeeker) Read(out []byte) (int, error) {
+	if br.closed {
+		return 0, ErrClosed
+	}
 	if br.seeker != nil {
 		// For seekable readers, read directly from the underlying reader.
 		n, err := br.reader.Read(out)
@@ -149,6 +180,13 @@ func (br *BufferedReadSeeker) Read(out []byte) (int, error) {
 			return totalBytesRead, nil
 		}
 		out = out[totalBytesRead:]
+	}
+
+	if br.noRetain && br.index < br.bytesRead {
+		if totalBytesRead > 0 {
+			return totalBytesRead, nil
+		}
+		return 0, ErrNotRetained
 	}
 
 	// If we've exceeded the in-memory threshold and have a temp file.
@@ -193,6 +231,9 @@ func (br *BufferedReadSeeker) Read(out []byte) (int, error) {
 // Seek sets the offset for the next Read or Write to offset.
 // It supports both seekable and non-seekable underlying readers.
 func (br *BufferedReadSeeker) Seek(offset int64, whence int) (int64, error) {
+	if br.closed {
+		return 0, ErrClosed
+	}
 	if br.seeker != nil {
 		// Use the underlying Seeker if available.
 		return br.seeker.Seek(offset, whence)
@@ -220,6 +261,10 @@ func (br *BufferedReadSeeker) Seek(offset int64, whence int) (int64, error) {
 
 	if newIndex < 0 {
 		return 0, errors.New("can not seek to before start of reader")
+	}
+
+	if br.noRetain && newIndex >= br.retained && newIndex < br.bytesRead {
+		return 0, ErrNotRetained
 	}
 
 	// For non-seekable readers, we need to ensure we've read up to the new index.
@@ -278,6 +323,11 @@ func (br *BufferedReadSeeker) readToEnd() error {
 }
 
 func (br *BufferedReadSeeker) writeData(data []byte) error {
+	if br.noRetain {
+		br.bytesRead += int64(len(data))
+		return nil
+	}
+
 	if br.buf == nil {
 		br.buf = br.bufPool.Get()
 	}
@@ -383,14 +433,24 @@ func (br *BufferedReadSeeker) ReadAt(out []byte, offset int64) (int, error) {
 
 // Close closes the BufferedReadSeeker and releases any resources used.
 // It closes the temporary file if one was created and removes it from disk and
-// returns the buffer to the pool.
+// returns the buffer to the pool. Calling Close more than once is safe.
+//
+// Close must not be called while another goroutine is still reading: the
+// buffer would go back to the pool while that read still writes to it.
 func (br *BufferedReadSeeker) Close() error {
+	if br.closed {
+		return nil
+	}
+	br.closed = true
+
 	if br.buf != nil {
 		br.bufPool.Put(br.buf)
+		br.buf = nil
 	}
 
 	if br.tempFile != nil {
 		_ = br.tempFile.Close()
+		br.tempFile = nil
 		return os.Remove(br.tempFileName)
 	}
 	return nil

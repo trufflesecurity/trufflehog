@@ -8,6 +8,7 @@ import (
 
 	"pault.ag/go/debian/deb"
 
+	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	logContext "github.com/trufflesecurity/trufflehog/v3/pkg/context"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/feature"
 )
@@ -34,34 +35,31 @@ func (h *arHandler) HandleFile(ctx logContext.Context, input fileReader) chan Da
 	dataOrErrChan := make(chan DataOrErr, defaultBufferSize)
 
 	if feature.ForceSkipArchives.Load() {
+		_ = input.Close()
 		close(dataOrErrChan)
 		return dataOrErrChan
 	}
 
 	go func() {
 		defer close(dataOrErrChan)
+		defer func() { _ = input.Close() }()
 
 		// Defer a panic recovery to handle any panics that occur during the AR processing.
 		defer func() {
 			if r := recover(); r != nil {
-				var panicErr error
-				if e, ok := r.(error); ok {
-					panicErr = e
-				} else {
-					panicErr = fmt.Errorf("panic occurred: %v", r)
-				}
-				dataOrErrChan <- DataOrErr{
+				panicErr := recoveredPanicError(ctx, r, "Panic occurred when handling ar archive")
+				_ = common.CancellableWrite(ctx, dataOrErrChan, DataOrErr{
 					Err: fmt.Errorf("%w: panic error: %v", ErrProcessingFatal, panicErr),
-				}
+				})
 			}
 		}()
 
 		start := time.Now()
 		arReader, err := deb.LoadAr(input)
 		if err != nil {
-			dataOrErrChan <- DataOrErr{
+			_ = common.CancellableWrite(ctx, dataOrErrChan, DataOrErr{
 				Err: fmt.Errorf("%w: loading AR error: %v", ErrProcessingFatal, err),
-			}
+			})
 			return
 		}
 
@@ -97,18 +95,22 @@ func (h *arHandler) processARFiles(ctx logContext.Context, reader *deb.Ar, dataO
 
 			rdr, err := newMimeTypeReader(arEntry.Data)
 			if err != nil {
-				dataOrErrChan <- DataOrErr{
-					Err: fmt.Errorf("%w: error creating AR mime-type reader: %v", ErrProcessingWarning, err),
-				}
 				h.metrics.incErrors()
+				if writeErr := common.CancellableWrite(ctx, dataOrErrChan, DataOrErr{
+					Err: fmt.Errorf("%w: error creating AR mime-type reader: %v", ErrProcessingWarning, err),
+				}); writeErr != nil {
+					return writeErr
+				}
 				continue
 			}
 
 			if err := h.handleNonArchiveContent(fileCtx, rdr, dataOrErrChan); err != nil {
-				dataOrErrChan <- DataOrErr{
-					Err: fmt.Errorf("%w: error handling archive content in AR: %v", ErrProcessingWarning, err),
-				}
 				h.metrics.incErrors()
+				if writeErr := common.CancellableWrite(ctx, dataOrErrChan, DataOrErr{
+					Err: fmt.Errorf("%w: error handling archive content in AR: %v", ErrProcessingWarning, err),
+				}); writeErr != nil {
+					return writeErr
+				}
 				continue
 			}
 

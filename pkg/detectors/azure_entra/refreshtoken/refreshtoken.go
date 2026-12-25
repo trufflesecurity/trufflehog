@@ -112,7 +112,7 @@ func (s Scanner) processMatches(ctx context.Context, refreshTokens, clientIds, t
 					}
 
 					if _, ok := validTenants[tenantId]; !ok {
-						if azure_entra.TenantExists(logCtx, client, tenantId) {
+						if exists, err := azure_entra.TenantExists(logCtx, client, tenantId); err == nil && exists {
 							validTenants[tenantId] = struct{}{}
 						} else {
 							delete(tenantIds, tenantId)
@@ -127,22 +127,22 @@ func (s Scanner) processMatches(ctx context.Context, refreshTokens, clientIds, t
 							// Tenant doesn't exist. This shouldn't happen with the check above.
 							delete(tenantIds, tenantId)
 							continue
-					} else if errors.Is(verificationErr, ErrClientNotFoundInTenant) {
-						// Tenant is valid but the ClientID doesn't exist.
-						invalidClients[clientId] = struct{}{}
-						continue
-					} else if errors.Is(verificationErr, ErrTokenExpired) {
-						// Token has expired; break to the r==nil block which applies
-						// confidence-adjusted clientId/tenantId before creating the result.
-						break ClientLoop
-					} else if errors.Is(verificationErr, ErrTokenRevoked) {
-						// Token was explicitly revoked; same as above.
-						break ClientLoop
-					} else {
-						// Received an unexpected/unhandled error type.
-						r = createResult(token, clientId, tenantId, isVerified, extraData, verificationErr)
-						break ClientLoop
-					}
+						} else if errors.Is(verificationErr, ErrClientNotFoundInTenant) {
+							// Tenant is valid but the ClientID doesn't exist.
+							invalidClients[clientId] = struct{}{}
+							continue
+						} else if errors.Is(verificationErr, ErrTokenExpired) {
+							// Token has expired; break to the r==nil block which applies
+							// confidence-adjusted clientId/tenantId before creating the result.
+							break ClientLoop
+						} else if errors.Is(verificationErr, ErrTokenRevoked) {
+							// Token was explicitly revoked; same as above.
+							break ClientLoop
+						} else {
+							// Received an unexpected/unhandled error type.
+							r = createResult(token, clientId, tenantId, isVerified, extraData, verificationErr)
+							break ClientLoop
+						}
 					}
 
 					// The result is verified or there's only one associated client and tenant.
@@ -317,6 +317,9 @@ func createResult(refreshToken, clientId, tenantId string, verified bool, extraD
 	r.SetVerificationError(err, refreshToken)
 
 	if clientId != "" && tenantId != "" {
+		r.SecretParts["client_id"] = clientId
+		r.SecretParts["tenant_id"] = tenantId
+
 		var sb strings.Builder
 		sb.WriteString(`{`)
 		sb.WriteString(`"refreshToken":"` + refreshToken + `"`)

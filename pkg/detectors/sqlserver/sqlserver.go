@@ -53,7 +53,9 @@ var _ detectors.Detector = (*Scanner)(nil)
 
 var (
 	// SQLServer connection string is a semicolon delimited set of case-insensitive parameters which may go in any order.
-	pattern = regexp.MustCompile("(?:\n|`|'|\"| )?((?:[A-Za-z0-9_ ]+=[^;$'`\"$]+;?){3,})(?:'|`|\"|\r\n|\n)?")
+	// Values stop at a line break, so a parameter without a trailing semicolon
+	// doesn't run on into the next line.
+	pattern = regexp.MustCompile("(?:\n|`|'|\"| )?((?:[A-Za-z0-9_ ]+=[^;$'`\"$\r\n]+;?){3,})(?:'|`|\"|\r\n|\n)?")
 )
 
 // Keywords are used for efficiently pre-filtering chunks.
@@ -83,10 +85,11 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			Raw:          []byte(paramsUnsafe.Password),
 			RawV2:        []byte(paramsUnsafe.URL().String()),
 			SecretParts: map[string]string{
-				"host":     paramsUnsafe.Host,
-				"database": paramsUnsafe.Database,
-				"user":     paramsUnsafe.User,
-				"password": paramsUnsafe.Password,
+				"connection_string": match[1],
+				"host":              paramsUnsafe.Host,
+				"database":          paramsUnsafe.Database,
+				"user":              paramsUnsafe.User,
+				"password":          paramsUnsafe.Password,
 			},
 			Redacted: detectors.RedactURL(*paramsUnsafe.URL()),
 		}
@@ -126,19 +129,34 @@ func shouldIgnore(uri string, ignorePatterns []*regexp.Regexp) bool {
 	return false
 }
 
+const defaultSQLServerPort = 1433
+
+// preDialAddress returns the host:port the driver will dial, or false when the
+// port is resolved through SQL Browser and can't be checked ahead of time.
+func preDialAddress(config msdsn.Config) (string, bool) {
+	port := config.Port
+	if port == 0 {
+		if config.Instance != "" {
+			return "", false
+		}
+		port = defaultSQLServerPort
+	}
+	return net.JoinHostPort(config.Host, strconv.Itoa(int(port))), true
+}
+
 var ping = func(ctx context.Context, config msdsn.Config) (bool, error) {
 	// TCP connectivity check to prevent indefinite hangs
-	address := net.JoinHostPort(config.Host, strconv.Itoa(int(config.Port)))
+	if address, ok := preDialAddress(config); ok {
+		dialer := &net.Dialer{
+			Timeout: 3 * time.Second,
+		}
 
-	dialer := &net.Dialer{
-		Timeout: 3 * time.Second,
+		tcpConn, err := dialer.DialContext(ctx, "tcp", address) // respects context timeout
+		if err != nil {
+			return false, err
+		}
+		defer func() { _ = tcpConn.Close() }()
 	}
-
-	tcpConn, err := dialer.DialContext(ctx, "tcp", address) // respects context timeout
-	if err != nil {
-		return false, err
-	}
-	defer func() { _ = tcpConn.Close() }()
 
 	cleanConfig := msdsn.Config{}
 	cleanConfig.Host = config.Host
