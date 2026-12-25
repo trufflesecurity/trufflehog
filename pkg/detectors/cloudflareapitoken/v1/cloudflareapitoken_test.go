@@ -29,6 +29,12 @@ var (
 		# - The above credentials should only be used in a secure environment.
 	`
 	secret = "kOjD1yceduu2jxL2uuwT9dkOIudU3_54sLCEud6j"
+
+	pinnedActionPattern = `
+		steps:
+			- name: Publish
+			  uses: cloudflare/wrangler-action@f84a562284fc78278ff9052435d9526f9c718361
+	`
 )
 
 func TestCloudFlareAPIToken_Pattern(t *testing.T) {
@@ -44,6 +50,11 @@ func TestCloudFlareAPIToken_Pattern(t *testing.T) {
 			name:  "valid pattern",
 			input: validPattern,
 			want:  []string{secret},
+		},
+		{
+			name:  "commit SHA of a pinned action",
+			input: pinnedActionPattern,
+			want:  []string{},
 		},
 	}
 

@@ -24,6 +24,11 @@ var (
 	client = common.SaneHttpClient()
 
 	keyPat = regexp.MustCompile(detectors.PrefixRegex([]string{"cloudflare"}) + `\b([A-Za-z0-9_-]{40})\b`)
+
+	// A git commit SHA-1 is also 40 characters long, so a pinned action such as
+	// `cloudflare/wrangler-action@<sha>` matches keyPat. A real token drawn from
+	// the full alphabet is practically never made of lowercase hex only.
+	commitSHAPat = regexp.MustCompile(`^[0-9a-f]{40}$`)
 )
 
 // Keywords are used for efficiently pre-filtering chunks.
@@ -40,6 +45,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	for _, match := range matches {
 		resMatch := strings.TrimSpace(match[1])
+		if commitSHAPat.MatchString(resMatch) {
+			continue
+		}
 
 		s1 := detectors.Result{
 			DetectorType: detector_typepb.DetectorType_CloudflareApiToken,
