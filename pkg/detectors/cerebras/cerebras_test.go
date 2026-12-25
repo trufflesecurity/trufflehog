@@ -28,6 +28,11 @@ func TestCerebras_Pattern(t *testing.T) {
 			input: "https://api.cerebras.ai/v1?key=csk-abcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdef",
 			want:  []string{"csk-abcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdef"},
 		},
+		{
+			name:  "underscore prefix",
+			input: "cerebras_api_key = 'csk_0123456789abcdefghijklmnopqrstuvwxyz0123456789ab'",
+			want:  []string{"csk_0123456789abcdefghijklmnopqrstuvwxyz0123456789ab"},
+		},
 	}
 
 	for _, test := range tests {

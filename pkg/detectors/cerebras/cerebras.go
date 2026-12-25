@@ -22,11 +22,12 @@ var _ detectors.Detector = (*Scanner)(nil)
 
 var (
 	defaultClient = common.SaneHttpClient()
-	keyPat        = regexp.MustCompile(`\b(csk-[a-z0-9]{48})\b`)
+	// Cerebras keys use either prefix: https://github.com/Cerebras/vscode-cerebras-chat/blob/main/src/provider.ts
+	keyPat = regexp.MustCompile(`\b(csk[-_][a-z0-9]{48})\b`)
 )
 
 func (s Scanner) Keywords() []string {
-	return []string{"csk-"}
+	return []string{"csk-", "csk_"}
 }
 
 // FromData will find and optionally verify Cerebras secrets in a given set of bytes.
