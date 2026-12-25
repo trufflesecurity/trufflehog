@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -16,6 +17,7 @@ import (
 	"google.golang.org/protobuf/types/known/anypb"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/context"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/feature"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/log/logtest"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/sourcespb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/sources/git"
@@ -215,21 +217,28 @@ func TestSource_DebugLogging(t *testing.T) {
 				w.WriteHeader(http.StatusServiceUnavailable)
 				return
 			}
-			project := func(id int, path string) map[string]any {
+			project := func(id int, path, repoAccess string) map[string]any {
 				return map[string]any{
-					"id":                  id,
-					"name_with_namespace": path,
-					"path_with_namespace": path,
-					"http_url_to_repo":    "https://gitlab.example.com/" + path + ".git",
+					"id":                      id,
+					"name_with_namespace":     path,
+					"path_with_namespace":     path,
+					"http_url_to_repo":        "https://gitlab.example.com/" + path + ".git",
+					"repository_access_level": repoAccess,
 				}
 			}
 			w.Header().Set("Content-Type", "application/json")
 			if r.URL.Query().Get("page") == "2" {
-				_ = json.NewEncoder(w).Encode([]any{project(3, "org/third")})
+				_ = json.NewEncoder(w).Encode([]any{
+					project(3, "org/third", "enabled"),
+					project(4, "org/disabled", "disabled"),
+				})
 				return
 			}
 			w.Header().Set("X-Next-Page", "2")
-			_ = json.NewEncoder(w).Encode([]any{project(1, "org/first"), project(2, "org/ignored")})
+			_ = json.NewEncoder(w).Encode([]any{
+				project(1, "org/first", "enabled"),
+				project(2, "org/ignored", "enabled"),
+			})
 		}))
 		t.Cleanup(srv.Close)
 		return srv
@@ -258,9 +267,11 @@ func TestSource_DebugLogging(t *testing.T) {
 		require.NoError(t, s.Enumerate(ctx, &reporter))
 		require.Empty(t, reporter.UnitErrs)
 
-		// an ignored unit returns before cloning
+		// an ignored unit and an empty-URL unit return before cloning
 		ignored := git.SourceUnit{Kind: git.UnitRepo, ID: "https://gitlab.example.com/org/ignored.git"}
 		require.NoError(t, s.ChunkUnit(ctx, ignored, &reporter))
+		emptyUnit := git.SourceUnit{Kind: git.UnitRepo, ID: "   "}
+		require.NoError(t, s.ChunkUnit(ctx, emptyUnit, &reporter))
 		return logs.All()
 	}
 
@@ -300,4 +311,224 @@ func TestSource_EnumerateCancelled(t *testing.T) {
 	assert.ErrorIs(t, err, stdctx.Canceled)
 	// the groups left are not reported as listing errors
 	assert.Empty(t, reporter.UnitErrs)
+}
+
+func TestSource_EnumerateSkipsDisabledRepositories(t *testing.T) {
+	makeProject := func(id int, path, repoAccessLevel, repoURL string, simple bool) map[string]any {
+		p := map[string]any{
+			"id":                  id,
+			"name_with_namespace": path,
+			"path_with_namespace": path,
+			"http_url_to_repo":    repoURL,
+		}
+		// Real GitLab omits repository_access_level when simple=true (BasicProjectDetails).
+		if !simple && repoAccessLevel != "" {
+			p["repository_access_level"] = repoAccessLevel
+		}
+		return p
+	}
+
+	buildPayload := func(simple bool) []any {
+		return []any{
+			makeProject(1, "org/enabled", "enabled", "https://gitlab.example.com/org/enabled.git", simple),
+			makeProject(2, "org/private", "private", "https://gitlab.example.com/org/private.git", simple),
+			makeProject(3, "org/disabled", "disabled", "https://gitlab.example.com/org/disabled.git", simple),
+			makeProject(4, "org/empty-url", "enabled", "", simple),
+			makeProject(5, "org/whitespace-url", "enabled", "   ", simple),
+			makeProject(6, "org/omitted-level", "", "https://gitlab.example.com/org/omitted-level.git", simple),
+		}
+	}
+
+	wantUnitIDs := []string{
+		"https://gitlab.example.com/org/enabled.git",
+		"https://gitlab.example.com/org/private.git",
+		"https://gitlab.example.com/org/omitted-level.git",
+	}
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		simple := r.URL.Query().Get("simple") == "true"
+		switch r.URL.Path {
+		case "/api/v4/user":
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": 42, "username": "scanner"})
+		case "/api/v4/users/42/projects":
+			_ = json.NewEncoder(w).Encode(buildPayload(simple))
+		case "/api/v4/groups":
+			_ = json.NewEncoder(w).Encode([]any{map[string]any{"id": 1, "full_path": "org"}})
+		case "/api/v4/groups/1/projects", "/api/v4/groups/2/projects":
+			_ = json.NewEncoder(w).Encode(buildPayload(simple))
+		case "/api/v4/projects":
+			_ = json.NewEncoder(w).Encode(buildPayload(simple))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	unitIDs := func(reporter *sourcestest.TestReporter) []string {
+		ids := make([]string, 0, len(reporter.Units))
+		for _, u := range reporter.Units {
+			id, _ := u.SourceUnitID()
+			ids = append(ids, id)
+		}
+		return ids
+	}
+
+	t.Run("getAllProjectRepos", func(t *testing.T) {
+		prev := feature.UseSimplifiedGitlabEnumeration.Load()
+		feature.UseSimplifiedGitlabEnumeration.Store(false)
+		t.Cleanup(func() { feature.UseSimplifiedGitlabEnumeration.Store(prev) })
+
+		ctx := context.Background()
+		conn, err := anypb.New(&sourcespb.GitLab{
+			Credential: &sourcespb.GitLab_Token{Token: "glpat-disabledrepotest"},
+			Endpoint:   "https://gitlab.example.com",
+		})
+		require.NoError(t, err)
+
+		s := Source{}
+		require.NoError(t, s.Init(ctx, "test disabled repos v1", 1, 1, false, conn, 1))
+		s.url = srv.URL + "/"
+
+		reporter := sourcestest.TestReporter{}
+		require.NoError(t, s.Enumerate(ctx, &reporter))
+		assert.Empty(t, reporter.UnitErrs)
+		assert.Equal(t, wantUnitIDs, unitIDs(&reporter))
+	})
+
+	t.Run("getAllProjectReposV2 default CLI path", func(t *testing.T) {
+		prev := feature.UseSimplifiedGitlabEnumeration.Load()
+		feature.UseSimplifiedGitlabEnumeration.Store(true)
+		t.Cleanup(func() { feature.UseSimplifiedGitlabEnumeration.Store(prev) })
+
+		ctx := context.Background()
+		conn, err := anypb.New(&sourcespb.GitLab{
+			Credential: &sourcespb.GitLab_Token{Token: "glpat-disabledrepotest"},
+			Endpoint:   "https://gitlab.example.com",
+		})
+		require.NoError(t, err)
+
+		s := Source{}
+		require.NoError(t, s.Init(ctx, "test disabled repos v2", 1, 1, false, conn, 1))
+		s.url = srv.URL + "/"
+
+		reporter := sourcestest.TestReporter{}
+		require.NoError(t, s.Enumerate(ctx, &reporter))
+		assert.Empty(t, reporter.UnitErrs)
+		assert.Equal(t, wantUnitIDs, unitIDs(&reporter))
+	})
+
+	t.Run("getAllProjectReposInGroups deduplicates across shared groups", func(t *testing.T) {
+		ctx := context.Background()
+		conn, err := anypb.New(&sourcespb.GitLab{
+			Credential: &sourcespb.GitLab_Token{Token: "glpat-disabledrepotest"},
+			Endpoint:   "https://gitlab.example.com",
+			GroupIds:   []string{"1", "2"},
+		})
+		require.NoError(t, err)
+
+		s := Source{}
+		require.NoError(t, s.Init(ctx, "test disabled repos groups", 1, 1, false, conn, 1))
+		s.url = srv.URL + "/"
+
+		reporter := sourcestest.TestReporter{}
+		require.NoError(t, s.Enumerate(ctx, &reporter))
+		assert.Empty(t, reporter.UnitErrs)
+		assert.Equal(t, wantUnitIDs, unitIDs(&reporter))
+	})
+}
+
+func TestSource_ChunkUnit_DisabledAndFailedRepos(t *testing.T) {
+	var cloneAttempts atomic.Int32
+
+	var srv *httptest.Server
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.URL.Path == "/api/v4/projects/org/disabled":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"id":                      10,
+				"name_with_namespace":     "org/disabled",
+				"path_with_namespace":     "org/disabled",
+				"http_url_to_repo":        srv.URL + "/org/disabled.git",
+				"repository_access_level": "disabled",
+			})
+		case r.URL.Path == "/api/v4/projects/org/broken":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"id":                      11,
+				"name_with_namespace":     "org/broken",
+				"path_with_namespace":     "org/broken",
+				"http_url_to_repo":        srv.URL + "/org/broken.git",
+				"repository_access_level": "enabled",
+			})
+		case strings.HasPrefix(r.URL.Path, "/org/"):
+			cloneAttempts.Add(1)
+			http.NotFound(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	newSource := func(t *testing.T) *Source {
+		ctx := context.Background()
+		conn, err := anypb.New(&sourcespb.GitLab{
+			Credential: &sourcespb.GitLab_Token{Token: "glpat-chunkunittest"},
+			Endpoint:   "https://gitlab.example.com",
+		})
+		require.NoError(t, err)
+		s := &Source{}
+		require.NoError(t, s.Init(ctx, "test chunk unit", 1, 1, false, conn, 1))
+		s.url = srv.URL + "/"
+		return s
+	}
+
+	t.Run("skips disabled repo via metadata lookup before git clone", func(t *testing.T) {
+		cloneAttempts.Store(0)
+		s := newSource(t)
+		reporter := sourcestest.TestReporter{}
+		unit := git.SourceUnit{Kind: git.UnitRepo, ID: srv.URL + "/org/disabled.git"}
+
+		require.NoError(t, s.ChunkUnit(context.Background(), unit, &reporter))
+		assert.Empty(t, reporter.ChunkErrs)
+		assert.Zero(t, cloneAttempts.Load(), "should not invoke git clone when repository_access_level is disabled")
+	})
+
+	t.Run("skips repo disabled after enumeration on clone failure without error", func(t *testing.T) {
+		cloneAttempts.Store(0)
+		s := newSource(t)
+		repoURL := srv.URL + "/org/disabled.git"
+		// Simulate stale or BasicProjectDetails cache entry with omitted repository_access_level.
+		s.projectMetadataCache.Add(repoURL, &projectMetadata{id: 10, name: "org/disabled"})
+
+		reporter := sourcestest.TestReporter{}
+		unit := git.SourceUnit{Kind: git.UnitRepo, ID: repoURL}
+
+		require.NoError(t, s.ChunkUnit(context.Background(), unit, &reporter))
+		assert.Empty(t, reporter.ChunkErrs, "disabled repository should be skipped, not recorded as a ChunkErr")
+		assert.Positive(t, cloneAttempts.Load())
+	})
+
+	t.Run("reports genuine clone failure via ChunkErr instead of aborting scan", func(t *testing.T) {
+		s := newSource(t)
+		reporter := sourcestest.TestReporter{}
+		unit := git.SourceUnit{Kind: git.UnitRepo, ID: srv.URL + "/org/broken.git"}
+
+		require.NoError(t, s.ChunkUnit(context.Background(), unit, &reporter))
+		require.Len(t, reporter.ChunkErrs, 1)
+		assert.Contains(t, reporter.ChunkErrs[0].Error(), "could not clone repo")
+	})
+
+	t.Run("cancelled context returns Canceled without recording ChunkErr", func(t *testing.T) {
+		s := newSource(t)
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+
+		reporter := sourcestest.TestReporter{}
+		unit := git.SourceUnit{Kind: git.UnitRepo, ID: srv.URL + "/org/broken.git"}
+
+		err := s.ChunkUnit(ctx, unit, &reporter)
+		assert.ErrorIs(t, err, stdctx.Canceled)
+		assert.Empty(t, reporter.ChunkErrs)
+	})
 }
