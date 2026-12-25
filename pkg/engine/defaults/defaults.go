@@ -152,6 +152,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/checklyhq"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/checkout"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/checkvist"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/chutes"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/cicero"
 	circleciV1 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/circleci/v1"
 	circleciV2 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/circleci/v2"
@@ -1074,6 +1075,7 @@ func buildDetectorList() []detectors.Detector {
 		&checklyhq.Scanner{},
 		&checkout.Scanner{},
 		&checkvist.Scanner{},
+		&chutes.Scanner{},
 		&cicero.Scanner{},
 		&circleciV1.Scanner{},
 		&circleciV2.Scanner{},
