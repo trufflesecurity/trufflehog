@@ -87,9 +87,22 @@ type Source struct {
 
 // projectMetadata represents GitLab project metadata.
 type projectMetadata struct {
-	id    int64
-	name  string
-	owner string
+	id                    int64
+	name                  string
+	owner                 string
+	repositoryAccessLevel gitlab.AccessControlValue
+}
+
+// shouldSkipProject reports whether a GitLab project cannot be cloned because
+// its repository feature is disabled or its HTTP clone URL is empty.
+func shouldSkipProject(proj *gitlab.Project) (string, bool) {
+	if proj.RepositoryAccessLevel == gitlab.DisabledAccessControl {
+		return "repository disabled", true
+	}
+	if strings.TrimSpace(proj.HTTPURLToRepo) == "" {
+		return "empty repo URL", true
+	}
+	return "", false
 }
 
 // WithCustomContentWriter sets the useCustomContentWriter flag on the source.
@@ -607,13 +620,17 @@ func (s *Source) getAllProjectRepos(
 				ctx.Logger().V(4).Info("skipping project", "reason", "ID already seen")
 				continue
 			}
+			// Record that we've seen this project so skipped projects aren't re-evaluated across shared groups.
+			uniqueProjects[proj.ID] = proj
 			// Skip projects configured to be ignored.
 			if ignoreRepo(proj.PathWithNamespace) {
 				ctx.Logger().V(4).Info("skipping project", "reason", "ignored in config")
 				continue
 			}
-			// Record that we've seen this project.
-			uniqueProjects[proj.ID] = proj
+			if reason, skip := shouldSkipProject(proj); skip {
+				ctx.Logger().V(4).Info("skipping project", "reason", reason)
+				continue
+			}
 			// Report an error if we could not convert the project into a URL.
 			if _, err := url.Parse(proj.HTTPURLToRepo); err != nil {
 				ctx.Logger().V(4).Info("skipping project",
@@ -772,10 +789,11 @@ func (s *Source) getAllProjectReposV2(
 		Sort:    "asc",
 	}
 
+	// Do not set Simple: true here. GitLab's simple project representation
+	// (BasicProjectDetails) omits repository_access_level and owner, preventing
+	// enumeration from skipping projects with disabled repositories.
 	projectQueryOptions := &gitlab.ListProjectsOptions{
 		ListOptions: listOpts,
-		// Return only limited fields for each project
-		Simple: gitlab.Ptr(true),
 	}
 
 	// for gitlab.com instance, include only projects where the user is a member.
@@ -818,6 +836,12 @@ func (s *Source) getAllProjectReposV2(
 			// skip projects configured to be ignored.
 			if ignoreRepo(project.PathWithNamespace) {
 				projCtx.Logger().V(4).Info("skipping project", "reason", "ignored in config")
+
+				continue
+			}
+
+			if reason, skip := shouldSkipProject(project); skip {
+				projCtx.Logger().V(4).Info("skipping project", "reason", reason)
 
 				continue
 			}
@@ -880,7 +904,7 @@ func (s *Source) getAllProjectReposInGroups(
 	gitlabReposEnumerated.WithLabelValues(s.name).Set(0)
 	gitlabGroupsEnumerated.WithLabelValues(s.name).Set(float64(len(s.groupIds)))
 
-	processedProjects := make(map[string]bool)
+	processedProjects := make(map[int64]bool)
 
 	var projectsWithNamespace []string
 	const (
@@ -931,15 +955,20 @@ func (s *Source) getAllProjectReposInGroups(
 					"project_id", proj.ID,
 					"project_name", proj.NameWithNamespace)
 
-				if processedProjects[proj.HTTPURLToRepo] {
+				if processedProjects[proj.ID] {
 					projCtx.Logger().V(4).Info("skipping project", "reason", "already processed")
 					continue
 				}
-				processedProjects[proj.HTTPURLToRepo] = true
+				processedProjects[proj.ID] = true
 
 				// skip projects configured to be ignored.
 				if ignoreRepo(proj.PathWithNamespace) {
 					projCtx.Logger().V(4).Info("skipping project", "reason", "ignored in config")
+					continue
+				}
+
+				if reason, skip := shouldSkipProject(proj); skip {
+					projCtx.Logger().V(4).Info("skipping project", "reason", reason)
 					continue
 				}
 
@@ -1018,6 +1047,15 @@ func (s *Source) scanRepos(ctx context.Context, chunksChan chan *sources.Chunk) 
 				s.resumeInfoSlice = sources.RemoveRepoFromResumeInfo(s.resumeInfoSlice, repoURL)
 			}(s)
 
+			// Re-populate the cache if the entry expired since it was first
+			// cached during enumeration; scanRepos can run for hours on
+			// large orgs, longer than the cache's TTL.
+			s.ensureProjectInCache(ctx, repoURL)
+			if s.isCachedRepoDisabled(repoURL) {
+				repoCtx.Logger().V(4).Info("skipping project", "reason", "repository disabled")
+				return nil
+			}
+
 			var path string
 			var repo *gogit.Repository
 			var err error
@@ -1034,6 +1072,13 @@ func (s *Source) scanRepos(ctx context.Context, chunksChan chan *sources.Chunk) 
 				path, repo, err = git.CloneRepoUsingToken(ctx, s.token, repoURL, s.clonePath, user, s.useAuthInUrl)
 			}
 			if err != nil {
+				if common.IsDone(ctx) {
+					return nil
+				}
+				if s.refreshAndCheckRepoDisabled(ctx, repoURL) {
+					repoCtx.Logger().V(4).Info("skipping project", "reason", "repository disabled")
+					return nil
+				}
 				scanErrs.Add(err)
 				return nil
 			}
@@ -1045,11 +1090,6 @@ func (s *Source) scanRepos(ctx context.Context, chunksChan chan *sources.Chunk) 
 					defer func() { _ = os.RemoveAll(path) }()
 				}
 			}
-
-			// Re-populate the cache if the entry expired since it was first
-			// cached during enumeration; scanRepos can run for hours on
-			// large orgs, longer than the cache's TTL.
-			s.ensureProjectInCache(ctx, repoURL)
 
 			repoCtx.Logger().V(2).Info("starting scan", "num", i+1, "total", len(s.repos))
 			start := time.Now()
@@ -1147,7 +1187,16 @@ func (s *Source) Enumerate(ctx context.Context, reporter sources.UnitReporter) e
 
 // ChunkUnit downloads and reports chunks for the given GitLab repository unit.
 func (s *Source) ChunkUnit(ctx context.Context, unit sources.SourceUnit, reporter sources.ChunkReporter) error {
+	if common.IsDone(ctx) {
+		return ctx.Err()
+	}
+
 	repoURL, _ := unit.SourceUnitID()
+	if strings.TrimSpace(repoURL) == "" {
+		ctx.Logger().V(4).Info("skipping project", "reason", "empty repo URL")
+		return nil
+	}
+
 	// only for this source's own lines: the git calls below get ctx, since git
 	// adds its own repo field with any password stripped
 	repoCtx := context.WithValues(ctx, "repo", repoURL)
@@ -1165,7 +1214,15 @@ func (s *Source) ChunkUnit(ctx context.Context, unit sources.SourceUnit, reporte
 	// project details below.
 	normalizedRepoURL, err := giturl.NormalizeGitlabRepo(repoURL)
 	if err != nil {
-		return err
+		return reporter.ChunkErr(ctx, err)
+	}
+
+	// Ensure project details are cached before cloning so metadata is available
+	// during chunking and disabled repositories can be skipped without spawning git.
+	s.ensureProjectInCache(ctx, normalizedRepoURL)
+	if s.isCachedRepoDisabled(normalizedRepoURL) {
+		repoCtx.Logger().V(4).Info("skipping project", "reason", "repository disabled")
+		return nil
 	}
 
 	repoCtx.Logger().V(2).Info("Scanning repo")
@@ -1186,7 +1243,16 @@ func (s *Source) ChunkUnit(ctx context.Context, unit sources.SourceUnit, reporte
 		path, repo, err = git.CloneRepoUsingToken(ctx, s.token, normalizedRepoURL, s.clonePath, user, s.useAuthInUrl)
 	}
 	if err != nil {
-		return err
+		if common.IsDone(ctx) {
+			return ctx.Err()
+		}
+		// Fallback when enumeration used an endpoint returning BasicProjectDetails
+		// (e.g. ListUserProjects) or when the repository was disabled after Enumerate.
+		if s.refreshAndCheckRepoDisabled(ctx, normalizedRepoURL) {
+			repoCtx.Logger().V(4).Info("skipping project", "reason", "repository disabled")
+			return nil
+		}
+		return reporter.ChunkErr(ctx, err)
 	}
 
 	// remove the path only if it was created as a temporary path, or if it is a clone path and --no-cleanup is not set.
@@ -1197,21 +1263,43 @@ func (s *Source) ChunkUnit(ctx context.Context, unit sources.SourceUnit, reporte
 		}
 	}
 
-	// ensure project details are cached
-	// this is required to populate metadata during chunking
-	s.ensureProjectInCache(ctx, normalizedRepoURL)
-
 	if err := s.git.ScanRepo(ctx, repo, path, s.scanOptions, reporter); err != nil {
-		return err
+		if common.IsDone(ctx) {
+			return ctx.Err()
+		}
+		return reporter.ChunkErr(ctx, err)
 	}
 	repoCtx.Logger().V(2).Info("Finished scanning repo", "duration", time.Since(start))
 	return nil
+}
+
+func (s *Source) isCachedRepoDisabled(repoURL string) bool {
+	if s.projectMetadataCache == nil {
+		return false
+	}
+	meta, ok := s.projectMetadataCache.Get(repoURL)
+	return ok && meta != nil && meta.repositoryAccessLevel == gitlab.DisabledAccessControl
+}
+
+func (s *Source) refreshAndCheckRepoDisabled(ctx context.Context, repoURL string) bool {
+	if s.projectMetadataCache == nil || s.authMethod == "UNAUTHENTICATED" || s.url == "" {
+		return false
+	}
+	project, err := s.getGitlabProject(ctx, repoURL)
+	if err != nil {
+		return false
+	}
+	s.cacheGitlabProjectMetadata(ctx, project)
+	return project.RepositoryAccessLevel == gitlab.DisabledAccessControl
 }
 
 // ensureProjectInCache ensures that the project for the given repository URL
 // exists in the cache. If not, it fetches the project from the GitLab API
 // and stores it in the cache.
 func (s *Source) ensureProjectInCache(ctx context.Context, repoURL string) {
+	if s.projectMetadataCache == nil || s.url == "" {
+		return
+	}
 	// Check if the project is already cached.
 	if _, ok := s.projectMetadataCache.Get(repoURL); ok {
 		ctx.Logger().V(5).Info("cache hit: found project metadata in the cache", "cache_key", repoURL)
@@ -1221,7 +1309,9 @@ func (s *Source) ensureProjectInCache(ctx context.Context, repoURL string) {
 	// Fetch the project from GitLab.
 	project, err := s.getGitlabProject(ctx, repoURL)
 	if err != nil {
-		ctx.Logger().Error(err, "failed to fetch GitLab project", "repo", repoURL)
+		if !common.IsDone(ctx) {
+			ctx.Logger().Error(err, "failed to fetch GitLab project", "repo", repoURL)
+		}
 		return
 	}
 
@@ -1252,9 +1342,13 @@ func (s *Source) getGitlabProject(ctx context.Context, repoUrl string) (*gitlab.
 // cacheGitlabProjectMetadata caches GitLab project metadata keyed by the
 // normalized GitLab repository URL.
 func (s *Source) cacheGitlabProjectMetadata(ctx context.Context, glProject *gitlab.Project) {
+	if s.projectMetadataCache == nil {
+		return
+	}
 	proj := &projectMetadata{
-		id:   int64(glProject.ID),
-		name: glProject.NameWithNamespace,
+		id:                    int64(glProject.ID),
+		name:                  glProject.NameWithNamespace,
+		repositoryAccessLevel: glProject.RepositoryAccessLevel,
 	}
 
 	if glProject.Owner != nil {
