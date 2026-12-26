@@ -19,8 +19,10 @@ inputs:
     description: Extra args to be passed to the trufflehog cli.
     required: false
   version:
-    default: "latest"
-    description: Scan with this trufflehog cli version.
+    # "@" marks a ref for the script below to resolve. The ref is read here because in the step's env it can be
+    # the ref of an outer composite action that uses this one (https://github.com/actions/runner/issues/2473#issuecomment-1776051383).
+    default: "@${{ github.action_ref }}"
+    description: Scan with this trufflehog cli version. Defaults to the release this action is pinned to, or latest if it is not pinned to a release.
     required: false
   image:
     default: "ghcr.io/trufflesecurity/trufflehog"
@@ -93,6 +95,27 @@ runs:
           elif [ "${{ github.event_name }}" == "pull_request" ]; then
             BASE=${{github.event.pull_request.base.sha}}
             HEAD=${{github.event.pull_request.head.sha}}
+          fi
+        fi
+        ##########################################
+        ## Resolve the default version          ##
+        ##########################################
+        if [[ "$VERSION" == @* ]]; then
+          ref="${VERSION#@}"
+          VERSION="latest"
+          if [[ "$ref" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            VERSION="${BASH_REMATCH[1]}"
+          elif [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
+            # Run outside the scanned repository so that its git config and credentials are not used.
+            # The time limit is in read because macOS has no timeout command.
+            while read -r -t 30 sha tag; do
+              if [[ "$sha" == "$ref" && "$tag" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)(\^\{\})?$ ]]; then
+                VERSION="${BASH_REMATCH[1]}"
+              fi
+            done < <(git -C / ls-remote --tags https://github.com/trufflesecurity/trufflehog)
+            if [ "$VERSION" == "latest" ]; then
+              echo "::warning::Could not find a TruffleHog release for ${ref} on github.com. Scanning with the latest version. Set the version input to choose one."
+            fi
           fi
         fi
         ##########################################
