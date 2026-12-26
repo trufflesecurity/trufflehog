@@ -420,6 +420,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/ipinfodb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/ipquality"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/ipstack"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/iyzico"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/jdbc"
 	jiratokenv1 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/jiratoken/v1"
 	jiratokenv2 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/jiratoken/v2"
@@ -1350,6 +1351,7 @@ func buildDetectorList() []detectors.Detector {
 		&ipinfodb.Scanner{},
 		&ipquality.Scanner{},
 		&ipstack.Scanner{},
+		&iyzico.Scanner{},
 		&jdbc.Scanner{},
 		&jiradatacenterpat.Scanner{},
 		&jiratokenv1.Scanner{},
