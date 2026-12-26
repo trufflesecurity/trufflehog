@@ -807,7 +807,7 @@ TruffleHog statically detects [https://canarytokens.org/](https://canarytokens.o
     head: # optional
     # Extra args to be passed to the trufflehog cli.
     extra_args: --log-level=2 --results=verified,unknown
-    # Scan with a specific TruffleHog version (default: latest).
+    # Scan with a specific TruffleHog version (default: the release the action is pinned to, or latest if it is not pinned to a release).
     version:
     # Docker image to pull. Override to use a registry mirror (default: ghcr.io/trufflesecurity/trufflehog).
     image:
