@@ -85,6 +85,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		result := detectors.Result{
 			DetectorType: detector_typepb.DetectorType_Ollama,
 			Raw:          []byte(key),
+			Redacted:     key[:8] + "...",
 			SecretParts:  map[string]string{"key": key},
 			ExtraData: map[string]string{
 				"rotation_guide": rotationGuideURL,

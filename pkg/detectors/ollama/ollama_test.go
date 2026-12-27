@@ -607,3 +607,35 @@ func TestOllama_VerificationClientUsesCurrentDetectorTimeout(t *testing.T) {
 		t.Error("verification client did not retain the shared deduplication transport")
 	}
 }
+
+func TestOllama_RedactedDistinguishesVerifiedResults(t *testing.T) {
+	client := &http.Client{Transport: common.FakeTransport{
+		CreateResponse: func(req *http.Request) (*http.Response, error) {
+			return &http.Response{
+				Request:    req,
+				StatusCode: http.StatusOK,
+				Header:     make(http.Header),
+				Body:       io.NopCloser(strings.NewReader(`{"usage":{}}`)),
+			}, nil
+		},
+	}}
+	s := Scanner{client: client}
+	input := "OLLAMA_API_KEY=" + fixtureKey + "\nOLLAMA_API_KEY=" + otherKey
+
+	results, err := s.FromData(context.Background(), true, []byte(input))
+	if err != nil {
+		t.Fatalf("FromData() error = %v", err)
+	}
+	if len(results) != 2 {
+		t.Fatalf("got %d results, want 2", len(results))
+	}
+	for _, result := range results {
+		want := string(result.Raw)[:8] + "..."
+		if result.Redacted != want {
+			t.Errorf("Redacted = %q, want %q", result.Redacted, want)
+		}
+	}
+	if cleaned := detectors.CleanResults(results, true); len(cleaned) != 2 {
+		t.Fatalf("CleanResults() returned %d verified results, want 2", len(cleaned))
+	}
+}
