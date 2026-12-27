@@ -32,6 +32,7 @@ func TestMistral_FromChunk(t *testing.T) {
 				DetectorType: detector_typepb.DetectorType_MistralAI,
 				Verified:     verified,
 				Raw:          []byte(key),
+				Redacted:     key[:8] + "...",
 				ExtraData: map[string]string{
 					"rotation_guide": rotationGuideURL,
 				},

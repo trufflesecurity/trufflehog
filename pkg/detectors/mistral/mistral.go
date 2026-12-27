@@ -65,6 +65,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		result := detectors.Result{
 			DetectorType: detector_typepb.DetectorType_MistralAI,
 			Raw:          []byte(match),
+			Redacted:     match[:8] + "...",
 			ExtraData: map[string]string{
 				"rotation_guide": rotationGuideURL,
 			},
