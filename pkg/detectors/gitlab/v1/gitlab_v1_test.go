@@ -52,6 +52,11 @@ func TestGitLab_Pattern(t *testing.T) {
 			want:  []string{"ThisIsNotAValidTokenAtAllNoWayXx.01.a1b2c3d4ehttps://gitlab.com"},
 		},
 		{
+			name:  "valid dotted pattern containing hyphen near char 20",
+			input: `gitlab_token = "ThisIsNotAValidToken-AtAllNoWayXx.01.a1b2c3d4e"`,
+			want:  []string{"ThisIsNotAValidToken-AtAllNoWayXx.01.a1b2c3d4ehttps://gitlab.com"},
+		},
+		{
 			name:  "ignore glpat- prefixed dotted token (handled by v3)",
 			input: `gitlab_token = "glpat-ThisIsNotAValidTokenAtAllNoWayXx.01.a1b2c3d4e"`,
 			want:  nil,
