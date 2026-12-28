@@ -2,6 +2,7 @@ package mongodb
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -276,5 +277,42 @@ func TestMongoDB_Pattern(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestMongoDB_PrimarySecretMatchesSource(t *testing.T) {
+	// Raw re-encodes the query options in sorted order, so the engine finds the line
+	// through the primary secret, which has to be the connection string as written.
+	data := "# fake credentials\n" +
+		"NO_OPTIONS = 'mongodb://svc_orders:Hq7Zt2Lw9Pk4Rm8V@db01.internal.lan:27017/appdb'\n" +
+		"SORTED = 'mongodb://svc_orders:Hq7Zt2Lw9Pk4Rm8W@db01.internal.lan:27017/appdb?authSource=admin&connectTimeoutMS=3000'\n" +
+		"UNSORTED = 'mongodb://svc_orders:Hq7Zt2Lw9Pk4Rm8X@db01.internal.lan:27017/appdb?connectTimeoutMS=3000&authSource=admin'\n" +
+		"ESCAPED = 'mongodb://svc_orders:Hq7Zt2Lw9Pk4Rm8Y@db01.internal.lan:27017/appdb?w=majority&amp;authSource=admin'\n"
+
+	wantLines := map[string]int{
+		"Hq7Zt2Lw9Pk4Rm8V": 1,
+		"Hq7Zt2Lw9Pk4Rm8W": 2,
+		"Hq7Zt2Lw9Pk4Rm8X": 3,
+		"Hq7Zt2Lw9Pk4Rm8Y": 4,
+	}
+
+	s := Scanner{}
+	results, err := s.FromData(context.Background(), false, []byte(data))
+	require.NoError(t, err)
+	require.Len(t, results, len(wantLines))
+
+	for _, r := range results {
+		primary := r.GetPrimarySecretValue()
+		require.NotEmpty(t, primary)
+
+		offset := strings.Index(data, primary)
+		require.NotEqual(t, -1, offset, "primary secret %q not found in data", primary)
+
+		line := strings.Count(data[:offset], "\n")
+		for password, want := range wantLines {
+			if strings.Contains(string(r.Raw), password) {
+				assert.Equal(t, want, line, "wrong line for %s", password)
+			}
+		}
 	}
 }

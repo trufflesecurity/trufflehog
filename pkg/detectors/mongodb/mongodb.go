@@ -84,7 +84,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		connUrl.RawQuery = params.Encode()
 		connStr = connUrl.String()
 
-		uniqueMatches[connStr] = mongoMatch{password: password, parsedURL: connUrl, original: original}
+		if _, ok := uniqueMatches[connStr]; !ok {
+			uniqueMatches[connStr] = mongoMatch{password: password, parsedURL: connUrl, original: original}
+		}
 	}
 
 	for connStr, m := range uniqueMatches {
@@ -110,6 +112,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				"orig_connection_string": m.original,
 			},
 		}
+		// Raw holds the normalized connection string, whose query options are re-encoded in sorted order,
+		// so it may not appear in the data word for word. Use the string as written to locate the line.
+		r.SetPrimarySecretValue(strings.TrimSpace(m.original))
 
 		if verify {
 			timeout := s.timeout
