@@ -118,7 +118,7 @@ func TestScanFile(t *testing.T) {
 	ctx := trContext.WithLogger(trContext.Background(), logr.Discard())
 	go func() {
 		defer close(chunksChan)
-		err = source.scanFile(ctx, chunksChan, tmpfile.Name())
+		err = source.scanFile(ctx, sources.ChanReporter{Ch: chunksChan}, tmpfile.Name())
 		assert.Nil(t, err)
 	}()
 
@@ -150,7 +150,7 @@ func TestScanBinaryFile(t *testing.T) {
 
 	go func() {
 		defer close(chunksChan)
-		errChan <- source.scanFile(ctx, chunksChan, tmpfile.Name())
+		errChan <- source.scanFile(ctx, sources.ChanReporter{Ch: chunksChan}, tmpfile.Name())
 	}()
 
 	err = <-errChan
@@ -207,7 +207,7 @@ func TestEnumerate(t *testing.T) {
 	err = s.Init(ctx, "test enumerate", 0, 0, true, conn, 1)
 	assert.NoError(t, err)
 
-	reporter := sourcestest.TestReporter{}
+	reporter := sourcestest.SafeTestReporter{}
 	err = s.Enumerate(ctx, &reporter)
 	assert.NoError(t, err)
 
@@ -245,7 +245,7 @@ func TestChunkUnit(t *testing.T) {
 	assert.NoError(t, err)
 
 	// Happy path single file.
-	reporter := sourcestest.TestReporter{}
+	reporter := sourcestest.SafeTestReporter{}
 	err = s.ChunkUnit(ctx, sources.CommonSourceUnit{
 		ID: tmpfile.Name(),
 	}, &reporter)
@@ -367,7 +367,7 @@ func TestSkipDir(t *testing.T) {
 	err = s.Init(ctx, "exclude directory", 0, 0, true, conn, 1)
 	require.NoError(t, err)
 
-	reporter := sourcestest.TestReporter{}
+	reporter := sourcestest.SafeTestReporter{}
 	err = s.ChunkUnit(ctx, sources.CommonSourceUnit{
 		ID: ignoreDir,
 	}, &reporter)
@@ -411,7 +411,7 @@ func TestScanSubDirFile(t *testing.T) {
 	err = s.Init(ctx, "include sub directory file", 0, 0, true, conn, 1)
 	require.NoError(t, err)
 
-	reporter := sourcestest.TestReporter{}
+	reporter := sourcestest.SafeTestReporter{}
 	err = s.ChunkUnit(ctx, sources.CommonSourceUnit{
 		ID: testDir,
 	}, &reporter)
@@ -512,7 +512,7 @@ func TestResumptionInfoDoesNotGrowWithSubdirectories(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		reporter := sourcestest.TestReporter{}
+		reporter := sourcestest.SafeTestReporter{}
 		err := s.ChunkUnit(ctx, sources.CommonSourceUnit{
 			ID: rootDir,
 		}, &reporter)
@@ -603,7 +603,7 @@ func TestResumptionSkipsAlreadyScannedFiles(t *testing.T) {
 	s.SetEncodedResumeInfoFor(rootDir, resumePoint)
 
 	// Run the scan.
-	reporter := sourcestest.TestReporter{}
+	reporter := sourcestest.SafeTestReporter{}
 	err = s.ChunkUnit(ctx, sources.CommonSourceUnit{ID: rootDir}, &reporter)
 	require.NoError(t, err)
 
@@ -662,7 +662,7 @@ func TestResumptionWithNestedDirectories(t *testing.T) {
 	s.SetEncodedResumeInfoFor(rootDir, resumePoint)
 
 	// Run the scan.
-	reporter := sourcestest.TestReporter{}
+	reporter := sourcestest.SafeTestReporter{}
 	err = s.ChunkUnit(ctx, sources.CommonSourceUnit{ID: rootDir}, &reporter)
 	require.NoError(t, err)
 
@@ -721,7 +721,7 @@ func TestResumptionWithPrefixSiblingDirectories(t *testing.T) {
 	resumePoint := filepath.Join(rootDir, "blue-team", "project-notes.txt")
 	s.SetEncodedResumeInfoFor(rootDir, resumePoint)
 
-	reporter := sourcestest.TestReporter{}
+	reporter := sourcestest.SafeTestReporter{}
 	err = s.ChunkUnit(ctx, sources.CommonSourceUnit{ID: rootDir}, &reporter)
 	require.NoError(t, err)
 
@@ -832,7 +832,7 @@ func TestResumptionWithOutOfSubtreeResumePoint(t *testing.T) {
 	s.SetEncodedResumeInfoFor(aaaDir, resumePoint)
 
 	// Scan the aaa directory with a resume point outside its subtree.
-	reporter := sourcestest.TestReporter{}
+	reporter := sourcestest.SafeTestReporter{}
 	err = s.ChunkUnit(ctx, sources.CommonSourceUnit{ID: aaaDir}, &reporter)
 	require.NoError(t, err)
 
@@ -927,7 +927,7 @@ func TestSource_DebugLogging(t *testing.T) {
 		require.NoError(t, s.Chunks(ctx, chunksCh))
 		close(chunksCh)
 
-		reporter := sourcestest.TestReporter{}
+		reporter := sourcestest.SafeTestReporter{}
 		require.NoError(t, s.ChunkUnit(ctx, sources.CommonSourceUnit{ID: dir}, &reporter))
 		require.Empty(t, reporter.ChunkErrs)
 		return logs.All()

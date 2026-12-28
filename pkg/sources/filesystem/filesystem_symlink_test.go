@@ -153,7 +153,7 @@ func TestChunkUnit_DirectorySymlinkLoop(t *testing.T) {
 	err = s.Init(ctx, "test chunk unit", 0, 0, true, conn, 1)
 	assert.NoError(t, err)
 
-	reporter := sourcestest.TestReporter{}
+	reporter := sourcestest.SafeTestReporter{}
 	err = s.ChunkUnit(ctx, sources.CommonSourceUnit{
 		ID: filepath.Join(baseDir, "B"),
 	}, &reporter)
@@ -241,7 +241,7 @@ func TestChunkUnit_FileSymlinkLoop(t *testing.T) {
 	err = s.Init(ctx, "test chunk unit", 0, 0, true, conn, 1)
 	require.NoError(t, err)
 
-	reporter := sourcestest.TestReporter{}
+	reporter := sourcestest.SafeTestReporter{}
 	err = s.ChunkUnit(ctx, sources.CommonSourceUnit{
 		ID: fileA,
 	}, &reporter)
@@ -349,7 +349,7 @@ func TestChunkUnit_ValidDirectorySymlink(t *testing.T) {
 	src := Source{}
 	require.NoError(t, src.Init(ctx, "test chunk unit", 0, 0, true, conn, 1))
 
-	reporter := sourcestest.TestReporter{}
+	reporter := sourcestest.SafeTestReporter{}
 	err = src.ChunkUnit(ctx, sources.CommonSourceUnit{
 		ID: dirB,
 	}, &reporter)
@@ -458,7 +458,7 @@ func TestChunkUnit_ValidFileSymlink(t *testing.T) {
 	src := Source{}
 	require.NoError(t, src.Init(ctx, "test chunk unit", 0, 0, true, conn, 1))
 
-	reporter := sourcestest.TestReporter{}
+	reporter := sourcestest.SafeTestReporter{}
 	err = src.ChunkUnit(ctx, sources.CommonSourceUnit{
 		ID: linkFile,
 	}, &reporter)
@@ -506,7 +506,7 @@ func TestScanSymlink_NoError(t *testing.T) {
 	chunks := make(chan *sources.Chunk, 10)
 	go func() {
 		path := filepath.Join(baseDir, "A")
-		err := src.scanSymlink(ctx, chunks, path, 0, path)
+		err := src.scanSymlink(ctx, sources.ChanReporter{Ch: chunks}, path, 0, path)
 		require.NoError(t, err)
 		close(chunks)
 	}()
@@ -554,7 +554,7 @@ func TestScanSymlink_MaxDepthExceeded(t *testing.T) {
 	chunks := make(chan *sources.Chunk, 10)
 
 	path := filepath.Join(baseDir, "A")
-	err = src.scanSymlink(ctx, chunks, path, 0, path)
+	err = src.scanSymlink(ctx, sources.ChanReporter{Ch: chunks}, path, 0, path)
 	close(chunks)
 
 	require.Error(t, err)
@@ -587,7 +587,7 @@ func TestScanSymlink_FileTarget(t *testing.T) {
 
 	chunks := make(chan *sources.Chunk, 10)
 
-	err = src.scanSymlink(ctx, chunks, symlinkPath, 0, symlinkPath)
+	err = src.scanSymlink(ctx, sources.ChanReporter{Ch: chunks}, symlinkPath, 0, symlinkPath)
 	require.NoError(t, err)
 	close(chunks)
 	var chunkCount int
@@ -619,7 +619,7 @@ func TestScanSymlink_SelfLoop(t *testing.T) {
 
 	chunks := make(chan *sources.Chunk, 10)
 
-	err = src.scanSymlink(ctx, chunks, symlinkPath, 0, symlinkPath)
+	err = src.scanSymlink(ctx, sources.ChanReporter{Ch: chunks}, symlinkPath, 0, symlinkPath)
 	close(chunks)
 	require.Error(t, err)
 	require.EqualError(t, err, "max symlink depth reached")
@@ -645,7 +645,7 @@ func TestScanSymlink_BrokenSymlink(t *testing.T) {
 
 	chunks := make(chan *sources.Chunk, 10)
 
-	err = src.scanSymlink(ctx, chunks, symlinkPath, 0, symlinkPath)
+	err = src.scanSymlink(ctx, sources.ChanReporter{Ch: chunks}, symlinkPath, 0, symlinkPath)
 	close(chunks)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "lstat error")
@@ -674,7 +674,7 @@ func TestScanSymlink_TwoFileLoop(t *testing.T) {
 
 	chunks := make(chan *sources.Chunk, 10)
 
-	err = src.scanSymlink(ctx, chunks, fileA, 0, fileA)
+	err = src.scanSymlink(ctx, sources.ChanReporter{Ch: chunks}, fileA, 0, fileA)
 	close(chunks)
 	require.Error(t, err)
 	require.EqualError(t, err, "max symlink depth reached")
