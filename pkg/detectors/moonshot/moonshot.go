@@ -22,7 +22,7 @@ var _ detectors.Detector = (*Scanner)(nil)
 
 var (
 	defaultClient = common.SaneHttpClient()
-	keyPat        = regexp.MustCompile(`\b(sk-(?:ms-)?[A-Za-z0-9]{48})\b`)
+	keyPat        = regexp.MustCompile(`\b(sk-(?:ms-)?[A-Za-z0-9]{48}|sk-ms-[A-Za-z0-9]{56})\b`)
 	endpoints     = []string{
 		"https://api.moonshot.ai/v1/models",
 		"https://api.moonshot.cn/v1/models",
