@@ -169,7 +169,7 @@ func (h *archiveHandler) openArchive(
 // particularly for binary files if configured to skip. If the file is not skipped, it recursively calls openArchive
 // to handle nested archives or to continue processing based on the file's content and depth in the archive structure.
 func (h *archiveHandler) extractorHandler(dataOrErrChan chan DataOrErr) func(context.Context, archives.FileInfo) error {
-	return func(ctx context.Context, file archives.FileInfo) error {
+	return func(ctx context.Context, file archives.FileInfo) (retErr error) {
 		if common.IsDone(ctx) {
 			return ctx.Err()
 		}
@@ -223,7 +223,7 @@ func (h *archiveHandler) extractorHandler(dataOrErrChan chan DataOrErr) func(con
 		// https://github.com/nwaples/rardecode/issues/30.
 		defer func() {
 			if r := recover(); r != nil {
-				err = recoveredPanicError(lCtx, r, "Panic occurred when reading archive")
+				retErr = recoveredPanicError(lCtx, r, "Panic occurred when reading archive")
 			}
 		}()
 
