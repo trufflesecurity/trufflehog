@@ -378,8 +378,8 @@ func reportUnitEnd(ctx context.Context, report *JobProgress, unit SourceUnit, er
 	}
 
 	unitErr := context.Cause(ctx)
-	// The context error, or the cause itself, adds nothing to the cause.
-	if err != ctxErr && !errors.Is(unitErr, err) {
+	// An error that came from the cancel, wrapped or not, adds nothing to the cause.
+	if !errors.Is(err, ctxErr) && !errors.Is(err, unitErr) {
 		unitErr = errors.Join(unitErr, err)
 	}
 	report.ReportError(Interrupt{ChunkError{Unit: unit, Err: unitErr}})

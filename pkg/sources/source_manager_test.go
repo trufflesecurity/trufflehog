@@ -429,7 +429,7 @@ func TestSourceManagerCancelRunWithUnits(t *testing.T) {
 			ref.CancelRun(cancelErr)
 			<-ref.Done()
 			assert.NoError(t, ref.Snapshot().FatalError())
-			assert.ErrorIs(t, ref.Snapshot().InterruptError(), stdctx.Canceled)
+			assert.Error(t, ref.Snapshot().InterruptError())
 			assert.ErrorIs(t, errors.Join(ref.Snapshot().Errors...), cancelErr)
 			assert.ErrorIs(t, ref.Err(), cancelErr)
 		})
@@ -489,6 +489,7 @@ func TestUnitOutcome(t *testing.T) {
 		cancel   bool
 		want     UnitOutcome
 		wantErrs int
+		wantText string // the cut-off error must contain this
 	}{
 		{
 			name: "returns nil",
@@ -524,6 +525,26 @@ func TestUnitOutcome(t *testing.T) {
 			wantErrs: 1,
 		},
 		{
+			name: "cancelled, wraps the context error",
+			end: func(ctx context.Context, _ ChunkReporter) error {
+				<-ctx.Done()
+				return fmt.Errorf("error reporting chunk: %w", ctx.Err())
+			},
+			cancel:   true,
+			want:     UnitCutOff,
+			wantErrs: 1,
+		},
+		{
+			name: "cancelled, wraps the cause",
+			end: func(ctx context.Context, _ ChunkReporter) error {
+				<-ctx.Done()
+				return fmt.Errorf("error reporting chunk: %w", context.Cause(ctx))
+			},
+			cancel:   true,
+			want:     UnitCutOff,
+			wantErrs: 1,
+		},
+		{
 			name:     "cancelled, returns nil",
 			end:      func(ctx context.Context, _ ChunkReporter) error { <-ctx.Done(); return nil },
 			cancel:   true,
@@ -539,6 +560,7 @@ func TestUnitOutcome(t *testing.T) {
 			cancel:   true,
 			want:     UnitCutOff,
 			wantErrs: 1,
+			wantText: "signal: killed",
 		},
 		{
 			name: "cancelled, reports the cancel as a ChunkErr",
@@ -599,6 +621,7 @@ func TestUnitOutcome(t *testing.T) {
 				if tt.want == UnitCutOff {
 					cutOffErr := got.Errors[len(got.Errors)-1]
 					assert.ErrorIs(t, cutOffErr, paused)
+					assert.ErrorContains(t, cutOffErr, tt.wantText)
 					assert.NotErrorIs(t, cutOffErr, stdctx.Canceled, "the context error only repeats the cause")
 					assert.Equal(t, 1, strings.Count(cutOffErr.Error(), paused.Error()))
 					assert.NoError(t, ref.Snapshot().FatalError())
