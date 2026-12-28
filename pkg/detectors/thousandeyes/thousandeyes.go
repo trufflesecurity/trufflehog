@@ -50,7 +50,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			s1 := detectors.Result{
 				DetectorType: detector_typepb.DetectorType_ThousandEyes,
 				Raw:          []byte(tokenPatMatch),
-				SecretParts:  map[string]string{"key": tokenPatMatch},
+				SecretParts:  map[string]string{"key": tokenPatMatch, "user": userPatMatch},
 			}
 
 			if verify {

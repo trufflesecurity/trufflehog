@@ -19,6 +19,37 @@ import (
 	bufferedfilewriter "github.com/trufflesecurity/trufflehog/v3/pkg/writers/buffered_file_writer"
 )
 
+func TestCommandEnv(t *testing.T) {
+	repopath := t.TempDir()
+
+	t.Run("non-bare", func(t *testing.T) {
+		t.Setenv("GIT_OBJECT_DIRECTORY", "foo")
+		env, err := CommandEnv(repopath, false)
+		require.NoError(t, err)
+		assert.Equal(t, []string{"GIT_DIR=" + filepath.Join(repopath, ".git")}, env)
+	})
+
+	t.Run("bare", func(t *testing.T) {
+		t.Setenv("GIT_OBJECT_DIRECTORY", "")
+		t.Setenv("GIT_ALTERNATE_OBJECT_DIRECTORIES", "")
+		env, err := CommandEnv(repopath, true)
+		require.NoError(t, err)
+		assert.Equal(t, []string{"GIT_DIR=" + repopath}, env)
+	})
+
+	t.Run("bare passes object directories through", func(t *testing.T) {
+		t.Setenv("GIT_OBJECT_DIRECTORY", "foo")
+		t.Setenv("GIT_ALTERNATE_OBJECT_DIRECTORIES", "bar")
+		env, err := CommandEnv(repopath, true)
+		require.NoError(t, err)
+		assert.Equal(t, []string{
+			"GIT_DIR=" + repopath,
+			"GIT_OBJECT_DIRECTORY=foo",
+			"GIT_ALTERNATE_OBJECT_DIRECTORIES=bar",
+		}, env)
+	})
+}
+
 func TestPrepGitArgs(t *testing.T) {
 	t.Setenv("GIT_OBJECT_DIRECTORY", "")
 	t.Setenv("GIT_ALTERNATE_OBJECT_DIRECTORIES", "")

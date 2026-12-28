@@ -56,7 +56,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			s1 := detectors.Result{
 				DetectorType: detector_typepb.DetectorType_Sendbird,
 				Raw:          []byte(resMatch),
-				SecretParts:  map[string]string{"key": resMatch},
+				SecretParts:  map[string]string{"key": resMatch, "app_id": resAppIdMatch},
 			}
 			s1.ExtraData = map[string]string{
 				"rotation_guide": "https://howtorotate.com/docs/tutorials/sendbird/",

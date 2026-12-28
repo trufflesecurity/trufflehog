@@ -604,6 +604,8 @@ func run(state overseer.State, logSync func() error) {
 	feature.SonarQubeDetectorEnabled.Store(true)
 	feature.InfisicalDetectorEnabled.Store(true)
 	feature.ServalDetectorEnabled.Store(true)
+	feature.ProntunoApiKeyDetectorEnabled.Store(true)
+	feature.ProntunoSmtpPasswordDetectorEnabled.Store(true)
 	feature.BasetenDetectorEnabled.Store(true)
 	feature.GitBookDetectorEnabled.Store(true)
 	feature.LoopsDetectorEnabled.Store(true)

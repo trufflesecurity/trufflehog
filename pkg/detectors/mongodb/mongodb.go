@@ -48,8 +48,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	type mongoMatch struct {
 		password  string
 		parsedURL *url.URL
-		// rawConnStr is the connection string as it appears in the data, before normalization.
-		rawConnStr string
+		original  string // the matched connection string, before URL normalization
 	}
 	uniqueMatches := make(map[string]mongoMatch)
 	for _, match := range connStrPat.FindAllStringSubmatch(dataStr, -1) {
@@ -59,10 +58,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			continue
 		}
 
-		rawConnStr := strings.TrimSpace(match[1])
-
 		// If the query string contains `&amp;` the options will not be parsed.
-		connStr := strings.ReplaceAll(rawConnStr, "&amp;", "&")
+		original := match[1]
+		connStr := strings.ReplaceAll(strings.TrimSpace(match[1]), "&amp;", "&")
 		connUrl, err := url.Parse(connStr)
 		if err != nil {
 			logger.V(3).Info("Skipping invalid URL", "err", err)
@@ -87,7 +85,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		connStr = connUrl.String()
 
 		if _, ok := uniqueMatches[connStr]; !ok {
-			uniqueMatches[connStr] = mongoMatch{password: password, parsedURL: connUrl, rawConnStr: rawConnStr}
+			uniqueMatches[connStr] = mongoMatch{password: password, parsedURL: connUrl, original: original}
 		}
 	}
 
@@ -109,11 +107,14 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			DetectorType: detector_typepb.DetectorType_MongoDB,
 			Raw:          []byte(connStr),
 			ExtraData:    extraData,
-			SecretParts:  map[string]string{"key": connStr},
+			SecretParts: map[string]string{
+				"key":                    connStr,
+				"orig_connection_string": m.original,
+			},
 		}
 		// Raw holds the normalized connection string, whose query options are re-encoded in sorted order,
 		// so it may not appear in the data word for word. Use the string as written to locate the line.
-		r.SetPrimarySecretValue(m.rawConnStr)
+		r.SetPrimarySecretValue(strings.TrimSpace(m.original))
 
 		if verify {
 			timeout := s.timeout

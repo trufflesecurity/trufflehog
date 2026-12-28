@@ -3,6 +3,10 @@ package saucelabs
 import (
 	"context"
 	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -17,7 +21,7 @@ var (
 	invalidUsername = "?Bpeh?YF3tjMNmKAUHrDpfXJZJ.ZUhWmObRC735zdh99LeJh4Kcr_2"
 	validKey        = "9toqmh6r-g2ly-k3fr-fiyr-5jnnewlxy3u9"
 	invalidKey      = "9toqmh6r?g2ly-k3fr-fiyr-5jnnewlxy3u9"
-	validBaseUrl    = "api.eu-west-0.saucelabs.com"
+	validBaseUrl    = "api.asia-south-2.saucelabs.com"
 	invalidBaseUrl  = "?pi.eu-west-0,saucelabs.co?"
 	keyword         = "saucelabs"
 )
@@ -97,9 +101,19 @@ func TestSauceLabs_BaseURL(t *testing.T) {
 			want:    "api.eu-central-1.saucelabs.com",
 		},
 		{
-			name:    "lookalike host falls back to default",
+			name:    "india regional host",
+			baseURL: "api.asia-south-2.saucelabs.com",
+			want:    "api.asia-south-2.saucelabs.com",
+		},
+		{
+			name:    "unknown region host is ignored",
+			baseURL: "api.eu-west-9.saucelabs.com",
+			want:    "",
+		},
+		{
+			name:    "lookalike host is ignored",
 			baseURL: "api.us-west-1-saucelabs.com",
-			want:    fixedBaseURL,
+			want:    "",
 		},
 	}
 
@@ -188,7 +202,7 @@ func TestVerifySauceLabKey(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			client := common.ConstantResponseHttpClient(test.status, test.body)
-			verified, err := verifySauceLabKey(context.Background(), client, username, validKey, fixedBaseURL)
+			verified, err := verifySauceLabKey(context.Background(), client, username, validKey, regionBaseURLs[0])
 
 			if (err != nil) != test.wantErr {
 				t.Fatalf("error = %v, wantErr %v", err, test.wantErr)
@@ -218,5 +232,117 @@ func TestSauceLabs_FromData_ProxyForbidden(t *testing.T) {
 		if r.VerificationError() == nil {
 			t.Errorf("result %q has no verification error for a proxy 403", r.RawV2)
 		}
+	}
+}
+
+// regionTransport answers the identity endpoint per host, defaulting to 401, and records the hosts asked for user.
+type regionTransport struct {
+	user      string
+	mu        sync.Mutex
+	responses map[string]int
+	hosts     []string
+}
+
+func (t *regionTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	status, ok := t.responses[req.URL.Host]
+	if user, _, _ := req.BasicAuth(); user != t.user {
+		status, ok = http.StatusUnauthorized, true
+	} else {
+		t.mu.Lock()
+		t.hosts = append(t.hosts, req.URL.Host)
+		t.mu.Unlock()
+	}
+	if !ok {
+		status = http.StatusUnauthorized
+	}
+	body := `{"detail":"Unauthorized"}`
+	if status == http.StatusOK {
+		body = `{"sub":"usr_7c21e3a0"}`
+	}
+	return &http.Response{
+		StatusCode: status,
+		Body:       io.NopCloser(strings.NewReader(body)),
+		Header:     make(http.Header),
+		Request:    req,
+	}, nil
+}
+
+func TestSauceLabs_FromData_Regions(t *testing.T) {
+	tests := []struct {
+		name         string
+		data         string
+		responses    map[string]int
+		wantVerified bool
+		wantErr      bool
+		wantBaseURL  string
+		wantHosts    []string
+	}{
+		{
+			name:         "credential live in a region not named in the data",
+			data:         "saucelabs_username: john.smith\nsaucelabs_key: " + validKey + "\n",
+			responses:    map[string]int{"api.asia-south-2.saucelabs.com": 200},
+			wantVerified: true,
+			wantBaseURL:  "api.asia-south-2.saucelabs.com",
+			wantHosts:    regionBaseURLs,
+		},
+		{
+			name:         "host named in the data is tried first",
+			data:         "saucelabs_username: john.smith\nsaucelabs_key: " + validKey + "\nurl: https://api.eu-central-1.saucelabs.com\n",
+			responses:    map[string]int{"api.eu-central-1.saucelabs.com": 200},
+			wantVerified: true,
+			wantBaseURL:  "api.eu-central-1.saucelabs.com",
+			wantHosts:    []string{"api.eu-central-1.saucelabs.com"},
+		},
+		{
+			name:      "unknown saucelabs host in the data is never contacted",
+			data:      "saucelabs_username: john.smith\nsaucelabs_key: " + validKey + "\nurl: https://api.evil-region-9.saucelabs.com\n",
+			responses: map[string]int{"api.evil-region-9.saucelabs.com": 200},
+			wantHosts: regionBaseURLs,
+		},
+		{
+			name:      "credential rejected in every region",
+			data:      "saucelabs_username: john.smith\nsaucelabs_key: " + validKey + "\n",
+			wantHosts: regionBaseURLs,
+		},
+		{
+			name:      "indeterminate response in one region is reported",
+			data:      "saucelabs_username: john.smith\nsaucelabs_key: " + validKey + "\n",
+			responses: map[string]int{"api.us-east-4.saucelabs.com": 503},
+			wantErr:   true,
+			wantHosts: regionBaseURLs,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			transport := &regionTransport{user: "john.smith", responses: test.responses}
+			s := Scanner{client: &http.Client{Transport: transport}}
+
+			results, err := s.FromData(context.Background(), true, []byte(test.data))
+			if err != nil {
+				t.Fatalf("error = %v", err)
+			}
+			var r *detectors.Result
+			for i := range results {
+				if string(results[i].RawV2) == "john.smith"+validKey {
+					r = &results[i]
+				}
+			}
+			if r == nil {
+				t.Fatal("did not receive result for john.smith")
+			}
+			if r.Verified != test.wantVerified {
+				t.Errorf("verified = %v, want %v", r.Verified, test.wantVerified)
+			}
+			if (r.VerificationError() != nil) != test.wantErr {
+				t.Errorf("verification error = %v, wantErr %v", r.VerificationError(), test.wantErr)
+			}
+			if test.wantBaseURL != "" && r.ExtraData["Base URL"] != test.wantBaseURL {
+				t.Errorf("Base URL = %q, want %q", r.ExtraData["Base URL"], test.wantBaseURL)
+			}
+			if diff := cmp.Diff(test.wantHosts, transport.hosts); diff != "" {
+				t.Errorf("hosts tried diff: (-want +got)\n%s", diff)
+			}
+		})
 	}
 }

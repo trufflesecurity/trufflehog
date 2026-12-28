@@ -2,6 +2,12 @@ package custom_detectors
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"encoding/pem"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -1167,6 +1173,82 @@ verify:
 	assert.Equal(t, "scanner-client", oauth2.GetRopc().GetClientId())
 	assert.Equal(t, "client-secret", oauth2.GetRopc().GetClientSecret())
 	assert.Equal(t, "verify openid", oauth2.GetRopc().GetScope())
+}
+
+// clientCredentialsYAML is a custom detector that authenticates with the
+// client credentials grant. The placeholders are the verify endpoint, the
+// token endpoint and the private key, indented to sit in the block scalar.
+const clientCredentialsYAML = `name: test
+keywords:
+- secret
+regex:
+  token: (secret_[a-zA-Z0-9]{10})
+verify:
+- endpoint: %s
+  unsafe: true
+  successRanges: ["200"]
+  rotatedRanges: ["404"]
+  auth:
+    oauth2:
+      tokenEndpoint: %s
+      clientCredentials:
+        clientId: scanner-client
+        privateKey: |
+          %s
+        keyId: key-1
+        scope: verify openid
+        audience: https://idp.example.com`
+
+// TestVerification_ClientCredentialsFromYAML goes from YAML with a multi-line
+// key to a verdict, and covers what a gateway in front of the verifier does.
+func TestVerification_ClientCredentialsFromYAML(t *testing.T) {
+	t.Parallel()
+
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+	der, err := x509.MarshalPKCS8PrivateKey(key)
+	require.NoError(t, err)
+	keyPEM := string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))
+
+	tests := []struct {
+		name         string
+		status       int
+		wantVerified bool
+		wantErr      bool
+	}{
+		{name: "live secret", status: http.StatusOK, wantVerified: true},
+		{name: "dead secret", status: http.StatusNotFound},
+		{name: "gateway rejects the token", status: http.StatusUnauthorized, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			idp := verifierauthtest.NewIdP(t)
+			var gotToken string
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				gotToken = r.Header.Get("Authorization")
+				w.WriteHeader(tt.status)
+			}))
+			defer ts.Close()
+
+			indentedKey := strings.ReplaceAll(strings.TrimSpace(keyPEM), "\n", "\n          ")
+			var pb custom_detectorspb.CustomRegex
+			require.NoError(t, protoyaml.UnmarshalStrict(fmt.Appendf(nil, clientCredentialsYAML, ts.URL, idp.URL, indentedKey), &pb))
+			cc := pb.Verify[0].GetAuth().GetOauth2().GetClientCredentials()
+			assert.Equal(t, keyPEM, cc.GetPrivateKey())
+			assert.Equal(t, "scanner-client", cc.GetClientId())
+			assert.Equal(t, "key-1", cc.GetKeyId())
+			assert.Equal(t, "verify openid", cc.GetScope())
+			assert.Equal(t, "https://idp.example.com", cc.GetAudience())
+
+			detector, err := NewWebhookCustomRegex(&pb)
+			require.NoError(t, err)
+			result := verifyOne(t, detector)
+			assert.Equal(t, "Bearer "+verifierauthtest.AccessToken, gotToken)
+			assert.Equal(t, tt.wantVerified, result.Verified)
+			assert.Equal(t, tt.wantErr, result.VerificationError() != nil)
+		})
+	}
 }
 
 // newVerifyDetector builds a single-regex custom detector with the given

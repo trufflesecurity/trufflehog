@@ -1,8 +1,6 @@
 package gitlab
 
 import (
-	"strings"
-
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui/components/textinputs"
 )
@@ -23,7 +21,7 @@ func GetFields() gitlabCmdModel {
 	return gitlabCmdModel{textinputs.New([]textinputs.InputConfig{token})}
 }
 
-func (m gitlabCmdModel) Cmd() string {
+func (m gitlabCmdModel) Cmd() []string {
 	var command []string
 	command = append(command, "trufflehog", "gitlab")
 
@@ -31,7 +29,7 @@ func (m gitlabCmdModel) Cmd() string {
 
 	command = append(command, "--token="+inputs["token"].Value)
 
-	return strings.Join(command, " ")
+	return command
 }
 
 func (m gitlabCmdModel) Summary() string {
