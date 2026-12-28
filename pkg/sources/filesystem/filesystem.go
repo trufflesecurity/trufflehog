@@ -39,6 +39,16 @@ type Source struct {
 	sources.Progress
 	sources.CommonSourceUnitUnmarshaller
 	maxSymlinkDepth int
+
+	// pendingScans holds, for each root path, the scans started in walk order
+	// that are not yet part of the resume point. See startScan and finishScan.
+	pendingMu    sync.Mutex
+	pendingScans map[string][]pendingScan
+}
+
+type pendingScan struct {
+	path string
+	done bool
 }
 
 // Ensure the Source satisfies the interfaces at compile time
@@ -153,18 +163,17 @@ func (s *Source) scanRootPath(
 	cleanPath := filepath.Clean(rootPath)
 	initialDepth := 0
 	start := time.Now()
-	tracker := sources.NewUnitTracker(ctx, &s.Progress, rootPath, nil)
 
 	var err error
 	switch {
 	case fileInfo.Mode()&os.ModeSymlink != 0:
 		ctx.Logger().V(2).Info("scanning path", "type", "symlink")
-		err = s.scanSymlink(ctx, reporter, tracker, rootPath, initialDepth, cleanPath)
-		tracker.End(true, "")
+		err = s.scanSymlink(ctx, reporter, rootPath, initialDepth, cleanPath)
+		s.endScan(ctx, rootPath)
 	case fileInfo.IsDir():
 		ctx.Logger().V(2).Info("scanning path", "type", "dir")
-		err = s.scanDir(ctx, reporter, tracker, rootPath, initialDepth, cleanPath)
-		tracker.End(true, "")
+		err = s.scanDir(ctx, reporter, rootPath, initialDepth, cleanPath)
+		s.endScan(ctx, rootPath)
 	case !fileInfo.Mode().IsRegular():
 		// The user asked for this path, so tell them it was not scanned.
 		ctx.Logger().Info("skipping file", "reason", "not a regular file")
@@ -182,7 +191,6 @@ func (s *Source) scanRootPath(
 func (s *Source) scanSymlink(
 	ctx trContext.Context,
 	reporter sources.ChunkReporter,
-	tracker *sources.UnitTracker,
 	rootPath string,
 	depth int,
 	path string,
@@ -231,9 +239,9 @@ func (s *Source) scanSymlink(
 
 	switch targetType {
 	case "symlink":
-		return s.scanSymlink(ctx, reporter, tracker, rootPath, depth, resolvedPath)
+		return s.scanSymlink(ctx, reporter, rootPath, depth, resolvedPath)
 	case "dir":
-		return s.scanDir(ctx, reporter, tracker, rootPath, depth, resolvedPath)
+		return s.scanDir(ctx, reporter, rootPath, depth, resolvedPath)
 	}
 
 	if s.filter != nil && !s.filter.Pass(resolvedPath) {
@@ -249,6 +257,64 @@ func (s *Source) scanSymlink(
 		ctx.Logger().Error(err, "error scanning file", "path", resolvedPath)
 	}
 	return nil
+}
+
+// startScan records that the scan of path has started. It must be called in
+// walk order, which is the sorted order resumption relies on.
+func (s *Source) startScan(rootPath, path string) {
+	s.pendingMu.Lock()
+	defer s.pendingMu.Unlock()
+	if s.pendingScans == nil {
+		s.pendingScans = make(map[string][]pendingScan)
+	}
+	s.pendingScans[rootPath] = append(s.pendingScans[rootPath], pendingScan{path: path})
+}
+
+// finishScan marks path as done and moves the resume point forward, but only
+// past scans that are all done. Files are scanned by worker pools and can
+// finish out of order. Saving the last file that finished could skip an
+// earlier file that was still being scanned when the scanner restarted.
+func (s *Source) finishScan(ctx trContext.Context, rootPath, path string) {
+	s.pendingMu.Lock()
+	defer s.pendingMu.Unlock()
+	if ctx.Err() != nil {
+		return // The file may be half read.
+	}
+
+	scans := s.pendingScans[rootPath]
+	for i := range scans {
+		if scans[i].path == path {
+			scans[i].done = true
+			break
+		}
+	}
+
+	resumePoint := ""
+	for len(scans) > 0 && scans[0].done {
+		resumePoint = scans[0].path
+		scans = scans[1:]
+	}
+
+	if len(scans) == 0 {
+		delete(s.pendingScans, rootPath)
+	} else {
+		s.pendingScans[rootPath] = scans
+	}
+
+	// Saved while holding the lock, so two finishes can't save out of order.
+	if resumePoint != "" {
+		s.SetEncodedResumeInfoFor(rootPath, resumePoint)
+	}
+}
+
+// endScan clears the resume point of a finished scan. A cancelled scan keeps it.
+func (s *Source) endScan(ctx trContext.Context, rootPath string) {
+	s.pendingMu.Lock()
+	defer s.pendingMu.Unlock()
+	delete(s.pendingScans, rootPath)
+	if ctx.Err() == nil {
+		s.ClearEncodedResumeInfoFor(rootPath)
+	}
 }
 
 // comparePathsForResume orders two cleaned paths the way a depth-first walk over
@@ -273,7 +339,6 @@ func comparePathsForResume(a, b string) int {
 func (s *Source) scanDir(
 	ctx trContext.Context,
 	reporter sources.ChunkReporter,
-	tracker *sources.UnitTracker,
 	rootPath string,
 	depth int,
 	path string,
@@ -366,7 +431,7 @@ func (s *Source) scanDir(
 			// traverse into it to find where to resume.
 			if entry.IsDir() && strings.HasPrefix(resumeAfter, entryPath+string(filepath.Separator)) {
 				// Recurse into this directory to find the resume point.
-				if err := s.scanDir(ctx, reporter, tracker, rootPath, depth, entryPath); err != nil {
+				if err := s.scanDir(ctx, reporter, rootPath, depth, entryPath); err != nil {
 					ctx.Logger().Error(err, "error scanning directory", "path", entryPath)
 				}
 				// After recursing, clear local resumeAfter. The child scanDir will have
@@ -380,16 +445,17 @@ func (s *Source) scanDir(
 		}
 
 		if entry.Type()&os.ModeSymlink != 0 {
-			finish := func() {}
 			if trackResume {
-				finish = tracker.Start(entryPath)
+				s.startScan(rootPath, entryPath)
 			}
-			if err := s.scanSymlink(ctx, reporter, tracker, rootPath, depth, entryPath); err != nil {
+			if err := s.scanSymlink(ctx, reporter, rootPath, depth, entryPath); err != nil {
 				ctx.Logger().Error(err, "error scanning symlink", "path", entryPath)
 			}
-			finish()
+			if trackResume {
+				s.finishScan(ctx, rootPath, entryPath)
+			}
 		} else if entry.IsDir() {
-			if err := s.scanDir(ctx, reporter, tracker, rootPath, depth, entryPath); err != nil {
+			if err := s.scanDir(ctx, reporter, rootPath, depth, entryPath); err != nil {
 				ctx.Logger().Error(err, "error scanning directory", "path", entryPath)
 			}
 		} else {
@@ -397,15 +463,16 @@ func (s *Source) scanDir(
 				ctx.Logger().V(4).Info("skipping file", "path", entryPath, "reason", "not a regular file")
 				continue
 			}
-			finish := func() {}
 			if trackResume {
-				finish = tracker.Start(entryPath)
+				s.startScan(rootPath, entryPath)
 			}
 			workerPool.Go(func() error {
 				if err := s.scanFile(ctx, reporter, entryPath); err != nil {
 					ctx.Logger().Error(err, "error scanning file", "path", entryPath)
 				}
-				finish()
+				if trackResume {
+					s.finishScan(ctx, rootPath, entryPath)
+				}
 				return nil
 			})
 		}
@@ -507,7 +574,8 @@ func (s *Source) ChunkUnit(ctx trContext.Context, unit sources.SourceUnit, repor
 }
 
 // stopOnErrReporter keeps the first error from the caller's reporter and stops the
-// scan, so the file whose chunk was dropped is not saved as scanned.
+// scan, so the file whose chunk was dropped is not saved as scanned. A file that
+// ran out of time does not stop the scan, and still counts as scanned.
 type stopOnErrReporter struct {
 	sources.ChunkReporter
 	scanCtx trContext.Context

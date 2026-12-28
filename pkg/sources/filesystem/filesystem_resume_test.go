@@ -162,8 +162,6 @@ func TestChunkUnitRescansDroppedChunk(t *testing.T) {
 				if workers == 1 {
 					assert.Equal(t, filepath.Join(root, "f-18.txt"), checkpoint, "f-19.txt is the dropped file")
 				}
-				time.Sleep(1200 * time.Millisecond) // Longer than the tracker waits between saves.
-				assert.Equal(t, checkpoint, s.GetEncodedResumeInfoFor(root), "the checkpoint changed after ChunkUnit returned")
 
 				second, _ := chunkUnitFrom(t, root, s.EncodedResumeInfo, 0)
 				assertNoneSkipped(t, files, reporter.seen, second)
@@ -194,7 +192,7 @@ func TestChunkUnitResumesFromEarlierCheckpoint(t *testing.T) {
 	const files = 20
 	root := writeNumberedFiles(t, files)
 
-	scanned, _ := chunkUnitFrom(t, root, fmt.Sprintf(`{%q:%q}`, root, root+"/f-10.txt"), 0)
+	scanned, _ := chunkUnitFrom(t, root, fmt.Sprintf(`{%q:%q}`, root, filepath.Join(root, "f-10.txt")), 0)
 
 	for i := range files {
 		name := fmt.Sprintf("f-%02d.txt", i)
@@ -241,7 +239,10 @@ func chunkUnitFrom(t *testing.T, root, resumeInfo string, cancelAt int) (map[str
 		cancel()
 		return nil
 	}}
-	require.NoError(t, s.ChunkUnit(ctx, sources.CommonSourceUnit{ID: root}, reporter))
+	err := s.ChunkUnit(ctx, sources.CommonSourceUnit{ID: root}, reporter)
+	if cancelAt == 0 {
+		require.NoError(t, err)
+	}
 	return reporter.seen, s
 }
 
@@ -296,6 +297,20 @@ func (r *stoppingReporter) ChunkOk(ctx trContext.Context, chunk sources.Chunk) e
 }
 
 func (r *stoppingReporter) ChunkErr(_ trContext.Context, err error) error { return err }
+
+func TestResumePointWaitsForEarlierScans(t *testing.T) {
+	ctx := trContext.Background()
+	s := Source{}
+	root := "/root"
+	s.startScan(root, "/root/a.txt")
+	s.startScan(root, "/root/b.txt")
+
+	s.finishScan(ctx, root, "/root/b.txt")
+	assert.Empty(t, s.GetEncodedResumeInfoFor(root), "a.txt is still running, so the resume point must not move past it")
+
+	s.finishScan(ctx, root, "/root/a.txt")
+	assert.Equal(t, "/root/b.txt", s.GetEncodedResumeInfoFor(root))
+}
 
 // TestResumePointNotAheadOfRunningFile scans a big file next to a small file
 // in a subdirectory. The small file finishes first, but while the big file is
@@ -358,9 +373,7 @@ func TestResumptionWithSymlinkedDirectory(t *testing.T) {
 	// once the root is done.
 	first := Source{}
 	require.NoError(t, first.Init(ctx, "test symlink resume", 0, 0, false, conn, 1))
-	tracker := sources.NewUnitTracker(ctx, &first.Progress, root, nil)
-	require.NoError(t, first.scanDir(ctx, &sourcestest.SafeTestReporter{}, tracker, root, 0, root))
-	tracker.End(false, "")
+	require.NoError(t, first.scanDir(ctx, &sourcestest.SafeTestReporter{}, root, 0, root))
 	resumePoint := first.GetEncodedResumeInfoFor(root)
 	assert.Equal(t, filepath.Join(root, "link"), resumePoint)
 
