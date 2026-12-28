@@ -3,9 +3,10 @@ package v2
 import (
 	"context"
 	"errors"
-	regexp "github.com/wasilibs/go-re2"
 	"net/http"
 	"strings"
+
+	regexp "github.com/wasilibs/go-re2"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	logContext "github.com/trufflesecurity/trufflehog/v3/pkg/context"
@@ -210,6 +211,14 @@ func createResult(tenantId string, clientId string, clientSecret string, verifie
 		Redacted:     clientSecret[:5] + "...",
 	}
 	r.SetVerificationError(err, clientSecret)
+
+	if clientId != "" {
+		r.SecretParts["client_id"] = clientId
+	}
+
+	if tenantId != "" {
+		r.SecretParts["tenant_id"] = tenantId
+	}
 
 	// Tenant ID is required for verification, but it may not always be present.
 	// e.g., ACR or Azure SQL use client id+secret without tenant.

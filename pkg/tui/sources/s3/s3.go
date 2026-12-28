@@ -23,7 +23,7 @@ func GetFields() s3CmdModel {
 	return s3CmdModel{textinputs.New([]textinputs.InputConfig{bucket})}
 }
 
-func (m s3CmdModel) Cmd() string {
+func (m s3CmdModel) Cmd() []string {
 	var command []string
 	command = append(command, "trufflehog", "s3")
 
@@ -36,7 +36,7 @@ func (m s3CmdModel) Cmd() string {
 		}
 	}
 
-	return strings.Join(command, " ")
+	return command
 }
 
 func (m s3CmdModel) Summary() string {

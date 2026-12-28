@@ -55,7 +55,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				s1 := detectors.Result{
 					DetectorType: detector_typepb.DetectorType_Signalwire,
 					Raw:          []byte(resMatch),
-					SecretParts:  map[string]string{"key": resMatch},
+					SecretParts:  map[string]string{"key": resMatch, "id": resID, "url": resURL},
 				}
 
 				if verify {

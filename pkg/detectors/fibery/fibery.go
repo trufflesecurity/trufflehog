@@ -66,7 +66,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			s1 := detectors.Result{
 				DetectorType: detector_typepb.DetectorType_Fibery,
 				Raw:          []byte(secret),
-				SecretParts:  map[string]string{"key": secret},
+				SecretParts:  map[string]string{"key": secret, "domain": domain},
 			}
 
 			if verify {

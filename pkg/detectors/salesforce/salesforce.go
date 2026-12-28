@@ -56,7 +56,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			s1 := detectors.Result{
 				DetectorType: detector_typepb.DetectorType_Salesforce,
 				Raw:          []byte(tokenMatch),
-				SecretParts:  map[string]string{"key": tokenMatch},
+				SecretParts:  map[string]string{"key": tokenMatch, "instance": instanceMatch},
 			}
 
 			if verify {

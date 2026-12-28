@@ -714,6 +714,47 @@ func (m *OAuth2Config) validate(all bool) error {
 			}
 		}
 
+	case *OAuth2Config_ClientCredentials:
+		if v == nil {
+			err := OAuth2ConfigValidationError{
+				field:  "GrantConfig",
+				reason: "oneof value cannot be a typed-nil",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+		if all {
+			switch v := interface{}(m.GetClientCredentials()).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, OAuth2ConfigValidationError{
+						field:  "ClientCredentials",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, OAuth2ConfigValidationError{
+						field:  "ClientCredentials",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(m.GetClientCredentials()).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return OAuth2ConfigValidationError{
+					field:  "ClientCredentials",
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
 	default:
 		_ = v // ensures v is used
 	}
@@ -903,6 +944,118 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = ROPCConfigValidationError{}
+
+// Validate checks the field values on ClientCredentialsConfig with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ClientCredentialsConfig) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ClientCredentialsConfig with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ClientCredentialsConfigMultiError, or nil if none found.
+func (m *ClientCredentialsConfig) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ClientCredentialsConfig) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for ClientId
+
+	// no validation rules for PrivateKey
+
+	// no validation rules for KeyId
+
+	// no validation rules for Scope
+
+	// no validation rules for Audience
+
+	if len(errors) > 0 {
+		return ClientCredentialsConfigMultiError(errors)
+	}
+
+	return nil
+}
+
+// ClientCredentialsConfigMultiError is an error wrapping multiple validation
+// errors returned by ClientCredentialsConfig.ValidateAll() if the designated
+// constraints aren't met.
+type ClientCredentialsConfigMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ClientCredentialsConfigMultiError) Error() string {
+	var msgs []string
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ClientCredentialsConfigMultiError) AllErrors() []error { return m }
+
+// ClientCredentialsConfigValidationError is the validation error returned by
+// ClientCredentialsConfig.Validate if the designated constraints aren't met.
+type ClientCredentialsConfigValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ClientCredentialsConfigValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ClientCredentialsConfigValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ClientCredentialsConfigValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ClientCredentialsConfigValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ClientCredentialsConfigValidationError) ErrorName() string {
+	return "ClientCredentialsConfigValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ClientCredentialsConfigValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sClientCredentialsConfig.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ClientCredentialsConfigValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ClientCredentialsConfigValidationError{}
 
 // Validate checks the field values on ValidationConfig with the rules defined
 // in the proto definition for this message. If any rules are violated, the

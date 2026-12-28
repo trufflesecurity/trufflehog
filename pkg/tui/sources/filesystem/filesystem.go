@@ -23,14 +23,14 @@ func GetFields() fsModel {
 	return fsModel{textinputs.New([]textinputs.InputConfig{path})}
 }
 
-func (m fsModel) Cmd() string {
+func (m fsModel) Cmd() []string {
 	var command []string
 	command = append(command, "trufflehog", "filesystem")
 
 	inputs := m.GetInputs()
-	command = append(command, inputs["path"].Value)
+	command = append(command, strings.Fields(inputs["path"].Value)...)
 
-	return strings.Join(command, " ")
+	return command
 }
 
 func (m fsModel) Summary() string {

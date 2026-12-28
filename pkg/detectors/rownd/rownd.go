@@ -58,6 +58,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 					SecretParts: map[string]string{
 						"key":    keyMatch,
 						"secret": secretMatch,
+						"id":     resId,
 					},
 					RawV2: []byte(keyMatch + secretMatch),
 				}
