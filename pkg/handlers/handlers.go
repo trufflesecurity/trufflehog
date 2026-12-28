@@ -436,7 +436,10 @@ func handleChunksWithError(
 		select {
 		case dataOrErr, ok := <-dataErrChan:
 			if !ok {
-				// Channel closed, processing complete.
+				// A cancelled handler also closes the channel, before the whole file was read.
+				if err := ctx.Err(); err != nil {
+					return err
+				}
 				ctx.Logger().V(5).Info("dataErrChan closed, all chunks processed")
 				return nil
 			}
