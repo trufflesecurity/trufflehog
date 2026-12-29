@@ -159,6 +159,9 @@ Maximum depth of commits to scan.
 \fB--bare\fR
 Scan bare repository (e.g. useful while using in pre-receive hooks)
 .TP
+\fB--since=SINCE\fR
+Only scan commits made on or after this date. Accepts YYYY-MM-DD, RFC 3339, "yesterday", or a relative date such as "2 weeks ago".
+.TP
 \fB--clone-path=CLONE-PATH\fR
 Custom path where the repository should be cloned (default: temp dir).
 .TP
@@ -239,6 +242,9 @@ Do not delete cloned repositories after scanning (can only be used with --clone-
 .TP
 \fB--ignore-gists\fR
 Ignore all gists in scan.
+.TP
+\fB--since=SINCE\fR
+Only scan commits made on or after this date. Accepts YYYY-MM-DD, RFC 3339, "yesterday", or a relative date such as "2 weeks ago".
 .TP
 \fB--exclude-archived\fR
 Exclude archived repositories from scan.

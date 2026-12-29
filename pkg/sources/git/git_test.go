@@ -1782,7 +1782,7 @@ func scanFixtureCommits(t *testing.T, f mergedBaseFixture, base, head string) (m
 // scanRepoRange runs a base..head diff scan over the repository at repoPath and
 // reports the commits that produced chunks, the concatenated chunk data, and
 // the scan error. Callers that expect a failing scan assert on the error.
-func scanRepoRange(ctx context.Context, t *testing.T, repoPath, base, head string) (map[string]bool, string, error) {
+func scanRepoRange(ctx context.Context, t *testing.T, repoPath, base, head string, extra ...ScanOption) (map[string]bool, string, error) {
 	t.Helper()
 
 	// Open through the package's own wrapper so the test takes the same
@@ -1807,7 +1807,8 @@ func scanRepoRange(ctx context.Context, t *testing.T, repoPath, base, head strin
 	scanErr := make(chan error, 1)
 	go func() {
 		defer close(chunksCh)
-		scanErr <- g.ScanRepo(ctx, repo, repoPath, NewScanOptions(ScanOptionBaseHash(base), ScanOptionHeadCommit(head)), sources.ChanReporter{Ch: chunksCh})
+		opts := append([]ScanOption{ScanOptionBaseHash(base), ScanOptionHeadCommit(head)}, extra...)
+		scanErr <- g.ScanRepo(ctx, repo, repoPath, NewScanOptions(opts...), sources.ChanReporter{Ch: chunksCh})
 	}()
 
 	got := map[string]bool{}
@@ -1884,6 +1885,43 @@ func TestScanRepo_BaseMergedIntoHead(t *testing.T) {
 				})
 			}
 		})
+	}
+}
+
+// TestScanCommits_SinceDate checks the date filter in both parser modes. The date is
+// exactly commit E's, so it also pins that a commit made at that moment is included.
+func TestScanCommits_SinceDate(t *testing.T) {
+	const since = "2026-01-03T00:00:00Z"
+
+	cases := []struct {
+		name        string
+		base        string
+		wantScanned []string
+		wantSkipped []string
+	}{
+		{name: "date only", wantScanned: []string{"B", "C", "E", "F"}, wantSkipped: []string{"A", "D"}},
+		{name: "date and base commit", base: "C", wantScanned: []string{"E", "F"}, wantSkipped: []string{"A", "B", "C", "D"}},
+	}
+
+	for _, lowMemory := range []bool{false, true} {
+		for _, tc := range cases {
+			t.Run(fmt.Sprintf("%s/low memory %t", tc.name, lowMemory), func(t *testing.T) {
+				feature.UseGitLowMemoryScan.Store(lowMemory)
+				t.Cleanup(func() { feature.UseGitLowMemoryScan.Store(false) })
+				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				defer cancel()
+
+				f := buildMergedBaseFixture(t, false, false)
+				got, _, err := scanRepoRange(ctx, t, f.path, f.sha[tc.base], f.sha["F"], ScanOptionSinceDate(since))
+				assert.NoError(t, err)
+				for _, letter := range tc.wantScanned {
+					assert.True(t, got[f.sha[letter]], "commit %s should have been scanned", letter)
+				}
+				for _, letter := range tc.wantSkipped {
+					assert.False(t, got[f.sha[letter]], "commit %s should not have been scanned", letter)
+				}
+			})
+		}
 	}
 }
 

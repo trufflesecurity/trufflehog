@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 
 	"github.com/alecthomas/kingpin/v2"
 	"github.com/fatih/color"
@@ -37,6 +38,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/log"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/output"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/sources"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/sources/git"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/updater"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/verificationcache"
@@ -111,6 +113,7 @@ var (
 	gitScanBranch          = gitScan.Flag("branch", "Branch to scan.").String()
 	gitScanMaxDepth        = gitScan.Flag("max-depth", "Maximum depth of commits to scan.").Int()
 	gitScanBare            = gitScan.Flag("bare", "Scan bare repository (e.g. useful while using in pre-receive hooks)").Bool()
+	gitScanSinceDate       = gitScan.Flag("since", "Only scan commits made on or after this date. Accepts YYYY-MM-DD, RFC 3339, \"yesterday\", or a relative date such as \"2 weeks ago\".").String()
 	gitClonePath           = gitScan.Flag("clone-path", "Custom path where the repository should be cloned (default: temp dir).").String()
 	gitNoCleanup           = gitScan.Flag("no-cleanup", "Do not delete cloned repositories after scanning (can only be used with --clone-path). Each clone is kept in its own directory, so ensure sufficient disk space: usage grows with every repository scanned and every run.").Bool()
 	gitTrustLocalGitConfig = gitScan.Flag("trust-local-git-config", "Trust local git config.").Bool()
@@ -139,6 +142,7 @@ var (
 	githubClonePath             = githubScan.Flag("clone-path", "Custom path where the repository should be cloned (default: temp dir).").String()
 	githubNoCleanup             = githubScan.Flag("no-cleanup", "Do not delete cloned repositories after scanning (can only be used with --clone-path). Each clone is kept in its own directory, so ensure sufficient disk space: usage grows with every repository scanned and every run.").Bool()
 	githubIgnoreGists           = githubScan.Flag("ignore-gists", "Ignore all gists in scan.").Bool()
+	githubScanSinceDate         = githubScan.Flag("since", "Only scan commits made on or after this date. Accepts YYYY-MM-DD, RFC 3339, \"yesterday\", or a relative date such as \"2 weeks ago\".").String()
 	githubExcludeArchived       = githubScan.Flag("exclude-archived", "Exclude archived repositories from scan.").Bool()
 
 	// GitHub Cross Fork Object Reference Experimental Feature
@@ -899,6 +903,11 @@ func runSingleScan(ctx context.Context, cmd string, cfg engine.Config) (metrics,
 			return scanMetrics, err
 		}
 
+		sinceDate, err := git.ParseSinceDate(*gitScanSinceDate, time.Now())
+		if err != nil {
+			return scanMetrics, err
+		}
+
 		gitCfg := sources.GitConfig{
 			URI:                 *gitScanURI,
 			IncludePathsFile:    *gitScanIncludePaths,
@@ -912,6 +921,7 @@ func runSingleScan(ctx context.Context, cmd string, cfg engine.Config) (metrics,
 			NoCleanup:           *gitNoCleanup,
 			PrintLegacyJSON:     *jsonLegacy,
 			TrustLocalGitConfig: *gitTrustLocalGitConfig,
+			SinceDate:           sinceDate,
 		}
 
 		// detect if trufflehog is running git source as a pre-commit hook
@@ -964,6 +974,11 @@ func runSingleScan(ctx context.Context, cmd string, cfg engine.Config) (metrics,
 			return scanMetrics, err
 		}
 
+		sinceDate, err := git.ParseSinceDate(*githubScanSinceDate, time.Now())
+		if err != nil {
+			return scanMetrics, err
+		}
+
 		if *githubUseGraphQL {
 			// GitHub's GraphQL API rejects unauthenticated requests
 			if *githubScanToken == "" {
@@ -995,6 +1010,7 @@ func runSingleScan(ctx context.Context, cmd string, cfg engine.Config) (metrics,
 			IgnoreGists:                *githubIgnoreGists,
 			ExcludeArchived:            *githubExcludeArchived,
 			PrintLegacyJSON:            *jsonLegacy,
+			SinceDate:                  sinceDate,
 		}
 
 		if ref, err := eng.ScanGitHub(ctx, cfg); err != nil {

@@ -279,6 +279,18 @@ trufflehog git file://test_keys --results=verified,unknown
 
 To guard against malicious git configs in local scanning (see CVE-2025-41390), TruffleHog clones local git repositories to a temporary directory prior to scanning. This follows [Git's security best practices](https://git-scm.com/docs/git#_security). If you want to specify a custom path to clone the repository to (instead of tmp), you can use the `--clone-path` flag. If you'd like to skip the local cloning process and scan the repository directly (only do this for trusted repos), you can use the `--trust-local-git-config` flag.
 
+To scan only recent commits, use `--since` with the `git` or `github` command:
+```bash
+trufflehog git file://test_keys --since "2 weeks ago"
+trufflehog github --repo=https://github.com/trufflesecurity/test_keys --since 2026-01-01
+```
+
+`--since` accepts `YYYY-MM-DD` (from midnight local time), an RFC 3339 timestamp, `yesterday`, or a relative date such as `7 days ago`. Some limits to know about:
+- It uses the commit date, so a rebased commit counts as new.
+- It only filters commits. GitHub issue, pull request, and gist comments are not affected.
+- Remote repositories are still cloned in full.
+- Git stops looking once it reaches commits older than the date. If commit dates in a repository are out of order, a recent commit behind older ones can be missed.
+
 ## 11: Scan GCS buckets for only verified secrets
 
 ```bash

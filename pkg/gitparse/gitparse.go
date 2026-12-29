@@ -276,6 +276,9 @@ type gitArgs struct {
 // from the output and thus the scan.  This is also handled by git (see
 // prepGitArgs), and a commit that includes an excluded file will only
 // exclude that file's content, with the rest of the commit intact.
+//
+// `commitFilters` are extra options that choose commits, such as `--after`.
+// They must be valid for both `git log` and `git rev-list`.
 func (c *Parser) RepoPath(
 	ctx context.Context,
 	source string,
@@ -283,8 +286,10 @@ func (c *Parser) RepoPath(
 	base string,
 	excludedGlobs []string,
 	isBare bool,
+	commitFilters ...string,
 ) (chan *Diff, error) {
 	args := c.prepGitArgs(source, head, base, excludedGlobs, isBare)
+	args.log = append(args.log, commitFilters...)
 
 	// useLowMemoryScan sets the scan to optimize for limited memory potentially at the cost of speed
 	if c.useLowMemoryScan() {
