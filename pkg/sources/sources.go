@@ -333,7 +333,7 @@ type GithubConfig struct {
 	IncludeWikis bool
 	// CommentsTimeframeDays indicates how many days of comments to include in the scan.
 	CommentsTimeframeDays uint32
-	// AuthInUrl determines wether to use authentication token in repository url or in header.
+	// AuthInUrl determines whether to use authentication token in repository url or in header.
 	AuthInUrl bool
 	// ClonePath is the local path used to clone repositories before scanning.
 	ClonePath string
@@ -378,7 +378,7 @@ type GitlabConfig struct {
 	IncludeRepos []string
 	// ExcludeRepos is a list of repositories to exclude from the scan.
 	ExcludeRepos []string
-	// AuthInUrl determines wether to use authentication token in repository url or in header.
+	// AuthInUrl determines whether to use authentication token in repository url or in header.
 	AuthInUrl bool
 	// ClonePath is the local path used to clone repositories before scanning
 	ClonePath string
