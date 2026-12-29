@@ -16,7 +16,9 @@ import (
 	ahocorasick "github.com/BobuSumisu/aho-corasick"
 	"github.com/avast/apkparser"
 	dextk "github.com/csnewman/dextk"
+	"github.com/mholt/archives"
 
+	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	logContext "github.com/trufflesecurity/trufflehog/v3/pkg/context"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/engine/defaults"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/iobuf"
@@ -176,6 +178,27 @@ func (h *apkHandler) HandleFile(ctx logContext.Context, input fileReader) chan D
 
 		resTable, err := parseResTable(zipReader)
 		if err != nil {
+			// A zip with APK markers but unreadable or missing resources.arsc is
+			// still a zip. Fall back to the archive handler instead of dropping
+			// its contents unscanned.
+			if _, seekErr := input.Seek(0, io.SeekStart); seekErr == nil {
+				if format, _, idErr := archives.Identify(ctx, "", &input); idErr == nil {
+					input.format = format
+					ctx.Logger().V(2).Info("error parsing APK resources, falling back to archive handling", "error", err)
+					archiveCh := newArchiveHandler().HandleFile(ctx, input)
+					for result := range archiveCh {
+						if writeErr := common.CancellableWrite(ctx, apkChan, result); writeErr != nil {
+							// Stop forwarding, but wait for the archive handler to
+							// finish before returning: it is still reading input and
+							// owns closing it.
+							for range archiveCh {
+							}
+							break
+						}
+					}
+					return
+				}
+			}
 			h.measureLatencyAndHandleErrors(ctx, start, err, apkChan)
 			return
 		}
