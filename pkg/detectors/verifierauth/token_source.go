@@ -2,14 +2,25 @@ package verifierauth
 
 import (
 	"context"
+	"crypto"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/pem"
+	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/go-logr/logr"
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 	"golang.org/x/oauth2"
+	"golang.org/x/oauth2/clientcredentials"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/custom_detectorspb"
 )
@@ -84,14 +95,172 @@ func (s *ropcTokenSource) Token() (*oauth2.Token, error) {
 		return nil, fmt.Errorf("ropc token request failed: %w", err)
 	}
 
+	applyDefaultLifetime(tok, s.now, s.logger())
+	return tok, nil
+}
+
+// applyDefaultLifetime gives tok an expiry when the identity provider sent
+// none. See defaultTokenLifetime.
+func applyDefaultLifetime(tok *oauth2.Token, now func() time.Time, logger logr.Logger) {
 	if tok.Expiry.IsZero() {
-		tok.Expiry = s.now().Add(defaultTokenLifetime)
-		s.logger().V(1).Info("identity provider did not return expires_in; using default token lifetime",
+		tok.Expiry = now().Add(defaultTokenLifetime)
+		logger.V(1).Info("identity provider did not return expires_in; using default token lifetime",
 			"default_lifetime", defaultTokenLifetime,
 		)
 	}
-	s.logger().V(1).Info("obtained verifier access token", "expires_at", tok.Expiry)
+	logger.V(1).Info("obtained verifier access token", "expires_at", tok.Expiry)
+}
+
+const (
+	// clientAssertionType identifies a JWT client assertion (RFC 7523
+	// section 2.2).
+	clientAssertionType = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
+	// clientAssertionLifetime only has to cover one token request, plus some
+	// clock difference between the scanner and the identity provider.
+	clientAssertionLifetime = time.Minute
+	// minRSAKeyBits is the smallest RSA key RFC 7518 section 3.3 allows for
+	// RS256.
+	minRSAKeyBits = 2048
+)
+
+// parseSigningKey reads a PEM private key and picks the signing method that
+// goes with it. Errors never include any of the input.
+func parseSigningKey(pemKey string) (crypto.Signer, jwt.SigningMethod, error) {
+	block, _ := pem.Decode([]byte(pemKey))
+	if block == nil {
+		return nil, nil, errors.New("not a PEM-encoded private key")
+	}
+
+	var parsed any
+	var err error
+	switch block.Type {
+	case "PRIVATE KEY":
+		parsed, err = x509.ParsePKCS8PrivateKey(block.Bytes)
+	case "RSA PRIVATE KEY":
+		parsed, err = x509.ParsePKCS1PrivateKey(block.Bytes)
+	case "EC PRIVATE KEY":
+		parsed, err = x509.ParseECPrivateKey(block.Bytes)
+	default:
+		return nil, nil, errors.New("unsupported PEM block; expected an unencrypted private key")
+	}
+	if err != nil {
+		return nil, nil, errors.New("could not parse private key; it may be damaged or encrypted")
+	}
+
+	switch key := parsed.(type) {
+	case *rsa.PrivateKey:
+		if bits := key.N.BitLen(); bits < minRSAKeyBits {
+			return nil, nil, fmt.Errorf("RSA key is %d bits; at least %d are required", bits, minRSAKeyBits)
+		}
+		return key, jwt.SigningMethodRS256, nil
+	case *ecdsa.PrivateKey:
+		if key.Curve != elliptic.P256() {
+			return nil, nil, errors.New("EC key must use the P-256 curve")
+		}
+		return key, jwt.SigningMethodES256, nil
+	default:
+		return nil, nil, errors.New("unsupported key type; expected RSA or EC P-256")
+	}
+}
+
+// clientCredentialsTokenSource performs the OAuth2 client credentials grant
+// (RFC 6749 section 4.4), authenticating with private_key_jwt (RFC 7523).
+// Like ropcTokenSource, it only fetches.
+type clientCredentialsTokenSource struct {
+	tokenEndpoint string
+	clientID      string
+	audience      string
+	keyID         string
+	scopes        []string
+	key           crypto.Signer
+	method        jwt.SigningMethod
+	client        *http.Client
+	now           func() time.Time
+	logger        func() logr.Logger
+}
+
+func newClientCredentialsTokenSource(
+	tokenEndpoint string,
+	cc *custom_detectorspb.ClientCredentialsConfig,
+	key crypto.Signer,
+	method jwt.SigningMethod,
+	client *http.Client,
+	now func() time.Time,
+	logger func() logr.Logger,
+) *clientCredentialsTokenSource {
+	audience := cc.GetAudience()
+	if audience == "" {
+		audience = tokenEndpoint
+	}
+	return &clientCredentialsTokenSource{
+		tokenEndpoint: tokenEndpoint,
+		clientID:      cc.GetClientId(),
+		audience:      audience,
+		keyID:         cc.GetKeyId(),
+		scopes:        strings.Fields(cc.GetScope()),
+		key:           key,
+		method:        method,
+		client:        client,
+		now:           now,
+		logger:        logger,
+	}
+}
+
+// Token signs a new client assertion and exchanges it for an access token.
+// The clientcredentials config is built per call because its EndpointParams
+// are fixed, and an identity provider may refuse an assertion it has already
+// seen.
+func (s *clientCredentialsTokenSource) Token() (*oauth2.Token, error) {
+	assertion, err := s.signAssertion()
+	if err != nil {
+		return nil, fmt.Errorf("could not sign client assertion: %w", err)
+	}
+
+	conf := &clientcredentials.Config{
+		ClientID: s.clientID,
+		TokenURL: s.tokenEndpoint,
+		Scopes:   s.scopes,
+		EndpointParams: url.Values{
+			"client_assertion_type": {clientAssertionType},
+			"client_assertion":      {assertion},
+		},
+		// Never auto-detect: that tries basic auth first, then repeats the
+		// request with the same assertion.
+		AuthStyle: oauth2.AuthStyleInParams,
+	}
+	ctx := context.WithValue(context.Background(), oauth2.HTTPClient, s.client)
+
+	s.logger().V(2).Info("requesting verifier access token")
+	tok, err := conf.Token(ctx)
+	if err != nil {
+		// oauth2 puts the response body in its error, and this error is
+		// logged, so drop it if the server echoed the assertion back.
+		if strings.Contains(err.Error(), assertion) {
+			err = errors.New("identity provider rejected the request (response omitted: it contains the client assertion)")
+		}
+		return nil, fmt.Errorf("client credentials token request failed: %w", err)
+	}
+	applyDefaultLifetime(tok, s.now, s.logger())
 	return tok, nil
+}
+
+// signAssertion builds the JWT described in RFC 7523 section 3.
+func (s *clientCredentialsTokenSource) signAssertion() (string, error) {
+	now := s.now()
+	// MapClaims rather than RegisteredClaims, which encodes aud as an array.
+	// Identity providers that follow the RFC 7523 update need a plain string.
+	token := jwt.NewWithClaims(s.method, jwt.MapClaims{
+		"iss": s.clientID,
+		"sub": s.clientID,
+		"aud": s.audience,
+		"iat": now.Unix(),
+		"exp": now.Add(clientAssertionLifetime).Unix(),
+		"jti": uuid.NewString(),
+	})
+	if s.keyID != "" {
+		token.Header["kid"] = s.keyID
+	}
+	return token.SignedString(s.key)
 }
 
 // Backoff bounds for tokenErrorCache. The window starts small so a brief

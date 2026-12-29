@@ -83,25 +83,15 @@ func FromProto(auth *custom_detectorspb.VerifierAuth, unsafe bool) (*Config, err
 		return nil, fmt.Errorf("oauth2 tokenHeader %q is not a valid HTTP header name", tokenHeader)
 	}
 
-	ropc := oc.GetRopc()
-	if ropc == nil {
-		return nil, errors.New("oauth2 auth names no grant (expected ropc)")
-	}
-	switch {
-	case ropc.GetUsername() == "":
-		return nil, errors.New("oauth2 ropc username is required")
-	case ropc.GetPassword() == "":
-		return nil, errors.New("oauth2 ropc password is required")
-	case ropc.GetClientId() == "":
-		return nil, errors.New("oauth2 ropc clientId is required")
-	}
-
 	cfg := &Config{
 		tokenHeader:   http.CanonicalHeaderKey(tokenHeader),
 		tokenEndpoint: oc.GetTokenEndpoint(),
 		trace:         uuid.NewString(),
 	}
-	base := newROPCTokenSource(oc.GetTokenEndpoint(), ropc, common.SaneHttpClient(), time.Now, cfg.logger)
+	base, err := newGrantTokenSource(oc, cfg.logger)
+	if err != nil {
+		return nil, err
+	}
 	errCache := newTokenErrorCache(base, time.Now, func(err error, retryIn time.Duration) {
 		cfg.logger().Error(err, "failed to obtain verifier access token; verification for this auth config is unavailable until the retry",
 			"retry_in", retryIn,
@@ -112,6 +102,38 @@ func FromProto(auth *custom_detectorspb.VerifierAuth, unsafe bool) (*Config, err
 	// flight, so concurrent detector workers trigger at most one fetch.
 	cfg.tokens = oauth2.ReuseTokenSource(nil, errCache)
 	return cfg, nil
+}
+
+// newGrantTokenSource validates the configured grant and builds the token
+// source that performs it.
+func newGrantTokenSource(oc *custom_detectorspb.OAuth2Config, logger func() logr.Logger) (oauth2.TokenSource, error) {
+	if ropc := oc.GetRopc(); ropc != nil {
+		switch {
+		case ropc.GetUsername() == "":
+			return nil, errors.New("oauth2 ropc username is required")
+		case ropc.GetPassword() == "":
+			return nil, errors.New("oauth2 ropc password is required")
+		case ropc.GetClientId() == "":
+			return nil, errors.New("oauth2 ropc clientId is required")
+		}
+		return newROPCTokenSource(oc.GetTokenEndpoint(), ropc, common.SaneHttpClient(), time.Now, logger), nil
+	}
+
+	if cc := oc.GetClientCredentials(); cc != nil {
+		switch {
+		case cc.GetClientId() == "":
+			return nil, errors.New("oauth2 clientCredentials clientId is required")
+		case cc.GetPrivateKey() == "":
+			return nil, errors.New("oauth2 clientCredentials privateKey is required")
+		}
+		key, method, err := parseSigningKey(cc.GetPrivateKey())
+		if err != nil {
+			return nil, fmt.Errorf("oauth2 clientCredentials privateKey: %w", err)
+		}
+		return newClientCredentialsTokenSource(oc.GetTokenEndpoint(), cc, key, method, common.SaneHttpClient(), time.Now, logger), nil
+	}
+
+	return nil, errors.New("oauth2 auth names no grant (expected ropc or clientCredentials)")
 }
 
 // TokenHeader reports the canonical header name that carries the token.

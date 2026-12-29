@@ -1,7 +1,15 @@
 package verifierauth
 
 import (
+	"crypto"
+	"crypto/ecdsa"
+	"crypto/ed25519"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"io"
 	"net"
@@ -14,6 +22,7 @@ import (
 	"time"
 
 	"github.com/go-logr/logr"
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/oauth2"
@@ -271,6 +280,249 @@ func TestROPCTokenSource_ReturnsErrorOnRejectedCredentials(t *testing.T) {
 
 	_, err := ts.Token()
 	assert.Error(t, err)
+}
+
+func newRSAKey(t *testing.T, bits int) *rsa.PrivateKey {
+	t.Helper()
+	key, err := rsa.GenerateKey(rand.Reader, bits)
+	require.NoError(t, err)
+	return key
+}
+
+func newECKey(t *testing.T, curve elliptic.Curve) *ecdsa.PrivateKey {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(curve, rand.Reader)
+	require.NoError(t, err)
+	return key
+}
+
+// pkcs8PEM encodes key the way "openssl genpkey" writes it.
+func pkcs8PEM(t *testing.T, key any) string {
+	t.Helper()
+	der, err := x509.MarshalPKCS8PrivateKey(key)
+	require.NoError(t, err)
+	return string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))
+}
+
+func clientCredentialsAuth(tokenEndpoint, privateKey string) *custom_detectorspb.VerifierAuth {
+	return &custom_detectorspb.VerifierAuth{
+		AuthConfig: &custom_detectorspb.VerifierAuth_Oauth2{
+			Oauth2: &custom_detectorspb.OAuth2Config{
+				TokenEndpoint: tokenEndpoint,
+				GrantConfig: &custom_detectorspb.OAuth2Config_ClientCredentials{
+					ClientCredentials: &custom_detectorspb.ClientCredentialsConfig{
+						ClientId:   "scanner-client",
+						PrivateKey: privateKey,
+					},
+				},
+			},
+		},
+	}
+}
+
+// parseAssertion checks the signature of the client assertion in form
+// against pub and returns the parsed JWT. Time claims are not checked, so
+// tests can use a fixed clock.
+func parseAssertion(t *testing.T, form url.Values, alg string, pub crypto.PublicKey) *jwt.Token {
+	t.Helper()
+	parser := jwt.NewParser(jwt.WithValidMethods([]string{alg}), jwt.WithoutClaimsValidation())
+	token, err := parser.Parse(form.Get("client_assertion"), func(*jwt.Token) (any, error) { return pub, nil })
+	require.NoError(t, err)
+	return token
+}
+
+func TestFromProto_RejectsInvalidClientCredentials(t *testing.T) {
+	const endpoint = "https://idp.example.com/token"
+	_, edKey, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	rsaKey := newRSAKey(t, 2048)
+	pubDER, err := x509.MarshalPKIXPublicKey(&rsaKey.PublicKey)
+	require.NoError(t, err)
+
+	noClientID := clientCredentialsAuth(endpoint, pkcs8PEM(t, rsaKey))
+	noClientID.GetOauth2().GetClientCredentials().ClientId = ""
+
+	tests := []struct {
+		name    string
+		auth    *custom_detectorspb.VerifierAuth
+		wantErr string
+	}{
+		{name: "missing client id", auth: noClientID, wantErr: "clientId is required"},
+		{name: "missing key", auth: clientCredentialsAuth(endpoint, ""), wantErr: "privateKey is required"},
+		{name: "not PEM", auth: clientCredentialsAuth(endpoint, "sensitive-text"), wantErr: "not a PEM-encoded private key"},
+		{
+			name:    "damaged key",
+			auth:    clientCredentialsAuth(endpoint, string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: []byte("sensitive-text")}))),
+			wantErr: "could not parse private key",
+		},
+		{
+			name:    "encrypted key",
+			auth:    clientCredentialsAuth(endpoint, string(pem.EncodeToMemory(&pem.Block{Type: "ENCRYPTED PRIVATE KEY", Bytes: []byte("sensitive-text")}))),
+			wantErr: "expected an unencrypted private key",
+		},
+		{
+			name:    "public key",
+			auth:    clientCredentialsAuth(endpoint, string(pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: pubDER}))),
+			wantErr: "expected an unencrypted private key",
+		},
+		{name: "small RSA key", auth: clientCredentialsAuth(endpoint, pkcs8PEM(t, newRSAKey(t, 1024))), wantErr: "at least 2048"},
+		{name: "wrong EC curve", auth: clientCredentialsAuth(endpoint, pkcs8PEM(t, newECKey(t, elliptic.P384()))), wantErr: "P-256"},
+		{name: "unsupported key type", auth: clientCredentialsAuth(endpoint, pkcs8PEM(t, edKey)), wantErr: "unsupported key type"},
+		{name: "http token endpoint without unsafe", auth: clientCredentialsAuth("http://idp.example.com/token", pkcs8PEM(t, rsaKey)), wantErr: "unsafe=true"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg, err := FromProto(tt.auth, false)
+			require.ErrorContains(t, err, tt.wantErr)
+			assert.Nil(t, cfg)
+			assert.NotContains(t, err.Error(), "sensitive-text")
+		})
+	}
+}
+
+func TestClientCredentials_SendsSignedAssertion(t *testing.T) {
+	rsaKey := newRSAKey(t, 2048)
+	ecKey := newECKey(t, elliptic.P256())
+	ecDER, err := x509.MarshalECPrivateKey(ecKey)
+	require.NoError(t, err)
+
+	tests := []struct {
+		name    string
+		pem     string
+		wantAlg string
+		pub     crypto.PublicKey
+	}{
+		{name: "RSA PKCS8", pem: pkcs8PEM(t, rsaKey), wantAlg: "RS256", pub: &rsaKey.PublicKey},
+		{
+			name:    "RSA PKCS1",
+			pem:     string(pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(rsaKey)})),
+			wantAlg: "RS256", pub: &rsaKey.PublicKey,
+		},
+		{name: "EC PKCS8", pem: pkcs8PEM(t, ecKey), wantAlg: "ES256", pub: &ecKey.PublicKey},
+		{
+			name:    "EC SEC1",
+			pem:     string(pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: ecDER})),
+			wantAlg: "ES256", pub: &ecKey.PublicKey,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			idp := newFakeIdP(t)
+			before := time.Now().Unix()
+			tok, err := mustConfig(t, clientCredentialsAuth(idp.URL, tt.pem)).tokens.Token()
+			after := time.Now().Unix()
+			require.NoError(t, err)
+			assert.Equal(t, "idp-token", tok.AccessToken)
+			assert.EqualValues(t, 1, idp.hits.Load())
+
+			form := idp.lastForm(t)
+			assert.Equal(t, "client_credentials", form.Get("grant_type"))
+			assert.Equal(t, "urn:ietf:params:oauth:client-assertion-type:jwt-bearer", form.Get("client_assertion_type"))
+			assert.Equal(t, "scanner-client", form.Get("client_id"))
+			assert.False(t, form.Has("client_secret"))
+			assert.False(t, form.Has("scope"), "an empty scope is not sent")
+			assert.Empty(t, idp.headers[0].Get("Authorization"), "basic auth must not be used")
+
+			assertion := parseAssertion(t, form, tt.wantAlg, tt.pub)
+			assert.NotContains(t, assertion.Header, "kid")
+			claims := assertion.Claims.(jwt.MapClaims)
+			assert.Equal(t, "scanner-client", claims["iss"])
+			assert.Equal(t, "scanner-client", claims["sub"])
+			assert.Equal(t, idp.URL, claims["aud"], "aud defaults to the token endpoint, as a plain string")
+			iat := int64(claims["iat"].(float64))
+			assert.GreaterOrEqual(t, iat, before)
+			assert.LessOrEqual(t, iat, after)
+			assert.Equal(t, iat+60, int64(claims["exp"].(float64)))
+			assert.NotEmpty(t, claims["jti"])
+		})
+	}
+}
+
+func TestClientCredentials_OptionalFields(t *testing.T) {
+	idp := newFakeIdP(t)
+	key := newECKey(t, elliptic.P256())
+	auth := clientCredentialsAuth(idp.URL, pkcs8PEM(t, key))
+	cc := auth.GetOauth2().GetClientCredentials()
+	cc.KeyId = "key-1"
+	cc.Scope = "read  write"
+	cc.Audience = "https://idp.example.com"
+
+	_, err := mustConfig(t, auth).tokens.Token()
+	require.NoError(t, err)
+
+	form := idp.lastForm(t)
+	assert.Equal(t, "read write", form.Get("scope"))
+	assertion := parseAssertion(t, form, "ES256", &key.PublicKey)
+	assert.Equal(t, "key-1", assertion.Header["kid"])
+	assert.Equal(t, "https://idp.example.com", assertion.Claims.(jwt.MapClaims)["aud"])
+}
+
+func TestClientCredentials_RefreshSignsANewAssertion(t *testing.T) {
+	idp := newFakeIdP(t)
+	// Inside the 10 second refresh margin, so every request needs a new token.
+	idp.response = map[string]any{"access_token": "idp-token", "token_type": "Bearer", "expires_in": 1}
+	verifier := newRecordingServer(t, nil)
+	key := newECKey(t, elliptic.P256())
+	cfg := mustConfig(t, clientCredentialsAuth(idp.URL, pkcs8PEM(t, key)))
+	client := cfg.WrapClient(verifier.Client(), []string{verifier.URL})
+
+	for range 2 {
+		require.NoError(t, get(t, client, verifier.URL+"/check", nil))
+	}
+
+	require.Len(t, idp.forms, 2)
+	first := parseAssertion(t, idp.forms[0], "ES256", &key.PublicKey).Claims.(jwt.MapClaims)
+	second := parseAssertion(t, idp.forms[1], "ES256", &key.PublicKey).Claims.(jwt.MapClaims)
+	assert.NotEqual(t, first["jti"], second["jti"], "an identity provider with replay prevention refuses a reused jti")
+	for _, header := range verifier.requests() {
+		assert.Equal(t, "Bearer idp-token", header.Get("Authorization"))
+	}
+}
+
+func TestClientCredentials_DefaultExpiryWhenIdPOmitsExpiresIn(t *testing.T) {
+	idp := newFakeIdP(t)
+	idp.response = map[string]any{"access_token": "idp-token", "token_type": "Bearer"}
+	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	key := newECKey(t, elliptic.P256())
+	cc := clientCredentialsAuth(idp.URL, "").GetOauth2().GetClientCredentials()
+	ts := newClientCredentialsTokenSource(idp.URL, cc, key, jwt.SigningMethodES256, idp.Client(), func() time.Time { return now }, logr.Discard)
+
+	tok, err := ts.Token()
+	require.NoError(t, err)
+	assert.Equal(t, now.Add(defaultTokenLifetime), tok.Expiry)
+}
+
+func TestClientCredentials_RejectionIsATokenErrorSentOnce(t *testing.T) {
+	idp := newFakeIdP(t)
+	idp.status = http.StatusUnauthorized
+	idp.response = map[string]any{"error": "invalid_client", "error_description": "bad audience"}
+	verifier := newRecordingServer(t, nil)
+	cfg := mustConfig(t, clientCredentialsAuth(idp.URL, pkcs8PEM(t, newECKey(t, elliptic.P256()))))
+	client := cfg.WrapClient(verifier.Client(), []string{verifier.URL})
+
+	err := get(t, client, verifier.URL+"/check", nil)
+	var tokenErr *TokenError
+	require.ErrorAs(t, err, &tokenErr)
+	// This is the logged error, so it has to say why the IdP refused.
+	assert.ErrorContains(t, tokenErr.Err, "invalid_client")
+	assert.ErrorContains(t, tokenErr.Err, "bad audience")
+	assert.Empty(t, verifier.requests(), "nothing is sent without a token")
+	assert.EqualValues(t, 1, idp.hits.Load(), "the assertion must not be sent twice")
+}
+
+func TestClientCredentials_ErrorOmitsEchoedAssertion(t *testing.T) {
+	var assertion string
+	idp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assertion = r.FormValue("client_assertion")
+		w.WriteHeader(http.StatusBadGateway)
+		_, _ = io.WriteString(w, "bad request: "+assertion)
+	}))
+	defer idp.Close()
+
+	_, err := mustConfig(t, clientCredentialsAuth(idp.URL, pkcs8PEM(t, newECKey(t, elliptic.P256())))).tokens.Token()
+	require.Error(t, err)
+	require.NotEmpty(t, assertion)
+	assert.NotContains(t, err.Error(), assertion)
 }
 
 func TestConfig_ReusesTokenUntilNearExpiry(t *testing.T) {
