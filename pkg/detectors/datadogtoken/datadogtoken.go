@@ -104,7 +104,7 @@ func (s Scanner) getClient() *http.Client {
 // Keywords are used for efficiently pre-filtering chunks.
 // Use identifiers in the secret preferably, or the provider name.
 func (s Scanner) Keywords() []string {
-	return []string{"datadog", "ddog-gov"}
+	return []string{"datadog", "ddog-gov", "dd_api", "dd-api", "ddapi", "dd_app", "dd-app", "ddapp"}
 }
 
 // FromData will find and optionally verify DatadogToken secrets in a given set of bytes.
