@@ -14,7 +14,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAlibaba_FromChunk(t *testing.T) {
@@ -24,9 +24,9 @@ func TestAlibaba_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("ALIBABA_SECRET")
-	inactiveSecret := testSecrets.MustGetField("ALIBABA_SECRET_INACTIVE")
-	id := testSecrets.MustGetField("ALIBABA_ID")
+	secret := testSecrets.MustGetField(t, "ALIBABA_SECRET")
+	inactiveSecret := testSecrets.MustGetField(t, "ALIBABA_SECRET_INACTIVE")
+	id := testSecrets.MustGetField(t, "ALIBABA_ID")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestAlibaba_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Alibaba,
+					DetectorType: detector_typepb.DetectorType_Alibaba,
 					Verified:     true,
 				},
 			},
@@ -66,7 +66,7 @@ func TestAlibaba_FromChunk(t *testing.T) {
 			},
 			want: func() []detectors.Result {
 				r := detectors.Result{
-					DetectorType: detectorspb.DetectorType_Alibaba,
+					DetectorType: detector_typepb.DetectorType_Alibaba,
 					Verified:     false,
 				}
 				r.SetVerificationError(context.DeadlineExceeded)
@@ -84,7 +84,7 @@ func TestAlibaba_FromChunk(t *testing.T) {
 			},
 			want: func() []detectors.Result {
 				r := detectors.Result{
-					DetectorType: detectorspb.DetectorType_Alibaba,
+					DetectorType: detector_typepb.DetectorType_Alibaba,
 					Verified:     false,
 				}
 				r.SetVerificationError(fmt.Errorf("unexpected HTTP response status 500"))
@@ -102,7 +102,7 @@ func TestAlibaba_FromChunk(t *testing.T) {
 			},
 			want: func() []detectors.Result {
 				r := detectors.Result{
-					DetectorType: detectorspb.DetectorType_Alibaba,
+					DetectorType: detector_typepb.DetectorType_Alibaba,
 					Verified:     false,
 				}
 				r.SetVerificationError(fmt.Errorf("unexpected EOF"))
@@ -120,7 +120,7 @@ func TestAlibaba_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Alibaba,
+					DetectorType: detector_typepb.DetectorType_Alibaba,
 					Verified:     false,
 				},
 			},
@@ -162,7 +162,7 @@ func TestAlibaba_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Alibaba.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

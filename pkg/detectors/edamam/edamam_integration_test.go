@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestEdamam_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestEdamam_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("EDAMAM")
-	id := testSecrets.MustGetField("EDAMAM_ID")
-	inactiveSecret := testSecrets.MustGetField("EDAMAM_INACTIVE")
+	secret := testSecrets.MustGetField(t, "EDAMAM")
+	id := testSecrets.MustGetField(t, "EDAMAM_ID")
+	inactiveSecret := testSecrets.MustGetField(t, "EDAMAM_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestEdamam_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Edamam,
+					DetectorType: detector_typepb.DetectorType_Edamam,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestEdamam_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Edamam,
+					DetectorType: detector_typepb.DetectorType_Edamam,
 					Verified:     false,
 				},
 			},

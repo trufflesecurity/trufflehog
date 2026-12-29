@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestApptivo_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestApptivo_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("APPTIVO")
-	id := testSecrets.MustGetField("APPTIVO_KEY")
-	inactiveSecret := testSecrets.MustGetField("APPTIVO_INACTIVE")
+	secret := testSecrets.MustGetField(t, "APPTIVO")
+	id := testSecrets.MustGetField(t, "APPTIVO_KEY")
+	inactiveSecret := testSecrets.MustGetField(t, "APPTIVO_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestApptivo_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Apptivo,
+					DetectorType: detector_typepb.DetectorType_Apptivo,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestApptivo_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Apptivo,
+					DetectorType: detector_typepb.DetectorType_Apptivo,
 					Verified:     false,
 				},
 			},

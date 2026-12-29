@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestCexIO_FromChunk(t *testing.T) {
@@ -23,11 +23,11 @@ func TestCexIO_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	userId := testSecrets.MustGetField("CEXIO_USERID")
-	key := testSecrets.MustGetField("CEXIO_KEY")
-	inactiveKey := testSecrets.MustGetField("CEXIO_KEY_INACTIVE")
-	secret := testSecrets.MustGetField("CEXIO")
-	inactiveSecret := testSecrets.MustGetField("CEXIO_INACTIVE")
+	userId := testSecrets.MustGetField(t, "CEXIO_USERID")
+	key := testSecrets.MustGetField(t, "CEXIO_KEY")
+	inactiveKey := testSecrets.MustGetField(t, "CEXIO_KEY_INACTIVE")
+	secret := testSecrets.MustGetField(t, "CEXIO")
+	inactiveSecret := testSecrets.MustGetField(t, "CEXIO_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -51,7 +51,7 @@ func TestCexIO_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_CexIO,
+					DetectorType: detector_typepb.DetectorType_CexIO,
 					Verified:     true,
 				},
 			},
@@ -67,7 +67,7 @@ func TestCexIO_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_CexIO,
+					DetectorType: detector_typepb.DetectorType_CexIO,
 					Verified:     false,
 				},
 			},

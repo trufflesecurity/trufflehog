@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestLoadmill_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestLoadmill_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("LOADMILL")
-	inactiveSecret := testSecrets.MustGetField("LOADMILL_INACTIVE")
+	secret := testSecrets.MustGetField(t, "LOADMILL")
+	inactiveSecret := testSecrets.MustGetField(t, "LOADMILL_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestLoadmill_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Loadmill,
+					DetectorType: detector_typepb.DetectorType_Loadmill,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestLoadmill_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Loadmill,
+					DetectorType: detector_typepb.DetectorType_Loadmill,
 					Verified:     false,
 				},
 			},

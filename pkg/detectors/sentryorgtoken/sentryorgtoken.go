@@ -10,7 +10,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 type Scanner struct {
@@ -22,7 +22,7 @@ var _ detectors.Detector = (*Scanner)(nil)
 
 var (
 	// Make sure that your group is surrounded in boundary characters such as below to reduce false positives.
-	orgAuthTokenPat = regexp.MustCompile(`\b(sntrys_eyJ[a-zA-Z0-9=_+/]{197})\b`)
+	orgAuthTokenPat = regexp.MustCompile(`\b(sntrys_eyJ[a-zA-Z0-9+/]{60,450}={0,2}_[a-zA-Z0-9+/]{43})\b`)
 )
 
 // Keywords are used for efficiently pre-filtering chunks.
@@ -31,8 +31,8 @@ func (s Scanner) Keywords() []string {
 	return []string{"sntrys_eyJ"}
 }
 
-func (s Scanner) Type() detectorspb.DetectorType {
-	return detectorspb.DetectorType_SentryOrgToken
+func (s Scanner) Type() detector_typepb.DetectorType {
+	return detector_typepb.DetectorType_SentryOrgToken
 }
 
 func (s Scanner) Description() string {
@@ -52,8 +52,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	for orgToken := range uniqueOrgTokens {
 		s1 := detectors.Result{
-			DetectorType: detectorspb.DetectorType_SentryOrgToken,
+			DetectorType: detector_typepb.DetectorType_SentryOrgToken,
 			Raw:          []byte(orgToken),
+			SecretParts:  map[string]string{"key": orgToken},
 		}
 
 		if verify {
@@ -74,7 +75,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 // docs: https://docs.sentry.io/account/auth-tokens/#organization-auth-tokens
 func verifySentryOrgToken(ctx context.Context, client *http.Client, token string) (bool, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://sentry.io/api/0/auth/validate", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://sentry.io/api/0/auth/validate/", nil)
 	if err != nil {
 		return false, err
 	}

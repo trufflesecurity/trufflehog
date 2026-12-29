@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestTimezoneapi_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestTimezoneapi_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("TIMEZONEAPI")
-	inactiveSecret := testSecrets.MustGetField("TIMEZONEAPI_INACTIVE")
+	secret := testSecrets.MustGetField(t, "TIMEZONEAPI")
+	inactiveSecret := testSecrets.MustGetField(t, "TIMEZONEAPI_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestTimezoneapi_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Timezoneapi,
+					DetectorType: detector_typepb.DetectorType_Timezoneapi,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestTimezoneapi_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Timezoneapi,
+					DetectorType: detector_typepb.DetectorType_Timezoneapi,
 					Verified:     false,
 				},
 			},

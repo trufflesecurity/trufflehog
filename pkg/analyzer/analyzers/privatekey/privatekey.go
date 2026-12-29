@@ -5,8 +5,8 @@ package privatekey
 import (
 	"errors"
 	"fmt"
+	regexp "github.com/wasilibs/go-re2"
 	"os"
-	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -32,12 +32,12 @@ func (a Analyzer) Analyze(ctx context.Context, credInfo map[string]string) (*ana
 	// token will be already normalized by the time it reaches here
 	token, ok := credInfo["token"]
 	if !ok {
-		return nil, errors.New("token not found in credInfo")
+		return nil, analyzers.NewAnalysisError(a.Type().String(), analyzers.OperationValidateCredentials, analyzers.ServiceConfig, "", errors.New("token not found in credInfo"))
 	}
 
 	info, err := AnalyzePermissions(ctx, a.Cfg, token)
 	if err != nil {
-		return nil, err
+		return nil, analyzers.NewAnalysisError(a.Type().String(), analyzers.OperationAnalyzePermissions, analyzers.ServiceCrypto, "", err)
 	}
 
 	return secretInfoToAnalyzerResult(info), nil
@@ -62,7 +62,7 @@ func AnalyzePermissions(ctx context.Context, cfg *config.Config, token string) (
 	parsedKey, err = ssh.ParseRawPrivateKey([]byte(token))
 	if err != nil && strings.Contains(err.Error(), "private key is passphrase protected") {
 		// key is password protected
-		parsedKey, _, err = privatekey.Crack([]byte(token))
+		parsedKey, _, err = privatekey.Crack(ctx, []byte(token))
 		if err != nil {
 			return nil, err
 		}

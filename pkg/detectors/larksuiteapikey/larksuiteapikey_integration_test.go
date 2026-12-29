@@ -12,7 +12,7 @@ import (
 	"github.com/kylelemons/godebug/pretty"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestLarksuiteApiKey_FromChunk(t *testing.T) {
@@ -22,9 +22,9 @@ func TestLarksuiteApiKey_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	id := testSecrets.MustGetField("LARKSUITE_APP_ID")
-	secret := testSecrets.MustGetField("LARKSUITE_APP_SECRET")
-	inactiveSecret := testSecrets.MustGetField("LARKSUITE_APP_SECRET_INACTIVE")
+	id := testSecrets.MustGetField(t, "LARKSUITE_APP_ID")
+	secret := testSecrets.MustGetField(t, "LARKSUITE_APP_SECRET")
+	inactiveSecret := testSecrets.MustGetField(t, "LARKSUITE_APP_SECRET_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestLarksuiteApiKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_LarkSuiteApiKey,
+					DetectorType: detector_typepb.DetectorType_LarkSuiteApiKey,
 					Verified:     true,
 					Raw:          []byte(id),
 					RawV2:        []byte(id + secret),
@@ -66,7 +66,7 @@ func TestLarksuiteApiKey_FromChunk(t *testing.T) {
 			},
 			want: func() []detectors.Result {
 				r := detectors.Result{
-					DetectorType: detectorspb.DetectorType_LarkSuiteApiKey,
+					DetectorType: detector_typepb.DetectorType_LarkSuiteApiKey,
 					Verified:     false,
 					Raw:          []byte(id),
 					RawV2:        []byte(id + inactiveSecret),

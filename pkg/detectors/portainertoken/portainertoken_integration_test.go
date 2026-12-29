@@ -15,7 +15,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestPortainertoken_FromChunk(t *testing.T) {
@@ -25,9 +25,9 @@ func TestPortainertoken_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("PORTAINERTOKEN")
-	inactiveSecret := testSecrets.MustGetField("PORTAINERTOKEN_INACTIVE")
-	endpoint := testSecrets.MustGetField("PORTAINER_ENDPOINT")
+	secret := testSecrets.MustGetField(t, "PORTAINERTOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "PORTAINERTOKEN_INACTIVE")
+	endpoint := testSecrets.MustGetField(t, "PORTAINER_ENDPOINT")
 
 	type args struct {
 		ctx    context.Context
@@ -52,7 +52,7 @@ func TestPortainertoken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PortainerToken,
+					DetectorType: detector_typepb.DetectorType_PortainerToken,
 					Verified:     true,
 					RawV2:        []byte(secret + endpoint),
 				},
@@ -70,7 +70,7 @@ func TestPortainertoken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PortainerToken,
+					DetectorType: detector_typepb.DetectorType_PortainerToken,
 					Verified:     false,
 					RawV2:        []byte(inactiveSecret + endpoint),
 				},
@@ -107,7 +107,7 @@ func TestPortainertoken_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Portainertoken.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

@@ -14,7 +14,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestMyfreshworks_FromChunk(t *testing.T) {
@@ -24,9 +24,9 @@ func TestMyfreshworks_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("MYFRESHWORKS_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("MYFRESHWORKS_INACTIVE")
-	domain := testSecrets.MustGetField("MYFRESHWORKS_DOMAIN")
+	secret := testSecrets.MustGetField(t, "MYFRESHWORKS_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "MYFRESHWORKS_INACTIVE")
+	domain := testSecrets.MustGetField(t, "MYFRESHWORKS_DOMAIN")
 
 	type args struct {
 		ctx    context.Context
@@ -51,7 +51,7 @@ func TestMyfreshworks_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Myfreshworks,
+					DetectorType: detector_typepb.DetectorType_Myfreshworks,
 					Verified:     true,
 				},
 			},
@@ -67,7 +67,7 @@ func TestMyfreshworks_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Myfreshworks,
+					DetectorType: detector_typepb.DetectorType_Myfreshworks,
 					Verified:     false,
 				},
 			},
@@ -83,7 +83,7 @@ func TestMyfreshworks_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Myfreshworks,
+					DetectorType: detector_typepb.DetectorType_Myfreshworks,
 					Verified:     false,
 				},
 			},
@@ -100,7 +100,7 @@ func TestMyfreshworks_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Myfreshworks,
+					DetectorType: detector_typepb.DetectorType_Myfreshworks,
 					Verified:     false,
 				},
 			},
@@ -132,7 +132,7 @@ func TestMyfreshworks_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Myfreshworks.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

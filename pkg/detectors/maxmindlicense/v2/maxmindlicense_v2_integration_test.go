@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestMaxMindLicense(t *testing.T) {
@@ -23,8 +23,8 @@ func TestMaxMindLicense(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("MAXMIND_LICENSE_V2")
-	inactiveSecret := testSecrets.MustGetField("MAXMIND_LICENSE_INACTIVE_V2")
+	secret := testSecrets.MustGetField(t, "MAXMIND_LICENSE_V2")
+	inactiveSecret := testSecrets.MustGetField(t, "MAXMIND_LICENSE_INACTIVE_V2")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestMaxMindLicense(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_MaxMindLicense,
+					DetectorType: detector_typepb.DetectorType_MaxMindLicense,
 					Verified:     true,
 					ExtraData: map[string]string{
 						"rotation_guide": "https://howtorotate.com/docs/tutorials/maxmind/",
@@ -68,7 +68,7 @@ func TestMaxMindLicense(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_MaxMindLicense,
+					DetectorType: detector_typepb.DetectorType_MaxMindLicense,
 					Verified:     false,
 					ExtraData: map[string]string{
 						"rotation_guide": "https://howtorotate.com/docs/tutorials/maxmind/",

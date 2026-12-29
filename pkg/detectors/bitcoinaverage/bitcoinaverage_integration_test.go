@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestBitcoinAverage_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestBitcoinAverage_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("BITCOINAVERAGE")
-	inactiveSecret := testSecrets.MustGetField("BITCOINAVERAGE_INACTIVE")
+	secret := testSecrets.MustGetField(t, "BITCOINAVERAGE")
+	inactiveSecret := testSecrets.MustGetField(t, "BITCOINAVERAGE_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestBitcoinAverage_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_BitcoinAverage,
+					DetectorType: detector_typepb.DetectorType_BitcoinAverage,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestBitcoinAverage_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_BitcoinAverage,
+					DetectorType: detector_typepb.DetectorType_BitcoinAverage,
 					Verified:     false,
 				},
 			},

@@ -12,7 +12,7 @@ import (
 	"github.com/kylelemons/godebug/pretty"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestGitHub_FromChunk(t *testing.T) {
@@ -24,8 +24,8 @@ func TestGitHub_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("GITHUB_OLD")
-	secretInactive := testSecrets.MustGetField("GITHUB_OLD_INACTIVE")
+	secret := testSecrets.MustGetField(t, "GITHUB_OLD")
+	secretInactive := testSecrets.MustGetField(t, "GITHUB_OLD_INACTIVE")
 	type args struct {
 		ctx    context.Context
 		data   []byte
@@ -48,7 +48,7 @@ func TestGitHub_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Github,
+					DetectorType: detector_typepb.DetectorType_Github,
 					Verified:     true,
 					ExtraData: map[string]string{
 						"rotation_guide": "https://howtorotate.com/docs/tutorials/github/",
@@ -68,7 +68,7 @@ func TestGitHub_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Github,
+					DetectorType: detector_typepb.DetectorType_Github,
 					Verified:     false,
 					ExtraData: map[string]string{
 						"rotation_guide": "https://howtorotate.com/docs/tutorials/github/",

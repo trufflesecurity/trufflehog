@@ -23,7 +23,7 @@ func GetFields() dockerCmdModel {
 	return dockerCmdModel{textinputs.New([]textinputs.InputConfig{images})}
 }
 
-func (m dockerCmdModel) Cmd() string {
+func (m dockerCmdModel) Cmd() []string {
 
 	var command []string
 	command = append(command, "trufflehog", "docker")
@@ -38,7 +38,7 @@ func (m dockerCmdModel) Cmd() string {
 		}
 	}
 
-	return strings.Join(command, " ")
+	return command
 }
 
 func (m dockerCmdModel) Summary() string {

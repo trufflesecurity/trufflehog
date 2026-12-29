@@ -12,7 +12,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestBitbucketAppPassword_FromData_Integration(t *testing.T) {
@@ -24,8 +24,8 @@ func TestBitbucketAppPassword_FromData_Integration(t *testing.T) {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
 
-	username := testSecrets.MustGetField("USERNAME")
-	validPassword := testSecrets.MustGetField("BITBUCKETAPPPASSWORD")
+	username := testSecrets.MustGetField(t, "USERNAME")
+	validPassword := testSecrets.MustGetField(t, "BITBUCKETAPPPASSWORD")
 	invalidPassword := "ATBB123abcDEF456ghiJKL789mnoPQR" // An invalid but correctly formatted password
 
 	tests := []struct {
@@ -39,7 +39,7 @@ func TestBitbucketAppPassword_FromData_Integration(t *testing.T) {
 			input: fmt.Sprintf("https://%s:%s@bitbucket.org", username, validPassword),
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_BitbucketAppPassword,
+					DetectorType: detector_typepb.DetectorType_BitbucketAppPassword,
 					Verified:     true,
 					Raw:          []byte(fmt.Sprintf("%s:%s", username, validPassword)),
 				},
@@ -50,7 +50,7 @@ func TestBitbucketAppPassword_FromData_Integration(t *testing.T) {
 			input: fmt.Sprintf("https://%s:%s@bitbucket.org", username, invalidPassword),
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_BitbucketAppPassword,
+					DetectorType: detector_typepb.DetectorType_BitbucketAppPassword,
 					Verified:     false,
 					Raw:          []byte(fmt.Sprintf("%s:%s", username, invalidPassword)),
 				},

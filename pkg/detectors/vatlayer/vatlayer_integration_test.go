@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestVatLayer_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestVatLayer_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("VATLAYER")
-	inactiveSecret := testSecrets.MustGetField("VATLAYER_INACTIVE")
+	secret := testSecrets.MustGetField(t, "VATLAYER")
+	inactiveSecret := testSecrets.MustGetField(t, "VATLAYER_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestVatLayer_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_VatLayer,
+					DetectorType: detector_typepb.DetectorType_VatLayer,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestVatLayer_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_VatLayer,
+					DetectorType: detector_typepb.DetectorType_VatLayer,
 					Verified:     false,
 				},
 			},

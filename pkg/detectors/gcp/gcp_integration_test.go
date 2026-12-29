@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestGCP_FromChunk(t *testing.T) {
@@ -24,9 +24,9 @@ func TestGCP_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("GCP_SECRET")
-	secretInactive := testSecrets.MustGetField("GCP_INACTIVE")
-	secretDisabled := testSecrets.MustGetField("GCP_DISABLED")
+	secret := testSecrets.MustGetField(t, "GCP_SECRET")
+	secretInactive := testSecrets.MustGetField(t, "GCP_INACTIVE")
+	secretDisabled := testSecrets.MustGetField(t, "GCP_DISABLED")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestGCP_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_GCP,
+					DetectorType: detector_typepb.DetectorType_GCP,
 					Verified:     true,
 					Redacted:     "detector-tester@thog-sandbox.iam.gserviceaccount.com",
 					ExtraData: map[string]string{
@@ -72,7 +72,7 @@ func TestGCP_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_GCP,
+					DetectorType: detector_typepb.DetectorType_GCP,
 					Verified:     false,
 					Redacted:     "detector-tester@thog-sandbox.iam.gserviceaccount.com",
 					ExtraData: map[string]string{
@@ -94,7 +94,7 @@ func TestGCP_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_GCP,
+					DetectorType: detector_typepb.DetectorType_GCP,
 					Verified:     false,
 					Redacted:     "detector-test@trufflehog-testing.iam.gserviceaccount.com",
 					ExtraData: map[string]string{
@@ -133,7 +133,7 @@ func TestGCP_FromChunk(t *testing.T) {
 				}
 				got[i].Raw = nil
 			}
-			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError", "AnalysisInfo")
+			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError", "SecretParts")
 			ignoreUnexported := cmpopts.IgnoreUnexported(detectors.Result{})
 			if diff := cmp.Diff(got, tt.want, ignoreOpts, ignoreUnexported); diff != "" {
 				t.Errorf("GCP.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
@@ -152,7 +152,7 @@ func TestGCP_KeyIDPopulation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("GCP_SECRET")
+	secret := testSecrets.MustGetField(t, "GCP_SECRET")
 
 	s := Scanner{}
 	results, err := s.FromData(ctx, true, []byte(secret))

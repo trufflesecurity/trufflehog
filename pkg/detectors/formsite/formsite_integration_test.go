@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestFormsite_FromChunk(t *testing.T) {
@@ -23,10 +23,10 @@ func TestFormsite_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("FORMSITE")
-	inactiveSecret := testSecrets.MustGetField("FORMSITE_INACTIVE")
-	server := testSecrets.MustGetField("FORMSITE_SERVER")
-	user := testSecrets.MustGetField("FORMSITE_USER")
+	secret := testSecrets.MustGetField(t, "FORMSITE")
+	inactiveSecret := testSecrets.MustGetField(t, "FORMSITE_INACTIVE")
+	server := testSecrets.MustGetField(t, "FORMSITE_SERVER")
+	user := testSecrets.MustGetField(t, "FORMSITE_USER")
 
 	type args struct {
 		ctx    context.Context
@@ -50,11 +50,11 @@ func TestFormsite_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Formsite,
+					DetectorType: detector_typepb.DetectorType_Formsite,
 					Verified:     true,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_Formsite,
+					DetectorType: detector_typepb.DetectorType_Formsite,
 					Verified:     false,
 				},
 			},
@@ -70,11 +70,11 @@ func TestFormsite_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Formsite,
+					DetectorType: detector_typepb.DetectorType_Formsite,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_Formsite,
+					DetectorType: detector_typepb.DetectorType_Formsite,
 					Verified:     false,
 				},
 			},

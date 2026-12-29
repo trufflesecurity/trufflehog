@@ -15,7 +15,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAzureSearchAdminKey_FromChunk(t *testing.T) {
@@ -25,9 +25,9 @@ func TestAzureSearchAdminKey_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("AZURE_SEARCH_ADMIN_KEY")
-	inactiveSecret := testSecrets.MustGetField("AZURE_SEARCH_ADMIN_KEY_INACTIVE")
-	service := testSecrets.MustGetField("AZURE_SEARCH_ADMIN_KEY_SERVICE")
+	secret := testSecrets.MustGetField(t, "AZURE_SEARCH_ADMIN_KEY")
+	inactiveSecret := testSecrets.MustGetField(t, "AZURE_SEARCH_ADMIN_KEY_INACTIVE")
+	service := testSecrets.MustGetField(t, "AZURE_SEARCH_ADMIN_KEY_SERVICE")
 
 	type args struct {
 		ctx    context.Context
@@ -52,7 +52,7 @@ func TestAzureSearchAdminKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureSearchAdminKey,
+					DetectorType: detector_typepb.DetectorType_AzureSearchAdminKey,
 					Verified:     true,
 					RawV2:        []byte(secret + service),
 				},
@@ -70,7 +70,7 @@ func TestAzureSearchAdminKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureSearchAdminKey,
+					DetectorType: detector_typepb.DetectorType_AzureSearchAdminKey,
 					Verified:     false,
 					RawV2:        []byte(inactiveSecret + service),
 				},
@@ -100,7 +100,7 @@ func TestAzureSearchAdminKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureSearchAdminKey,
+					DetectorType: detector_typepb.DetectorType_AzureSearchAdminKey,
 					Verified:     false,
 					RawV2:        []byte(secret + service),
 				},
@@ -118,7 +118,7 @@ func TestAzureSearchAdminKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureSearchAdminKey,
+					DetectorType: detector_typepb.DetectorType_AzureSearchAdminKey,
 					Verified:     false,
 					RawV2:        []byte(secret + service),
 				},
@@ -146,7 +146,7 @@ func TestAzureSearchAdminKey_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("AzureSearchAdminKey.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

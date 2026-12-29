@@ -15,7 +15,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAzureDevopsPersonalAccessToken_FromChunk(t *testing.T) {
@@ -25,9 +25,9 @@ func TestAzureDevopsPersonalAccessToken_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("AZURE_DEVOPS_PAT")
-	inactiveSecret := testSecrets.MustGetField("AZURE_DEVOPS_PAT_INACTIVE")
-	org := testSecrets.MustGetField("AZURE_DEVOPS_PAT_ORG")
+	secret := testSecrets.MustGetField(t, "AZURE_DEVOPS_PAT")
+	inactiveSecret := testSecrets.MustGetField(t, "AZURE_DEVOPS_PAT_INACTIVE")
+	org := testSecrets.MustGetField(t, "AZURE_DEVOPS_PAT_ORG")
 
 	type args struct {
 		ctx    context.Context
@@ -52,7 +52,7 @@ func TestAzureDevopsPersonalAccessToken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureDevopsPersonalAccessToken,
+					DetectorType: detector_typepb.DetectorType_AzureDevopsPersonalAccessToken,
 					Verified:     true,
 					RawV2:        []byte(secret + org),
 				},
@@ -70,7 +70,7 @@ func TestAzureDevopsPersonalAccessToken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureDevopsPersonalAccessToken,
+					DetectorType: detector_typepb.DetectorType_AzureDevopsPersonalAccessToken,
 					Verified:     false,
 					RawV2:        []byte(inactiveSecret + org),
 				},
@@ -100,7 +100,7 @@ func TestAzureDevopsPersonalAccessToken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureDevopsPersonalAccessToken,
+					DetectorType: detector_typepb.DetectorType_AzureDevopsPersonalAccessToken,
 					Verified:     false,
 					RawV2:        []byte(secret + org),
 				},
@@ -118,7 +118,7 @@ func TestAzureDevopsPersonalAccessToken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureDevopsPersonalAccessToken,
+					DetectorType: detector_typepb.DetectorType_AzureDevopsPersonalAccessToken,
 					Verified:     false,
 					RawV2:        []byte(secret + org),
 				},
@@ -146,7 +146,7 @@ func TestAzureDevopsPersonalAccessToken_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("AzureDevopsPersonalAccessToken.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

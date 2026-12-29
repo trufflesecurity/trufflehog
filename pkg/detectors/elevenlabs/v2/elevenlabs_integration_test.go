@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestElevenlabs_FromChunk(t *testing.T) {
@@ -24,8 +24,8 @@ func TestElevenlabs_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("ELEVENLABS")
-	inactiveSecret := testSecrets.MustGetField("ELEVENLABS_INACTIVE")
+	secret := testSecrets.MustGetField(t, "ELEVENLABS")
+	inactiveSecret := testSecrets.MustGetField(t, "ELEVENLABS_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestElevenlabs_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_ElevenLabs,
+					DetectorType: detector_typepb.DetectorType_ElevenLabs,
 					Verified:     true,
 					ExtraData: map[string]string{
 						"version": "2",
@@ -72,7 +72,7 @@ func TestElevenlabs_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_ElevenLabs,
+					DetectorType: detector_typepb.DetectorType_ElevenLabs,
 					Verified:     false,
 					ExtraData: map[string]string{
 						"version": "2",
@@ -104,7 +104,7 @@ func TestElevenlabs_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_ElevenLabs,
+					DetectorType: detector_typepb.DetectorType_ElevenLabs,
 					Verified:     false,
 					ExtraData: map[string]string{
 						"version": "2",
@@ -124,7 +124,7 @@ func TestElevenlabs_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_ElevenLabs,
+					DetectorType: detector_typepb.DetectorType_ElevenLabs,
 					Verified:     false,
 					ExtraData: map[string]string{
 						"version": "2",
@@ -150,8 +150,8 @@ func TestElevenlabs_FromChunk(t *testing.T) {
 					t.Fatalf("wantVerificationError = %v, verification error = %v", tt.wantVerificationErr, got[i].VerificationError())
 				}
 			}
-			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError", "AnalysisInfo")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError", "SecretParts")
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Elevenlabs.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

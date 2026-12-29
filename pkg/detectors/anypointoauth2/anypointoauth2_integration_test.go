@@ -14,7 +14,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAnypointOAuth2_FromChunk(t *testing.T) {
@@ -24,9 +24,9 @@ func TestAnypointOAuth2_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	clientID := testSecrets.MustGetField("ANYPOINT_CLIENT_ID")
-	clientSecret := testSecrets.MustGetField("ANYPOINT_CLIENT_SECRET")
-	inactiveSecret := testSecrets.MustGetField("ANYPOINT_INACTIVE_SECRET")
+	clientID := testSecrets.MustGetField(t, "ANYPOINT_CLIENT_ID")
+	clientSecret := testSecrets.MustGetField(t, "ANYPOINT_CLIENT_SECRET")
+	inactiveSecret := testSecrets.MustGetField(t, "ANYPOINT_INACTIVE_SECRET")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestAnypointOAuth2_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AnypointOAuth2,
+					DetectorType: detector_typepb.DetectorType_AnypointOAuth2,
 					Verified:     true,
 				},
 			},
@@ -66,7 +66,7 @@ func TestAnypointOAuth2_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AnypointOAuth2,
+					DetectorType: detector_typepb.DetectorType_AnypointOAuth2,
 					Verified:     false,
 				},
 			},
@@ -109,7 +109,7 @@ func TestAnypointOAuth2_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError", "primarySecret")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("AnypointOAuth2.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

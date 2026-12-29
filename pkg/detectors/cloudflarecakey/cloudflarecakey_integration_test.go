@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestCloudflareCaKey_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestCloudflareCaKey_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("CLOUDFLARE_ORIGIN_CA_KEY")
-	inactiveSecret := testSecrets.MustGetField("CLOUDFLARE_ORIGIN_CA_KEY_INACTIVE")
+	secret := testSecrets.MustGetField(t, "CLOUDFLARE_ORIGIN_CA_KEY")
+	inactiveSecret := testSecrets.MustGetField(t, "CLOUDFLARE_ORIGIN_CA_KEY_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestCloudflareCaKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_CloudflareCaKey,
+					DetectorType: detector_typepb.DetectorType_CloudflareCaKey,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestCloudflareCaKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_CloudflareCaKey,
+					DetectorType: detector_typepb.DetectorType_CloudflareCaKey,
 					Verified:     false,
 				},
 			},

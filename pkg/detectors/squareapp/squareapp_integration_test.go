@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestSquareApp_FromChunk(t *testing.T) {
@@ -24,9 +24,9 @@ func TestSquareApp_FromChunk(t *testing.T) {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
 
-	id := testSecrets.MustGetField("SQUAREAPP_ID")
-	secret := testSecrets.MustGetField("SQUAREAPP_SECRET")
-	secretInactive := testSecrets.MustGetField("SQUAREAPP_INACTIVE")
+	id := testSecrets.MustGetField(t, "SQUAREAPP_ID")
+	secret := testSecrets.MustGetField(t, "SQUAREAPP_SECRET")
+	secretInactive := testSecrets.MustGetField(t, "SQUAREAPP_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestSquareApp_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SquareApp,
+					DetectorType: detector_typepb.DetectorType_SquareApp,
 					Verified:     true,
 					Redacted:     id,
 					ExtraData:    map[string]string{"Env": "Sandbox"},

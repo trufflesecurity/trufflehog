@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestStorecove_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestStorecove_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("STORECOVE")
-	inactiveSecret := testSecrets.MustGetField("STORECOVE_INACTIVE")
+	secret := testSecrets.MustGetField(t, "STORECOVE")
+	inactiveSecret := testSecrets.MustGetField(t, "STORECOVE_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestStorecove_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Storecove,
+					DetectorType: detector_typepb.DetectorType_Storecove,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestStorecove_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Storecove,
+					DetectorType: detector_typepb.DetectorType_Storecove,
 					Verified:     false,
 				},
 			},

@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestSpotifyKey_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestSpotifyKey_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	clientID := testSecrets.MustGetField("SPOTIFY_CLIENTID")
-	clientSecret := testSecrets.MustGetField("SPOTIFY_CLIENT_SECRET")
-	inactiveClientSecret := testSecrets.MustGetField("SPOTIFY_CLIENT_INACTIVE")
+	clientID := testSecrets.MustGetField(t, "SPOTIFY_CLIENTID")
+	clientSecret := testSecrets.MustGetField(t, "SPOTIFY_CLIENT_SECRET")
+	inactiveClientSecret := testSecrets.MustGetField(t, "SPOTIFY_CLIENT_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestSpotifyKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SpotifyKey,
+					DetectorType: detector_typepb.DetectorType_SpotifyKey,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestSpotifyKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SpotifyKey,
+					DetectorType: detector_typepb.DetectorType_SpotifyKey,
 					Verified:     false,
 				},
 			},

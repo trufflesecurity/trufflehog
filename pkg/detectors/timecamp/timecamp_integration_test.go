@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestTimeCamp_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestTimeCamp_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("TIMECAMP")
-	inactiveSecret := testSecrets.MustGetField("TIMECAMP_INACTIVE")
+	secret := testSecrets.MustGetField(t, "TIMECAMP")
+	inactiveSecret := testSecrets.MustGetField(t, "TIMECAMP_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestTimeCamp_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_TimeCamp,
+					DetectorType: detector_typepb.DetectorType_TimeCamp,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestTimeCamp_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_TimeCamp,
+					DetectorType: detector_typepb.DetectorType_TimeCamp,
 					Verified:     false,
 				},
 			},

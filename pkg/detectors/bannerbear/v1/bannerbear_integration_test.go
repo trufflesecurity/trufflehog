@@ -14,7 +14,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestBannerbear_FromChunk(t *testing.T) {
@@ -24,8 +24,8 @@ func TestBannerbear_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("BANNERBEAR")
-	inactiveSecret := testSecrets.MustGetField("BANNERBEAR_INACTIVE")
+	secret := testSecrets.MustGetField(t, "BANNERBEAR")
+	inactiveSecret := testSecrets.MustGetField(t, "BANNERBEAR_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestBannerbear_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Bannerbear,
+					DetectorType: detector_typepb.DetectorType_Bannerbear,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestBannerbear_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Bannerbear,
+					DetectorType: detector_typepb.DetectorType_Bannerbear,
 					Verified:     false,
 				},
 			},
@@ -99,7 +99,7 @@ func TestBannerbear_FromChunk(t *testing.T) {
 			}
 
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "verificationError", "primarySecret", "ExtraData")
-			if diff := cmp.Diff(tt.want, got, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(tt.want, got, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("BannerbearV1.FromData() %s - diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

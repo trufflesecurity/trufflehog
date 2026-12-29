@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestDoppler_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestDoppler_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("DOPPLER")
-	inactiveSecret := testSecrets.MustGetField("DOPPLER_INACTIVE")
+	secret := testSecrets.MustGetField(t, "DOPPLER")
+	inactiveSecret := testSecrets.MustGetField(t, "DOPPLER_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestDoppler_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Doppler,
+					DetectorType: detector_typepb.DetectorType_Doppler,
 					Verified:     true,
 					ExtraData: map[string]string{
 						"key type":  "personal",
@@ -68,7 +68,7 @@ func TestDoppler_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Doppler,
+					DetectorType: detector_typepb.DetectorType_Doppler,
 					Verified:     false,
 				},
 			},

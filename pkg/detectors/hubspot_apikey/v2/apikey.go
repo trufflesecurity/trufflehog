@@ -2,6 +2,7 @@ package v2
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -10,7 +11,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 type Scanner struct {
@@ -31,6 +32,10 @@ var (
 	keyPat = regexp.MustCompile(`\b(pat-(?:eu|na)1-[A-Za-z0-9]{8}\-[A-Za-z0-9]{4}\-[A-Za-z0-9]{4}\-[A-Za-z0-9]{4}\-[A-Za-z0-9]{12})\b`)
 )
 
+type hubspotErrorResponse struct {
+	Category string `json:"category"`
+}
+
 // Keywords are used for efficiently pre-filtering chunks.
 // Use identifiers in the secret preferably, or the provider name.
 func (s Scanner) Keywords() []string {
@@ -48,8 +53,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	for token := range uniqueMatches {
 		s1 := detectors.Result{
-			DetectorType: detectorspb.DetectorType_HubSpotApiKey,
+			DetectorType: detector_typepb.DetectorType_HubSpotApiKey,
 			Raw:          []byte(token),
+			SecretParts:  map[string]string{"key": token},
 			Redacted:     token[8:] + "...",
 		}
 
@@ -86,19 +92,31 @@ func verifyToken(ctx context.Context, client *http.Client, token string) (bool, 
 
 	switch res.StatusCode {
 	case http.StatusOK:
+		body, err := io.ReadAll(res.Body)
+		if err != nil {
+			return false, err
+		}
+		if !json.Valid(body) {
+			return false, fmt.Errorf("unexpected response body for HTTP 200")
+		}
 		return true, nil
 	case http.StatusUnauthorized:
 		return false, nil
 	case http.StatusForbidden:
-		// The token is valid but lacks permission for the endpoint.
+		// Only HubSpot's own scope error proves the token authenticated; a 403 from anything
+		// else (e.g. a proxy) says nothing about the token.
+		var errResp hubspotErrorResponse
+		if err := json.NewDecoder(res.Body).Decode(&errResp); err != nil || errResp.Category != "MISSING_SCOPES" {
+			return false, fmt.Errorf("unexpected 403 response, unable to verify token")
+		}
 		return true, nil
 	default:
 		return false, fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
 	}
 }
 
-func (s Scanner) Type() detectorspb.DetectorType {
-	return detectorspb.DetectorType_HubSpotApiKey
+func (s Scanner) Type() detector_typepb.DetectorType {
+	return detector_typepb.DetectorType_HubSpotApiKey
 }
 
 func (s Scanner) Description() string {

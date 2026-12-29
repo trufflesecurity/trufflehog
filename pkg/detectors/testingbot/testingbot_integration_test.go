@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestTestingBot_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestTestingBot_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("TESTINGBOT")
-	id := testSecrets.MustGetField("TESTINGBOT_USER")
-	inactiveSecret := testSecrets.MustGetField("TESTINGBOT_INACTIVE")
+	secret := testSecrets.MustGetField(t, "TESTINGBOT")
+	id := testSecrets.MustGetField(t, "TESTINGBOT_USER")
+	inactiveSecret := testSecrets.MustGetField(t, "TESTINGBOT_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,11 +49,11 @@ func TestTestingBot_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_TestingBot,
+					DetectorType: detector_typepb.DetectorType_TestingBot,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_TestingBot,
+					DetectorType: detector_typepb.DetectorType_TestingBot,
 					Verified:     true,
 				},
 			},
@@ -69,11 +69,11 @@ func TestTestingBot_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_TestingBot,
+					DetectorType: detector_typepb.DetectorType_TestingBot,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_TestingBot,
+					DetectorType: detector_typepb.DetectorType_TestingBot,
 					Verified:     false,
 				},
 			},

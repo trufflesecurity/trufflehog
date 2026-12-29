@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestTokeet_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestTokeet_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("TOKEET")
-	inactiveSecret := testSecrets.MustGetField("TOKEET_INACTIVE")
-	id := testSecrets.MustGetField("TOKEET_ID")
+	secret := testSecrets.MustGetField(t, "TOKEET")
+	inactiveSecret := testSecrets.MustGetField(t, "TOKEET_INACTIVE")
+	id := testSecrets.MustGetField(t, "TOKEET_ID")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestTokeet_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Tokeet,
+					DetectorType: detector_typepb.DetectorType_Tokeet,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestTokeet_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Tokeet,
+					DetectorType: detector_typepb.DetectorType_Tokeet,
 					Verified:     false,
 				},
 			},

@@ -15,7 +15,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAzureDirectManagementAPIKey_FromChunk(t *testing.T) {
@@ -25,9 +25,9 @@ func TestAzureDirectManagementAPIKey_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	url := testSecrets.MustGetField("AZUREDIRECTMANAGEMENTAPI_URL")
-	secret := testSecrets.MustGetField("AZUREDIRECTMANAGEMENTAPI_KEY")
-	inactiveSecret := testSecrets.MustGetField("AZUREDIRECTMANAGEMENTAPI_KEY_INACTIVE")
+	url := testSecrets.MustGetField(t, "AZUREDIRECTMANAGEMENTAPI_URL")
+	secret := testSecrets.MustGetField(t, "AZUREDIRECTMANAGEMENTAPI_KEY")
+	inactiveSecret := testSecrets.MustGetField(t, "AZUREDIRECTMANAGEMENTAPI_KEY_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -52,7 +52,7 @@ func TestAzureDirectManagementAPIKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureDirectManagementKey,
+					DetectorType: detector_typepb.DetectorType_AzureDirectManagementKey,
 					Verified:     true,
 				},
 			},
@@ -69,7 +69,7 @@ func TestAzureDirectManagementAPIKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureDirectManagementKey,
+					DetectorType: detector_typepb.DetectorType_AzureDirectManagementKey,
 					Verified:     false,
 				},
 			},
@@ -105,7 +105,7 @@ func TestAzureDirectManagementAPIKey_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "Redacted", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("AzureDirectManagementAPIKey.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

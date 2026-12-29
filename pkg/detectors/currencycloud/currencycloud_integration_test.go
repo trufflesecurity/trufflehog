@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestCurrencycloud_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestCurrencycloud_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("CURRENCYCLOUD")
-	email := testSecrets.MustGetField("SCANNERS_EMAIL")
-	inactiveSecret := testSecrets.MustGetField("CURRENCYCLOUD_INACTIVE")
+	secret := testSecrets.MustGetField(t, "CURRENCYCLOUD")
+	email := testSecrets.MustGetField(t, "SCANNERS_EMAIL")
+	inactiveSecret := testSecrets.MustGetField(t, "CURRENCYCLOUD_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestCurrencycloud_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_CurrencyCloud,
+					DetectorType: detector_typepb.DetectorType_CurrencyCloud,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestCurrencycloud_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_CurrencyCloud,
+					DetectorType: detector_typepb.DetectorType_CurrencyCloud,
 					Verified:     false,
 				},
 			},

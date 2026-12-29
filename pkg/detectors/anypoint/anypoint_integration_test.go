@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAnypoint_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestAnypoint_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("ANYPOINT_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("ANYPOINT_INACTIVE")
-	organizationId := testSecrets.MustGetField("ANYPOINT_ORGANIZATIONID")
+	secret := testSecrets.MustGetField(t, "ANYPOINT_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "ANYPOINT_INACTIVE")
+	organizationId := testSecrets.MustGetField(t, "ANYPOINT_ORGANIZATIONID")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestAnypoint_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Anypoint,
+					DetectorType: detector_typepb.DetectorType_Anypoint,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestAnypoint_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Anypoint,
+					DetectorType: detector_typepb.DetectorType_Anypoint,
 					Verified:     false,
 				},
 			},

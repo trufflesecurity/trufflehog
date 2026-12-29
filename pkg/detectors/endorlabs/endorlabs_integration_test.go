@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestEndorlabs_FromChunk(t *testing.T) {
@@ -24,10 +24,10 @@ func TestEndorlabs_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	key := testSecrets.MustGetField("ENDOR_KEY")
-	secret := testSecrets.MustGetField("ENDOR_SECRET")
-	inactiveKey := testSecrets.MustGetField("ENDOR_KEY_INACTIVE")
-	inactiveSecret := testSecrets.MustGetField("ENDOR_SECRET_INACTIVE")
+	key := testSecrets.MustGetField(t, "ENDOR_KEY")
+	secret := testSecrets.MustGetField(t, "ENDOR_SECRET")
+	inactiveKey := testSecrets.MustGetField(t, "ENDOR_KEY_INACTIVE")
+	inactiveSecret := testSecrets.MustGetField(t, "ENDOR_SECRET_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -52,11 +52,11 @@ func TestEndorlabs_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_EndorLabs,
+					DetectorType: detector_typepb.DetectorType_EndorLabs,
 					Verified:     true,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_EndorLabs,
+					DetectorType: detector_typepb.DetectorType_EndorLabs,
 					Verified:     false,
 				},
 			},
@@ -73,11 +73,11 @@ func TestEndorlabs_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_EndorLabs,
+					DetectorType: detector_typepb.DetectorType_EndorLabs,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_EndorLabs,
+					DetectorType: detector_typepb.DetectorType_EndorLabs,
 					Verified:     false,
 				},
 			},
@@ -106,11 +106,11 @@ func TestEndorlabs_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_EndorLabs,
+					DetectorType: detector_typepb.DetectorType_EndorLabs,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_EndorLabs,
+					DetectorType: detector_typepb.DetectorType_EndorLabs,
 					Verified:     false,
 				},
 			},
@@ -127,11 +127,11 @@ func TestEndorlabs_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_EndorLabs,
+					DetectorType: detector_typepb.DetectorType_EndorLabs,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_EndorLabs,
+					DetectorType: detector_typepb.DetectorType_EndorLabs,
 					Verified:     false,
 				},
 			},
@@ -158,7 +158,7 @@ func TestEndorlabs_FromChunk(t *testing.T) {
 			sortOpts := cmpopts.SortSlices(func(a, b []detectors.Result) bool {
 				return string(a[0].Raw) < string(b[0].Raw)
 			})
-			if diff := cmp.Diff(got, tt.want, ignoreOpts, sortOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, sortOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Endorlabs.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

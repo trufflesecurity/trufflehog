@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestSatismeterWritekey_FromChunk(t *testing.T) {
@@ -23,12 +23,12 @@ func TestSatismeterWritekey_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	projectID := testSecrets.MustGetField("SATISMETERPROJECTKEY")
-	inactiveProjectID := testSecrets.MustGetField("SATISMETERPROJECTKEY_INACTIVE")
-	token := testSecrets.MustGetField("SATISMETER_TOKEN")
-	inactiveToken := testSecrets.MustGetField("SATISMETER_TOKEN_INACTIVE")
-	writeKey := testSecrets.MustGetField("SATISMETER_WRITEKEY")
-	inactiveWriteKey := testSecrets.MustGetField("SATISMETER_WRITEKEY_INACTIVE")
+	projectID := testSecrets.MustGetField(t, "SATISMETERPROJECTKEY")
+	inactiveProjectID := testSecrets.MustGetField(t, "SATISMETERPROJECTKEY_INACTIVE")
+	token := testSecrets.MustGetField(t, "SATISMETER_TOKEN")
+	inactiveToken := testSecrets.MustGetField(t, "SATISMETER_TOKEN_INACTIVE")
+	writeKey := testSecrets.MustGetField(t, "SATISMETER_WRITEKEY")
+	inactiveWriteKey := testSecrets.MustGetField(t, "SATISMETER_WRITEKEY_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -52,12 +52,12 @@ func TestSatismeterWritekey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SatismeterWritekey,
+					DetectorType: detector_typepb.DetectorType_SatismeterWritekey,
 					Verified:     false,
 					RawV2:        []byte(projectID + token),
 				},
 				{
-					DetectorType: detectorspb.DetectorType_SatismeterWritekey,
+					DetectorType: detector_typepb.DetectorType_SatismeterWritekey,
 					Verified:     true,
 					RawV2:        []byte(projectID + writeKey),
 				},
@@ -74,12 +74,12 @@ func TestSatismeterWritekey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SatismeterWritekey,
+					DetectorType: detector_typepb.DetectorType_SatismeterWritekey,
 					Verified:     false,
 					RawV2:        []byte(inactiveProjectID + inactiveToken),
 				},
 				{
-					DetectorType: detectorspb.DetectorType_SatismeterWritekey,
+					DetectorType: detector_typepb.DetectorType_SatismeterWritekey,
 					Verified:     false,
 					RawV2:        []byte(inactiveProjectID + inactiveWriteKey),
 				},

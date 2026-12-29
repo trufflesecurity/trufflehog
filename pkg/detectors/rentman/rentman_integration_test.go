@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestRentman_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestRentman_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("RENTMAN")
-	inactiveSecret := testSecrets.MustGetField("RENTMAN_INACTIVE")
+	secret := testSecrets.MustGetField(t, "RENTMAN")
+	inactiveSecret := testSecrets.MustGetField(t, "RENTMAN_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestRentman_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Rentman,
+					DetectorType: detector_typepb.DetectorType_Rentman,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestRentman_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Rentman,
+					DetectorType: detector_typepb.DetectorType_Rentman,
 					Verified:     false,
 				},
 			},

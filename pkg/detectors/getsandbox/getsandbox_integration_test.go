@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestGetSandbox_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestGetSandbox_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("GETSANDBOX")
-	id := testSecrets.MustGetField("GETSANDBOX_ID")
-	inactiveSecret := testSecrets.MustGetField("GETSANDBOX_INACTIVE")
+	secret := testSecrets.MustGetField(t, "GETSANDBOX")
+	id := testSecrets.MustGetField(t, "GETSANDBOX_ID")
+	inactiveSecret := testSecrets.MustGetField(t, "GETSANDBOX_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestGetSandbox_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_GetSandbox,
+					DetectorType: detector_typepb.DetectorType_GetSandbox,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestGetSandbox_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_GetSandbox,
+					DetectorType: detector_typepb.DetectorType_GetSandbox,
 					Verified:     false,
 				},
 			},

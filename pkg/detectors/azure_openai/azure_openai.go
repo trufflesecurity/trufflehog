@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/cache/simple"
 	logContext "github.com/trufflesecurity/trufflehog/v3/pkg/context"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 )
@@ -42,8 +42,8 @@ func (s Scanner) Keywords() []string {
 	return []string{".openai.azure.com"}
 }
 
-func (s Scanner) Type() detectorspb.DetectorType {
-	return detectorspb.DetectorType_AzureOpenAI
+func (s Scanner) Type() detector_typepb.DetectorType {
+	return detector_typepb.DetectorType_AzureOpenAI
 }
 
 func (s Scanner) Description() string {
@@ -78,6 +78,14 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			DetectorType: s.Type(),
 			Redacted:     token[:3] + "..." + token[25:],
 			Raw:          []byte(token),
+			SecretParts:  map[string]string{"key": token},
+		}
+		// With one endpoint in the chunk, it is the one this key goes with.
+		if len(urls) == 1 {
+			for url := range urls {
+				s1.RawV2 = []byte(token + ":" + url)
+				s1.SecretParts["url"] = url
+			}
 		}
 
 		for url := range urls {
@@ -90,6 +98,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				isVerified, extraData, verificationErr := verifyAzureToken(logCtx, client, url, token)
 				if isVerified || len(urls) == 1 {
 					s1.RawV2 = []byte(token + ":" + url)
+					s1.SecretParts["url"] = url
 					s1.Verified = isVerified
 					s1.ExtraData = extraData
 					s1.SetVerificationError(verificationErr, token)

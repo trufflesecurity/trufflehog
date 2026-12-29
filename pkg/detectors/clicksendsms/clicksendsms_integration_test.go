@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestClickSendsms_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestClickSendsms_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("CLICKSENDSMS_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("CLICKSENDSMS_INACTIVE")
-	email := testSecrets.MustGetField("CLICKSENDSMS_EMAIL")
+	secret := testSecrets.MustGetField(t, "CLICKSENDSMS_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "CLICKSENDSMS_INACTIVE")
+	email := testSecrets.MustGetField(t, "CLICKSENDSMS_EMAIL")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestClickSendsms_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_ClickSendsms,
+					DetectorType: detector_typepb.DetectorType_ClickSendsms,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestClickSendsms_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_ClickSendsms,
+					DetectorType: detector_typepb.DetectorType_ClickSendsms,
 					Verified:     false,
 				},
 			},

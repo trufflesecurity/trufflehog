@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestRevampCRM_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestRevampCRM_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("REVAMPCRM")
-	user := testSecrets.MustGetField("ACCOUNT_USER")
-	inactiveSecret := testSecrets.MustGetField("REVAMPCRM_INACTIVE")
+	secret := testSecrets.MustGetField(t, "REVAMPCRM")
+	user := testSecrets.MustGetField(t, "ACCOUNT_USER")
+	inactiveSecret := testSecrets.MustGetField(t, "REVAMPCRM_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestRevampCRM_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_RevampCRM,
+					DetectorType: detector_typepb.DetectorType_RevampCRM,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestRevampCRM_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_RevampCRM,
+					DetectorType: detector_typepb.DetectorType_RevampCRM,
 					Verified:     false,
 				},
 			},

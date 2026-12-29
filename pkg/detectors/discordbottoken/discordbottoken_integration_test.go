@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestDiscordBotToken_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestDiscordBotToken_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("DISCORDBOTTOKEN_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("DISCORDBOTTOKEN_INACTIVE")
-	idSecret := testSecrets.MustGetField("DISCORDBOTTOKEN_USERID")
+	secret := testSecrets.MustGetField(t, "DISCORDBOTTOKEN_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "DISCORDBOTTOKEN_INACTIVE")
+	idSecret := testSecrets.MustGetField(t, "DISCORDBOTTOKEN_USERID")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestDiscordBotToken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_DiscordBotToken,
+					DetectorType: detector_typepb.DetectorType_DiscordBotToken,
 					Redacted:     idSecret,
 					Verified:     true,
 				},
@@ -66,7 +66,7 @@ func TestDiscordBotToken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_DiscordBotToken,
+					DetectorType: detector_typepb.DetectorType_DiscordBotToken,
 					Redacted:     idSecret,
 					Verified:     false,
 				},

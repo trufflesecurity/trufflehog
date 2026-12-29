@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestShortcut_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestShortcut_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("SHORTCUT")
-	inactiveSecret := testSecrets.MustGetField("SHORTCUT_INACTIVE")
+	secret := testSecrets.MustGetField(t, "SHORTCUT")
+	inactiveSecret := testSecrets.MustGetField(t, "SHORTCUT_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestShortcut_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Shortcut,
+					DetectorType: detector_typepb.DetectorType_Shortcut,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestShortcut_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Shortcut,
+					DetectorType: detector_typepb.DetectorType_Shortcut,
 					Verified:     false,
 				},
 			},

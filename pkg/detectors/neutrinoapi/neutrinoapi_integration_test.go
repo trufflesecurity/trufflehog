@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestNeutrinoApi_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestNeutrinoApi_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("NEUTRINOAPI")
-	id := testSecrets.MustGetField("NEUTRINOAPI_ID")
-	inactiveSecret := testSecrets.MustGetField("NEUTRINOAPI_INACTIVE")
+	secret := testSecrets.MustGetField(t, "NEUTRINOAPI")
+	id := testSecrets.MustGetField(t, "NEUTRINOAPI_ID")
+	inactiveSecret := testSecrets.MustGetField(t, "NEUTRINOAPI_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,11 +49,11 @@ func TestNeutrinoApi_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_NeutrinoApi,
+					DetectorType: detector_typepb.DetectorType_NeutrinoApi,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_NeutrinoApi,
+					DetectorType: detector_typepb.DetectorType_NeutrinoApi,
 					Verified:     true,
 				},
 			},
@@ -69,11 +69,11 @@ func TestNeutrinoApi_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_NeutrinoApi,
+					DetectorType: detector_typepb.DetectorType_NeutrinoApi,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_NeutrinoApi,
+					DetectorType: detector_typepb.DetectorType_NeutrinoApi,
 					Verified:     false,
 				},
 			},

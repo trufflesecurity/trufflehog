@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestMailgun_FromChunk(t *testing.T) {
@@ -23,10 +23,10 @@ func TestMailgun_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("MAILGUN_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("MAILGUN_INACTIVE")
-	keyDashSecret := testSecrets.MustGetField("NEW_MAILGUN_TOKEN_ACTIVE")
-	inactiveHexEncodedSecret := testSecrets.MustGetField("NEW_MAILGUN_TOKEN_INACTIVE")
+	secret := testSecrets.MustGetField(t, "MAILGUN_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "MAILGUN_INACTIVE")
+	keyDashSecret := testSecrets.MustGetField(t, "NEW_MAILGUN_TOKEN_ACTIVE")
+	inactiveHexEncodedSecret := testSecrets.MustGetField(t, "NEW_MAILGUN_TOKEN_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestMailgun_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Mailgun,
+					DetectorType: detector_typepb.DetectorType_Mailgun,
 					Verified:     true,
 				},
 			},
@@ -66,7 +66,7 @@ func TestMailgun_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Mailgun,
+					DetectorType: detector_typepb.DetectorType_Mailgun,
 					Verified:     true,
 				},
 			},
@@ -82,7 +82,7 @@ func TestMailgun_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Mailgun,
+					DetectorType: detector_typepb.DetectorType_Mailgun,
 					Verified:     false,
 				},
 			},
@@ -98,7 +98,7 @@ func TestMailgun_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Mailgun,
+					DetectorType: detector_typepb.DetectorType_Mailgun,
 					Verified:     false,
 				},
 			},
@@ -129,7 +129,7 @@ func TestMailgun_FromChunk(t *testing.T) {
 					t.Fatalf("no raw secret present: \n %+v", got[i])
 				}
 				got[i].Raw = nil
-				got[i].AnalysisInfo = nil
+				got[i].SecretParts = nil
 				got[i].ExtraData = nil
 			}
 			if diff := pretty.Compare(got, tt.want); diff != "" {

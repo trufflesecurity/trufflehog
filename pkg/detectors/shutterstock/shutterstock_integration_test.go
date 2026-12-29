@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestShutterstock_FromChunk(t *testing.T) {
@@ -23,10 +23,10 @@ func TestShutterstock_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	key := testSecrets.MustGetField("SHUTTERSTOCK_KEY")
-	inactiveKey := testSecrets.MustGetField("SHUTTERSTOCK_KEY_INACTIVE")
-	secret := testSecrets.MustGetField("SHUTTERSTOCK")
-	inactiveSecret := testSecrets.MustGetField("SHUTTERSTOCK_INACTIVE")
+	key := testSecrets.MustGetField(t, "SHUTTERSTOCK_KEY")
+	inactiveKey := testSecrets.MustGetField(t, "SHUTTERSTOCK_KEY_INACTIVE")
+	secret := testSecrets.MustGetField(t, "SHUTTERSTOCK")
+	inactiveSecret := testSecrets.MustGetField(t, "SHUTTERSTOCK_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestShutterstock_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Shutterstock,
+					DetectorType: detector_typepb.DetectorType_Shutterstock,
 					Verified:     true,
 				},
 			},
@@ -66,7 +66,7 @@ func TestShutterstock_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Shutterstock,
+					DetectorType: detector_typepb.DetectorType_Shutterstock,
 					Verified:     false,
 				},
 			},

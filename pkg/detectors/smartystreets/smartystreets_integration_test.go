@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestSmartyStreets_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestSmartyStreets_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("SMARTYSTREETS")
-	id := testSecrets.MustGetField("SMARTYSTREETS_ID")
-	inactiveSecret := testSecrets.MustGetField("SMARTYSTREETS_INACTIVE")
+	secret := testSecrets.MustGetField(t, "SMARTYSTREETS")
+	id := testSecrets.MustGetField(t, "SMARTYSTREETS_ID")
+	inactiveSecret := testSecrets.MustGetField(t, "SMARTYSTREETS_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestSmartyStreets_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SmartyStreets,
+					DetectorType: detector_typepb.DetectorType_SmartyStreets,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestSmartyStreets_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SmartyStreets,
+					DetectorType: detector_typepb.DetectorType_SmartyStreets,
 					Verified:     false,
 				},
 			},

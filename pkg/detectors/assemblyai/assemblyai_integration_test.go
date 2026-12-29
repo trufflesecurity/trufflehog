@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAssemblyai_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestAssemblyai_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("ASSEMBLYAI")
-	inactiveSecret := testSecrets.MustGetField("ASSEMBLYAI_INACTIVE")
+	secret := testSecrets.MustGetField(t, "ASSEMBLYAI")
+	inactiveSecret := testSecrets.MustGetField(t, "ASSEMBLYAI_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestAssemblyai_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AssemblyAI,
+					DetectorType: detector_typepb.DetectorType_AssemblyAI,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestAssemblyai_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AssemblyAI,
+					DetectorType: detector_typepb.DetectorType_AssemblyAI,
 					Verified:     false,
 				},
 			},

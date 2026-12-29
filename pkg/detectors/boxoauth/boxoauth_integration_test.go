@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestBoxOauth_FromChunk(t *testing.T) {
@@ -24,9 +24,32 @@ func TestBoxOauth_FromChunk(t *testing.T) {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
 
-	id := testSecrets.MustGetField("BOXOAUTH_ID")
-	secret := testSecrets.MustGetField("BOXOAUTH_SECRET")
-	invalidSecret := testSecrets.MustGetField("BOXOAUTH_INVALID_SECRET")
+	id := testSecrets.MustGetField(t, "BOXOAUTH_ID")
+	secret := testSecrets.MustGetField(t, "BOXOAUTH_SECRET")
+	invalidSecret := testSecrets.MustGetField(t, "BOXOAUTH_INVALID_SECRET")
+
+	// The analyzer test app shares the Box test tenant and comes with a subject
+	// ID it is authorized for, which is the only input Box will issue a token
+	// for. The detectors5 pair has no subject ID, so it can only ever be unknown.
+	analyzerSecrets, err := common.GetSecret(ctx, "trufflehog-testing", "analyzers1")
+	if err != nil {
+		t.Fatalf("could not get analyzer test secrets from GCP: %s", err)
+	}
+	subjectClientID := analyzerSecrets.MustGetField(t, "BOX_CLIENT_ID")
+	subjectClientSecret := analyzerSecrets.MustGetField(t, "BOX_CLIENT_SECRET")
+	subjectID := analyzerSecrets.MustGetField(t, "BOX_SUBJECT_ID")
+
+	unknownResult := detectors.Result{
+		DetectorType: detector_typepb.DetectorType_BoxOauth,
+		Verified:     false,
+		Raw:          []byte(id),
+		RawV2:        []byte(id + secret),
+		SecretParts: map[string]string{
+			"client_id":     id,
+			"client_secret": secret,
+		},
+	}
+	unknownResult.SetVerificationError(errUnauthorizedClient)
 
 	type args struct {
 		ctx    context.Context
@@ -41,21 +64,37 @@ func TestBoxOauth_FromChunk(t *testing.T) {
 		wantErr bool
 	}{
 		{
-			name: "found, verified",
+			name: "found, verified with nearby subject ID",
+			s:    Scanner{},
+			args: args{
+				ctx:    context.Background(),
+				data:   []byte(fmt.Sprintf("You can find a box id %s with secret %s and enterprise_id %s", subjectClientID, subjectClientSecret, subjectID)),
+				verify: true,
+			},
+			want: []detectors.Result{
+				{
+					DetectorType: detector_typepb.DetectorType_BoxOauth,
+					Verified:     true,
+					Raw:          []byte(subjectClientID),
+					RawV2:        []byte(subjectClientID + subjectClientSecret),
+					SecretParts: map[string]string{
+						"client_id":     subjectClientID,
+						"client_secret": subjectClientSecret,
+						"subject_id":    subjectID,
+					},
+				},
+			},
+			wantErr: false,
+		},
+		{
+			name: "found, real credentials without subject ID are unknown",
 			s:    Scanner{},
 			args: args{
 				ctx:    context.Background(),
 				data:   []byte(fmt.Sprintf("You can find a box id %s with secret %s", id, secret)),
 				verify: true,
 			},
-			want: []detectors.Result{
-				{
-					DetectorType: detectorspb.DetectorType_BoxOauth,
-					Verified:     true,
-					Raw:          []byte(id),
-					RawV2:        []byte(id + secret),
-				},
-			},
+			want:    []detectors.Result{unknownResult},
 			wantErr: false,
 		},
 		{
@@ -68,10 +107,14 @@ func TestBoxOauth_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_BoxOauth,
+					DetectorType: detector_typepb.DetectorType_BoxOauth,
 					Verified:     false,
 					Raw:          []byte(id),
 					RawV2:        []byte(id + invalidSecret),
+					SecretParts: map[string]string{
+						"client_id":     id,
+						"client_secret": invalidSecret,
+					},
 				},
 			},
 			wantErr: false,
@@ -101,7 +144,7 @@ func TestBoxOauth_FromChunk(t *testing.T) {
 					t.Fatalf("no raw secret present: \n %+v", got[i])
 				}
 
-				if len(got[i].Raw) == 0 {
+				if len(got[i].RawV2) == 0 {
 					t.Fatalf("no rawV2 secret present: \n %+v", got[i])
 				}
 			}

@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestTwilioAPIKey_FromChunk(t *testing.T) {
@@ -25,9 +25,9 @@ func TestTwilioAPIKey_FromChunk(t *testing.T) {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
 
-	secret := testSecrets.MustGetField("TWILLIO_SECRET")
-	secretInactive := testSecrets.MustGetField("TWILLIO_SECRET_INACTIVE")
-	apiKey := testSecrets.MustGetField("TWILLIO_APIKEY")
+	secret := testSecrets.MustGetField(t, "TWILLIO_SECRET")
+	secretInactive := testSecrets.MustGetField(t, "TWILLIO_SECRET_INACTIVE")
+	apiKey := testSecrets.MustGetField(t, "TWILLIO_APIKEY")
 
 	type args struct {
 		ctx    context.Context
@@ -52,7 +52,7 @@ func TestTwilioAPIKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Twilio,
+					DetectorType: detector_typepb.DetectorType_TwilioApiKey,
 					Verified:     true,
 					Redacted:     secret,
 					RawV2:        []byte(apiKey + secret),
@@ -74,7 +74,7 @@ func TestTwilioAPIKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Twilio,
+					DetectorType: detector_typepb.DetectorType_TwilioApiKey,
 					Verified:     false,
 					Redacted:     secretInactive,
 					RawV2:        []byte(apiKey + secretInactive),
@@ -97,6 +97,8 @@ func TestTwilioAPIKey_FromChunk(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			tt.s.SetCloudEndpoint(tt.s.CloudEndpoint())
+			tt.s.UseCloudEndpoint(true)
 			got, err := tt.s.FromData(tt.args.ctx, tt.args.verify, tt.args.data)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("Twilio.FromData() error = %v, wantErr %v", err, tt.wantErr)
@@ -110,8 +112,8 @@ func TestTwilioAPIKey_FromChunk(t *testing.T) {
 					t.Fatalf("wantVerificationError = %v, verification error = %v", tt.wantVerificationErr, got[i].VerificationError())
 				}
 			}
-			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError", "AnalysisInfo")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError", "SecretParts")
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Twilio.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

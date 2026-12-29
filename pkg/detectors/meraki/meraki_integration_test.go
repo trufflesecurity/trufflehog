@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestMeraki_FromChunk(t *testing.T) {
@@ -24,8 +24,8 @@ func TestMeraki_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("MERAKI")
-	inactiveSecret := testSecrets.MustGetField("MERAKI_INACTIVE")
+	secret := testSecrets.MustGetField(t, "MERAKI")
+	inactiveSecret := testSecrets.MustGetField(t, "MERAKI_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestMeraki_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Meraki,
+					DetectorType: detector_typepb.DetectorType_Meraki,
 					Verified:     true,
 				},
 			},
@@ -67,7 +67,7 @@ func TestMeraki_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Meraki,
+					DetectorType: detector_typepb.DetectorType_Meraki,
 					Verified:     false,
 				},
 			},
@@ -96,7 +96,7 @@ func TestMeraki_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Meraki,
+					DetectorType: detector_typepb.DetectorType_Meraki,
 					Verified:     false,
 				},
 			},
@@ -113,7 +113,7 @@ func TestMeraki_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Meraki,
+					DetectorType: detector_typepb.DetectorType_Meraki,
 					Verified:     false,
 				},
 			},
@@ -137,7 +137,7 @@ func TestMeraki_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Meraki.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

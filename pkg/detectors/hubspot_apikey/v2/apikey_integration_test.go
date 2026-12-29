@@ -14,7 +14,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestHubSpotApiKey_FromChunk(t *testing.T) {
@@ -24,8 +24,8 @@ func TestHubSpotApiKey_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("HUBSPOTAPIKEY_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("HUBSPOTAPIKEY_INACTIVE")
+	secret := testSecrets.MustGetField(t, "HUBSPOTAPIKEY_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "HUBSPOTAPIKEY_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestHubSpotApiKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_HubSpotApiKey,
+					DetectorType: detector_typepb.DetectorType_HubSpotApiKey,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestHubSpotApiKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_HubSpotApiKey,
+					DetectorType: detector_typepb.DetectorType_HubSpotApiKey,
 					Verified:     false,
 				},
 			},

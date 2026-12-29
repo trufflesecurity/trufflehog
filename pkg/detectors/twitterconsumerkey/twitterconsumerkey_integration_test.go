@@ -14,7 +14,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestTwitterConsumerKey_FromChunk(t *testing.T) {
@@ -24,11 +24,11 @@ func TestTwitterConsumerKey_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	key := testSecrets.MustGetField("TWITTER_CONSUMER_KEY")
-	secret := testSecrets.MustGetField("TWITTER_CONSUMER_SECRET")
+	key := testSecrets.MustGetField(t, "TWITTER_CONSUMER_KEY")
+	secret := testSecrets.MustGetField(t, "TWITTER_CONSUMER_SECRET")
 
-	inactiveKey := testSecrets.MustGetField("TWITTER_CONSUMER_KEY_INACTIVE")
-	inactiveSecret := testSecrets.MustGetField("TWITTER_CONSUMER_SECRET_INACTIVE")
+	inactiveKey := testSecrets.MustGetField(t, "TWITTER_CONSUMER_KEY_INACTIVE")
+	inactiveSecret := testSecrets.MustGetField(t, "TWITTER_CONSUMER_SECRET_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -53,7 +53,7 @@ func TestTwitterConsumerKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_TwitterConsumerkey,
+					DetectorType: detector_typepb.DetectorType_TwitterConsumerkey,
 					Verified:     true,
 					Raw:          []byte(key),
 					RawV2:        []byte(key + secret),
@@ -72,7 +72,7 @@ func TestTwitterConsumerKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_TwitterConsumerkey,
+					DetectorType: detector_typepb.DetectorType_TwitterConsumerkey,
 					Verified:     false,
 					Raw:          []byte(inactiveKey),
 					RawV2:        []byte(inactiveKey + inactiveSecret),
@@ -115,7 +115,7 @@ func TestTwitterConsumerKey_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("TwitterConsumerKey.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

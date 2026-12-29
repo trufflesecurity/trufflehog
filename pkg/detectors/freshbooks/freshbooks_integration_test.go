@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestFreshbooks_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestFreshbooks_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("FRESHBOOKS")
-	uri := testSecrets.MustGetField("REDIRECT_URI")
-	inactiveSecret := testSecrets.MustGetField("FRESHBOOKS_INACTIVE")
+	secret := testSecrets.MustGetField(t, "FRESHBOOKS")
+	uri := testSecrets.MustGetField(t, "REDIRECT_URI")
+	inactiveSecret := testSecrets.MustGetField(t, "FRESHBOOKS_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestFreshbooks_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Freshbooks,
+					DetectorType: detector_typepb.DetectorType_Freshbooks,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestFreshbooks_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Freshbooks,
+					DetectorType: detector_typepb.DetectorType_Freshbooks,
 					Verified:     false,
 				},
 			},

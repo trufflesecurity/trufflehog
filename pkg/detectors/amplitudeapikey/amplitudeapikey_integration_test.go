@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAmplitudeApiKey_FromChunk(t *testing.T) {
@@ -24,10 +24,10 @@ func TestAmplitudeApiKey_FromChunk(t *testing.T) {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
 
-	key := testSecrets.MustGetField("AMPLITUDEAPI_KEY")
-	secret := testSecrets.MustGetField("AMPLITUDEAPI_SECRET")
-	inactiveKey := testSecrets.MustGetField("AMPLITUDEAPI_KEY_INACTIVE")
-	inactiveSecret := testSecrets.MustGetField("AMPLITUDEAPI_INACTIVE")
+	key := testSecrets.MustGetField(t, "AMPLITUDEAPI_KEY")
+	secret := testSecrets.MustGetField(t, "AMPLITUDEAPI_SECRET")
+	inactiveKey := testSecrets.MustGetField(t, "AMPLITUDEAPI_KEY_INACTIVE")
+	inactiveSecret := testSecrets.MustGetField(t, "AMPLITUDEAPI_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -51,11 +51,11 @@ func TestAmplitudeApiKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AmplitudeApiKey,
+					DetectorType: detector_typepb.DetectorType_AmplitudeApiKey,
 					Verified:     true,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_AmplitudeApiKey,
+					DetectorType: detector_typepb.DetectorType_AmplitudeApiKey,
 					Verified:     false,
 				},
 			},
@@ -72,11 +72,11 @@ func TestAmplitudeApiKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AmplitudeApiKey,
+					DetectorType: detector_typepb.DetectorType_AmplitudeApiKey,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_AmplitudeApiKey,
+					DetectorType: detector_typepb.DetectorType_AmplitudeApiKey,
 					Verified:     false,
 				},
 			},

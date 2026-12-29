@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestGoogleoauth2_FromChunk(t *testing.T) {
@@ -24,8 +24,8 @@ func TestGoogleoauth2_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("GOOGLEOAUTH2")
-	inactiveSecret := testSecrets.MustGetField("GOOGLEOAUTH2_INACTIVE")
+	secret := testSecrets.MustGetField(t, "GOOGLEOAUTH2")
+	inactiveSecret := testSecrets.MustGetField(t, "GOOGLEOAUTH2_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestGoogleoauth2_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_GoogleOauth2,
+					DetectorType: detector_typepb.DetectorType_GoogleOauth2,
 					Verified:     true,
 				},
 			},
@@ -67,7 +67,7 @@ func TestGoogleoauth2_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_GoogleOauth2,
+					DetectorType: detector_typepb.DetectorType_GoogleOauth2,
 					Verified:     false,
 				},
 			},
@@ -96,7 +96,7 @@ func TestGoogleoauth2_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_GoogleOauth2,
+					DetectorType: detector_typepb.DetectorType_GoogleOauth2,
 					Verified:     false,
 				},
 			},
@@ -113,7 +113,7 @@ func TestGoogleoauth2_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_GoogleOauth2,
+					DetectorType: detector_typepb.DetectorType_GoogleOauth2,
 					Verified:     false,
 				},
 			},
@@ -137,7 +137,7 @@ func TestGoogleoauth2_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Googleoauth2.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

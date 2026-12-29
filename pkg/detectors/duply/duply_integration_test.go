@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestDuply_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestDuply_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("DUPLY")
-	id := testSecrets.MustGetField("DUPLY_USER")
-	inactiveSecret := testSecrets.MustGetField("DUPLY_INACTIVE")
+	secret := testSecrets.MustGetField(t, "DUPLY")
+	id := testSecrets.MustGetField(t, "DUPLY_USER")
+	inactiveSecret := testSecrets.MustGetField(t, "DUPLY_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestDuply_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Duply,
+					DetectorType: detector_typepb.DetectorType_Duply,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestDuply_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Duply,
+					DetectorType: detector_typepb.DetectorType_Duply,
 					Verified:     false,
 				},
 			},

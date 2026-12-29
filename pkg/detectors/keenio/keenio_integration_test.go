@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestKeenIO_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestKeenIO_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("KEENIO")
-	inactiveSecret := testSecrets.MustGetField("KEENIO_INACTIVE")
-	orgId := testSecrets.MustGetField("KEENIO_ID")
+	secret := testSecrets.MustGetField(t, "KEENIO")
+	inactiveSecret := testSecrets.MustGetField(t, "KEENIO_INACTIVE")
+	orgId := testSecrets.MustGetField(t, "KEENIO_ID")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestKeenIO_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_KeenIO,
+					DetectorType: detector_typepb.DetectorType_KeenIO,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestKeenIO_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_KeenIO,
+					DetectorType: detector_typepb.DetectorType_KeenIO,
 					Verified:     false,
 				},
 			},

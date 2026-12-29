@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestMandrill_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestMandrill_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("MANDRILL_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("MANDRILL_INACTIVE")
+	secret := testSecrets.MustGetField(t, "MANDRILL_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "MANDRILL_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestMandrill_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Mandrill,
+					DetectorType: detector_typepb.DetectorType_Mandrill,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestMandrill_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Mandrill,
+					DetectorType: detector_typepb.DetectorType_Mandrill,
 					Verified:     false,
 				},
 			},

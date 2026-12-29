@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestZendeskApi_FromChunk(t *testing.T) {
@@ -23,10 +23,10 @@ func TestZendeskApi_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	token := testSecrets.MustGetField("ZENDESKAPI_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("ZENDESKAPI_INACTIVE")
-	email := testSecrets.MustGetField("ZENDESK_EMAIL")
-	domain := testSecrets.MustGetField("ZENDESK_DOMAIN")
+	token := testSecrets.MustGetField(t, "ZENDESKAPI_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "ZENDESKAPI_INACTIVE")
+	email := testSecrets.MustGetField(t, "ZENDESK_EMAIL")
+	domain := testSecrets.MustGetField(t, "ZENDESK_DOMAIN")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestZendeskApi_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_ZendeskApi,
+					DetectorType: detector_typepb.DetectorType_ZendeskApi,
 					Verified:     true,
 				},
 			},
@@ -66,7 +66,7 @@ func TestZendeskApi_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_ZendeskApi,
+					DetectorType: detector_typepb.DetectorType_ZendeskApi,
 					Verified:     false,
 				},
 			},

@@ -112,6 +112,7 @@ type SourceUnitEnumerator interface {
 // all of the necessary information to call the [Source.Init] method.
 type ConfiguredSource struct {
 	Name       string
+	Debug      bool // turns on debug logging for this source only
 	source     Source
 	initParams struct {
 		verify      bool
@@ -125,6 +126,7 @@ type ConfiguredSource struct {
 func NewConfiguredSource(s Source, config *sourcespb.LocalSource) ConfiguredSource {
 	return ConfiguredSource{
 		Name:   config.GetName(),
+		Debug:  config.GetDebug(),
 		source: s,
 		initParams: struct {
 			verify      bool
@@ -291,7 +293,7 @@ type GitConfig struct {
 	PrintLegacyJSON bool
 	// TrustLocalGitConfig allows to trust the local git config.
 	TrustLocalGitConfig bool
-	// SinceDate limits scanning to commits more recent than the specified date.
+	// SinceDate limits scanning to commits made on or after this date, in a format git accepts.
 	SinceDate string
 }
 
@@ -311,9 +313,13 @@ type GithubConfig struct {
 	Repos []string
 	// Orgs is the list of organizations to scan.
 	Orgs []string
-	// ExcludeRepos is a list of repositories to exclude from the scan.
+	// ExcludeRepos is a list of repositories to exclude from an org/user scan.
+	// It only filters repos enumerated via Orgs; it has no effect when Repos is set
+	// explicitly, since explicit repos bypass the filtering step entirely.
 	ExcludeRepos []string
-	// IncludeRepos is a list of repositories to include in the scan.
+	// IncludeRepos is a list of repositories to include in an org/user scan.
+	// It only filters repos enumerated via Orgs; it has no effect when Repos is set
+	// explicitly, since explicit repos bypass the filtering step entirely.
 	IncludeRepos []string
 	// Filter is the filter to use to scan the source.
 	Filter *common.Filter
@@ -336,9 +342,11 @@ type GithubConfig struct {
 	// NoCleanup allows to keeps cloned repositories in ClonePath after scanning instead of removing them.
 	NoCleanup   bool
 	IgnoreGists bool
+	// ExcludeArchived indicates whether to exclude archived repositories from the scan.
+	ExcludeArchived bool
 	// PrintLegacyJSON indicates whether to print legacy JSON output format for this source.
 	PrintLegacyJSON bool
-	// SinceDate limits scanning to commits more recent than the specified date.
+	// SinceDate limits scanning to commits made on or after this date, in a format git accepts.
 	SinceDate string
 }
 
@@ -415,6 +423,18 @@ type S3Config struct {
 	Roles []string
 	// MaxObjectSize is the maximum object size to scan.
 	MaxObjectSize int64
+	// Endpoint targets an S3-compatible service other than AWS S3.
+	Endpoint string
+	// Region is the region used to sign requests.
+	Region string
+	// IncludePrefixes limits the scan to objects under these key prefixes.
+	IncludePrefixes []string
+	// ExcludePrefixes skips objects under these key prefixes.
+	ExcludePrefixes []string
+	// IncludeExtensions limits the scan to objects with these file extensions.
+	IncludeExtensions []string
+	// ExcludeExtensions skips objects with these file extensions.
+	ExcludeExtensions []string
 }
 
 // SyslogConfig defines the optional configuration for a syslog source.
@@ -477,6 +497,15 @@ type ElasticsearchConfig struct {
 	BestEffortScan bool
 }
 
+// CircleCIConfig defines the configuration for a CircleCI source.
+type CircleCIConfig struct {
+	Token string
+	// AllOrgProjects scans every project in the token user's orgs, not only followed ones.
+	AllOrgProjects bool
+	// AllHistory scans all runs, not only the last 90 days.
+	AllHistory bool
+}
+
 // StdinConfig defines the configuration for a stdin source.
 type StdinConfig struct{}
 
@@ -496,6 +525,8 @@ type Progress struct {
 	EncodedResumeInfo     string
 	SectionsCompleted     int32
 	SectionsRemaining     int32
+	// unitProgressByID is used for progress inside a unit (see below)
+	unitProgressByID map[string]UnitProgress
 }
 
 // Validator is an interface for validating a source. Sources can optionally implement this interface to validate
@@ -621,3 +652,71 @@ func unmarshalEncodedResumeInfo(data string) map[string]string {
 }
 
 // -/sub-unit-resumption-----------------------------------------------------------
+
+// -unit-progress------------------------------------------------------------------
+//
+// The following methods let a Source report how far it has got inside a unit,
+// for units large enough that counting finished units reads as no progress.
+// They are kept apart from EncodedResumeInfo, so reporting progress never
+// changes where a resumed scan starts.
+//
+// Usage:
+//  - id should be the SourceUnit ID
+//
+
+// UnitProgressState says whether the totals in a UnitProgress are final.
+type UnitProgressState string
+
+const (
+	// UnitProgressCounting means the source is still finding out how much the
+	// unit holds, so the totals are only a lower bound.
+	UnitProgressCounting UnitProgressState = "counting"
+	// UnitProgressReady means the totals are final.
+	UnitProgressReady UnitProgressState = "ready"
+	// UnitProgressUnavailable means the source could not find out how much the
+	// unit holds, so only the done counts mean anything.
+	UnitProgressUnavailable UnitProgressState = "unavailable"
+)
+
+// UnitProgress is how far a Source has got through one unit. Items are
+// whatever the source scans one at a time, such as objects or files.
+type UnitProgress struct {
+	State      UnitProgressState `json:"state"`
+	ItemsDone  uint64            `json:"items_done"`
+	ItemsTotal uint64            `json:"items_total"`
+	BytesDone  uint64            `json:"bytes_done"`
+	BytesTotal uint64            `json:"bytes_total"`
+	// ResumedBytes is the part of BytesDone that an earlier run of the unit
+	// finished, so a scan rate can leave it out.
+	ResumedBytes uint64 `json:"resumed_bytes"`
+}
+
+// Percent returns the share of bytes done once the totals are final, and 0
+// before. It is capped at 99, because only the unit finishing makes it complete.
+func (u UnitProgress) Percent() int64 {
+	if u.State != UnitProgressReady || u.BytesTotal == 0 {
+		return 0
+	}
+	return int64(min(u.BytesDone*100/u.BytesTotal, 99))
+}
+
+// SetUnitProgressFor records the progress of the unit with the provided ID.
+func (p *Progress) SetUnitProgressFor(id string, progress UnitProgress) {
+	p.mut.Lock()
+	defer p.mut.Unlock()
+	if p.unitProgressByID == nil {
+		p.unitProgressByID = make(map[string]UnitProgress)
+	}
+	p.unitProgressByID[id] = progress
+}
+
+// GetUnitProgressFor returns the progress last recorded for the unit with the
+// provided ID, and whether any was recorded.
+func (p *Progress) GetUnitProgressFor(id string) (UnitProgress, bool) {
+	p.mut.Lock()
+	defer p.mut.Unlock()
+	progress, ok := p.unitProgressByID[id]
+	return progress, ok
+}
+
+// -/unit-progress-----------------------------------------------------------------

@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestCaspio_FromChunk(t *testing.T) {
@@ -23,10 +23,10 @@ func TestCaspio_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("CASPIO")
-	id := testSecrets.MustGetField("CASPIO_ID")
-	subdomain := testSecrets.MustGetField("CASPIO_SUBDOMAIN")
-	inactiveSecret := testSecrets.MustGetField("CASPIO_INACTIVE")
+	secret := testSecrets.MustGetField(t, "CASPIO")
+	id := testSecrets.MustGetField(t, "CASPIO_ID")
+	subdomain := testSecrets.MustGetField(t, "CASPIO_SUBDOMAIN")
+	inactiveSecret := testSecrets.MustGetField(t, "CASPIO_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestCaspio_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Caspio,
+					DetectorType: detector_typepb.DetectorType_Caspio,
 					Verified:     true,
 				},
 			},
@@ -66,7 +66,7 @@ func TestCaspio_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Caspio,
+					DetectorType: detector_typepb.DetectorType_Caspio,
 					Verified:     false,
 				},
 			},

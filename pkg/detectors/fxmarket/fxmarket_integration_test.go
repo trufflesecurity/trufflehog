@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestFxmarket_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestFxmarket_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("FXMARKET")
-	inactiveSecret := testSecrets.MustGetField("FXMARKET_INACTIVE")
+	secret := testSecrets.MustGetField(t, "FXMARKET")
+	inactiveSecret := testSecrets.MustGetField(t, "FXMARKET_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestFxmarket_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_FXMarket,
+					DetectorType: detector_typepb.DetectorType_FXMarket,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestFxmarket_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_FXMarket,
+					DetectorType: detector_typepb.DetectorType_FXMarket,
 					Verified:     false,
 				},
 			},

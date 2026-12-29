@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAccuweather_FromChunk(t *testing.T) {
@@ -24,8 +24,8 @@ func TestAccuweather_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("ACCUWEATHER")
-	inactiveSecret := testSecrets.MustGetField("ACCUWEATHER_INACTIVE")
+	secret := testSecrets.MustGetField(t, "ACCUWEATHER")
+	inactiveSecret := testSecrets.MustGetField(t, "ACCUWEATHER_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestAccuweather_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Accuweather,
+					DetectorType: detector_typepb.DetectorType_Accuweather,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestAccuweather_FromChunk(t *testing.T) {
 			},
 			want: func() []detectors.Result {
 				r := detectors.Result{
-					DetectorType: detectorspb.DetectorType_Accuweather,
+					DetectorType: detector_typepb.DetectorType_Accuweather,
 					Verified:     false,
 				}
 				r.SetVerificationError(context.DeadlineExceeded)
@@ -83,7 +83,7 @@ func TestAccuweather_FromChunk(t *testing.T) {
 			},
 			want: func() []detectors.Result {
 				r := detectors.Result{
-					DetectorType: detectorspb.DetectorType_Accuweather,
+					DetectorType: detector_typepb.DetectorType_Accuweather,
 					Verified:     false,
 				}
 				r.SetVerificationError(fmt.Errorf("unexpected HTTP response status 500"))
@@ -101,7 +101,7 @@ func TestAccuweather_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Accuweather,
+					DetectorType: detector_typepb.DetectorType_Accuweather,
 					Verified:     false,
 				},
 			},
@@ -144,7 +144,7 @@ func TestAccuweather_FromChunk(t *testing.T) {
 				got[i].Raw = nil
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Accuweather.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

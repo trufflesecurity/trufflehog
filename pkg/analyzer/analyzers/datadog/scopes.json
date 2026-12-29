@@ -439,7 +439,7 @@
     "test": {
       "endpoint": "/v2/apm/config/retention-filters/should-not-exit",
       "method": "DELETE",
-      "valid_statuses": [404, 429],
+      "valid_statuses": [404, 422, 429],
       "invalid_statuses": [403]
     }
   },
@@ -473,7 +473,7 @@
     "description": "Edit Sensitive Data Scanner configurations.",
     "resource": "Sensitive Data Scanner",
     "test": {
-      "endpoint": "/v2/sensitive-data-scanner/config/groups/does-not-exist",
+      "endpoint": "/v2/sensitive-data-scanner/config/groups/00000000-0000-0000-0000-000000000000",
       "method": "DELETE",
       "valid_statuses": [404, 429],
       "invalid_statuses": [403]
@@ -607,7 +607,7 @@
     "test": {
       "endpoint": "/v2/apm/config/retention-filters/does-not-exist",
       "method": "DELETE",
-      "valid_statuses": [404, 429],
+      "valid_statuses": [404, 422, 429],
       "invalid_statuses": [403]
     }
   },

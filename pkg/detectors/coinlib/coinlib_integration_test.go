@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestCoinlib_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestCoinlib_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("COINLIB")
-	inactiveSecret := testSecrets.MustGetField("COINLIB_INACTIVE")
+	secret := testSecrets.MustGetField(t, "COINLIB")
+	inactiveSecret := testSecrets.MustGetField(t, "COINLIB_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestCoinlib_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Coinlib,
+					DetectorType: detector_typepb.DetectorType_Coinlib,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestCoinlib_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Coinlib,
+					DetectorType: detector_typepb.DetectorType_Coinlib,
 					Verified:     false,
 				},
 			},

@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestClarifai_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestClarifai_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	apiKey := testSecrets.MustGetField("CLARIFAI_API_KEY")
-	inactiveApiKey := testSecrets.MustGetField("CLARIFAI_API_KEY_INACTIVE")
-	pat := testSecrets.MustGetField("CLARIFAI_PAT")
+	apiKey := testSecrets.MustGetField(t, "CLARIFAI_API_KEY")
+	inactiveApiKey := testSecrets.MustGetField(t, "CLARIFAI_API_KEY_INACTIVE")
+	pat := testSecrets.MustGetField(t, "CLARIFAI_PAT")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestClarifai_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Clarifai,
+					DetectorType: detector_typepb.DetectorType_Clarifai,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestClarifai_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Clarifai,
+					DetectorType: detector_typepb.DetectorType_Clarifai,
 					Verified:     true,
 				},
 			},
@@ -81,7 +81,7 @@ func TestClarifai_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Clarifai,
+					DetectorType: detector_typepb.DetectorType_Clarifai,
 					Verified:     false,
 				},
 			},

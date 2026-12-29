@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestFacebookOAuth_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestFacebookOAuth_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	appId := testSecrets.MustGetField("FACEBOOK_APP_ID")
-	appSecret := testSecrets.MustGetField("FACEBOOK_APP_SECRET")
-	inactiveAppSecret := testSecrets.MustGetField("FACEBOOK_APP_SECRET_INACTIVE")
+	appId := testSecrets.MustGetField(t, "FACEBOOK_APP_ID")
+	appSecret := testSecrets.MustGetField(t, "FACEBOOK_APP_SECRET")
+	inactiveAppSecret := testSecrets.MustGetField(t, "FACEBOOK_APP_SECRET_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestFacebookOAuth_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_FacebookOAuth,
+					DetectorType: detector_typepb.DetectorType_FacebookOAuth,
 					Redacted:     appId,
 					Verified:     true,
 				},
@@ -66,7 +66,7 @@ func TestFacebookOAuth_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_FacebookOAuth,
+					DetectorType: detector_typepb.DetectorType_FacebookOAuth,
 					Redacted:     appId,
 					Verified:     false,
 				},

@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestSalesforcerefreshtoken_FromChunk(t *testing.T) {
@@ -25,10 +25,10 @@ func TestSalesforcerefreshtoken_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	refreshToken := testSecrets.MustGetField("SALESFORCE_REFRESH_TOKEN")
-	consumerKey := testSecrets.MustGetField("SALESFORCE_REFRESH_TOKEN_KEY")
-	consumerSecret := testSecrets.MustGetField("SALESFORCE_REFRESH_TOKEN_SECRET")
-	inactiveSecret := testSecrets.MustGetField("SALESFORCE_REFRESH_TOKEN_INACTIVE_SECRET")
+	refreshToken := testSecrets.MustGetField(t, "SALESFORCE_REFRESH_TOKEN")
+	consumerKey := testSecrets.MustGetField(t, "SALESFORCE_REFRESH_TOKEN_KEY")
+	consumerSecret := testSecrets.MustGetField(t, "SALESFORCE_REFRESH_TOKEN_SECRET")
+	inactiveSecret := testSecrets.MustGetField(t, "SALESFORCE_REFRESH_TOKEN_INACTIVE_SECRET")
 
 	type args struct {
 		ctx    context.Context
@@ -53,7 +53,7 @@ func TestSalesforcerefreshtoken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SalesforceRefreshToken,
+					DetectorType: detector_typepb.DetectorType_SalesforceRefreshToken,
 					Verified:     true,
 				},
 			},
@@ -70,7 +70,7 @@ func TestSalesforcerefreshtoken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SalesforceRefreshToken,
+					DetectorType: detector_typepb.DetectorType_SalesforceRefreshToken,
 					Verified:     false,
 				},
 			},
@@ -83,18 +83,18 @@ func TestSalesforcerefreshtoken_FromChunk(t *testing.T) {
 			args: args{
 				ctx: context.Background(),
 				data: []byte(fmt.Sprintf(`
-				refresh_token: %s, key: %s, valid_secret: %s, 
+				refresh_token: %s, key: %s, valid_secret: %s,
 				invalid_refresh_token: 5Aep861eN26Sp9j0R5QPjh0AAAABBBBCCCCjcNqfo5kVBplkpP5tzyWXyVGAivx26AAAABBBBjYE133BBBBAAAA`,
 					refreshToken, consumerKey, consumerSecret)),
 				verify: true,
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SalesforceRefreshToken,
+					DetectorType: detector_typepb.DetectorType_SalesforceRefreshToken,
 					Verified:     true, // The valid refresh token combination
 				},
 				{
-					DetectorType: detectorspb.DetectorType_SalesforceRefreshToken,
+					DetectorType: detector_typepb.DetectorType_SalesforceRefreshToken,
 					Verified:     false, // The invalid refresh token combination
 				},
 			},
@@ -123,7 +123,7 @@ func TestSalesforcerefreshtoken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SalesforceRefreshToken,
+					DetectorType: detector_typepb.DetectorType_SalesforceRefreshToken,
 					Verified:     false,
 				},
 			},
@@ -140,7 +140,7 @@ func TestSalesforcerefreshtoken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SalesforceRefreshToken,
+					DetectorType: detector_typepb.DetectorType_SalesforceRefreshToken,
 					Verified:     false,
 				},
 			},
@@ -160,6 +160,7 @@ func TestSalesforcerefreshtoken_FromChunk(t *testing.T) {
 			// This checks that for every `want` result, there is a matching `got` result.
 			opts := []cmp.Option{
 				cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError", "ExtraData", "VerificationFromCache", "primarySecret"),
+				cmpopts.IgnoreUnexported(detectors.Result{}),
 				cmpopts.SortSlices(func(a, b detectors.Result) bool { return a.Verified }),
 			}
 			if diff := cmp.Diff(tt.want, got, opts...); diff != "" {

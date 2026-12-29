@@ -2,13 +2,14 @@ package config
 
 import (
 	"fmt"
+	"net"
 	"net/url"
 	"sort"
 	"strconv"
 	"strings"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	dpb "github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 var (
@@ -16,15 +17,15 @@ var (
 		"all": allDetectors(),
 	}
 
-	detectorTypeValue = make(map[string]dpb.DetectorType, len(dpb.DetectorType_value))
-	validDetectors    = make(map[dpb.DetectorType]struct{}, len(dpb.DetectorType_value))
-	maxDetectorType   dpb.DetectorType
+	detectorTypeValue = make(map[string]detector_typepb.DetectorType, len(detector_typepb.DetectorType_value))
+	validDetectors    = make(map[detector_typepb.DetectorType]struct{}, len(detector_typepb.DetectorType_value))
+	maxDetectorType   detector_typepb.DetectorType
 )
 
 // Setup package local global variables.
 func init() {
-	for k, v := range dpb.DetectorType_value {
-		dt := dpb.DetectorType(v)
+	for k, v := range detector_typepb.DetectorType_value {
+		dt := detector_typepb.DetectorType(v)
 		detectorTypeValue[strings.ToLower(k)] = dt
 		validDetectors[dt] = struct{}{}
 		if dt > maxDetectorType {
@@ -37,7 +38,7 @@ func init() {
 // way for users to identify detectors, whether unique or not. A DetectorID
 // with Version = 0 indicates all possible versions of a detector.
 type DetectorID struct {
-	ID      dpb.DetectorType
+	ID      detector_typepb.DetectorType
 	Version int
 }
 
@@ -107,7 +108,7 @@ func ParseVerifierEndpoints(verifierURLs map[string]string) (map[DetectorID][]st
 			verifierURLs[i] = rawEndpoint
 			if endpoint, err := url.Parse(rawEndpoint); err != nil {
 				return nil, fmt.Errorf("invalid verifier url %q: %w", rawEndpoint, err)
-			} else if endpoint.Scheme != "https" {
+			} else if endpoint.Scheme != "https" && !isLoopbackHTTP(endpoint) {
 				return nil, fmt.Errorf("verifier url must be https: %q", rawEndpoint)
 			}
 		}
@@ -116,8 +117,23 @@ func ParseVerifierEndpoints(verifierURLs map[string]string) (map[DetectorID][]st
 	return verifiers, nil
 }
 
+// isLoopbackHTTP reports whether the url is plain http to this machine.
+// That is safe to allow, the secret never leaves the machine. It lets
+// people verify against a local server, for example http://localhost:9000.
+func isLoopbackHTTP(endpoint *url.URL) bool {
+	if endpoint.Scheme != "http" {
+		return false
+	}
+	host := endpoint.Hostname()
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
 func (id DetectorID) String() string {
-	name := dpb.DetectorType_name[int32(id.ID)]
+	name := detector_typepb.DetectorType_name[int32(id.ID)]
 	if name == "" {
 		name = "<invalid ID>"
 	}
@@ -129,9 +145,9 @@ func (id DetectorID) String() string {
 
 // allDetectors returns an ordered slice of all detector types.
 func allDetectors() []DetectorID {
-	all := make([]DetectorID, 0, len(dpb.DetectorType_name))
-	for id := range dpb.DetectorType_name {
-		all = append(all, DetectorID{ID: dpb.DetectorType(id)})
+	all := make([]DetectorID, 0, len(detector_typepb.DetectorType_name))
+	for id := range detector_typepb.DetectorType_name {
+		all = append(all, DetectorID{ID: detector_typepb.DetectorType(id)})
 	}
 	sort.Slice(all, func(i, j int) bool { return all[i].ID < all[j].ID })
 	return all
@@ -173,7 +189,7 @@ func asRange(input string) ([]DetectorID, error) {
 		return nil, fmt.Errorf("versions within ranges are not supported: %s", input)
 	}
 
-	step := dpb.DetectorType(1)
+	step := detector_typepb.DetectorType(1)
 	if dtStart.ID > dtEnd.ID {
 		step = -1
 	}
@@ -212,7 +228,7 @@ func asDetectorID(input string) (DetectorID, error) {
 	}
 	// Check if it's a detector ID.
 	if i, err := strconv.ParseInt(input, 10, 32); err == nil {
-		dt := dpb.DetectorType(i)
+		dt := detector_typepb.DetectorType(i)
 		if _, ok := validDetectors[dt]; !ok {
 			return DetectorID{}, fmt.Errorf("invalid detector ID: %s", input)
 		}

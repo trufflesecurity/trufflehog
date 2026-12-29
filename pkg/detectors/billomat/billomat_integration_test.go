@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestBillomat_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestBillomat_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("BILLOMAT")
-	id := testSecrets.MustGetField("BILLOMAT_ID")
-	inactiveSecret := testSecrets.MustGetField("BILLOMAT_INACTIVE")
+	secret := testSecrets.MustGetField(t, "BILLOMAT")
+	id := testSecrets.MustGetField(t, "BILLOMAT_ID")
+	inactiveSecret := testSecrets.MustGetField(t, "BILLOMAT_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestBillomat_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Billomat,
+					DetectorType: detector_typepb.DetectorType_Billomat,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestBillomat_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Billomat,
+					DetectorType: detector_typepb.DetectorType_Billomat,
 					Verified:     false,
 				},
 			},

@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestGetEmails_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestGetEmails_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("GETEMAILS")
-	id := testSecrets.MustGetField("GETEMAILS_ID")
-	inactiveSecret := testSecrets.MustGetField("GETEMAILS_INACTIVE")
+	secret := testSecrets.MustGetField(t, "GETEMAILS")
+	id := testSecrets.MustGetField(t, "GETEMAILS_ID")
+	inactiveSecret := testSecrets.MustGetField(t, "GETEMAILS_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestGetEmails_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_GetEmails,
+					DetectorType: detector_typepb.DetectorType_GetEmails,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestGetEmails_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_GetEmails,
+					DetectorType: detector_typepb.DetectorType_GetEmails,
 					Verified:     false,
 				},
 			},

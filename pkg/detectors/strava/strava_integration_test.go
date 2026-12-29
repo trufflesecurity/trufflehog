@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestStrava_FromChunk(t *testing.T) {
@@ -23,10 +23,10 @@ func TestStrava_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	id := testSecrets.MustGetField("STRAVA_ID")
-	secret := testSecrets.MustGetField("STRAVA_SECRET")
-	token := testSecrets.MustGetField("STRAVA_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("STRAVA_INACTIVE")
+	id := testSecrets.MustGetField(t, "STRAVA_ID")
+	secret := testSecrets.MustGetField(t, "STRAVA_SECRET")
+	token := testSecrets.MustGetField(t, "STRAVA_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "STRAVA_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestStrava_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Strava,
+					DetectorType: detector_typepb.DetectorType_Strava,
 					Verified:     true,
 				},
 			},
@@ -66,7 +66,7 @@ func TestStrava_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Strava,
+					DetectorType: detector_typepb.DetectorType_Strava,
 					Verified:     false,
 				},
 			},

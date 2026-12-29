@@ -14,7 +14,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestDotdigital_FromChunk(t *testing.T) {
@@ -24,9 +24,9 @@ func TestDotdigital_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	email := testSecrets.MustGetField("DOTDIGITAL_EMAIL")
-	password := testSecrets.MustGetField("DOTDIGITAL_PASSWORD")
-	inactivePassword := testSecrets.MustGetField("DOTDIGITAL_INACTIVE")
+	email := testSecrets.MustGetField(t, "DOTDIGITAL_EMAIL")
+	password := testSecrets.MustGetField(t, "DOTDIGITAL_PASSWORD")
+	inactivePassword := testSecrets.MustGetField(t, "DOTDIGITAL_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestDotdigital_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Dotdigital,
+					DetectorType: detector_typepb.DetectorType_Dotdigital,
 					Verified:     true,
 				},
 			},
@@ -66,7 +66,7 @@ func TestDotdigital_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Dotdigital,
+					DetectorType: detector_typepb.DetectorType_Dotdigital,
 					Verified:     false,
 				},
 			},
@@ -109,7 +109,7 @@ func TestDotdigital_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError", "primarySecret")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Dotdigital.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

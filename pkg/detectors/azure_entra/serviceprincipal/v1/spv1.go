@@ -11,7 +11,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/azure_entra"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/azure_entra/serviceprincipal"
 	v2 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/azure_entra/serviceprincipal/v2"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 type Scanner struct {
@@ -53,23 +53,23 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	if len(clientSecrets) == 0 {
 		return
 	}
-	clientIds := azure_entra.FindClientIdMatches(dataStr)
+	clientIds := azure_entra.FindClientIdOffsets(dataStr)
 	if len(clientIds) == 0 {
 		return
 	}
-	tenantIds := azure_entra.FindTenantIdMatches(dataStr)
+	tenantIds := azure_entra.FindTenantIdOffsets(dataStr)
 
 	client := s.client
 	if client == nil {
 		client = defaultClient
 	}
 	// The handling logic is identical for both versions.
-	results = append(results, v2.ProcessData(ctx, clientSecrets, clientIds, tenantIds, verify, client)...)
+	results = append(results, v2.ProcessData(ctx, dataStr, clientSecrets, clientIds, tenantIds, verify, client)...)
 	return results, nil
 }
 
-func (s Scanner) Type() detectorspb.DetectorType {
-	return detectorspb.DetectorType_Azure
+func (s Scanner) Type() detector_typepb.DetectorType {
+	return detector_typepb.DetectorType_Azure
 }
 
 func (s Scanner) Description() string {

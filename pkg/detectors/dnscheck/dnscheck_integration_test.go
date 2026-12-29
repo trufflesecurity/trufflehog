@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestDnscheck_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestDnscheck_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("DNSCHECK")
-	inactiveSecret := testSecrets.MustGetField("DNSCHECK_INACTIVE")
-	id := testSecrets.MustGetField("DNSCHECK_ID")
+	secret := testSecrets.MustGetField(t, "DNSCHECK")
+	inactiveSecret := testSecrets.MustGetField(t, "DNSCHECK_INACTIVE")
+	id := testSecrets.MustGetField(t, "DNSCHECK_ID")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestDnscheck_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Dnscheck,
+					DetectorType: detector_typepb.DetectorType_Dnscheck,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestDnscheck_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Dnscheck,
+					DetectorType: detector_typepb.DetectorType_Dnscheck,
 					Verified:     false,
 				},
 			},

@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestGengo_FromChunk(t *testing.T) {
@@ -23,10 +23,10 @@ func TestGengo_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	key := testSecrets.MustGetField("GENGO_KEY")
-	inactiveKey := testSecrets.MustGetField("GENGO_KEY_INACTIVE")
-	secret := testSecrets.MustGetField("GENGO")
-	inactiveSecret := testSecrets.MustGetField("GENGO_INACTIVE")
+	key := testSecrets.MustGetField(t, "GENGO_KEY")
+	inactiveKey := testSecrets.MustGetField(t, "GENGO_KEY_INACTIVE")
+	secret := testSecrets.MustGetField(t, "GENGO")
+	inactiveSecret := testSecrets.MustGetField(t, "GENGO_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestGengo_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Gengo,
+					DetectorType: detector_typepb.DetectorType_Gengo,
 					Verified:     true,
 				},
 			},
@@ -66,7 +66,7 @@ func TestGengo_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Gengo,
+					DetectorType: detector_typepb.DetectorType_Gengo,
 					Verified:     false,
 				},
 			},

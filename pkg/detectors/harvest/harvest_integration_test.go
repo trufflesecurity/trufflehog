@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestHarvest_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestHarvest_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("HARVEST_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("HARVEST_INACTIVE")
-	id := testSecrets.MustGetField("HARVEST_ID")
+	secret := testSecrets.MustGetField(t, "HARVEST_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "HARVEST_INACTIVE")
+	id := testSecrets.MustGetField(t, "HARVEST_ID")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestHarvest_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Harvest,
+					DetectorType: detector_typepb.DetectorType_Harvest,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestHarvest_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Harvest,
+					DetectorType: detector_typepb.DetectorType_Harvest,
 					Verified:     false,
 				},
 			},

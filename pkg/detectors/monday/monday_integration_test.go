@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestMonday_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestMonday_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("MONDAY_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("MONDAY_INACTIVE")
+	secret := testSecrets.MustGetField(t, "MONDAY_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "MONDAY_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestMonday_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Monday,
+					DetectorType: detector_typepb.DetectorType_Monday,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestMonday_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Monday,
+					DetectorType: detector_typepb.DetectorType_Monday,
 					Verified:     false,
 				},
 			},
@@ -95,7 +95,7 @@ func TestMonday_FromChunk(t *testing.T) {
 					t.Fatalf("no raw secret present: \n %+v", got[i])
 				}
 				got[i].Raw = nil
-				got[i].AnalysisInfo = nil
+				got[i].SecretParts = nil
 			}
 			if diff := pretty.Compare(got, tt.want); diff != "" {
 				t.Errorf("Monday.FromData() %s diff: (-got +want)\n%s", tt.name, diff)

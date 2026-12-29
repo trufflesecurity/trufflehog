@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestMrticktock_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestMrticktock_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	email := testSecrets.MustGetField("SCANNERS_EMAIL")
-	pword := testSecrets.MustGetField("SCANNERS_PASS")
-	inactiveSecret := testSecrets.MustGetField("SCANNERS_INACTIVE")
+	email := testSecrets.MustGetField(t, "SCANNERS_EMAIL")
+	pword := testSecrets.MustGetField(t, "SCANNERS_PASS")
+	inactiveSecret := testSecrets.MustGetField(t, "SCANNERS_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestMrticktock_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Mrticktock,
+					DetectorType: detector_typepb.DetectorType_Mrticktock,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestMrticktock_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Mrticktock,
+					DetectorType: detector_typepb.DetectorType_Mrticktock,
 					Verified:     false,
 				},
 			},

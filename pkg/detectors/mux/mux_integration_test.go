@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestMux_FromChunk(t *testing.T) {
@@ -23,10 +23,10 @@ func TestMux_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	key := testSecrets.MustGetField("MUX_KEY")
-	inactiveKey := testSecrets.MustGetField("MUX_KEY_INACTIVE")
-	secret := testSecrets.MustGetField("MUX")
-	inactiveSecret := testSecrets.MustGetField("MUX_INACTIVE")
+	key := testSecrets.MustGetField(t, "MUX_KEY")
+	inactiveKey := testSecrets.MustGetField(t, "MUX_KEY_INACTIVE")
+	secret := testSecrets.MustGetField(t, "MUX")
+	inactiveSecret := testSecrets.MustGetField(t, "MUX_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestMux_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Mux,
+					DetectorType: detector_typepb.DetectorType_Mux,
 					Verified:     true,
 				},
 			},
@@ -66,7 +66,7 @@ func TestMux_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Mux,
+					DetectorType: detector_typepb.DetectorType_Mux,
 					Verified:     false,
 				},
 			},

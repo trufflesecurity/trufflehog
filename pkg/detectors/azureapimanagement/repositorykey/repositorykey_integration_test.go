@@ -14,7 +14,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAxonaut_FromChunk(t *testing.T) {
@@ -24,10 +24,10 @@ func TestAxonaut_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	url := testSecrets.MustGetField("AZURE_API_MGMT_REPOSITORY_KEY_URL")
-	inactiveUrl := testSecrets.MustGetField("AZURE_API_MGMT_REPOSITORY_KEY_URL_INACTIVE")
-	password := testSecrets.MustGetField("AZURE_API_MGMT_REPOSITORY_KEY_PASSWORD")
-	inactivePassword := testSecrets.MustGetField("AZURE_API_MGMT_REPOSITORY_KEY_PASSWORD_INACTIVE")
+	url := testSecrets.MustGetField(t, "AZURE_API_MGMT_REPOSITORY_KEY_URL")
+	inactiveUrl := testSecrets.MustGetField(t, "AZURE_API_MGMT_REPOSITORY_KEY_URL_INACTIVE")
+	password := testSecrets.MustGetField(t, "AZURE_API_MGMT_REPOSITORY_KEY_PASSWORD")
+	inactivePassword := testSecrets.MustGetField(t, "AZURE_API_MGMT_REPOSITORY_KEY_PASSWORD_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -51,7 +51,7 @@ func TestAxonaut_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureApiManagementRepositoryKey,
+					DetectorType: detector_typepb.DetectorType_AzureApiManagementRepositoryKey,
 					Verified:     true,
 				},
 			},
@@ -67,7 +67,7 @@ func TestAxonaut_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureApiManagementRepositoryKey,
+					DetectorType: detector_typepb.DetectorType_AzureApiManagementRepositoryKey,
 					Verified:     false,
 				},
 			},
@@ -110,8 +110,8 @@ func TestAxonaut_FromChunk(t *testing.T) {
 				}
 			}
 
-			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError", "ExtraData", "AnalysisInfo")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError", "ExtraData", "SecretParts")
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("AzureApiManagementRepositoryKey.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestWistia_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestWistia_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("WISTIA")
-	inactiveSecret := testSecrets.MustGetField("WISTIA_INACTIVE")
+	secret := testSecrets.MustGetField(t, "WISTIA")
+	inactiveSecret := testSecrets.MustGetField(t, "WISTIA_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestWistia_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Wistia,
+					DetectorType: detector_typepb.DetectorType_Wistia,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestWistia_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Wistia,
+					DetectorType: detector_typepb.DetectorType_Wistia,
 					Verified:     false,
 				},
 			},

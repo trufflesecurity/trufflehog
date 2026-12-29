@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestPaypalOauth_FromChunk(t *testing.T) {
@@ -23,12 +23,12 @@ func TestPaypalOauth_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("PAYPALOAUTH_SECRET")
-	inactiveSecret := testSecrets.MustGetField("PAYPALOAUTH_SECRET_INACTIVE")
-	id := testSecrets.MustGetField("PAYPALOAUTH_CLIENTID")
+	secret := testSecrets.MustGetField(t, "PAYPALOAUTH_SECRET")
+	inactiveSecret := testSecrets.MustGetField(t, "PAYPALOAUTH_SECRET_INACTIVE")
+	id := testSecrets.MustGetField(t, "PAYPALOAUTH_CLIENTID")
 
-	newId := testSecrets.MustGetField("PAYPALOAUTH_NEW_INACTIVE_CLIENTID")
-	newSecret := testSecrets.MustGetField("PAYPALOAUTH_NEW_INACTIVE_SECRET")
+	newId := testSecrets.MustGetField(t, "PAYPALOAUTH_NEW_INACTIVE_CLIENTID")
+	newSecret := testSecrets.MustGetField(t, "PAYPALOAUTH_NEW_INACTIVE_SECRET")
 
 	type args struct {
 		ctx    context.Context
@@ -52,11 +52,11 @@ func TestPaypalOauth_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PaypalOauth,
+					DetectorType: detector_typepb.DetectorType_PaypalOauth,
 					Verified:     true,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_PaypalOauth,
+					DetectorType: detector_typepb.DetectorType_PaypalOauth,
 					Verified:     false,
 				},
 			},
@@ -72,11 +72,11 @@ func TestPaypalOauth_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PaypalOauth,
+					DetectorType: detector_typepb.DetectorType_PaypalOauth,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_PaypalOauth,
+					DetectorType: detector_typepb.DetectorType_PaypalOauth,
 					Verified:     false,
 				},
 			},
@@ -92,11 +92,11 @@ func TestPaypalOauth_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PaypalOauth,
+					DetectorType: detector_typepb.DetectorType_PaypalOauth,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_PaypalOauth,
+					DetectorType: detector_typepb.DetectorType_PaypalOauth,
 					Verified:     false,
 				},
 			},

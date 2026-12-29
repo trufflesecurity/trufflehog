@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestTypetalk_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestTypetalk_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("TYPETALK")
-	id := testSecrets.MustGetField("TYPETALK_ID")
-	inactiveSecret := testSecrets.MustGetField("TYPETALK_INACTIVE")
+	secret := testSecrets.MustGetField(t, "TYPETALK")
+	id := testSecrets.MustGetField(t, "TYPETALK_ID")
+	inactiveSecret := testSecrets.MustGetField(t, "TYPETALK_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestTypetalk_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Typetalk,
+					DetectorType: detector_typepb.DetectorType_Typetalk,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestTypetalk_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Typetalk,
+					DetectorType: detector_typepb.DetectorType_Typetalk,
 					Verified:     false,
 				},
 			},

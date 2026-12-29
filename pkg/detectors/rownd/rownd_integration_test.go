@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestRownd_FromChunk(t *testing.T) {
@@ -23,10 +23,10 @@ func TestRownd_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	id := testSecrets.MustGetField("ROWND_APP_ID")
-	key := testSecrets.MustGetField("ROWND")
-	secret := testSecrets.MustGetField("ROWND_SECRET")
-	inactiveSecret := testSecrets.MustGetField("ROWND_SECRET_INACTIVE")
+	id := testSecrets.MustGetField(t, "ROWND_APP_ID")
+	key := testSecrets.MustGetField(t, "ROWND")
+	secret := testSecrets.MustGetField(t, "ROWND_SECRET")
+	inactiveSecret := testSecrets.MustGetField(t, "ROWND_SECRET_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestRownd_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Rownd,
+					DetectorType: detector_typepb.DetectorType_Rownd,
 					Verified:     true,
 				},
 			},
@@ -66,7 +66,7 @@ func TestRownd_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Rownd,
+					DetectorType: detector_typepb.DetectorType_Rownd,
 					Verified:     false,
 				},
 			},

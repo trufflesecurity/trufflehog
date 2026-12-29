@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAdafruitIO_FromChunk(t *testing.T) {
@@ -24,8 +24,8 @@ func TestAdafruitIO_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("ADAFRUITIO")
-	inactiveSecret := testSecrets.MustGetField("ADAFRUITIO_INACTIVE")
+	secret := testSecrets.MustGetField(t, "ADAFRUITIO")
+	inactiveSecret := testSecrets.MustGetField(t, "ADAFRUITIO_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestAdafruitIO_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AdafruitIO,
+					DetectorType: detector_typepb.DetectorType_AdafruitIO,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestAdafruitIO_FromChunk(t *testing.T) {
 			},
 			want: func() []detectors.Result {
 				r := detectors.Result{
-					DetectorType: detectorspb.DetectorType_AdafruitIO,
+					DetectorType: detector_typepb.DetectorType_AdafruitIO,
 					Verified:     false,
 				}
 				r.SetVerificationError(context.DeadlineExceeded)
@@ -83,7 +83,7 @@ func TestAdafruitIO_FromChunk(t *testing.T) {
 			},
 			want: func() []detectors.Result {
 				r := detectors.Result{
-					DetectorType: detectorspb.DetectorType_AdafruitIO,
+					DetectorType: detector_typepb.DetectorType_AdafruitIO,
 					Verified:     false,
 				}
 				r.SetVerificationError(fmt.Errorf("unexpected HTTP response status 500"))
@@ -101,7 +101,7 @@ func TestAdafruitIO_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AdafruitIO,
+					DetectorType: detector_typepb.DetectorType_AdafruitIO,
 					Verified:     false,
 				},
 			},
@@ -143,7 +143,7 @@ func TestAdafruitIO_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("AdafruitIO.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

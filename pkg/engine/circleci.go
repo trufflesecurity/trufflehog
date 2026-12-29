@@ -13,11 +13,13 @@ import (
 )
 
 // ScanCircleCI scans CircleCI logs.
-func (e *Engine) ScanCircleCI(ctx context.Context, token string) (sources.JobProgressRef, error) {
+func (e *Engine) ScanCircleCI(ctx context.Context, c sources.CircleCIConfig) (sources.JobProgressRef, error) {
 	connection := &sourcespb.CircleCI{
 		Credential: &sourcespb.CircleCI_Token{
-			Token: token,
+			Token: c.Token,
 		},
+		AllOrgProjects: c.AllOrgProjects,
+		AllHistory:     c.AllHistory,
 	}
 
 	var conn anypb.Any
@@ -29,6 +31,7 @@ func (e *Engine) ScanCircleCI(ctx context.Context, token string) (sources.JobPro
 
 	sourceName := "trufflehog - Circle CI"
 	sourceID, jobID, _ := e.sourceManager.GetIDs(ctx, sourceName, circleci.SourceType)
+	ctx = withSourceFields(ctx, sourceName, circleci.SourceType, sourceID, jobID)
 
 	circleSource := &circleci.Source{}
 	if err := circleSource.Init(ctx, "trufflehog - Circle CI", jobID, sourceID, true, &conn, runtime.NumCPU()); err != nil {

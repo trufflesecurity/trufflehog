@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestRoaring_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestRoaring_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	client := testSecrets.MustGetField("ROARING_CLIENT")
-	secret := testSecrets.MustGetField("ROARING_SECRET")
-	inactiveClient := testSecrets.MustGetField("ROARING_INACTIVE")
+	client := testSecrets.MustGetField(t, "ROARING_CLIENT")
+	secret := testSecrets.MustGetField(t, "ROARING_SECRET")
+	inactiveClient := testSecrets.MustGetField(t, "ROARING_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestRoaring_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Roaring,
+					DetectorType: detector_typepb.DetectorType_Roaring,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestRoaring_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Roaring,
+					DetectorType: detector_typepb.DetectorType_Roaring,
 					Verified:     false,
 				},
 			},

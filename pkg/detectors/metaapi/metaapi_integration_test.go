@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestMetaAPI_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestMetaAPI_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("METAAPI")
-	inactiveSecret := testSecrets.MustGetField("METAAPI_INACTIVE")
-	spell := testSecrets.MustGetField("METAAPI_SPELL")
+	secret := testSecrets.MustGetField(t, "METAAPI")
+	inactiveSecret := testSecrets.MustGetField(t, "METAAPI_INACTIVE")
+	spell := testSecrets.MustGetField(t, "METAAPI_SPELL")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestMetaAPI_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_MetaAPI,
+					DetectorType: detector_typepb.DetectorType_MetaAPI,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestMetaAPI_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_MetaAPI,
+					DetectorType: detector_typepb.DetectorType_MetaAPI,
 					Verified:     false,
 				},
 			},

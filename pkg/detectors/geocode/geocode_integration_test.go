@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestGeocode_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestGeocode_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("GEOCODE")
-	inactiveSecret := testSecrets.MustGetField("GEOCODE_INACTIVE")
+	secret := testSecrets.MustGetField(t, "GEOCODE")
+	inactiveSecret := testSecrets.MustGetField(t, "GEOCODE_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestGeocode_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Geocode,
+					DetectorType: detector_typepb.DetectorType_Geocode,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestGeocode_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Geocode,
+					DetectorType: detector_typepb.DetectorType_Geocode,
 					Verified:     false,
 				},
 			},

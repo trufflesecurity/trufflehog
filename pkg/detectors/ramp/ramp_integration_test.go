@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestRamp_FromChunk(t *testing.T) {
@@ -25,9 +25,9 @@ func TestRamp_FromChunk(t *testing.T) {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
 
-	id := testSecrets.MustGetField("RAMP")
-	secret := testSecrets.MustGetField("RAMP_SECRET")
-	inactiveId := testSecrets.MustGetField("RAMP_INACTIVE")
+	id := testSecrets.MustGetField(t, "RAMP")
+	secret := testSecrets.MustGetField(t, "RAMP_SECRET")
+	inactiveId := testSecrets.MustGetField(t, "RAMP_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -52,7 +52,7 @@ func TestRamp_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Ramp,
+					DetectorType: detector_typepb.DetectorType_Ramp,
 					Verified:     true,
 				},
 			},
@@ -69,7 +69,7 @@ func TestRamp_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Ramp,
+					DetectorType: detector_typepb.DetectorType_Ramp,
 					Verified:     false,
 				},
 			},
@@ -98,7 +98,7 @@ func TestRamp_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Ramp,
+					DetectorType: detector_typepb.DetectorType_Ramp,
 					Verified:     false,
 				},
 			},
@@ -115,7 +115,7 @@ func TestRamp_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Ramp,
+					DetectorType: detector_typepb.DetectorType_Ramp,
 					Verified:     false,
 				},
 			},
@@ -139,7 +139,7 @@ func TestRamp_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Ramp.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAdobeIO_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestAdobeIO_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("ADOBEIO_TOKEN")
-	id := testSecrets.MustGetField("ADOBEIO_PRODUCT")
-	inactiveSecret := testSecrets.MustGetField("ADOBEIO_INACTIVE")
+	secret := testSecrets.MustGetField(t, "ADOBEIO_TOKEN")
+	id := testSecrets.MustGetField(t, "ADOBEIO_PRODUCT")
+	inactiveSecret := testSecrets.MustGetField(t, "ADOBEIO_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestAdobeIO_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AdobeIO,
+					DetectorType: detector_typepb.DetectorType_AdobeIO,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestAdobeIO_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AdobeIO,
+					DetectorType: detector_typepb.DetectorType_AdobeIO,
 					Verified:     false,
 				},
 			},

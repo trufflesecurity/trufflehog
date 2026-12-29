@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestZipcodebase_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestZipcodebase_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("ZIPCODEBASE")
-	inactiveSecret := testSecrets.MustGetField("ZIPCODEBASE_INACTIVE")
+	secret := testSecrets.MustGetField(t, "ZIPCODEBASE")
+	inactiveSecret := testSecrets.MustGetField(t, "ZIPCODEBASE_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestZipcodebase_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Zipcodebase,
+					DetectorType: detector_typepb.DetectorType_Zipcodebase,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestZipcodebase_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Zipcodebase,
+					DetectorType: detector_typepb.DetectorType_Zipcodebase,
 					Verified:     false,
 				},
 			},

@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestKontent_FromChunk(t *testing.T) {
@@ -24,9 +24,9 @@ func TestKontent_FromChunk(t *testing.T) {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
 
-	envID := testSecrets.MustGetField("KONTENT_ENV_ID")
-	secret := testSecrets.MustGetField("KONTENT_API_KEY")
-	inactiveSecret := testSecrets.MustGetField("KONTENT_INACTIVE")
+	envID := testSecrets.MustGetField(t, "KONTENT_ENV_ID")
+	secret := testSecrets.MustGetField(t, "KONTENT_API_KEY")
+	inactiveSecret := testSecrets.MustGetField(t, "KONTENT_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestKontent_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Kontent,
+					DetectorType: detector_typepb.DetectorType_Kontent,
 					Verified:     true,
 				},
 			},
@@ -66,7 +66,7 @@ func TestKontent_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Kontent,
+					DetectorType: detector_typepb.DetectorType_Kontent,
 					Verified:     false,
 				},
 			},

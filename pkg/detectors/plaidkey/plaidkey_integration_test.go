@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestPlaidKey_FromChunk(t *testing.T) {
@@ -24,10 +24,10 @@ func TestPlaidKey_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("PLAIDKEY_SECRET")
-	inactiveSecret := testSecrets.MustGetField("PLAIDKEY_SECRET_INACTIVE")
-	id := testSecrets.MustGetField("PLAIDKEY_CLIENTID")
-	token := testSecrets.MustGetField("PLAIDKEY_ACCESS_TOKEN")
+	secret := testSecrets.MustGetField(t, "PLAIDKEY_SECRET")
+	inactiveSecret := testSecrets.MustGetField(t, "PLAIDKEY_SECRET_INACTIVE")
+	id := testSecrets.MustGetField(t, "PLAIDKEY_CLIENTID")
+	token := testSecrets.MustGetField(t, "PLAIDKEY_ACCESS_TOKEN")
 	env := "sandbox"
 
 	type args struct {
@@ -52,10 +52,10 @@ func TestPlaidKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PlaidKey,
+					DetectorType: detector_typepb.DetectorType_PlaidKey,
 					Verified:     true,
 					RawV2:        []byte(fmt.Sprintf("%s:%s:%s", secret, id, token)),
-					AnalysisInfo: map[string]string{
+					SecretParts: map[string]string{
 						"secret": secret,
 						"id":     id,
 						"token":  token,
@@ -77,7 +77,7 @@ func TestPlaidKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PlaidKey,
+					DetectorType: detector_typepb.DetectorType_PlaidKey,
 					Verified:     false,
 					RawV2:        []byte(fmt.Sprintf("%s:%s:%s", inactiveSecret, id, token)),
 					ExtraData: map[string]string{
@@ -115,8 +115,8 @@ func TestPlaidKey_FromChunk(t *testing.T) {
 					t.Fatalf("no raw v2 secret present: \n %+v", got[i])
 				}
 			}
-			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError", "AnalysisInfo", "ExtraData")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError", "SecretParts", "ExtraData")
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("PlaidKey.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

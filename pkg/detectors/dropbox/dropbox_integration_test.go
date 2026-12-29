@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestDropbox_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestDropbox_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("DROPBOX")
-	secretInactive := testSecrets.MustGetField("DROPBOX_INACTIVE")
+	secret := testSecrets.MustGetField(t, "DROPBOX")
+	secretInactive := testSecrets.MustGetField(t, "DROPBOX_INACTIVE")
 	type args struct {
 		ctx    context.Context
 		data   []byte
@@ -47,7 +47,7 @@ func TestDropbox_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Dropbox,
+					DetectorType: detector_typepb.DetectorType_Dropbox,
 					Verified:     true,
 				},
 			},
@@ -63,7 +63,7 @@ func TestDropbox_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Dropbox,
+					DetectorType: detector_typepb.DetectorType_Dropbox,
 					Verified:     false,
 				},
 			},

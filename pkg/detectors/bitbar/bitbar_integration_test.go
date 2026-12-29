@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestBitbar_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestBitbar_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("BITBAR")
-	inactiveSecret := testSecrets.MustGetField("BITBAR_INACTIVE")
+	secret := testSecrets.MustGetField(t, "BITBAR")
+	inactiveSecret := testSecrets.MustGetField(t, "BITBAR_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestBitbar_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Bitbar,
+					DetectorType: detector_typepb.DetectorType_Bitbar,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestBitbar_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Bitbar,
+					DetectorType: detector_typepb.DetectorType_Bitbar,
 					Verified:     false,
 				},
 			},

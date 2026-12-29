@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestExportSDK_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestExportSDK_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("EXPORTSDK")
-	id := testSecrets.MustGetField("EXPORTSDK_TEMPLATE")
-	inactiveSecret := testSecrets.MustGetField("EXPORTSDK_INACTIVE")
+	secret := testSecrets.MustGetField(t, "EXPORTSDK")
+	id := testSecrets.MustGetField(t, "EXPORTSDK_TEMPLATE")
+	inactiveSecret := testSecrets.MustGetField(t, "EXPORTSDK_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestExportSDK_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_ExportSDK,
+					DetectorType: detector_typepb.DetectorType_ExportSDK,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestExportSDK_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_ExportSDK,
+					DetectorType: detector_typepb.DetectorType_ExportSDK,
 					Verified:     false,
 				},
 			},

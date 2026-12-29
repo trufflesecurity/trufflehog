@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestPdfLayer_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestPdfLayer_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("PDFLAYER")
-	inactiveSecret := testSecrets.MustGetField("PDFLAYER_INACTIVE")
+	secret := testSecrets.MustGetField(t, "PDFLAYER")
+	inactiveSecret := testSecrets.MustGetField(t, "PDFLAYER_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestPdfLayer_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PdfLayer,
+					DetectorType: detector_typepb.DetectorType_PdfLayer,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestPdfLayer_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PdfLayer,
+					DetectorType: detector_typepb.DetectorType_PdfLayer,
 					Verified:     false,
 				},
 			},

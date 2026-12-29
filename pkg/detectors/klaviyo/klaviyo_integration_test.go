@@ -15,7 +15,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestKlaviyo_FromChunk(t *testing.T) {
@@ -25,8 +25,8 @@ func TestKlaviyo_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("KLAVIYO")
-	inactiveSecret := testSecrets.MustGetField("KLAVIYO_INACTIVE")
+	secret := testSecrets.MustGetField(t, "KLAVIYO")
+	inactiveSecret := testSecrets.MustGetField(t, "KLAVIYO_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -51,7 +51,7 @@ func TestKlaviyo_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Klaviyo,
+					DetectorType: detector_typepb.DetectorType_Klaviyo,
 					Verified:     true,
 				},
 			},
@@ -68,7 +68,7 @@ func TestKlaviyo_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Klaviyo,
+					DetectorType: detector_typepb.DetectorType_Klaviyo,
 					Verified:     false,
 				},
 			},
@@ -97,7 +97,7 @@ func TestKlaviyo_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Klaviyo,
+					DetectorType: detector_typepb.DetectorType_Klaviyo,
 					Verified:     false,
 				},
 			},
@@ -114,7 +114,7 @@ func TestKlaviyo_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Klaviyo,
+					DetectorType: detector_typepb.DetectorType_Klaviyo,
 					Verified:     false,
 				},
 			},
@@ -138,7 +138,7 @@ func TestKlaviyo_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Klaviyo.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

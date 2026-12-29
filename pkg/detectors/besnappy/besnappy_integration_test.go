@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestBesnappy_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestBesnappy_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("BESNAPPY")
-	inactiveSecret := testSecrets.MustGetField("BESNAPPY_INACTIVE")
+	secret := testSecrets.MustGetField(t, "BESNAPPY")
+	inactiveSecret := testSecrets.MustGetField(t, "BESNAPPY_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestBesnappy_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Besnappy,
+					DetectorType: detector_typepb.DetectorType_Besnappy,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestBesnappy_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Besnappy,
+					DetectorType: detector_typepb.DetectorType_Besnappy,
 					Verified:     false,
 				},
 			},

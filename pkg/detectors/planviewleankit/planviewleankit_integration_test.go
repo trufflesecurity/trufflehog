@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestPlanviewLeanKit_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestPlanviewLeanKit_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("PLANVIEWLEANKIT")
-	inactiveSecret := testSecrets.MustGetField("PLANVIEWLEANKIT_INACTIVE")
-	subdomain := testSecrets.MustGetField("PLANVIEWLEANKIT_SUBDOMAIN")
+	secret := testSecrets.MustGetField(t, "PLANVIEWLEANKIT")
+	inactiveSecret := testSecrets.MustGetField(t, "PLANVIEWLEANKIT_INACTIVE")
+	subdomain := testSecrets.MustGetField(t, "PLANVIEWLEANKIT_SUBDOMAIN")
 
 	// log.Println(secret)
 	// log.Println(inactiveSecret)
@@ -53,7 +53,7 @@ func TestPlanviewLeanKit_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PlanviewLeanKit,
+					DetectorType: detector_typepb.DetectorType_PlanviewLeanKit,
 					Verified:     true,
 				},
 			},
@@ -69,7 +69,7 @@ func TestPlanviewLeanKit_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PlanviewLeanKit,
+					DetectorType: detector_typepb.DetectorType_PlanviewLeanKit,
 					Verified:     false,
 				},
 			},

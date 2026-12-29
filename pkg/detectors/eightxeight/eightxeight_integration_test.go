@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestEightxEight_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestEightxEight_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("EIGHTXEIGHT")
-	id := testSecrets.MustGetField("EIGHTXEIGHT_ID")
-	inactiveSecret := testSecrets.MustGetField("EIGHTXEIGHT_INACTIVE")
+	secret := testSecrets.MustGetField(t, "EIGHTXEIGHT")
+	id := testSecrets.MustGetField(t, "EIGHTXEIGHT_ID")
+	inactiveSecret := testSecrets.MustGetField(t, "EIGHTXEIGHT_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestEightxEight_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_EightxEight,
+					DetectorType: detector_typepb.DetectorType_EightxEight,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestEightxEight_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_EightxEight,
+					DetectorType: detector_typepb.DetectorType_EightxEight,
 					Verified:     false,
 				},
 			},

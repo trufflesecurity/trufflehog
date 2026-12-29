@@ -1,6 +1,7 @@
 package artifactoryreferencetoken
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -12,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/cache/simple"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 type Scanner struct {
@@ -45,11 +46,7 @@ func (s Scanner) Keywords() []string {
 }
 
 func (s Scanner) getClient() *http.Client {
-	if s.client != nil {
-		return s.client
-	}
-
-	return defaultClient
+	return s.VerificationClient(cmp.Or(s.client, defaultClient))
 }
 
 // FromData will find and optionally verify Artifactory Reference tokens in a given set of bytes.
@@ -81,9 +78,13 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			}
 
 			s1 := detectors.Result{
-				DetectorType: detectorspb.DetectorType_ArtifactoryReferenceToken,
+				DetectorType: detector_typepb.DetectorType_ArtifactoryReferenceToken,
 				Raw:          []byte(token),
 				RawV2:        []byte(token + url),
+				SecretParts: map[string]string{
+					"domain": url,
+					"token":  token,
+				},
 			}
 
 			if verify {
@@ -96,13 +97,6 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 					}
 
 					s1.SetVerificationError(verificationErr, token)
-				}
-
-				if isVerified {
-					s1.AnalysisInfo = map[string]string{
-						"domain": url,
-						"token":  token,
-					}
 				}
 			}
 
@@ -157,8 +151,8 @@ func verifyToken(ctx context.Context, client *http.Client, host, token string) (
 	}
 }
 
-func (s Scanner) Type() detectorspb.DetectorType {
-	return detectorspb.DetectorType_ArtifactoryReferenceToken
+func (s Scanner) Type() detector_typepb.DetectorType {
+	return detector_typepb.DetectorType_ArtifactoryReferenceToken
 }
 
 func (s Scanner) Description() string {

@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestSalesmate_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestSalesmate_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("SALESMATE")
-	inactiveSecret := testSecrets.MustGetField("SALESMATE_INACTIVE")
-	domain := testSecrets.MustGetField("SALESMATE_DOMAIN")
+	secret := testSecrets.MustGetField(t, "SALESMATE")
+	inactiveSecret := testSecrets.MustGetField(t, "SALESMATE_INACTIVE")
+	domain := testSecrets.MustGetField(t, "SALESMATE_DOMAIN")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestSalesmate_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Salesmate,
+					DetectorType: detector_typepb.DetectorType_Salesmate,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestSalesmate_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Salesmate,
+					DetectorType: detector_typepb.DetectorType_Salesmate,
 					Verified:     false,
 				},
 			},

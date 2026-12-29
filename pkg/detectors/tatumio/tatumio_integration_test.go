@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestTatumIO_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestTatumIO_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("TATUMIO")
-	inactiveSecret := testSecrets.MustGetField("TATUMIO_INACTIVE")
+	secret := testSecrets.MustGetField(t, "TATUMIO")
+	inactiveSecret := testSecrets.MustGetField(t, "TATUMIO_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestTatumIO_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_TatumIO,
+					DetectorType: detector_typepb.DetectorType_TatumIO,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestTatumIO_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_TatumIO,
+					DetectorType: detector_typepb.DetectorType_TatumIO,
 					Verified:     false,
 				},
 			},

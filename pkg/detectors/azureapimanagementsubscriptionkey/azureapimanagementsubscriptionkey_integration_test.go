@@ -15,7 +15,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAzureAPIManagementSubscriptionKey_FromChunk(t *testing.T) {
@@ -25,9 +25,9 @@ func TestAzureAPIManagementSubscriptionKey_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	url := testSecrets.MustGetField("AZUREAPIMANAGEMENTSUBSCRIPTIONKEY_URL")
-	secret := testSecrets.MustGetField("AZUREDIRECTMANAGEMENTAPISUBSCRIPTIONKEY")
-	inactiveSecret := testSecrets.MustGetField("AZUREDIRECTMANAGEMENTAPISUBSCRIPTIONKEY_INACTIVE")
+	url := testSecrets.MustGetField(t, "AZUREAPIMANAGEMENTSUBSCRIPTIONKEY_URL")
+	secret := testSecrets.MustGetField(t, "AZUREDIRECTMANAGEMENTAPISUBSCRIPTIONKEY")
+	inactiveSecret := testSecrets.MustGetField(t, "AZUREDIRECTMANAGEMENTAPISUBSCRIPTIONKEY_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -52,7 +52,7 @@ func TestAzureAPIManagementSubscriptionKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureAPIManagementSubscriptionKey,
+					DetectorType: detector_typepb.DetectorType_AzureAPIManagementSubscriptionKey,
 					Verified:     true,
 				},
 			},
@@ -69,7 +69,7 @@ func TestAzureAPIManagementSubscriptionKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureAPIManagementSubscriptionKey,
+					DetectorType: detector_typepb.DetectorType_AzureAPIManagementSubscriptionKey,
 					Verified:     false,
 				},
 			},
@@ -105,7 +105,7 @@ func TestAzureAPIManagementSubscriptionKey_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "Redacted", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("AzureDirectManagementAPIKey.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

@@ -33,14 +33,14 @@ func TestSource_Token(t *testing.T) {
 		t.Fatal(fmt.Errorf("failed to access secret: %v", err))
 	}
 
-	githubPrivateKeyB64New := secret.MustGetField("GITHUB_PRIVATE_KEY_NEW")
+	githubPrivateKeyB64New := secret.MustGetField(t, "GITHUB_PRIVATE_KEY_NEW")
 	githubPrivateKeyBytesNew, err := base64.StdEncoding.DecodeString(githubPrivateKeyB64New)
 	if err != nil {
 		t.Fatal(err)
 	}
 	githubPrivateKeyNew := string(githubPrivateKeyBytesNew)
-	githubInstallationIDNew := secret.MustGetField("GITHUB_INSTALLATION_ID_NEW")
-	githubAppIDNew := secret.MustGetField("GITHUB_APP_ID_NEW")
+	githubInstallationIDNew := secret.MustGetField(t, "GITHUB_INSTALLATION_ID_NEW")
+	githubAppIDNew := secret.MustGetField(t, "GITHUB_APP_ID_NEW")
 
 	src := &sourcespb.GitHub{
 		Endpoint: "https://api.github.com",
@@ -65,11 +65,91 @@ func TestSource_Token(t *testing.T) {
 	s.Init(ctx, "github integration test source", 0, 0, false, conn, 1)
 	s.filteredRepoCache = s.newFilteredRepoCache(ctx, simple.NewCache[string](), nil, nil)
 
-	err = s.enumerateWithApp(ctx, s.connector.(*appConnector).InstallationClient(), noopReporter())
+	err = s.enumerateWithApp(ctx, s.connector.(*appConnector), noopReporter())
 	assert.NoError(t, err)
 
 	_, _, err = s.cloneRepo(ctx, "https://github.com/truffle-test-integration-org/another-test-repo.git")
 	assert.NoError(t, err)
+}
+
+func TestSource_ExcludeArchived(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second*300)
+	defer cancel()
+
+	secret, err := common.GetTestSecret(ctx)
+	if err != nil {
+		t.Fatal(fmt.Errorf("failed to access secret: %v", err))
+	}
+
+	githubPrivateKeyB64New := secret.MustGetField(t, "GITHUB_PRIVATE_KEY_NEW")
+	githubPrivateKeyBytesNew, err := base64.StdEncoding.DecodeString(githubPrivateKeyB64New)
+	if err != nil {
+		t.Fatal(err)
+	}
+	githubPrivateKeyNew := string(githubPrivateKeyBytesNew)
+	githubInstallationIDNew := secret.MustGetField(t, "GITHUB_INSTALLATION_ID_NEW")
+	githubAppIDNew := secret.MustGetField(t, "GITHUB_APP_ID_NEW")
+
+	srcWithExclude := &sourcespb.GitHub{
+		Endpoint: "https://api.github.com",
+		Credential: &sourcespb.GitHub_GithubApp{
+			GithubApp: &credentialspb.GitHubApp{
+				PrivateKey:     githubPrivateKeyNew,
+				InstallationId: githubInstallationIDNew,
+				AppId:          githubAppIDNew,
+			},
+		},
+		ExcludeArchived: true,
+	}
+	connWithExclude, err := anypb.New(srcWithExclude)
+	if err != nil {
+		panic(err)
+	}
+
+	sWithExclude := Source{
+		conn:          srcWithExclude,
+		memberCache:   map[string]struct{}{},
+		repoInfoCache: newRepoInfoCache(),
+	}
+	sWithExclude.Init(ctx, "github integration test source with exclude", 0, 0, false, connWithExclude, 1)
+	sWithExclude.filteredRepoCache = sWithExclude.newFilteredRepoCache(ctx, simple.NewCache[string](), nil, nil)
+
+	err = sWithExclude.enumerateWithApp(ctx, sWithExclude.connector.(*appConnector), noopReporter())
+	assert.NoError(t, err)
+
+	srcWithoutExclude := &sourcespb.GitHub{
+		Endpoint: "https://api.github.com",
+		Credential: &sourcespb.GitHub_GithubApp{
+			GithubApp: &credentialspb.GitHubApp{
+				PrivateKey:     githubPrivateKeyNew,
+				InstallationId: githubInstallationIDNew,
+				AppId:          githubAppIDNew,
+			},
+		},
+		ExcludeArchived: false,
+	}
+	connWithoutExclude, err := anypb.New(srcWithoutExclude)
+	if err != nil {
+		panic(err)
+	}
+
+	sWithoutExclude := Source{
+		conn:          srcWithoutExclude,
+		memberCache:   map[string]struct{}{},
+		repoInfoCache: newRepoInfoCache(),
+	}
+	sWithoutExclude.Init(ctx, "github integration test source without exclude", 0, 0, false, connWithoutExclude, 1)
+	sWithoutExclude.filteredRepoCache = sWithoutExclude.newFilteredRepoCache(ctx, simple.NewCache[string](), nil, nil)
+
+	err = sWithoutExclude.enumerateWithApp(ctx, sWithoutExclude.connector.(*appConnector), noopReporter())
+	assert.NoError(t, err)
+
+	assert.Less(t, sWithExclude.filteredRepoCache.Count(), sWithoutExclude.filteredRepoCache.Count(),
+		"ExcludeArchived should result in strictly fewer repos (test org must have at least one archived repo). WithExclude: %d, WithoutExclude: %d",
+		sWithExclude.filteredRepoCache.Count(), sWithoutExclude.filteredRepoCache.Count())
+
+	t.Logf("Repos with ExcludeArchived=true: %d", sWithExclude.filteredRepoCache.Count())
+	t.Logf("Repos with ExcludeArchived=false: %d", sWithoutExclude.filteredRepoCache.Count())
 }
 
 func TestSource_ScanComments(t *testing.T) {
@@ -82,7 +162,7 @@ func TestSource_ScanComments(t *testing.T) {
 	}
 
 	// For the personal access token test
-	githubToken := secret.MustGetField("GITHUB_TOKEN")
+	githubToken := secret.MustGetField(t, "GITHUB_TOKEN")
 
 	const totalPRChunks = 3
 	const totalIssueChunks = 2
@@ -225,7 +305,7 @@ func TestSource_ScanChunks(t *testing.T) {
 	}
 
 	// For the personal access token test.
-	githubToken := secret.MustGetField("GITHUB_TOKEN")
+	githubToken := secret.MustGetField(t, "GITHUB_TOKEN")
 
 	type init struct {
 		name       string
@@ -296,17 +376,17 @@ func TestSource_Scan(t *testing.T) {
 	}
 
 	// For the personal access token test
-	githubToken := secret.MustGetField("GITHUB_TOKEN")
+	githubToken := secret.MustGetField(t, "GITHUB_TOKEN")
 
 	// For the  NEW github app test (+Member enum)
-	githubPrivateKeyB64New := secret.MustGetField("GITHUB_PRIVATE_KEY_NEW")
+	githubPrivateKeyB64New := secret.MustGetField(t, "GITHUB_PRIVATE_KEY_NEW")
 	githubPrivateKeyBytesNew, err := base64.StdEncoding.DecodeString(githubPrivateKeyB64New)
 	if err != nil {
 		t.Fatal(err)
 	}
 	githubPrivateKeyNew := string(githubPrivateKeyBytesNew)
-	githubInstallationIDNew := secret.MustGetField("GITHUB_INSTALLATION_ID_NEW")
-	githubAppIDNew := secret.MustGetField("GITHUB_APP_ID_NEW")
+	githubInstallationIDNew := secret.MustGetField(t, "GITHUB_INSTALLATION_ID_NEW")
+	githubAppIDNew := secret.MustGetField(t, "GITHUB_APP_ID_NEW")
 
 	type init struct {
 		name       string
@@ -676,7 +756,7 @@ func basicCheckFunc(minOrg, minRepo int, wantChunk *sources.Chunk, s *Source) so
 			if diff := pretty.Compare(chunk.SourceMetadata.GetGithub().Repository, wantChunk.SourceMetadata.GetGithub().Repository); diff == "" {
 				return nil
 			}
-			return sources.MatchError
+			return sources.ErrMatch
 		}
 		return nil
 	}
@@ -708,7 +788,7 @@ func TestSource_Chunks_TargetedScan(t *testing.T) {
 		t.Fatal(fmt.Errorf("failed to access secret: %v", err))
 	}
 
-	githubToken := secret.MustGetField("GITHUB_TOKEN")
+	githubToken := secret.MustGetField(t, "GITHUB_TOKEN")
 
 	type init struct {
 		name          string
@@ -893,10 +973,10 @@ func TestSource_Validate(t *testing.T) {
 		t.Fatal(fmt.Errorf("failed to access secret: %v", err))
 	}
 
-	githubToken := secret.MustGetField("GITHUB_TOKEN")
-	githubPrivateKeyB64New := secret.MustGetField("GITHUB_PRIVATE_KEY_NEW")
-	githubInstallationIDNew := secret.MustGetField("GITHUB_INSTALLATION_ID_NEW")
-	githubAppIDNew := secret.MustGetField("GITHUB_APP_ID_NEW")
+	githubToken := secret.MustGetField(t, "GITHUB_TOKEN")
+	githubPrivateKeyB64New := secret.MustGetField(t, "GITHUB_PRIVATE_KEY_NEW")
+	githubInstallationIDNew := secret.MustGetField(t, "GITHUB_INSTALLATION_ID_NEW")
+	githubAppIDNew := secret.MustGetField(t, "GITHUB_APP_ID_NEW")
 
 	githubPrivateKeyBytesNew, err := base64.StdEncoding.DecodeString(githubPrivateKeyB64New)
 	if err != nil {
@@ -971,15 +1051,22 @@ func TestSource_Validate(t *testing.T) {
 
 func TestSource_ScanCommentsWithGraphql(t *testing.T) {
 	feature.UseGithubGraphQLAPI.Store(true)
+	t.Cleanup(func() { feature.UseGithubGraphQLAPI.Store(false) })
 
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second*5)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 
+	secret, err := common.GetTestSecret(ctx)
+	if err != nil {
+		t.Fatal(fmt.Errorf("failed to access secret: %v", err))
+	}
+
+	// GitHub's GraphQL API does not allow unauthenticated requests
 	source := &sourcespb.GitHub{
 		Repositories:               []string{"https://github.com/trufflesecurity/driftwood.git"},
 		IncludeIssueComments:       true,
 		IncludePullRequestComments: true,
-		Credential:                 &sourcespb.GitHub_Unauthenticated{},
+		Credential:                 &sourcespb.GitHub_Token{Token: secret.MustGetField(t, "GITHUB_TOKEN")},
 	}
 
 	wantChunk := sources.Chunk{
@@ -1023,8 +1110,8 @@ func TestSource_ScanCommentsWithGraphql(t *testing.T) {
 		githubCommentCheckFunc(gotChunk, &wantChunk, i, t, "test-source")
 	}
 
-	// Confirm all comments were processed.
-	assert.Equal(t, i, 5)
+	// 7 issues, 12 issue comments, 8 pull requests, 6 pull request comments
+	assert.Equal(t, 33, i)
 }
 
 type countChunkReporter struct {

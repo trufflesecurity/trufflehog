@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestWePay_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestWePay_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("WEPAY_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("WEPAY_INACTIVE")
-	appID := testSecrets.MustGetField("WEPAY_APPID")
+	secret := testSecrets.MustGetField(t, "WEPAY_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "WEPAY_INACTIVE")
+	appID := testSecrets.MustGetField(t, "WEPAY_APPID")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestWePay_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_WePay,
+					DetectorType: detector_typepb.DetectorType_WePay,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestWePay_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_WePay,
+					DetectorType: detector_typepb.DetectorType_WePay,
 					Verified:     false,
 				},
 			},

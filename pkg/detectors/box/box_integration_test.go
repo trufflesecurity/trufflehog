@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestBox_FromChunk(t *testing.T) {
@@ -24,8 +24,8 @@ func TestBox_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	token := testSecrets.MustGetField("BOX_ACCESS_TOKEN")
-	inactiveToken := testSecrets.MustGetField("BOX_ACCESS_TOKEN_INACTIVE")
+	token := testSecrets.MustGetField(t, "BOX_ACCESS_TOKEN")
+	inactiveToken := testSecrets.MustGetField(t, "BOX_ACCESS_TOKEN_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestBox_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Box,
+					DetectorType: detector_typepb.DetectorType_Box,
 					Verified:     true,
 					Raw:          []byte(token),
 				},
@@ -68,7 +68,7 @@ func TestBox_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Box,
+					DetectorType: detector_typepb.DetectorType_Box,
 					Verified:     false,
 					Raw:          []byte(inactiveToken),
 				},
@@ -98,7 +98,7 @@ func TestBox_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Box,
+					DetectorType: detector_typepb.DetectorType_Box,
 					Verified:     false,
 					Raw:          []byte(token),
 				},
@@ -116,7 +116,7 @@ func TestBox_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Box,
+					DetectorType: detector_typepb.DetectorType_Box,
 					Verified:     false,
 					Raw:          []byte(token),
 				},
@@ -141,7 +141,7 @@ func TestBox_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "verificationError", "ExtraData")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Box.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

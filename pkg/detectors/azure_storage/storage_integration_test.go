@@ -17,7 +17,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAzurestorage_FromChunk(t *testing.T) {
@@ -27,8 +27,8 @@ func TestAzurestorage_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("AZURE_STORAGE")
-	inactiveSecret := testSecrets.MustGetField("AZURE_STORAGE_INACTIVE")
+	secret := testSecrets.MustGetField(t, "AZURE_STORAGE")
+	inactiveSecret := testSecrets.MustGetField(t, "AZURE_STORAGE_INACTIVE")
 
 	accountNamePat := regexp.MustCompile(`AccountName=(?P<account_name>[^;]+);AccountKey`)
 	accountName := accountNamePat.FindStringSubmatch(secret)[1]
@@ -56,7 +56,7 @@ func TestAzurestorage_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureStorage,
+					DetectorType: detector_typepb.DetectorType_AzureStorage,
 					Verified:     true,
 					ExtraData: map[string]string{
 						"account_name": "teststoragebytruffle",
@@ -75,7 +75,7 @@ func TestAzurestorage_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureStorage,
+					DetectorType: detector_typepb.DetectorType_AzureStorage,
 					Verified:     false,
 					ExtraData: map[string]string{
 						"account_name": "teststoragebytruffle",
@@ -105,7 +105,7 @@ func TestAzurestorage_FromChunk(t *testing.T) {
 			},
 			want: func() []detectors.Result {
 				r := detectors.Result{
-					DetectorType: detectorspb.DetectorType_AzureStorage,
+					DetectorType: detector_typepb.DetectorType_AzureStorage,
 					Verified:     false,
 					ExtraData: map[string]string{
 						"account_name": "teststoragebytruffle",
@@ -126,7 +126,7 @@ func TestAzurestorage_FromChunk(t *testing.T) {
 			},
 			want: func() []detectors.Result {
 				r := detectors.Result{
-					DetectorType: detectorspb.DetectorType_AzureStorage,
+					DetectorType: detector_typepb.DetectorType_AzureStorage,
 					Verified:     false,
 					ExtraData: map[string]string{
 						"account_name": "teststoragebytruffle",
@@ -147,7 +147,7 @@ func TestAzurestorage_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureStorage,
+					DetectorType: detector_typepb.DetectorType_AzureStorage,
 					Verified:     false,
 					ExtraData: map[string]string{
 						"account_name": "invalid",
@@ -181,7 +181,7 @@ func TestAzurestorage_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Azurestorage.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

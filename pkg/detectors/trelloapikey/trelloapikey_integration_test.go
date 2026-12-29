@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestTrelloApiKey_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestTrelloApiKey_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	token := testSecrets.MustGetField("TRELLOAPIKEY_TOKEN")
-	apiKey := testSecrets.MustGetField("TRELLO_API_KEY")
-	inactiveApiKey := testSecrets.MustGetField("TRELLO_API_KEY_INACTIVE")
+	token := testSecrets.MustGetField(t, "TRELLOAPIKEY_TOKEN")
+	apiKey := testSecrets.MustGetField(t, "TRELLO_API_KEY")
+	inactiveApiKey := testSecrets.MustGetField(t, "TRELLO_API_KEY_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestTrelloApiKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_TrelloApiKey,
+					DetectorType: detector_typepb.DetectorType_TrelloApiKey,
 					Redacted:     apiKey,
 					Verified:     true,
 				},
@@ -66,7 +66,7 @@ func TestTrelloApiKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_TrelloApiKey,
+					DetectorType: detector_typepb.DetectorType_TrelloApiKey,
 					Redacted:     "6abe2cb200b2edy1666avq5325476dfp",
 					Verified:     false,
 				},

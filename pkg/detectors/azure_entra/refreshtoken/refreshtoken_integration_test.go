@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestRefreshToken_FromChunk(t *testing.T) {
@@ -24,8 +24,8 @@ func TestRefreshToken_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("AZUREREFRESHTOKEN")
-	inactiveSecret := testSecrets.MustGetField("AZUREREFRESHTOKEN_INACTIVE")
+	secret := testSecrets.MustGetField(t, "AZUREREFRESHTOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "AZUREREFRESHTOKEN_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestRefreshToken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureRefreshToken,
+					DetectorType: detector_typepb.DetectorType_AzureRefreshToken,
 					Verified:     true,
 				},
 			},
@@ -67,7 +67,7 @@ func TestRefreshToken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureRefreshToken,
+					DetectorType: detector_typepb.DetectorType_AzureRefreshToken,
 					Verified:     false,
 				},
 			},
@@ -96,7 +96,7 @@ func TestRefreshToken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureRefreshToken,
+					DetectorType: detector_typepb.DetectorType_AzureRefreshToken,
 					Verified:     false,
 				},
 			},
@@ -113,7 +113,7 @@ func TestRefreshToken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureRefreshToken,
+					DetectorType: detector_typepb.DetectorType_AzureRefreshToken,
 					Verified:     false,
 				},
 			},
@@ -137,7 +137,7 @@ func TestRefreshToken_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Azurerefreshtoken.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

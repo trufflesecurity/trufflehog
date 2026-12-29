@@ -6,17 +6,18 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"regexp"
 	"strings"
 	"sync"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/google/go-github/v67/github"
 
+	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/context"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/giturl"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/source_metadatapb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/sources"
+	sourcegit "github.com/trufflesecurity/trufflehog/v3/pkg/sources/git"
 )
 
 // repoInfoCache is a thread-safe cache to store information about repositories.
@@ -54,9 +55,13 @@ type repoInfo struct {
 	owner      string                       // repository owner (user|organization).
 	name       string                       // repository name.
 	fullName   string                       // full repository name (owner/repo).
-	hasWiki    bool                         // whether the repository is likely to have a wiki.
 	size       int                          // size of the repository in kilobytes.
 	visibility source_metadatapb.Visibility // visibility of the repository (public/private).
+	hasWiki    bool                         // whether the repository is likely to have a wiki.
+	// hasNoIssues is true only when GitHub said issues are off. The zero
+	// value means scan as usual, so a missing has_issues never turns
+	// anything off.
+	hasNoIssues bool
 }
 
 // cloneRepo clones a repository given its URL, returns the path and the repository object.
@@ -86,7 +91,7 @@ func (a *appListOptions) getListOptions() *github.ListOptions {
 
 // appListReposWrapper lists repositories for a GitHub App, using the provided options.
 func (s *Source) appListReposWrapper(ctx context.Context, _ string, opts repoListOptions) ([]*github.Repository, *github.Response, error) {
-	someRepos, res, err := s.connector.APIClient().Apps.ListRepos(ctx, opts.getListOptions())
+	someRepos, res, err := s.connector.APIClient(ctx).Apps.ListRepos(ctx, opts.getListOptions())
 	if someRepos != nil {
 		return someRepos.Repositories, res, err
 	}
@@ -126,12 +131,12 @@ func (a *authenticatedUserListOption) getListOptions() *github.ListOptions {
 
 // userListReposWrapper lists repositories for a user, using the provided options.
 func (s *Source) userListReposWrapper(ctx context.Context, user string, opts repoListOptions) ([]*github.Repository, *github.Response, error) {
-	return s.connector.APIClient().Repositories.ListByUser(ctx, user, &opts.(*userListOptions).RepositoryListByUserOptions)
+	return s.connector.APIClient(ctx).Repositories.ListByUser(ctx, user, &opts.(*userListOptions).RepositoryListByUserOptions)
 }
 
 // authenticatedUserListReposWrapper lists repositories for an authenticated user, using the provided options.
 func (s *Source) authenticatedUserListReposWrapper(ctx context.Context, user string, opts repoListOptions) ([]*github.Repository, *github.Response, error) {
-	return s.connector.APIClient().Repositories.ListByAuthenticatedUser(ctx, &opts.(*authenticatedUserListOption).RepositoryListByAuthenticatedUserOptions)
+	return s.connector.APIClient(ctx).Repositories.ListByAuthenticatedUser(ctx, &opts.(*authenticatedUserListOption).RepositoryListByAuthenticatedUserOptions)
 }
 
 // getReposByUser retrieves repositories for a given user.
@@ -170,7 +175,7 @@ func (o *orgListOptions) getListOptions() *github.ListOptions {
 // orgListReposWrapper lists repositories for an organization, using the provided options.
 func (s *Source) orgListReposWrapper(ctx context.Context, org string, opts repoListOptions) ([]*github.Repository, *github.Response, error) {
 	// TODO: It's possible to exclude forks when making the API request rather than doing post-request filtering.
-	return s.connector.APIClient().Repositories.ListByOrg(ctx, org, &opts.(*orgListOptions).RepositoryListByOrgOptions)
+	return s.connector.APIClient(ctx).Repositories.ListByOrg(ctx, org, &opts.(*orgListOptions).RepositoryListByOrgOptions)
 }
 
 // getReposByOrg retrieves repositories for a given organization.
@@ -239,14 +244,27 @@ func isGitHub404Error(err error) bool {
 	return ghErr.Response.StatusCode == http.StatusNotFound
 }
 
+// isGitHubListingDisabled reports whether a listing failed because the repo
+// has the feature turned off. GitHub answers with 404 or 410 for that.
+func isGitHubListingDisabled(err error) bool {
+	var ghErr *github.ErrorResponse
+	if !errors.As(err, &ghErr) || ghErr.Response == nil {
+		return false
+	}
+	code := ghErr.Response.StatusCode
+	return code == http.StatusNotFound || code == http.StatusGone
+}
+
 // processRepos processes repositories from a source, handling pagination and rate limits.
 func (s *Source) processRepos(ctx context.Context, target string, reporter sources.UnitReporter, listRepos repoLister, listOpts repoListOptions) error {
-	logger := ctx.Logger().WithValues("target", target)
+	// every log line below is about this org or user
+	ctx = context.WithValues(ctx, "target", target)
 	opts := listOpts.getListOptions()
 
 	var (
-		numRepos, numForks int
-		uniqueOrgs         = map[string]struct{}{}
+		numRepos, numForks, numArchived int
+		numArchivedSkipped              int
+		uniqueOrgs                      = map[string]struct{}{}
 	)
 
 	// loop to handle pagination.
@@ -259,14 +277,30 @@ func (s *Source) processRepos(ctx context.Context, target string, reporter sourc
 			return err
 		}
 
-		ctx.Logger().V(2).Info("Listed repos", "page", opts.Page, "last_page", res.LastPage)
+		// one line per page, with how many API calls we have left before the rate limit
+		ctx.Logger().V(4).Info("Listed repos", "page", opts.Page, "last_page", res.LastPage, "rate_remaining", res.Rate.Remaining)
 		for _, r := range someRepos {
-			if r.GetFork() {
-				if !s.conn.IncludeForks {
-					continue
-				}
+			isFork, isArchived := r.GetFork(), r.GetArchived()
+
+			if isFork && !s.conn.IncludeForks {
+				ctx.Logger().V(4).Info("skipping repository", "repo", r.GetFullName(), "reason", "forks are not included")
+				continue
+			}
+
+			if isArchived && s.conn.ExcludeArchived {
+				numArchivedSkipped++
+				ctx.Logger().V(4).Info("skipping repository", "repo", r.GetFullName(), "reason", "archived repos are excluded")
+				continue
+			}
+
+			if isFork {
 				numForks++
 			}
+
+			if isArchived {
+				numArchived++
+			}
+
 			numRepos++
 
 			// track unique organizations.
@@ -278,17 +312,33 @@ func (s *Source) processRepos(ctx context.Context, target string, reporter sourc
 
 			// Check if we should process this repository based on the filter
 			if !s.filteredRepoCache.wantRepo(repoName) {
+				ctx.Logger().V(4).Info("skipping repository", "repo", repoName, "reason", "excluded by include or ignore filter")
 				continue
 			}
 
 			s.totalRepoSize += r.GetSize()
 			s.filteredRepoCache.Set(repoName, repoURL)
 			s.cacheRepoInfo(r)
-			if err := reporter.UnitOk(ctx, RepoUnit{Name: repoName, URL: repoURL}); err != nil {
+
+			unit := RepoUnit{Name: repoName, URL: repoURL}
+			// Repos enumerated outside installation listings (e.g. member
+			// personal repos) belong to no installation; map them to the
+			// default installation so the scan-all mapping in ChunkUnit
+			// doesn't reject repos we just enumerated.
+			if connector, ok := s.connector.(*appConnector); ok && s.conn.GetScanAllInstallations() {
+				connector.ensureRepoInstallation(repoURL, r.GetName())
+				// Record the resolved installation on the unit so ChunkUnit
+				// scans it with the correct token without re-listing every
+				// installation's repos (INT-790).
+				if installID, mapped := connector.installationIDForRepo(repoURL); mapped {
+					unit.InstallationID = installID
+				}
+			}
+			if err := reporter.UnitOk(ctx, unit); err != nil {
 				return err
 			}
 
-			logger.V(3).Info("repo attributes", "name", repoName, "kb_size", r.GetSize(), "repo_url", repoURL)
+			ctx.Logger().V(2).Info("repo attributes", "name", repoName, "kb_size", r.GetSize(), "repo_url", repoURL)
 		}
 
 		if res.NextPage == 0 {
@@ -298,7 +348,7 @@ func (s *Source) processRepos(ctx context.Context, target string, reporter sourc
 	}
 
 	// final logging of repository stats.
-	logger.V(2).Info("found repos", "total", numRepos, "num_forks", numForks, "num_orgs", len(uniqueOrgs))
+	ctx.Logger().V(2).Info("found repos", "total", numRepos, "num_forks", numForks, "num_archived", numArchived, "num_archived_skipped", numArchivedSkipped, "num_orgs", len(uniqueOrgs))
 	githubOrgsEnumerated.WithLabelValues(s.name).Add(float64(len(uniqueOrgs)))
 
 	return nil
@@ -307,11 +357,12 @@ func (s *Source) processRepos(ctx context.Context, target string, reporter sourc
 // cacheRepoInfo caches basic information about a repository for later use.
 func (s *Source) cacheRepoInfo(r *github.Repository) {
 	info := repoInfo{
-		owner:    r.GetOwner().GetLogin(),
-		name:     r.GetName(),
-		fullName: r.GetFullName(),
-		hasWiki:  r.GetHasWiki(),
-		size:     r.GetSize(),
+		owner:       r.GetOwner().GetLogin(),
+		name:        r.GetName(),
+		fullName:    r.GetFullName(),
+		hasWiki:     r.GetHasWiki(),
+		hasNoIssues: r.HasIssues != nil && !*r.HasIssues,
+		size:        r.GetSize(),
 	}
 	if r.GetPrivate() {
 		info.visibility = source_metadatapb.Visibility_private
@@ -338,13 +389,25 @@ func (s *Source) cacheGistInfo(g *github.Gist) {
 // Unfortunately, this isn't 100% accurate. Some repositories have `has_wiki: true` and don't redirect their wiki page,
 // but still don't have a cloneable wiki.
 func (s *Source) wikiIsReachable(ctx context.Context, repoURL string) bool {
-	wikiURL := strings.TrimSuffix(repoURL, ".git") + "/wiki"
+	var wikiURL string
+	if repoInfo, ok := s.repoInfoCache.get(repoURL); ok {
+		if repoInfo.visibility == source_metadatapb.Visibility_private {
+			return true
+		}
+		wikiURL = wikiWebURLForRepoInfo(s.conn.GetEndpoint(), repoInfo)
+	} else {
+		var err error
+		wikiURL, err = wikiWebURLForRepoCloneURL(repoURL)
+		if err != nil {
+			return false
+		}
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodHead, wikiURL, nil)
 	if err != nil {
 		return false
 	}
 
-	res, err := s.connector.APIClient().Client().Do(req)
+	res, err := common.RetryableHTTPClientTimeout(githubHTTPTimeoutSeconds).Do(req)
 	if err != nil {
 		return false
 	}
@@ -359,22 +422,30 @@ func (s *Source) wikiIsReachable(ctx context.Context, repoURL string) bool {
 func (s *Source) normalizeRepo(repo string) (string, error) {
 
 	// If it's a full URL (has protocol), normalize it
-	if regexp.MustCompile(`^[a-z]+://`).MatchString(repo) {
-
+	if hasURLScheme(repo) {
 		return giturl.NormalizeGithubRepo(repo)
 	}
+	if isSCPStyleRepoURL(repo) {
+		repoURL, err := sourcegit.GitURLParse(repo)
+		if err == nil && repoURL.Host != "" && repoURL.Path != "" {
+			u := &url.URL{
+				Scheme: "https",
+				Host:   repoURL.Host,
+				Path:   repoURL.Path,
+			}
+			return giturl.NormalizeGithubRepo(u.String())
+		}
+	}
 	// If it's a repository name (contains / but not http), convert to full URL first
-	if strings.Contains(repo, "/") && !regexp.MustCompile(`^[a-z]+://`).MatchString(repo) {
+	if strings.Contains(repo, "/") && !hasURLScheme(repo) {
 		fullURL := "https://github.com/" + repo
 		// If using GitHub Enterprise, adjust the URL accordingly
-		if s.conn != nil && s.conn.Endpoint != "" && !endsWithGithub.MatchString(s.conn.Endpoint) {
-			u, err := url.Parse(s.conn.Endpoint)
+		if s.conn != nil && s.conn.Endpoint != "" && !isGitHubCloudEndpoint(s.conn.Endpoint) {
+			u, err := endpointBaseURL(s.conn.Endpoint)
 			if err != nil {
 				return "", fmt.Errorf("invalid enterprise endpoint: %w", err)
 			}
-			// we want to remove any path components from the endpoint and just use the host
-			u.Path = "/" + repo
-			fullURL = u.String()
+			fullURL = u.JoinPath(strings.Split(repo, "/")...).String()
 		}
 		return giturl.NormalizeGithubRepo(fullURL)
 	}

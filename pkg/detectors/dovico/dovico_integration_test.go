@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestDovico_FromChunk(t *testing.T) {
@@ -23,10 +23,10 @@ func TestDovico_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("DOVICO_CLIENT")
-	user := testSecrets.MustGetField("DOVICO_USER")
-	inactiveSecret := testSecrets.MustGetField("DOVICO_CLIENT_INACTIVE")
-	inactiveUser := testSecrets.MustGetField("DOVICO_USER_INACTIVE")
+	secret := testSecrets.MustGetField(t, "DOVICO_CLIENT")
+	user := testSecrets.MustGetField(t, "DOVICO_USER")
+	inactiveSecret := testSecrets.MustGetField(t, "DOVICO_CLIENT_INACTIVE")
+	inactiveUser := testSecrets.MustGetField(t, "DOVICO_USER_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,11 +50,11 @@ func TestDovico_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Dovico,
+					DetectorType: detector_typepb.DetectorType_Dovico,
 					Verified:     true,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_Dovico,
+					DetectorType: detector_typepb.DetectorType_Dovico,
 					Verified:     false,
 				},
 			},
@@ -70,11 +70,11 @@ func TestDovico_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Dovico,
+					DetectorType: detector_typepb.DetectorType_Dovico,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_Dovico,
+					DetectorType: detector_typepb.DetectorType_Dovico,
 					Verified:     false,
 				},
 			},

@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestApiDeck_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestApiDeck_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("APIDECK_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("APIDECK_INACTIVE")
-	id := testSecrets.MustGetField("APIDECK_APPID")
+	secret := testSecrets.MustGetField(t, "APIDECK_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "APIDECK_INACTIVE")
+	id := testSecrets.MustGetField(t, "APIDECK_APPID")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestApiDeck_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_ApiDeck,
+					DetectorType: detector_typepb.DetectorType_ApiDeck,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestApiDeck_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_ApiDeck,
+					DetectorType: detector_typepb.DetectorType_ApiDeck,
 					Verified:     false,
 				},
 			},

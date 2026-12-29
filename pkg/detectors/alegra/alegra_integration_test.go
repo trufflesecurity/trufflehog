@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAlegra_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestAlegra_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("ALEGRA")
-	id := testSecrets.MustGetField("ACCOUNT_USER")
-	inactiveSecret := testSecrets.MustGetField("ALEGRA_INACTIVE")
+	secret := testSecrets.MustGetField(t, "ALEGRA")
+	id := testSecrets.MustGetField(t, "ACCOUNT_USER")
+	inactiveSecret := testSecrets.MustGetField(t, "ALEGRA_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestAlegra_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Alegra,
+					DetectorType: detector_typepb.DetectorType_Alegra,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestAlegra_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Alegra,
+					DetectorType: detector_typepb.DetectorType_Alegra,
 					Verified:     false,
 				},
 			},

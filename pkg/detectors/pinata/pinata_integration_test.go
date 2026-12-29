@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestPinata_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestPinata_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("PINATA")
-	key := testSecrets.MustGetField("PINATA_KEY")
-	inactiveSecret := testSecrets.MustGetField("PINATA_INACTIVE")
+	secret := testSecrets.MustGetField(t, "PINATA")
+	key := testSecrets.MustGetField(t, "PINATA_KEY")
+	inactiveSecret := testSecrets.MustGetField(t, "PINATA_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestPinata_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Pinata,
+					DetectorType: detector_typepb.DetectorType_Pinata,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestPinata_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Pinata,
+					DetectorType: detector_typepb.DetectorType_Pinata,
 					Verified:     false,
 				},
 			},

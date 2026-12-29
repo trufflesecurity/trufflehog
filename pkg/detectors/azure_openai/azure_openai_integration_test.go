@@ -10,7 +10,7 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 	"testing"
 	"time"
 )
@@ -22,8 +22,8 @@ func TestAzureOpenAI_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("AZUREOPENAI")
-	inactiveSecret := testSecrets.MustGetField("AZUREOPENAI_INACTIVE")
+	secret := testSecrets.MustGetField(t, "AZUREOPENAI")
+	inactiveSecret := testSecrets.MustGetField(t, "AZUREOPENAI_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestAzureOpenAI_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureOpenAI,
+					DetectorType: detector_typepb.DetectorType_AzureOpenAI,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestAzureOpenAI_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureOpenAI,
+					DetectorType: detector_typepb.DetectorType_AzureOpenAI,
 					Verified:     false,
 				},
 			},
@@ -94,7 +94,7 @@ func TestAzureOpenAI_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureOpenAI,
+					DetectorType: detector_typepb.DetectorType_AzureOpenAI,
 					Verified:     false,
 				},
 			},
@@ -111,7 +111,7 @@ func TestAzureOpenAI_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AzureOpenAI,
+					DetectorType: detector_typepb.DetectorType_AzureOpenAI,
 					Verified:     false,
 				},
 			},
@@ -135,7 +135,7 @@ func TestAzureOpenAI_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Azureopenai.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

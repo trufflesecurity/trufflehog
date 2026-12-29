@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 const canaryAccessKeyID = "AKIASP2TPHJSQH3FJRUX"
@@ -37,19 +37,19 @@ func TestAWS_FromChunk_InvalidValidReuseIDSequence(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("AWS")
-	id := testSecrets.MustGetField("AWS_ID")
-	inactiveSecret := testSecrets.MustGetField("AWS_INACTIVE")
+	secret := testSecrets.MustGetField(t, "AWS")
+	id := testSecrets.MustGetField(t, "AWS_ID")
+	inactiveSecret := testSecrets.MustGetField(t, "AWS_INACTIVE")
 
 	d := scanner{}
 
-	ignoreOpts := []cmp.Option{cmpopts.IgnoreFields(detectors.Result{}, "RawV2", "Raw", "verificationError")}
+	ignoreOpts := []cmp.Option{cmpopts.IgnoreFields(detectors.Result{}, "RawV2", "Raw", "verificationError"), cmpopts.IgnoreUnexported(detectors.Result{})}
 
 	got, err := d.FromData(ctx, true, []byte(fmt.Sprintf("aws %s %s", id, inactiveSecret)))
 	if assert.NoError(t, err) {
 		want := []detectors.Result{
 			{
-				DetectorType: detectorspb.DetectorType_AWS,
+				DetectorType: detector_typepb.DetectorType_AWS,
 				Verified:     false,
 				Redacted:     "AKIAZAVB57H55F3T4BKH",
 				ExtraData: map[string]string{
@@ -67,7 +67,7 @@ func TestAWS_FromChunk_InvalidValidReuseIDSequence(t *testing.T) {
 	if assert.NoError(t, err) {
 		want := []detectors.Result{
 			{
-				DetectorType: detectorspb.DetectorType_AWS,
+				DetectorType: detector_typepb.DetectorType_AWS,
 				Verified:     true,
 				Redacted:     "AKIAZAVB57H55F3T4BKH",
 				ExtraData: map[string]string{
@@ -92,9 +92,9 @@ func TestAWS_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("AWS")
-	id := testSecrets.MustGetField("AWS_ID")
-	inactiveSecret := testSecrets.MustGetField("AWS_INACTIVE")
+	secret := testSecrets.MustGetField(t, "AWS")
+	id := testSecrets.MustGetField(t, "AWS_ID")
+	inactiveSecret := testSecrets.MustGetField(t, "AWS_INACTIVE")
 	inactiveID := id[:len(id)-3] + "XYZ"
 
 	hash := gofakeit.Password(true, true, true, false, false, 10)
@@ -122,7 +122,7 @@ func TestAWS_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AWS,
+					DetectorType: detector_typepb.DetectorType_AWS,
 					Verified:     true,
 					Redacted:     "AKIAZAVB57H55F3T4BKH",
 					ExtraData: map[string]string{
@@ -146,7 +146,7 @@ func TestAWS_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AWS,
+					DetectorType: detector_typepb.DetectorType_AWS,
 					Verified:     false,
 					Redacted:     "AKIAZAVB57H55F3T4BKH",
 					ExtraData: map[string]string{
@@ -178,7 +178,7 @@ func TestAWS_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AWS,
+					DetectorType: detector_typepb.DetectorType_AWS,
 					Verified:     false,
 					Redacted:     "AKIAZAVB57H55F3T4XYZ",
 					ExtraData: map[string]string{
@@ -187,7 +187,7 @@ func TestAWS_FromChunk(t *testing.T) {
 					},
 				},
 				{
-					DetectorType: detectorspb.DetectorType_AWS,
+					DetectorType: detector_typepb.DetectorType_AWS,
 					Verified:     true,
 					Redacted:     "AKIAZAVB57H55F3T4BKH",
 					ExtraData: map[string]string{
@@ -222,7 +222,7 @@ func TestAWS_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AWS,
+					DetectorType: detector_typepb.DetectorType_AWS,
 					Verified:     true,
 					Redacted:     "AKIAZAVB57H55F3T4BKH",
 					ExtraData: map[string]string{
@@ -248,7 +248,7 @@ func TestAWS_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AWS,
+					DetectorType: detector_typepb.DetectorType_AWS,
 					Verified:     false,
 					Redacted:     "AKIAZAVB57H55F3T4BKH",
 					ExtraData: map[string]string{
@@ -285,7 +285,7 @@ func TestAWS_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AWS,
+					DetectorType: detector_typepb.DetectorType_AWS,
 					Verified:     false,
 					Redacted:     "AKIAZAVB57H55F3T4BKH",
 					ExtraData: map[string]string{
@@ -309,7 +309,7 @@ func TestAWS_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AWS,
+					DetectorType: detector_typepb.DetectorType_AWS,
 					Verified:     false,
 					Redacted:     "AKIAZAVB57H55F3T4BKH",
 					ExtraData: map[string]string{
@@ -331,7 +331,7 @@ func TestAWS_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AWS,
+					DetectorType: detector_typepb.DetectorType_AWS,
 					Verified:     false,
 					Redacted:     canaryAccessKeyID,
 					ExtraData: map[string]string{
@@ -355,7 +355,7 @@ func TestAWS_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AWS,
+					DetectorType: detector_typepb.DetectorType_AWS,
 					Verified:     false,
 					Redacted:     canaryAccessKeyID,
 					ExtraData: map[string]string{
@@ -379,7 +379,7 @@ func TestAWS_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_AWS,
+					DetectorType: detector_typepb.DetectorType_AWS,
 					Verified:     false,
 					Redacted:     "AKIAZAVB57H55F3T4BKH",
 					ExtraData: map[string]string{
@@ -388,7 +388,7 @@ func TestAWS_FromChunk(t *testing.T) {
 					},
 				},
 				{
-					DetectorType: detectorspb.DetectorType_AWS,
+					DetectorType: detector_typepb.DetectorType_AWS,
 					Verified:     true,
 					Redacted:     "AKIAZAVB57H55F3T4BKH",
 					ExtraData: map[string]string{
@@ -421,6 +421,7 @@ func TestAWS_FromChunk(t *testing.T) {
 			}
 			ignoreOpts := []cmp.Option{
 				cmpopts.IgnoreFields(detectors.Result{}, "RawV2", "Raw", "verificationError"),
+				cmpopts.IgnoreUnexported(detectors.Result{}),
 				cmpopts.SortSlices(func(x, y detectors.Result) bool {
 					return x.Redacted < y.Redacted
 				}),

@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAppcues_FromChunk(t *testing.T) {
@@ -23,10 +23,10 @@ func TestAppcues_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("APPCUES")
-	user := testSecrets.MustGetField("APPCUES_USER")
-	id := testSecrets.MustGetField("APPCUES_ID")
-	inactiveSecret := testSecrets.MustGetField("APPCUES_INACTIVE")
+	secret := testSecrets.MustGetField(t, "APPCUES")
+	user := testSecrets.MustGetField(t, "APPCUES_USER")
+	id := testSecrets.MustGetField(t, "APPCUES_ID")
+	inactiveSecret := testSecrets.MustGetField(t, "APPCUES_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,11 +50,11 @@ func TestAppcues_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Appcues,
+					DetectorType: detector_typepb.DetectorType_Appcues,
 					Verified:     true,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_Appcues,
+					DetectorType: detector_typepb.DetectorType_Appcues,
 					Verified:     false,
 				},
 			},
@@ -70,11 +70,11 @@ func TestAppcues_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Appcues,
+					DetectorType: detector_typepb.DetectorType_Appcues,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_Appcues,
+					DetectorType: detector_typepb.DetectorType_Appcues,
 					Verified:     false,
 				},
 			},

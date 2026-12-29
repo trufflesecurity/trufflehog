@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestFigmaPersonalAccessToken_FromChunk(t *testing.T) {
@@ -24,8 +24,8 @@ func TestFigmaPersonalAccessToken_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("FIGMAPERSONALACCESSTOKEN_V2_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("FIGMAPERSONALACCESSTOKEN_V2_INACTIVE")
+	secret := testSecrets.MustGetField(t, "FIGMAPERSONALACCESSTOKEN_V2_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "FIGMAPERSONALACCESSTOKEN_V2_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestFigmaPersonalAccessToken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_FigmaPersonalAccessToken,
+					DetectorType: detector_typepb.DetectorType_FigmaPersonalAccessToken,
 					Verified:     true,
 					ExtraData: map[string]string{
 						"version": "2",
@@ -69,7 +69,7 @@ func TestFigmaPersonalAccessToken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_FigmaPersonalAccessToken,
+					DetectorType: detector_typepb.DetectorType_FigmaPersonalAccessToken,
 					Verified:     false,
 					ExtraData: map[string]string{
 						"version": "2",
@@ -88,7 +88,7 @@ func TestFigmaPersonalAccessToken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_FigmaPersonalAccessToken,
+					DetectorType: detector_typepb.DetectorType_FigmaPersonalAccessToken,
 					Verified:     false,
 					ExtraData: map[string]string{
 						"version": "2",
@@ -108,7 +108,7 @@ func TestFigmaPersonalAccessToken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_FigmaPersonalAccessToken,
+					DetectorType: detector_typepb.DetectorType_FigmaPersonalAccessToken,
 					Verified:     false,
 					ExtraData: map[string]string{
 						"version": "2",
@@ -145,8 +145,8 @@ func TestFigmaPersonalAccessToken_FromChunk(t *testing.T) {
 					t.Fatalf("wantVerificationError = %v, verification error = %v", tt.wantVerificationErr, got[i].VerificationError())
 				}
 			}
-			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError", "SecretParts")
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("FigmaPersonalAccessToken.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

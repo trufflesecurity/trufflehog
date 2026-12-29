@@ -14,7 +14,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestLiveAgent_FromChunk(t *testing.T) {
@@ -24,9 +24,9 @@ func TestLiveAgent_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	deskUrl := testSecrets.MustGetField("LIVEAGENT_URL")
-	secret := testSecrets.MustGetField("LIVEAGENT_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("LIVEAGENT_INACTIVE")
+	deskUrl := testSecrets.MustGetField(t, "LIVEAGENT_URL")
+	secret := testSecrets.MustGetField(t, "LIVEAGENT_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "LIVEAGENT_INACTIVE")
 	u, err := url.Parse(deskUrl)
 	if err != nil {
 		t.Fatalf("could not parse LIVEAGENT_URL: %s", err)
@@ -55,7 +55,7 @@ func TestLiveAgent_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_LiveAgent,
+					DetectorType: detector_typepb.DetectorType_LiveAgent,
 					Verified:     true,
 					ExtraData: map[string]string{
 						"domain": wantUrl,
@@ -74,7 +74,7 @@ func TestLiveAgent_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_LiveAgent,
+					DetectorType: detector_typepb.DetectorType_LiveAgent,
 					Verified:     false,
 					ExtraData: map[string]string{
 						"domain": wantUrl,

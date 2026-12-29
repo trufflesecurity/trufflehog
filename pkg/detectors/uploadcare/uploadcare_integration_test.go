@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestUploadCare_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestUploadCare_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("UPLOADCARE")
-	publicKey := testSecrets.MustGetField("UPLOADCARE_PUBLIC")
-	inactiveSecret := testSecrets.MustGetField("UPLOADCARE_INACTIVE")
+	secret := testSecrets.MustGetField(t, "UPLOADCARE")
+	publicKey := testSecrets.MustGetField(t, "UPLOADCARE_PUBLIC")
+	inactiveSecret := testSecrets.MustGetField(t, "UPLOADCARE_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestUploadCare_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_UploadCare,
+					DetectorType: detector_typepb.DetectorType_UploadCare,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestUploadCare_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_UploadCare,
+					DetectorType: detector_typepb.DetectorType_UploadCare,
 					Verified:     false,
 				},
 			},

@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestGitHubApp_FromChunk(t *testing.T) {
@@ -24,9 +24,9 @@ func TestGitHubApp_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("GITHUBAPP_PRIVATEKEY")
-	inactiveSecret := testSecrets.MustGetField("GITHUBAPP_PRIVATEKEY_INACTIVE")
-	appKey := testSecrets.MustGetField("GITHUBAPP_APPKEY")
+	secret := testSecrets.MustGetField(t, "GITHUBAPP_PRIVATEKEY")
+	inactiveSecret := testSecrets.MustGetField(t, "GITHUBAPP_PRIVATEKEY_INACTIVE")
+	appKey := testSecrets.MustGetField(t, "GITHUBAPP_APPKEY")
 
 	sDec, _ := b64.StdEncoding.DecodeString(secret)
 	inactiveSDec, _ := b64.StdEncoding.DecodeString(inactiveSecret)
@@ -53,7 +53,7 @@ func TestGitHubApp_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_GitHubApp,
+					DetectorType: detector_typepb.DetectorType_GitHubApp,
 					Verified:     true,
 				},
 			},
@@ -70,7 +70,7 @@ func TestGitHubApp_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_GitHubApp,
+					DetectorType: detector_typepb.DetectorType_GitHubApp,
 					Verified:     false,
 				},
 			},

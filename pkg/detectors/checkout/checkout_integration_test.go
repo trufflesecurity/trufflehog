@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestCheckout_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestCheckout_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("CHECKOUT")
-	inactiveSecret := testSecrets.MustGetField("CHECKOUT_INACTIVE")
-	secretId := testSecrets.MustGetField("CHECKOUT_ID")
+	secret := testSecrets.MustGetField(t, "CHECKOUT")
+	inactiveSecret := testSecrets.MustGetField(t, "CHECKOUT_INACTIVE")
+	secretId := testSecrets.MustGetField(t, "CHECKOUT_ID")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestCheckout_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Checkout,
+					DetectorType: detector_typepb.DetectorType_Checkout,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestCheckout_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Checkout,
+					DetectorType: detector_typepb.DetectorType_Checkout,
 					Verified:     false,
 				},
 			},

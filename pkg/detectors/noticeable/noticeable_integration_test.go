@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestNoticeable_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestNoticeable_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("NOTICEABLE")
-	inactiveSecret := testSecrets.MustGetField("NOTICEABLE_INACTIVE")
+	secret := testSecrets.MustGetField(t, "NOTICEABLE")
+	inactiveSecret := testSecrets.MustGetField(t, "NOTICEABLE_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestNoticeable_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Noticeable,
+					DetectorType: detector_typepb.DetectorType_Noticeable,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestNoticeable_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Noticeable,
+					DetectorType: detector_typepb.DetectorType_Noticeable,
 					Verified:     false,
 				},
 			},

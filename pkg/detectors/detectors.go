@@ -1,14 +1,21 @@
 package detectors
 
 import (
+	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"errors"
+	"fmt"
 	"math/big"
+	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"unicode"
 
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/verifierauth"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/source_metadatapb"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/sourcespb"
@@ -30,8 +37,8 @@ type Detector interface {
 	// That is, if any of the keywords are found in a chunk, the chunk will be run through the detector.
 	Keywords() []string
 
-	// Type returns the DetectorType number from detectors.proto for the given detector.
-	Type() detectorspb.DetectorType
+	// Type returns the DetectorType number from detector_type.proto for the given detector.
+	Type() detector_typepb.DetectorType
 
 	// Description returns a description for the result being detected
 	Description() string
@@ -46,7 +53,7 @@ type Detector interface {
 type CustomResultsCleaner interface {
 	// CleanResults removes "superfluous" results from a result set (where the definition of "superfluous" is detector-
 	// specific).
-	CleanResults(results []Result) []Result
+	CleanResults(results []Result, verificationEnabled bool) []Result
 	// ShouldCleanResultsIrrespectiveOfConfiguration allows a custom cleaner to instruct the engine to ignore
 	// user-provided configuration that controls whether results are cleaned. (User-provided configuration is not the
 	// only factor that determines whether the engine runs cleaning logic.)
@@ -89,13 +96,22 @@ type EndpointCustomizer interface {
 	UseFoundEndpoints(bool)
 }
 
+// VerifierAuthCustomizer is an optional interface for detectors whose
+// configured verification endpoints sit behind an auth proxy. It is separate
+// from EndpointCustomizer so existing implementers are unaffected; detectors
+// that embed EndpointSetter get it for free, and route their verification
+// requests through EndpointSetter.VerificationClient to apply it.
+type VerifierAuthCustomizer interface {
+	SetVerifierAuth(*verifierauth.Config)
+}
+
 type CloudProvider interface {
 	CloudEndpoint() string
 }
 
 type Result struct {
 	// DetectorType is the type of Detector.
-	DetectorType detectorspb.DetectorType
+	DetectorType detector_typepb.DetectorType
 	// DetectorName is the name of the Detector. Used for custom detectors.
 	DetectorName string
 	// Verified indicates whether the result was verified or not.
@@ -103,6 +119,15 @@ type Result struct {
 	// VerificationFromCache indicates whether this result's verification result came from the verification cache rather
 	// than an actual remote request.
 	VerificationFromCache bool
+	// VerificationSkipped indicates that the engine produced this result without attempting remote verification,
+	// either because verification was disabled for the result's source or detector, because the engine withheld
+	// verification after multiple detectors matched the same secret, or because the detector's deadline passed before
+	// the verification cache could send the result to the verifier. It lets consumers that measure verifier activity
+	// tell "the verifier did not run" apart from "the verifier ran and the credential did not verify". It is purely
+	// informational: Verified and the verification error keep whatever the detector or engine assigned, so a skipped
+	// result still reports as unverified (or with an overlap verification error) exactly as it would without this
+	// field.
+	VerificationSkipped bool
 	// Raw contains the raw secret identifier data. Prefer IDs over secrets since it is used for deduping after hashing.
 	Raw []byte
 	// RawV2 contains the raw secret identifier that is a combination of both the ID and the secret.
@@ -118,10 +143,11 @@ type Result struct {
 	// information about the verification status of the candidate secret, such as if the verification request timed out.
 	verificationError error
 
-	// AnalysisInfo should be set with information required for credential
-	// analysis to run. The keys of the map are analyzer specific and
-	// should match what is expected in the corresponding analyzer.
-	AnalysisInfo map[string]string
+	// SecretParts holds the individual components of a (potentially multi-part)
+	// credential, keyed by a component name. It is used by analyzers where
+	// the keys are analyzer specific and should match what the
+	// corresponding analyzer expects.
+	SecretParts map[string]string
 
 	// primarySecret is used when a detector has multiple secret patterns.
 	// This secret is designated to determine the line number.
@@ -130,6 +156,11 @@ type Result struct {
 		Value string
 		Line  int64
 	}
+
+	// chunkOffset stores the byte position of this result's secret within chunk data.
+	// Used to disambiguate line numbers when the same secret appears multiple times.
+	chunkOffset    int64
+	chunkOffsetSet bool
 }
 
 // CopyVerificationInfo clones verification info (status and error) from another Result struct. This is used when
@@ -170,6 +201,33 @@ func (r *Result) SetPrimarySecretLine(line int64) {
 // GetPrimarySecretValue return primary secret match value
 func (r *Result) GetPrimarySecretValue() string {
 	return r.primarySecret.Value
+}
+
+// ClearSecrets removes fields that may contain raw secret material.
+func (r *Result) ClearSecrets() {
+	r.Raw = nil
+	r.RawV2 = nil
+	r.SecretParts = nil
+	r.primarySecret = struct {
+		Value string
+		Line  int64
+	}{}
+}
+
+// SetChunkOffset records the byte position of this result's secret within the chunk data.
+func (r *Result) SetChunkOffset(offset int64) {
+	r.chunkOffset = offset
+	r.chunkOffsetSet = true
+}
+
+// ChunkOffset returns the byte position of this result's secret within the chunk data.
+func (r *Result) ChunkOffset() int64 {
+	return r.chunkOffset
+}
+
+// HasChunkOffset reports whether a chunk offset has been explicitly set on this result.
+func (r *Result) HasChunkOffset() bool {
+	return r.chunkOffsetSet
 }
 
 // redactSecrets replaces all instances of the given secrets with [REDACTED] in the error message.
@@ -242,12 +300,29 @@ func CopyMetadata(chunk *sources.Chunk, result Result) ResultWithMetadata {
 	}
 }
 
+// SortResults stably orders results by Redacted, then RawV2, then Raw. Detectors that build results from a map return
+// them in random order; callers that select results by position (CleanResults, and engine.filterResults on behalf of
+// custom cleaners) sort first so the survivors do not change between scans.
+// Results that tie on all three fields can still differ in other fields, so the sort is stable: tied results keep
+// their input order. The output is fully deterministic only if that input order is consistent.
+func SortResults(results []Result) {
+	slices.SortStableFunc(results, func(a, b Result) int {
+		return cmp.Or(
+			cmp.Compare(a.Redacted, b.Redacted),
+			bytes.Compare(a.RawV2, b.RawV2),
+			bytes.Compare(a.Raw, b.Raw),
+		)
+	})
+}
+
 // CleanResults returns all verified secrets, and if there are no verified secrets,
 // just one unverified secret if there are any.
-func CleanResults(results []Result) []Result {
+func CleanResults(results []Result, _ bool) []Result {
 	if len(results) == 0 {
 		return results
 	}
+	// Sort before selecting so that both the single unverified survivor and the verified set come out in a fixed order.
+	SortResults(results)
 
 	var cleaned = make(map[string]Result, 0)
 
@@ -265,6 +340,7 @@ func CleanResults(results []Result) []Result {
 	for _, r := range cleaned {
 		results = append(results, r)
 	}
+	SortResults(results)
 
 	return results
 }
@@ -332,4 +408,28 @@ func ParseURLAndStripPathAndParams(u string) (*url.URL, error) {
 	parsedURL.Path = ""
 	parsedURL.RawQuery = ""
 	return parsedURL, nil
+}
+
+type dedupKeyContextKey struct{}
+
+func withDedupKey(ctx context.Context, detType detector_typepb.DetectorType, credential string) context.Context {
+	key := fmt.Sprintf("%d:%s", int32(detType), credential)
+	return context.WithValue(ctx, dedupKeyContextKey{}, key)
+}
+
+// DoWithDedup executes req through client, coalescing concurrent requests that share
+// the same detector type and credential into a single network call via singleflight.
+// The response body is fully buffered and replayed to every waiting caller.
+//
+// Use this instead of client.Do for all verification requests on a client created
+// with NewClientWithDedup or WithDedup — it is the only way to activate deduplication.
+func DoWithDedup(client *http.Client, detType detector_typepb.DetectorType, credential string, req *http.Request) (*http.Response, error) {
+	return client.Do(req.WithContext(withDedupKey(req.Context(), detType, credential)))
+}
+
+// ResultVerifier is an optional interface that a detector can implement to verify a single
+// previously-extracted result independently of the chunk it came from, which lets the
+// verification cache verify only cache misses instead of re-verifying an entire chunk.
+type ResultVerifier interface {
+	VerifyResult(ctx context.Context, result *Result)
 }

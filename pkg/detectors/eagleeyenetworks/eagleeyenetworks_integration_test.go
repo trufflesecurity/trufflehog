@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestEagleEyeNetworks_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestEagleEyeNetworks_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("EAGLEEYENETWORKS")
-	email := testSecrets.MustGetField("EAGLEEYENETWORKS_USER")
-	inactiveSecret := testSecrets.MustGetField("EAGLEEYENETWORKS_INACTIVE")
+	secret := testSecrets.MustGetField(t, "EAGLEEYENETWORKS")
+	email := testSecrets.MustGetField(t, "EAGLEEYENETWORKS_USER")
+	inactiveSecret := testSecrets.MustGetField(t, "EAGLEEYENETWORKS_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestEagleEyeNetworks_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_EagleEyeNetworks,
+					DetectorType: detector_typepb.DetectorType_EagleEyeNetworks,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestEagleEyeNetworks_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_EagleEyeNetworks,
+					DetectorType: detector_typepb.DetectorType_EagleEyeNetworks,
 					Verified:     false,
 				},
 			},

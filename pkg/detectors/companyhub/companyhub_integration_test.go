@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestCompanyHub_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestCompanyHub_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("COMPANYHUB_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("COMPANYHUB_INACTIVE")
-	user := testSecrets.MustGetField("COMPANYHUB_USER")
+	secret := testSecrets.MustGetField(t, "COMPANYHUB_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "COMPANYHUB_INACTIVE")
+	user := testSecrets.MustGetField(t, "COMPANYHUB_USER")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestCompanyHub_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_CompanyHub,
+					DetectorType: detector_typepb.DetectorType_CompanyHub,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestCompanyHub_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_CompanyHub,
+					DetectorType: detector_typepb.DetectorType_CompanyHub,
 					Verified:     false,
 				},
 			},

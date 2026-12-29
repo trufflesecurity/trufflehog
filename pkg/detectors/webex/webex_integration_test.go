@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestWebex_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestWebex_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("WEBEX_CLIENT_SECRET")
-	inactiveId := testSecrets.MustGetField("WEBEX_CLIENT_ID_INACTIVE")
-	id := testSecrets.MustGetField("WEBEX_CLIENT_ID")
+	secret := testSecrets.MustGetField(t, "WEBEX_CLIENT_SECRET")
+	inactiveId := testSecrets.MustGetField(t, "WEBEX_CLIENT_ID_INACTIVE")
+	id := testSecrets.MustGetField(t, "WEBEX_CLIENT_ID")
 	type args struct {
 		ctx    context.Context
 		data   []byte
@@ -48,7 +48,7 @@ func TestWebex_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Webex,
+					DetectorType: detector_typepb.DetectorType_Webex,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestWebex_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Webex,
+					DetectorType: detector_typepb.DetectorType_Webex,
 					Verified:     false,
 				},
 			},

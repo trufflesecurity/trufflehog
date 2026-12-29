@@ -3,6 +3,7 @@ package decoders
 import (
 	"bytes"
 	"encoding/base64"
+	"strings"
 	"unicode"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
@@ -16,8 +17,11 @@ type (
 var (
 	b64Charset  = []byte("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/-_=")
 	b64EndChars = "+/-_="
-	// Given characters are mostly ASCII, we can use a simple array to map.
-	b64CharsetMapping [128]bool
+	// One entry per possible byte value. Indexing it with a byte can never go
+	// out of range, so the scan loop does not need an "is this ASCII?" check
+	// first. Bytes outside the Base64 alphabet, including all non-ASCII bytes,
+	// stay false.
+	b64CharsetMapping [256]bool
 )
 
 func init() {
@@ -33,18 +37,27 @@ func (d *Base64) Type() detectorspb.DecoderType {
 
 func (d *Base64) FromChunk(chunk *sources.Chunk) *DecodableChunk {
 	decodableChunk := &DecodableChunk{Chunk: chunk, DecoderType: d.Type()}
-	encodedSubstrings := getSubstringsOfCharacterSet(chunk.Data, 20, b64CharsetMapping, b64EndChars)
+	encodedSubstrings := getSubstringsOfCharacterSet(chunk.Data, 20, &b64CharsetMapping, b64EndChars)
 	decodedSubstrings := make(map[string][]byte)
 
 	for _, str := range encodedSubstrings {
-		dec, err := base64.StdEncoding.DecodeString(str)
-		if err == nil && len(dec) > 0 && isASCII(dec) {
-			decodedSubstrings[str] = dec
+		// Skip decodes that Go would reject anyway: padded standard Base64 needs a
+		// length that is a multiple of 4 and has no '-' or '_', and raw URL Base64
+		// can't be one more than a multiple of 4 long or have '+', '/' or '='.
+		// Failed decodes still allocate, so this matters. On 10KB chunks of this
+		// repo's Go source, it cut allocations by about 40% and time by about 6%.
+		if len(str)%4 == 0 && !strings.ContainsAny(str, "-_") {
+			dec, err := base64.StdEncoding.DecodeString(str)
+			if err == nil && len(dec) > 0 && isASCII(dec) {
+				decodedSubstrings[str] = dec
+			}
 		}
 
-		dec, err = base64.RawURLEncoding.DecodeString(str)
-		if err == nil && len(dec) > 0 && isASCII(dec) {
-			decodedSubstrings[str] = dec
+		if len(str)%4 != 1 && !strings.ContainsAny(str, "+/=") {
+			dec, err := base64.RawURLEncoding.DecodeString(str)
+			if err == nil && len(dec) > 0 && isASCII(dec) {
+				decodedSubstrings[str] = dec
+			}
 		}
 	}
 
@@ -80,46 +93,27 @@ func isASCII(b []byte) bool {
 	return true
 }
 
-func getSubstringsOfCharacterSet(data []byte, threshold int, charsetMapping [128]bool, endChars string) []string {
+func getSubstringsOfCharacterSet(data []byte, threshold int, charsetMapping *[256]bool, endChars string) []string {
 	if len(data) == 0 {
 		return nil
 	}
 
+	var substrings []string
 	count := 0
-	substringsCount := 0
-
-	// Determine the number of substrings that will be returned.
-	// Pre-allocate the slice to avoid reallocations.
-	for _, char := range data {
-		if char < 128 && charsetMapping[char] {
-			count++
-		} else {
-			if count > threshold {
-				substringsCount++
-			}
-			count = 0
-		}
-	}
-	if count > threshold {
-		substringsCount++
-	}
-
-	count = 0
 	start := 0
-	substrings := make([]string, 0, substringsCount)
 
 	for i, char := range data {
-		if char < 128 && charsetMapping[char] {
+		if charsetMapping[char] {
 			if count == 0 {
 				start = i
 			}
 			count++
-		} else {
-			if count > threshold {
-				substrings = appendB64Substring(data, start, count, substrings, endChars)
-			}
-			count = 0
+			continue
 		}
+		if count > threshold {
+			substrings = appendB64Substring(data, start, count, substrings, endChars)
+		}
+		count = 0
 	}
 
 	if count > threshold {

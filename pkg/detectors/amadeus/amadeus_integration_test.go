@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAmadeus_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestAmadeus_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	id := testSecrets.MustGetField("AMADEUS")
-	secret := testSecrets.MustGetField("AMADEUS_SECRET")
-	inactiveSecret := testSecrets.MustGetField("AMADEUS_INACTIVE")
+	id := testSecrets.MustGetField(t, "AMADEUS")
+	secret := testSecrets.MustGetField(t, "AMADEUS_SECRET")
+	inactiveSecret := testSecrets.MustGetField(t, "AMADEUS_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestAmadeus_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Amadeus,
+					DetectorType: detector_typepb.DetectorType_Amadeus,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestAmadeus_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Amadeus,
+					DetectorType: detector_typepb.DetectorType_Amadeus,
 					Verified:     false,
 				},
 			},

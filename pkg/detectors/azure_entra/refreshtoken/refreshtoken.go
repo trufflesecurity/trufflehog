@@ -18,7 +18,7 @@ import (
 	logContext "github.com/trufflesecurity/trufflehog/v3/pkg/context"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/azure_entra"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 type Scanner struct {
@@ -45,8 +45,8 @@ func (s Scanner) Keywords() []string {
 	return []string{"0.A", "1.A"}
 }
 
-func (s Scanner) Type() detectorspb.DetectorType {
-	return detectorspb.DetectorType_AzureRefreshToken
+func (s Scanner) Type() detector_typepb.DetectorType {
+	return detector_typepb.DetectorType_AzureRefreshToken
 }
 
 func (s Scanner) Description() string {
@@ -82,7 +82,6 @@ func (s Scanner) processMatches(ctx context.Context, refreshTokens, clientIds, t
 	invalidClientsForTenant := make(map[string]map[string]struct{})
 	validTenants := make(map[string]struct{})
 
-TokenLoop:
 	for token := range refreshTokens {
 		var (
 			r        *detectors.Result
@@ -113,7 +112,7 @@ TokenLoop:
 					}
 
 					if _, ok := validTenants[tenantId]; !ok {
-						if azure_entra.TenantExists(logCtx, client, tenantId) {
+						if exists, err := azure_entra.TenantExists(logCtx, client, tenantId); err == nil && exists {
 							validTenants[tenantId] = struct{}{}
 						} else {
 							delete(tenantIds, tenantId)
@@ -133,7 +132,12 @@ TokenLoop:
 							invalidClients[clientId] = struct{}{}
 							continue
 						} else if errors.Is(verificationErr, ErrTokenExpired) {
-							continue TokenLoop
+							// Token has expired; break to the r==nil block which applies
+							// confidence-adjusted clientId/tenantId before creating the result.
+							break ClientLoop
+						} else if errors.Is(verificationErr, ErrTokenRevoked) {
+							// Token was explicitly revoked; same as above.
+							break ClientLoop
 						} else {
 							// Received an unexpected/unhandled error type.
 							r = createResult(token, clientId, tenantId, isVerified, extraData, verificationErr)
@@ -171,6 +175,7 @@ const defaultClientId = "d3590ed6-52b3-4102-aeff-aad2292ab01c" // Microsoft Offi
 
 var (
 	ErrTokenExpired           = errors.New("token expired")
+	ErrTokenRevoked           = errors.New("token revoked")
 	ErrTenantNotFound         = errors.New("tenant not found")
 	ErrClientNotFoundInTenant = errors.New("application was not found in tenant")
 )
@@ -253,6 +258,10 @@ func verifyMatch(ctx context.Context, client *http.Client, refreshToken string, 
 			// https://login.microsoftonline.com/error?code=700082
 			// https://login.microsoftonline.com/error?code=70043
 			return false, nil, ErrTokenExpired
+		case strings.HasPrefix(d, "AADSTS50173:"):
+			// https://login.microsoftonline.com/error?code=50173
+			// Token was explicitly revoked by the user or an administrator.
+			return false, nil, ErrTokenRevoked
 		case strings.HasPrefix(d, "AADSTS700016:"):
 			// https://login.microsoftonline.com/error?code=700016
 			return false, nil, ErrClientNotFoundInTenant
@@ -299,14 +308,18 @@ func findTokenMatches(data string) map[string]struct{} {
 
 func createResult(refreshToken, clientId, tenantId string, verified bool, extraData map[string]string, err error) *detectors.Result {
 	r := &detectors.Result{
-		DetectorType: detectorspb.DetectorType_AzureRefreshToken,
+		DetectorType: detector_typepb.DetectorType_AzureRefreshToken,
 		Raw:          []byte(refreshToken),
+		SecretParts:  map[string]string{"key": refreshToken},
 		ExtraData:    extraData,
 		Verified:     verified,
 	}
 	r.SetVerificationError(err, refreshToken)
 
 	if clientId != "" && tenantId != "" {
+		r.SecretParts["client_id"] = clientId
+		r.SecretParts["tenant_id"] = tenantId
+
 		var sb strings.Builder
 		sb.WriteString(`{`)
 		sb.WriteString(`"refreshToken":"` + refreshToken + `"`)

@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestSendbirdOrganizationAPI_FromChunk(t *testing.T) {
@@ -24,8 +24,8 @@ func TestSendbirdOrganizationAPI_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("SENDBIRDORGANIZATIONAPI")
-	inactiveSecret := testSecrets.MustGetField("SENDBIRDORGANIZATIONAPI_INACTIVE")
+	secret := testSecrets.MustGetField(t, "SENDBIRDORGANIZATIONAPI")
+	inactiveSecret := testSecrets.MustGetField(t, "SENDBIRDORGANIZATIONAPI_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestSendbirdOrganizationAPI_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SendbirdOrganizationAPI,
+					DetectorType: detector_typepb.DetectorType_SendbirdOrganizationAPI,
 					Verified:     true,
 				},
 			},
@@ -67,7 +67,7 @@ func TestSendbirdOrganizationAPI_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SendbirdOrganizationAPI,
+					DetectorType: detector_typepb.DetectorType_SendbirdOrganizationAPI,
 					Verified:     false,
 				},
 			},
@@ -84,7 +84,7 @@ func TestSendbirdOrganizationAPI_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SendbirdOrganizationAPI,
+					DetectorType: detector_typepb.DetectorType_SendbirdOrganizationAPI,
 					Verified:     false,
 				},
 			},
@@ -101,7 +101,7 @@ func TestSendbirdOrganizationAPI_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SendbirdOrganizationAPI,
+					DetectorType: detector_typepb.DetectorType_SendbirdOrganizationAPI,
 					Verified:     false,
 				},
 			},
@@ -137,7 +137,7 @@ func TestSendbirdOrganizationAPI_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Sendbird.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

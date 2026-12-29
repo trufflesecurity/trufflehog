@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestFaceplusplus_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestFaceplusplus_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	key := testSecrets.MustGetField("FACEPLUSPLUS_KEY")
-	secret := testSecrets.MustGetField("FACEPLUSPLUS_SECRET")
-	inactiveSecret := testSecrets.MustGetField("FACEPLUSPLUS_INACTIVE")
+	key := testSecrets.MustGetField(t, "FACEPLUSPLUS_KEY")
+	secret := testSecrets.MustGetField(t, "FACEPLUSPLUS_SECRET")
+	inactiveSecret := testSecrets.MustGetField(t, "FACEPLUSPLUS_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestFaceplusplus_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_FacePlusPlus,
+					DetectorType: detector_typepb.DetectorType_FacePlusPlus,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestFaceplusplus_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_FacePlusPlus,
+					DetectorType: detector_typepb.DetectorType_FacePlusPlus,
 					Verified:     false,
 				},
 			},

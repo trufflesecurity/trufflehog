@@ -10,7 +10,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 type Scanner struct {
@@ -34,6 +34,10 @@ func (s Scanner) Keywords() []string {
 	return []string{"graphcms"}
 }
 
+func (s Scanner) MaxSecretSize() int64 {
+	return int64(1200)
+}
+
 // FromData will find and optionally verify GraphCMS secrets in a given set of bytes.
 func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
 	dataStr := string(data)
@@ -49,8 +53,9 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			resIdMatch := strings.TrimSpace(idMatch[1])
 
 			s1 := detectors.Result{
-				DetectorType: detectorspb.DetectorType_GraphCMS,
+				DetectorType: detector_typepb.DetectorType_GraphCMS,
 				Raw:          []byte(resMatch),
+				SecretParts:  map[string]string{"key": resMatch, "id": resIdMatch},
 			}
 
 			if verify {
@@ -64,7 +69,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 				res, err := client.Do(req)
 				if err == nil {
-					defer res.Body.Close()
+					defer func() { _ = res.Body.Close() }()
 					if res.StatusCode >= 200 && res.StatusCode < 300 {
 						s1.Verified = true
 					}
@@ -78,8 +83,8 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	return results, nil
 }
 
-func (s Scanner) Type() detectorspb.DetectorType {
-	return detectorspb.DetectorType_GraphCMS
+func (s Scanner) Type() detector_typepb.DetectorType {
+	return detector_typepb.DetectorType_GraphCMS
 }
 
 func (s Scanner) Description() string {

@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestCheckvist_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestCheckvist_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	user := testSecrets.MustGetField("CHECKVIST_EMAIL")
-	secret := testSecrets.MustGetField("CHECKVIST")
-	inactiveSecret := testSecrets.MustGetField("CHECKVIST_INACTIVE")
+	user := testSecrets.MustGetField(t, "CHECKVIST_EMAIL")
+	secret := testSecrets.MustGetField(t, "CHECKVIST")
+	inactiveSecret := testSecrets.MustGetField(t, "CHECKVIST_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestCheckvist_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Checkvist,
+					DetectorType: detector_typepb.DetectorType_Checkvist,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestCheckvist_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Checkvist,
+					DetectorType: detector_typepb.DetectorType_Checkvist,
 					Verified:     false,
 				},
 			},

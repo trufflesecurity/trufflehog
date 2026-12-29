@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestVouchery_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestVouchery_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("VOUCHERY")
-	subdomain := testSecrets.MustGetField("VOUCHERY_SUBDOMAIN")
-	inactiveSecret := testSecrets.MustGetField("VOUCHERY_INACTIVE")
+	secret := testSecrets.MustGetField(t, "VOUCHERY")
+	subdomain := testSecrets.MustGetField(t, "VOUCHERY_SUBDOMAIN")
+	inactiveSecret := testSecrets.MustGetField(t, "VOUCHERY_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,12 +49,12 @@ func TestVouchery_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Vouchery,
+					DetectorType: detector_typepb.DetectorType_Vouchery,
 					Verified:     false,
 					RawV2:        []byte(secret + "secret"),
 				},
 				{
-					DetectorType: detectorspb.DetectorType_Vouchery,
+					DetectorType: detector_typepb.DetectorType_Vouchery,
 					Verified:     true,
 					RawV2:        []byte(secret + subdomain),
 				},
@@ -71,12 +71,12 @@ func TestVouchery_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Vouchery,
+					DetectorType: detector_typepb.DetectorType_Vouchery,
 					Verified:     false,
 					RawV2:        []byte(inactiveSecret + "secret"),
 				},
 				{
-					DetectorType: detectorspb.DetectorType_Vouchery,
+					DetectorType: detector_typepb.DetectorType_Vouchery,
 					Verified:     false,
 					RawV2:        []byte(inactiveSecret + subdomain),
 				},

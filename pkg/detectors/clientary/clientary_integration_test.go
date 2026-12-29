@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestRoninApp_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestRoninApp_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("RONINAPP")
-	inactiveSecret := testSecrets.MustGetField("RONINAPP_INACTIVE")
-	domain := testSecrets.MustGetField("RONINAPP_DOMAIN")
+	secret := testSecrets.MustGetField(t, "RONINAPP")
+	inactiveSecret := testSecrets.MustGetField(t, "RONINAPP_INACTIVE")
+	domain := testSecrets.MustGetField(t, "RONINAPP_DOMAIN")
 
 	type args struct {
 		ctx    context.Context
@@ -49,11 +49,11 @@ func TestRoninApp_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Clientary,
+					DetectorType: detector_typepb.DetectorType_Clientary,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_Clientary,
+					DetectorType: detector_typepb.DetectorType_Clientary,
 					Verified:     true,
 					ExtraData: map[string]string{
 						"Rebrading Docs": "https://www.clientary.com/articles/a-new-brand/",
@@ -72,7 +72,7 @@ func TestRoninApp_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Clientary,
+					DetectorType: detector_typepb.DetectorType_Clientary,
 					Verified:     false,
 				},
 			},

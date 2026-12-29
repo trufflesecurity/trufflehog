@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestTrufflehogenterprise_FromChunk(t *testing.T) {
@@ -23,10 +23,10 @@ func TestTrufflehogenterprise_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	host := testSecrets.MustGetField("THOG_HOSTNAME")
-	key := testSecrets.MustGetField("THOG_WEB_KEY")
-	secret := testSecrets.MustGetField("THOG_WEB_SECRET")
-	inactiveSecret := testSecrets.MustGetField("THOG_WEB_INACTIVE_SECRET")
+	host := testSecrets.MustGetField(t, "THOG_HOSTNAME")
+	key := testSecrets.MustGetField(t, "THOG_WEB_KEY")
+	secret := testSecrets.MustGetField(t, "THOG_WEB_SECRET")
+	inactiveSecret := testSecrets.MustGetField(t, "THOG_WEB_INACTIVE_SECRET")
 
 	type args struct {
 		ctx    context.Context
@@ -50,8 +50,9 @@ func TestTrufflehogenterprise_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_TrufflehogEnterprise,
+					DetectorType: detector_typepb.DetectorType_TrufflehogEnterprise,
 					Verified:     true,
+					SecretParts:  map[string]string{"key": key, "secret": secret, "host": host},
 				},
 			},
 			wantErr: false,
@@ -66,8 +67,9 @@ func TestTrufflehogenterprise_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_TrufflehogEnterprise,
+					DetectorType: detector_typepb.DetectorType_TrufflehogEnterprise,
 					Verified:     false,
+					SecretParts:  map[string]string{"key": key, "secret": inactiveSecret, "host": host},
 				},
 			},
 			wantErr: false,

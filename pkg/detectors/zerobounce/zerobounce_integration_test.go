@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestZerobounce_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestZerobounce_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("ZEROBOUNCE_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("ZEROBOUNCE_INACTIVE")
+	secret := testSecrets.MustGetField(t, "ZEROBOUNCE_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "ZEROBOUNCE_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestZerobounce_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Zerobounce,
+					DetectorType: detector_typepb.DetectorType_Zerobounce,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestZerobounce_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Zerobounce,
+					DetectorType: detector_typepb.DetectorType_Zerobounce,
 					Verified:     false,
 				},
 			},

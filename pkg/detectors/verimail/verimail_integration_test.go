@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestVerimail_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestVerimail_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("VERIMAIL_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("VERIMAIL_INACTIVE")
+	secret := testSecrets.MustGetField(t, "VERIMAIL_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "VERIMAIL_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestVerimail_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Verimail,
+					DetectorType: detector_typepb.DetectorType_Verimail,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestVerimail_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Verimail,
+					DetectorType: detector_typepb.DetectorType_Verimail,
 					Verified:     false,
 				},
 			},

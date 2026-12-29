@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestNethunt_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestNethunt_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("NETHUNT_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("NETHUNT_INACTIVE")
-	user := testSecrets.MustGetField("ACCOUNT_USER")
+	secret := testSecrets.MustGetField(t, "NETHUNT_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "NETHUNT_INACTIVE")
+	user := testSecrets.MustGetField(t, "ACCOUNT_USER")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestNethunt_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Nethunt,
+					DetectorType: detector_typepb.DetectorType_Nethunt,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestNethunt_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Nethunt,
+					DetectorType: detector_typepb.DetectorType_Nethunt,
 					Verified:     false,
 				},
 			},

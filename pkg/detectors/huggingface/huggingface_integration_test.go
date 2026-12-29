@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestHuggingface_FromChunk(t *testing.T) {
@@ -24,8 +24,8 @@ func TestHuggingface_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("HUGGINGFACE")
-	inactiveSecret := testSecrets.MustGetField("HUGGINGFACE_INACTIVE")
+	secret := testSecrets.MustGetField(t, "HUGGINGFACE")
+	inactiveSecret := testSecrets.MustGetField(t, "HUGGINGFACE_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestHuggingface_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_HuggingFace,
+					DetectorType: detector_typepb.DetectorType_HuggingFace,
 					Verified:     true,
 					ExtraData: map[string]string{
 						"Email":    "zubair.khan@trufflesec.com",
@@ -72,7 +72,7 @@ func TestHuggingface_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_HuggingFace,
+					DetectorType: detector_typepb.DetectorType_HuggingFace,
 					Verified:     false,
 				},
 			},
@@ -101,7 +101,7 @@ func TestHuggingface_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_HuggingFace,
+					DetectorType: detector_typepb.DetectorType_HuggingFace,
 					Verified:     false,
 				},
 			},
@@ -118,7 +118,7 @@ func TestHuggingface_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_HuggingFace,
+					DetectorType: detector_typepb.DetectorType_HuggingFace,
 					Verified:     false,
 				},
 			},
@@ -162,7 +162,7 @@ func TestHuggingface_FromChunk(t *testing.T) {
 
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_HuggingFace,
+					DetectorType: detector_typepb.DetectorType_HuggingFace,
 					Verified:     true,
 					ExtraData: map[string]string{
 						"Email":    "zubair.khan@trufflesec.com",
@@ -190,10 +190,10 @@ func TestHuggingface_FromChunk(t *testing.T) {
 				if (got[i].VerificationError() != nil) != tt.wantVerificationErr {
 					t.Fatalf(" wantVerificationError = %v, verification error = %v", tt.wantVerificationErr, got[i].VerificationError())
 				}
-				got[i].AnalysisInfo = nil
+				got[i].SecretParts = nil
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Huggingface.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestThinkific_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestThinkific_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("THINKIFIC")
-	inactiveSecret := testSecrets.MustGetField("THINKIFIC_INACTIVE")
-	domain := testSecrets.MustGetField("THINKIFIC_DOMAIN")
+	secret := testSecrets.MustGetField(t, "THINKIFIC")
+	inactiveSecret := testSecrets.MustGetField(t, "THINKIFIC_INACTIVE")
+	domain := testSecrets.MustGetField(t, "THINKIFIC_DOMAIN")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestThinkific_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Thinkific,
+					DetectorType: detector_typepb.DetectorType_Thinkific,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestThinkific_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Thinkific,
+					DetectorType: detector_typepb.DetectorType_Thinkific,
 					Verified:     false,
 				},
 			},

@@ -65,27 +65,23 @@ func (h *archiveHandler) HandleFile(ctx logContext.Context, input fileReader) ch
 	dataOrErrChan := make(chan DataOrErr, defaultBufferSize)
 
 	if feature.ForceSkipArchives.Load() {
+		_ = input.Close()
 		close(dataOrErrChan)
 		return dataOrErrChan
 	}
 
 	go func() {
 		defer close(dataOrErrChan)
+		defer func() { _ = input.Close() }()
 
-		// The underlying 7zip library may panic when attempting to open an archive.
-		// This is due to an Index Out Of Range (IOOR) error when reading the archive header.
-		// See: https://github.com/bodgit/sevenzip/blob/74bff0da9b233317e4ea7dd8c184a315db71af2a/types.go#L846
+		// Archive libraries can panic on malformed input. Recover so that only
+		// this file is skipped, and log the stack so the failing frame is known.
 		defer func() {
 			if r := recover(); r != nil {
-				var panicErr error
-				if e, ok := r.(error); ok {
-					panicErr = e
-				} else {
-					panicErr = fmt.Errorf("panic occurred: %v", r)
-				}
-				dataOrErrChan <- DataOrErr{
+				panicErr := recoveredPanicError(ctx, r, "Panic occurred when handling archive")
+				_ = common.CancellableWrite(ctx, dataOrErrChan, DataOrErr{
 					Err: fmt.Errorf("%w: panic error: %v", ErrProcessingFatal, panicErr),
-				}
+				})
 			}
 		}()
 
@@ -140,7 +136,7 @@ func (h *archiveHandler) openArchive(
 		if err != nil {
 			return fmt.Errorf("error opening decompressor with format: %s %w", reader.format.MediaType(), err)
 		}
-		defer compReader.Close()
+		defer func() { _ = compReader.Close() }()
 
 		rdr, err := newFileReader(ctx, compReader)
 		if err != nil {
@@ -154,7 +150,7 @@ func (h *archiveHandler) openArchive(
 				err,
 			)
 		}
-		defer rdr.Close()
+		defer func() { _ = rdr.Close() }()
 
 		return h.openArchive(ctx, depth+1, rdr, dataOrErrChan)
 	case archives.Extractor:
@@ -207,11 +203,19 @@ func (h *archiveHandler) extractorHandler(dataOrErrChan chan DataOrErr) func(con
 			return nil
 		}
 
+		// Opening an entry can fail for a reason confined to that entry, such as
+		// a 7z coder that is unsupported or declares more memory than the limit
+		// in sevenzip_coders.go allows. Returning the error would make the
+		// extractor stop and skip every entry after this one, so report it as a
+		// warning and move on to the next entry.
 		f, err := file.Open()
 		if err != nil {
-			return fmt.Errorf("error opening file %s: %w", file.Name(), err)
+			h.metrics.incErrors()
+			return common.CancellableWrite(ctx, dataOrErrChan, DataOrErr{
+				Err: fmt.Errorf("%w: error opening file %s: %v", ErrProcessingWarning, file.Name(), err),
+			})
 		}
-		defer f.Close()
+		defer func() { _ = f.Close() }()
 
 		// Archiver v4 is in alpha and using an experimental version of
 		// rardecode. There is a bug somewhere with rar decoder format 29
@@ -219,13 +223,7 @@ func (h *archiveHandler) extractorHandler(dataOrErrChan chan DataOrErr) func(con
 		// https://github.com/nwaples/rardecode/issues/30.
 		defer func() {
 			if r := recover(); r != nil {
-				// Return the panic as an error.
-				if e, ok := r.(error); ok {
-					err = e
-				} else {
-					err = fmt.Errorf("panic occurred: %v", r)
-				}
-				lCtx.Logger().Error(err, "Panic occurred when reading archive")
+				err = recoveredPanicError(lCtx, r, "Panic occurred when reading archive")
 			}
 		}()
 
@@ -237,7 +235,7 @@ func (h *archiveHandler) extractorHandler(dataOrErrChan chan DataOrErr) func(con
 			}
 			return fmt.Errorf("error creating reader for file %s: %w", file.Name(), err)
 		}
-		defer rdr.Close()
+		defer func() { _ = rdr.Close() }()
 
 		h.metrics.incFilesProcessed()
 		h.metrics.observeFileSize(fileSize)

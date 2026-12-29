@@ -11,7 +11,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestStripepaymentintent_FromChunk(t *testing.T) {
@@ -21,9 +21,9 @@ func TestStripepaymentintent_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("STRIPE_SECRET")
-	paymentIntent := testSecrets.MustGetField("STRIPE_PAYMENT_INTENT")
-	secretInactive := testSecrets.MustGetField("STRIPE_INACTIVE")
+	secret := testSecrets.MustGetField(t, "STRIPE_SECRET")
+	paymentIntent := testSecrets.MustGetField(t, "STRIPE_PAYMENT_INTENT")
+	secretInactive := testSecrets.MustGetField(t, "STRIPE_INACTIVE")
 	type args struct {
 		ctx    context.Context
 		data   []byte
@@ -96,7 +96,7 @@ func TestStripepaymentintent_FromChunk(t *testing.T) {
 			hasVerified := false
 			for i := range got {
 				// Check that all results have the correct detector type
-				if got[i].DetectorType != detectorspb.DetectorType_StripePaymentIntent {
+				if got[i].DetectorType != detector_typepb.DetectorType_StripePaymentIntent {
 					t.Errorf("Stripepaymentintent.FromData() result %d has wrong DetectorType", i)
 				}
 

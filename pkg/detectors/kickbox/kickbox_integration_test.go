@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestKickbox_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestKickbox_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("KICKBOX")
-	inactiveSecret := testSecrets.MustGetField("KICKBOX_INACTIVE")
+	secret := testSecrets.MustGetField(t, "KICKBOX")
+	inactiveSecret := testSecrets.MustGetField(t, "KICKBOX_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestKickbox_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Kickbox,
+					DetectorType: detector_typepb.DetectorType_Kickbox,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestKickbox_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Kickbox,
+					DetectorType: detector_typepb.DetectorType_Kickbox,
 					Verified:     false,
 				},
 			},

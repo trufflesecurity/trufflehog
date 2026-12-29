@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestDemio_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestDemio_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("DEMIO")
-	inactiveSecret := testSecrets.MustGetField("DEMIO_INACTIVE")
-	keySecret := testSecrets.MustGetField("DEMIO_SECRET")
+	secret := testSecrets.MustGetField(t, "DEMIO")
+	inactiveSecret := testSecrets.MustGetField(t, "DEMIO_INACTIVE")
+	keySecret := testSecrets.MustGetField(t, "DEMIO_SECRET")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestDemio_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Demio,
+					DetectorType: detector_typepb.DetectorType_Demio,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestDemio_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Demio,
+					DetectorType: detector_typepb.DetectorType_Demio,
 					Verified:     false,
 				},
 			},

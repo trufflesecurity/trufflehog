@@ -1,8 +1,6 @@
 package huggingface
 
 import (
-	"strings"
-
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui/components/textinputs"
 )
@@ -50,7 +48,7 @@ func GetFields() huggingFaceCmdModel {
 	return huggingFaceCmdModel{textinputs.New([]textinputs.InputConfig{org, user, model, space, dataset})}
 }
 
-func (m huggingFaceCmdModel) Cmd() string {
+func (m huggingFaceCmdModel) Cmd() []string {
 	var command []string
 	command = append(command, "trufflehog", "huggingface")
 
@@ -66,7 +64,7 @@ func (m huggingFaceCmdModel) Cmd() string {
 		command = append(command, "--"+key+"="+val.Value)
 	}
 
-	return strings.Join(command, " ")
+	return command
 }
 
 func (m huggingFaceCmdModel) Summary() string {

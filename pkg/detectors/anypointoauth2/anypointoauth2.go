@@ -11,7 +11,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 type Scanner struct {
@@ -67,9 +67,13 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			}
 
 			s1 := detectors.Result{
-				DetectorType: detectorspb.DetectorType_AnypointOAuth2,
+				DetectorType: detector_typepb.DetectorType_AnypointOAuth2,
 				Raw:          []byte(secret),
 				RawV2:        []byte(fmt.Sprintf("%s:%s", id, secret)),
+				SecretParts: map[string]string{
+					"client_id":     id,
+					"client_secret": secret,
+				},
 			}
 
 			if verify {
@@ -77,12 +81,6 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 				isVerified, verificationErr := verifyMatch(ctx, client, id, secret)
 				s1.Verified = isVerified
 				s1.SetVerificationError(verificationErr)
-				if isVerified {
-					s1.AnalysisInfo = map[string]string{
-						"id":     id,
-						"secret": secret,
-					}
-				}
 			}
 
 			results = append(results, s1)
@@ -117,18 +115,17 @@ func verifyMatch(ctx context.Context, client *http.Client, id, secret string) (b
 	}()
 
 	switch res.StatusCode {
-	// The endpoint responds with status 200 for valid Organization credentials and 422 for Client credentials.
-	case http.StatusOK, http.StatusUnprocessableEntity:
+	case http.StatusOK:
 		return true, nil
-	case http.StatusUnauthorized:
+	case http.StatusUnauthorized, http.StatusUnprocessableEntity:
 		return false, nil
 	default:
 		return false, fmt.Errorf("unexpected status code: %d", res.StatusCode)
 	}
 }
 
-func (s Scanner) Type() detectorspb.DetectorType {
-	return detectorspb.DetectorType_AnypointOAuth2
+func (s Scanner) Type() detector_typepb.DetectorType {
+	return detector_typepb.DetectorType_AnypointOAuth2
 }
 
 func (s Scanner) Description() string {

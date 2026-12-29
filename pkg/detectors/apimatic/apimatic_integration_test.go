@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAPIMatic_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestAPIMatic_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("APIMATIC")
-	pass := testSecrets.MustGetField("APIMATIC_PASS")
-	inactiveSecret := testSecrets.MustGetField("APIMATIC_INACTIVE")
+	secret := testSecrets.MustGetField(t, "APIMATIC")
+	pass := testSecrets.MustGetField(t, "APIMATIC_PASS")
+	inactiveSecret := testSecrets.MustGetField(t, "APIMATIC_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestAPIMatic_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_APIMatic,
+					DetectorType: detector_typepb.DetectorType_APIMatic,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestAPIMatic_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_APIMatic,
+					DetectorType: detector_typepb.DetectorType_APIMatic,
 					Verified:     false,
 				},
 			},

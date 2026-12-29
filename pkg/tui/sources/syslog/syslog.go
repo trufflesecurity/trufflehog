@@ -1,8 +1,6 @@
 package syslog
 
 import (
-	"strings"
-
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui/components/textinputs"
 )
@@ -16,23 +14,23 @@ func GetFields() syslogCmdModel {
 	protocol := textinputs.InputConfig{
 		Label:       "Protocol",
 		Key:         "protocol",
-		Required:    true,
-		Help:        "udp or tcp",
+		Required:    false,
+		Help:        "udp or tcp. Defaults to tcp with TLS, udp without.",
 		Placeholder: "tcp",
 	}
 
 	listenAddress := textinputs.InputConfig{
 		Label:       "Address",
 		Key:         "address",
-		Help:        "Address and port to listen on for syslog",
-		Required:    true,
-		Placeholder: "127.0.0.1:514",
+		Help:        "Address and port to listen on for syslog. Defaults to :5140.",
+		Required:    false,
+		Placeholder: ":5140",
 	}
 
 	tlsCert := textinputs.InputConfig{
 		Label:       "TLS Certificate",
 		Key:         "cert",
-		Required:    true,
+		Required:    false,
 		Help:        "Path to TLS certificate",
 		Placeholder: "/path/to/cert",
 	}
@@ -40,7 +38,7 @@ func GetFields() syslogCmdModel {
 	tlsKey := textinputs.InputConfig{
 		Label:       "TLS Key",
 		Key:         "key",
-		Required:    true,
+		Required:    false,
 		Help:        "Path to TLS key",
 		Placeholder: "/path/to/key",
 	}
@@ -56,7 +54,7 @@ func GetFields() syslogCmdModel {
 	return syslogCmdModel{textinputs.New([]textinputs.InputConfig{listenAddress, protocol, tlsCert, tlsKey, format})}
 }
 
-func (m syslogCmdModel) Cmd() string {
+func (m syslogCmdModel) Cmd() []string {
 	var command []string
 	command = append(command, "trufflehog", "syslog")
 
@@ -64,11 +62,13 @@ func (m syslogCmdModel) Cmd() string {
 	syslogKeys := [5]string{"address", "protocol", "cert", "key", "format"}
 
 	for _, key := range syslogKeys {
-		flag := "--" + key + "=" + inputs[key].Value
-		command = append(command, flag)
+		if inputs[key].Value == "" {
+			continue
+		}
+		command = append(command, "--"+key+"="+inputs[key].Value)
 	}
 
-	return strings.Join(command, " ")
+	return command
 }
 
 func (m syslogCmdModel) Summary() string {

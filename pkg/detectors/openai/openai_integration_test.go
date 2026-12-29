@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestOpenAI_FromChunk(t *testing.T) {
@@ -24,8 +24,8 @@ func TestOpenAI_FromChunk(t *testing.T) {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
 
-	oaiUnverified := testSecrets.MustGetField("OPENAI_UNVERIFIED")
-	oaiVerified := testSecrets.MustGetField("OPENAI_VERIFIED")
+	oaiUnverified := testSecrets.MustGetField(t, "OPENAI_UNVERIFIED")
+	oaiVerified := testSecrets.MustGetField(t, "OPENAI_VERIFIED")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestOpenAI_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_OpenAI,
+					DetectorType: detector_typepb.DetectorType_OpenAI,
 					Redacted:     "sk-...gOPc",
 					Verified:     false,
 				},
@@ -67,7 +67,7 @@ func TestOpenAI_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_OpenAI,
+					DetectorType: detector_typepb.DetectorType_OpenAI,
 					Verified:     true,
 					Redacted:     "sk-...gOPb",
 				},
@@ -100,7 +100,7 @@ func TestOpenAI_FromChunk(t *testing.T) {
 				}
 				got[i].Raw = nil
 				got[i].ExtraData = nil
-				got[i].AnalysisInfo = nil
+				got[i].SecretParts = nil
 			}
 			if diff := pretty.Compare(got, tt.want); diff != "" {
 				t.Errorf("OpenAI.FromData() %s diff: (-got +want)\n%s", tt.name, diff)

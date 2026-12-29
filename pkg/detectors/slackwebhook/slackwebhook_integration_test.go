@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestSlackWebhook_FromChunk(t *testing.T) {
@@ -24,10 +24,10 @@ func TestSlackWebhook_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("SLACKWEBHOOK_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("SLACKWEBHOOK_INACTIVE")
-	deletedWebhook := testSecrets.MustGetField("SLACKWEBHOOK_DELETED")
-	deletedUserActiveWebhook := testSecrets.MustGetField("SLACKWEBHOOK_DELETED_USER_ACTIVE_WEBHOOK")
+	secret := testSecrets.MustGetField(t, "SLACKWEBHOOK_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "SLACKWEBHOOK_INACTIVE")
+	deletedWebhook := testSecrets.MustGetField(t, "SLACKWEBHOOK_DELETED")
+	deletedUserActiveWebhook := testSecrets.MustGetField(t, "SLACKWEBHOOK_DELETED_USER_ACTIVE_WEBHOOK")
 
 	type args struct {
 		ctx    context.Context
@@ -52,7 +52,7 @@ func TestSlackWebhook_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SlackWebhook,
+					DetectorType: detector_typepb.DetectorType_SlackWebhook,
 					ExtraData:    map[string]string{"rotation_guide": "https://howtorotate.com/docs/tutorials/slack-webhook/"},
 					Verified:     true,
 				},
@@ -70,7 +70,7 @@ func TestSlackWebhook_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SlackWebhook,
+					DetectorType: detector_typepb.DetectorType_SlackWebhook,
 					ExtraData:    map[string]string{"rotation_guide": "https://howtorotate.com/docs/tutorials/slack-webhook/"},
 					Verified:     true,
 				},
@@ -88,7 +88,7 @@ func TestSlackWebhook_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SlackWebhook,
+					DetectorType: detector_typepb.DetectorType_SlackWebhook,
 					ExtraData:    map[string]string{"rotation_guide": "https://howtorotate.com/docs/tutorials/slack-webhook/"},
 					Verified:     false,
 				},
@@ -106,7 +106,7 @@ func TestSlackWebhook_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SlackWebhook,
+					DetectorType: detector_typepb.DetectorType_SlackWebhook,
 					ExtraData:    map[string]string{"rotation_guide": "https://howtorotate.com/docs/tutorials/slack-webhook/"},
 					Verified:     false,
 				},
@@ -124,7 +124,7 @@ func TestSlackWebhook_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SlackWebhook,
+					DetectorType: detector_typepb.DetectorType_SlackWebhook,
 					ExtraData:    map[string]string{"rotation_guide": "https://howtorotate.com/docs/tutorials/slack-webhook/"},
 					Verified:     false,
 				},
@@ -142,7 +142,7 @@ func TestSlackWebhook_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_SlackWebhook,
+					DetectorType: detector_typepb.DetectorType_SlackWebhook,
 					ExtraData:    map[string]string{"rotation_guide": "https://howtorotate.com/docs/tutorials/slack-webhook/"},
 					Verified:     false,
 				},
@@ -167,7 +167,7 @@ func TestSlackWebhook_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("SlackWebhook.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

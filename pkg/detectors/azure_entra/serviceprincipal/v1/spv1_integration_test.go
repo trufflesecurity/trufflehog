@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAzure_FromChunk(t *testing.T) {
@@ -23,10 +23,10 @@ func TestAzure_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("AZURE_SECRET")
-	secretInactive := testSecrets.MustGetField("AZURE_INACTIVE")
-	id := testSecrets.MustGetField("AZURE_ID")
-	tenantId := testSecrets.MustGetField("AZURE_TENANT_ID")
+	secret := testSecrets.MustGetField(t, "AZURE_SECRET")
+	secretInactive := testSecrets.MustGetField(t, "AZURE_INACTIVE")
+	id := testSecrets.MustGetField(t, "AZURE_ID")
+	tenantId := testSecrets.MustGetField(t, "AZURE_TENANT_ID")
 
 	type args struct {
 		ctx    context.Context
@@ -55,7 +55,7 @@ func TestAzure_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Azure,
+					DetectorType: detector_typepb.DetectorType_Azure,
 					Redacted:     id,
 					Verified:     true,
 				},
@@ -76,7 +76,7 @@ func TestAzure_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Azure,
+					DetectorType: detector_typepb.DetectorType_Azure,
 					Redacted:     id,
 					Verified:     false,
 				},

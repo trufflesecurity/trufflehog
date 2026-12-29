@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestPubNubSubscriptionKey_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestPubNubSubscriptionKey_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("PUBNUBSUBSCRIPTIONKEY_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("PUBNUBSUBSCRIPTIONKEY_INACTIVE")
+	secret := testSecrets.MustGetField(t, "PUBNUBSUBSCRIPTIONKEY_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "PUBNUBSUBSCRIPTIONKEY_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestPubNubSubscriptionKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PubNubSubscriptionKey,
+					DetectorType: detector_typepb.DetectorType_PubNubSubscriptionKey,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestPubNubSubscriptionKey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PubNubSubscriptionKey,
+					DetectorType: detector_typepb.DetectorType_PubNubSubscriptionKey,
 					Verified:     false,
 				},
 			},

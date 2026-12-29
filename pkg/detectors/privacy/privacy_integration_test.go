@@ -15,7 +15,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestPrivacy_FromChunk(t *testing.T) {
@@ -25,8 +25,8 @@ func TestPrivacy_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("PRIVACY")
-	inactiveSecret := testSecrets.MustGetField("PRIVACY_INACTIVE")
+	secret := testSecrets.MustGetField(t, "PRIVACY")
+	inactiveSecret := testSecrets.MustGetField(t, "PRIVACY_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -51,7 +51,7 @@ func TestPrivacy_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Privacy,
+					DetectorType: detector_typepb.DetectorType_Privacy,
 					Verified:     true,
 				},
 			},
@@ -68,7 +68,7 @@ func TestPrivacy_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Privacy,
+					DetectorType: detector_typepb.DetectorType_Privacy,
 					Verified:     false,
 				},
 			},
@@ -97,7 +97,7 @@ func TestPrivacy_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Privacy,
+					DetectorType: detector_typepb.DetectorType_Privacy,
 					Verified:     false,
 				},
 			},
@@ -114,7 +114,7 @@ func TestPrivacy_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Privacy,
+					DetectorType: detector_typepb.DetectorType_Privacy,
 					Verified:     false,
 				},
 			},
@@ -138,7 +138,7 @@ func TestPrivacy_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Privacy.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestSignalwire_FromChunk(t *testing.T) {
@@ -23,10 +23,10 @@ func TestSignalwire_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	id := testSecrets.MustGetField("SIGNALWIRE_ID")
-	secret := testSecrets.MustGetField("SIGNALWIRE_TOKEN")
-	url := testSecrets.MustGetField("SIGNALWIRE_URL")
-	inactiveSecret := testSecrets.MustGetField("SIGNALWIRE_INACTIVE")
+	id := testSecrets.MustGetField(t, "SIGNALWIRE_ID")
+	secret := testSecrets.MustGetField(t, "SIGNALWIRE_TOKEN")
+	url := testSecrets.MustGetField(t, "SIGNALWIRE_URL")
+	inactiveSecret := testSecrets.MustGetField(t, "SIGNALWIRE_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestSignalwire_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Signalwire,
+					DetectorType: detector_typepb.DetectorType_Signalwire,
 					Verified:     true,
 				},
 			},
@@ -66,7 +66,7 @@ func TestSignalwire_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Signalwire,
+					DetectorType: detector_typepb.DetectorType_Signalwire,
 					Verified:     false,
 				},
 			},

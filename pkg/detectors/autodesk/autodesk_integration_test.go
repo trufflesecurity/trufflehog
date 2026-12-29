@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestAutodesk_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestAutodesk_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	id := testSecrets.MustGetField("AUTODESK_ID")
-	secret := testSecrets.MustGetField("AUTODESK_SECRET")
-	inactiveID := testSecrets.MustGetField("AUTODESK_INACTIVE")
+	id := testSecrets.MustGetField(t, "AUTODESK_ID")
+	secret := testSecrets.MustGetField(t, "AUTODESK_SECRET")
+	inactiveID := testSecrets.MustGetField(t, "AUTODESK_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestAutodesk_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Autodesk,
+					DetectorType: detector_typepb.DetectorType_Autodesk,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestAutodesk_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Autodesk,
+					DetectorType: detector_typepb.DetectorType_Autodesk,
 					Verified:     false,
 				},
 			},

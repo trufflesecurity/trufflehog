@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestKraken_FromChunk(t *testing.T) {
@@ -23,10 +23,10 @@ func TestKraken_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("KRAKEN")
-	inactiveSecret := testSecrets.MustGetField("KRAKEN_INACTIVE")
-	private := testSecrets.MustGetField("KRAKEN_PRIVATE")
-	inactivePrivate := testSecrets.MustGetField("KRAKEN_PRIVATE_INACTIVE")
+	secret := testSecrets.MustGetField(t, "KRAKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "KRAKEN_INACTIVE")
+	private := testSecrets.MustGetField(t, "KRAKEN_PRIVATE")
+	inactivePrivate := testSecrets.MustGetField(t, "KRAKEN_PRIVATE_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestKraken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Kraken,
+					DetectorType: detector_typepb.DetectorType_Kraken,
 					Verified:     true,
 				},
 			},
@@ -66,7 +66,7 @@ func TestKraken_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Kraken,
+					DetectorType: detector_typepb.DetectorType_Kraken,
 					Verified:     false,
 				},
 			},

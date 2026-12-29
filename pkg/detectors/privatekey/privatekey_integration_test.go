@@ -14,7 +14,7 @@ import (
 	"github.com/kylelemons/godebug/pretty"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestPrivatekey_FromChunk(t *testing.T) {
@@ -24,10 +24,10 @@ func TestPrivatekey_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secretTLS := testSecrets.MustGetField("PRIVATEKEY_TLS")
-	secretGitHub := testSecrets.MustGetField("PRIVATEKEY_GITHUB")
-	secretGitHubEncrypted := testSecrets.MustGetField("PRIVATEKEY_GITHUB_ENCRYPTED")
-	secretInactive := testSecrets.MustGetField("PRIVATEKEY_UNVERIFIED")
+	secretTLS := testSecrets.MustGetField(t, "PRIVATEKEY_TLS")
+	secretGitHub := testSecrets.MustGetField(t, "PRIVATEKEY_GITHUB")
+	secretGitHubEncrypted := testSecrets.MustGetField(t, "PRIVATEKEY_GITHUB_ENCRYPTED")
+	secretInactive := testSecrets.MustGetField(t, "PRIVATEKEY_UNVERIFIED")
 
 	type args struct {
 		ctx    context.Context
@@ -52,12 +52,12 @@ func TestPrivatekey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PrivateKey,
+					DetectorType: detector_typepb.DetectorType_PrivateKey,
 					Verified:     false,
 					Redacted:     "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYw",
 				},
 				{
-					DetectorType: detectorspb.DetectorType_PrivateKey,
+					DetectorType: detector_typepb.DetectorType_PrivateKey,
 					Verified:     false,
 					Redacted:     "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgw",
 				},
@@ -74,7 +74,7 @@ func TestPrivatekey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PrivateKey,
+					DetectorType: detector_typepb.DetectorType_PrivateKey,
 					Verified:     true,
 					Redacted:     "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgw",
 					ExtraData: map[string]string{
@@ -94,7 +94,7 @@ func TestPrivatekey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PrivateKey,
+					DetectorType: detector_typepb.DetectorType_PrivateKey,
 					Verified:     true,
 					Redacted:     "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5v",
 					ExtraData: map[string]string{
@@ -114,7 +114,7 @@ func TestPrivatekey_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PrivateKey,
+					DetectorType: detector_typepb.DetectorType_PrivateKey,
 					Verified:     true,
 					Redacted:     "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAACmFl",
 					ExtraData: map[string]string{
@@ -154,7 +154,23 @@ func TestPrivatekey_FromChunk(t *testing.T) {
 					t.Fatal("no raw secret present")
 				}
 				got[i].Raw = nil
-				got[i].AnalysisInfo = nil
+				got[i].SecretParts = nil
+
+				// What is read from the key itself is covered by
+				// metadata_test.go; these cases compare what verification adds.
+				if got[i].ExtraData[metaKeyType] == "" {
+					t.Errorf("result %d has no %s: %v", i, metaKeyType, got[i].ExtraData)
+				}
+				for _, k := range []string{
+					metaKeyType, metaKeyBits, metaCurve, metaKeyFormat, metaPublicKey,
+					metaSSHFingerprint, metaSPKISHA256, metaKeyComment,
+					metaCipher, metaKDF, metaKDFRounds,
+				} {
+					delete(got[i].ExtraData, k)
+				}
+				if len(got[i].ExtraData) == 0 {
+					got[i].ExtraData = nil
+				}
 			}
 			if diff := pretty.Compare(got, tt.want); diff != "" {
 				t.Errorf("PrivatekeyCI.FromData() %s diff: (-got +want)\n%s", tt.name, diff)

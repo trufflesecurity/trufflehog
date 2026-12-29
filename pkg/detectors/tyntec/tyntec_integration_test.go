@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestTyntec_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestTyntec_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("TYNTEC")
-	inactiveSecret := testSecrets.MustGetField("TYNTEC_INACTIVE")
+	secret := testSecrets.MustGetField(t, "TYNTEC")
+	inactiveSecret := testSecrets.MustGetField(t, "TYNTEC_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestTyntec_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Tyntec,
+					DetectorType: detector_typepb.DetectorType_Tyntec,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestTyntec_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Tyntec,
+					DetectorType: detector_typepb.DetectorType_Tyntec,
 					Verified:     false,
 				},
 			},

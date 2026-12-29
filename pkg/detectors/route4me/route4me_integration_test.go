@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestRoute4me_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestRoute4me_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("ROUTE4ME")
-	inactiveSecret := testSecrets.MustGetField("ROUTE4ME_INACTIVE")
+	secret := testSecrets.MustGetField(t, "ROUTE4ME")
+	inactiveSecret := testSecrets.MustGetField(t, "ROUTE4ME_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestRoute4me_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Route4me,
+					DetectorType: detector_typepb.DetectorType_Route4me,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestRoute4me_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Route4me,
+					DetectorType: detector_typepb.DetectorType_Route4me,
 					Verified:     false,
 				},
 			},

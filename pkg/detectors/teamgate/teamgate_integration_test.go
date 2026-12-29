@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestTeamgate_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestTeamgate_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("TEAMGATE")
-	key := testSecrets.MustGetField("TEAMGATE_KEY")
-	inactiveSecret := testSecrets.MustGetField("TEAMGATE_INACTIVE")
+	secret := testSecrets.MustGetField(t, "TEAMGATE")
+	key := testSecrets.MustGetField(t, "TEAMGATE_KEY")
+	inactiveSecret := testSecrets.MustGetField(t, "TEAMGATE_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -49,7 +49,7 @@ func TestTeamgate_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Teamgate,
+					DetectorType: detector_typepb.DetectorType_Teamgate,
 					Verified:     true,
 				},
 			},
@@ -65,7 +65,7 @@ func TestTeamgate_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Teamgate,
+					DetectorType: detector_typepb.DetectorType_Teamgate,
 					Verified:     false,
 				},
 			},

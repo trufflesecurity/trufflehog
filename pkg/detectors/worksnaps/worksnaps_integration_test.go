@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestWorksnaps_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestWorksnaps_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("WORKSNAPS")
-	inactiveSecret := testSecrets.MustGetField("WORKSNAPS_INACTIVE")
+	secret := testSecrets.MustGetField(t, "WORKSNAPS")
+	inactiveSecret := testSecrets.MustGetField(t, "WORKSNAPS_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestWorksnaps_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Worksnaps,
+					DetectorType: detector_typepb.DetectorType_Worksnaps,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestWorksnaps_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Worksnaps,
+					DetectorType: detector_typepb.DetectorType_Worksnaps,
 					Verified:     false,
 				},
 			},

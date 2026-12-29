@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestSkrapio_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestSkrapio_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("SKRAPIO_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("SKRAPIO_INACTIVE")
+	secret := testSecrets.MustGetField(t, "SKRAPIO_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "SKRAPIO_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestSkrapio_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Skrappio,
+					DetectorType: detector_typepb.DetectorType_Skrappio,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestSkrapio_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Skrappio,
+					DetectorType: detector_typepb.DetectorType_Skrappio,
 					Verified:     false,
 				},
 			},

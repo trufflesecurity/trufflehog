@@ -12,7 +12,7 @@ import (
 	"github.com/kylelemons/godebug/pretty"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestMailchimp_FromChunk(t *testing.T) {
@@ -22,8 +22,8 @@ func TestMailchimp_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("MAILCHIMP")
-	secretInactive := testSecrets.MustGetField("MAILCHIMP_INACTIVE")
+	secret := testSecrets.MustGetField(t, "MAILCHIMP")
+	secretInactive := testSecrets.MustGetField(t, "MAILCHIMP_INACTIVE")
 	type args struct {
 		ctx    context.Context
 		data   []byte
@@ -46,7 +46,7 @@ func TestMailchimp_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Mailchimp,
+					DetectorType: detector_typepb.DetectorType_Mailchimp,
 					Verified:     true,
 				},
 			},
@@ -62,7 +62,7 @@ func TestMailchimp_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Mailchimp,
+					DetectorType: detector_typepb.DetectorType_Mailchimp,
 					Verified:     false,
 				},
 			},
@@ -93,7 +93,7 @@ func TestMailchimp_FromChunk(t *testing.T) {
 					t.Fatal("no raw secret present")
 				}
 				got[i].Raw = nil
-				got[i].AnalysisInfo = nil
+				got[i].SecretParts = nil
 				got[i].ExtraData = nil
 			}
 			if diff := pretty.Compare(got, tt.want); diff != "" {

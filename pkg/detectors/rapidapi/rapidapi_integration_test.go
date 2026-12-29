@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestRapidApi_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestRapidApi_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("RAPIDAPI_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("RAPIDAPI_INACTIVE")
+	secret := testSecrets.MustGetField(t, "RAPIDAPI_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "RAPIDAPI_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestRapidApi_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_RapidApi,
+					DetectorType: detector_typepb.DetectorType_RapidApi,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestRapidApi_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_RapidApi,
+					DetectorType: detector_typepb.DetectorType_RapidApi,
 					Verified:     false,
 				},
 			},

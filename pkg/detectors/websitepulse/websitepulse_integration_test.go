@@ -13,7 +13,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestWebsitepulse_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestWebsitepulse_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("WEBSITEPULSE")
-	inactiveSecret := testSecrets.MustGetField("WEBSITEPULSE_INACTIVE")
-	id := testSecrets.MustGetField("WEBSITEPULSE_ID")
+	secret := testSecrets.MustGetField(t, "WEBSITEPULSE")
+	inactiveSecret := testSecrets.MustGetField(t, "WEBSITEPULSE_INACTIVE")
+	id := testSecrets.MustGetField(t, "WEBSITEPULSE_ID")
 
 	type args struct {
 		ctx    context.Context
@@ -49,11 +49,11 @@ func TestWebsitepulse_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Websitepulse,
+					DetectorType: detector_typepb.DetectorType_Websitepulse,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_Websitepulse,
+					DetectorType: detector_typepb.DetectorType_Websitepulse,
 					Verified:     true,
 				},
 			},
@@ -69,11 +69,11 @@ func TestWebsitepulse_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Websitepulse,
+					DetectorType: detector_typepb.DetectorType_Websitepulse,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_Websitepulse,
+					DetectorType: detector_typepb.DetectorType_Websitepulse,
 					Verified:     false,
 				},
 			},

@@ -10,15 +10,17 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	v1 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/circleci/v1"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 type Scanner struct {
 	client *http.Client
+	detectors.EndpointSetter
 }
 
 // Ensure the Scanner satisfies the interface at compile time.
 var _ detectors.Detector = (*Scanner)(nil)
+var _ detectors.EndpointCustomizer = (*Scanner)(nil)
 var _ detectors.Versioner = (*Scanner)(nil)
 
 var (
@@ -29,13 +31,15 @@ var (
 
 func (s Scanner) getClient() *http.Client {
 	if s.client != nil {
-		return s.client
+		return s.VerificationClient(s.client)
 	}
 
-	return defaultClient
+	return s.VerificationClient(defaultClient)
 }
 
 func (Scanner) Version() int { return 2 }
+
+func (Scanner) CloudEndpoint() string { return "https://circleci.com" }
 
 // Keywords are used for efficiently pre-filtering chunks.
 // Use identifiers in the secret preferably, or the provider name.
@@ -43,8 +47,8 @@ func (s Scanner) Keywords() []string {
 	return []string{"CCIPAT_"}
 }
 
-func (s Scanner) Type() detectorspb.DetectorType {
-	return detectorspb.DetectorType_Circle
+func (s Scanner) Type() detector_typepb.DetectorType {
+	return detector_typepb.DetectorType_Circle
 }
 
 func (s Scanner) Description() string {
@@ -63,16 +67,27 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 	for token := range uniqueTokens {
 		result := detectors.Result{
-			DetectorType: detectorspb.DetectorType_Circle,
+			DetectorType: detector_typepb.DetectorType_Circle,
 			Raw:          []byte(token),
+			SecretParts:  map[string]string{"key": token},
 			ExtraData: map[string]string{
 				"Version": strconv.Itoa(s.Version()),
 			},
 		}
 
 		if verify {
-			isVerified, verificationErr := v1.VerifyCircleCIToken(ctx, s.getClient(), token)
-			result.Verified = isVerified
+			var verificationErr error
+			for _, endpoint := range s.Endpoints() {
+				isVerified, endpointErr := v1.VerifyCircleCIToken(ctx, s.getClient(), endpoint, token)
+				if isVerified {
+					result.Verified = true
+					verificationErr = nil
+					break
+				}
+				if verificationErr == nil && endpointErr != nil {
+					verificationErr = endpointErr
+				}
+			}
 			result.SetVerificationError(verificationErr, token)
 		}
 

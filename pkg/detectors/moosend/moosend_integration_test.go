@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestMoosend_FromChunk(t *testing.T) {
@@ -23,8 +23,8 @@ func TestMoosend_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("MOOSEND_TOKEN")
-	inactiveSecret := testSecrets.MustGetField("MOOSEND_INACTIVE")
+	secret := testSecrets.MustGetField(t, "MOOSEND_TOKEN")
+	inactiveSecret := testSecrets.MustGetField(t, "MOOSEND_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -48,7 +48,7 @@ func TestMoosend_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Moosend,
+					DetectorType: detector_typepb.DetectorType_Moosend,
 					Verified:     true,
 				},
 			},
@@ -64,7 +64,7 @@ func TestMoosend_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Moosend,
+					DetectorType: detector_typepb.DetectorType_Moosend,
 					Verified:     false,
 				},
 			},

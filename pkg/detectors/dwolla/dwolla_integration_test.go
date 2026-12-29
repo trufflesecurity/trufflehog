@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestDwolla_FromChunk(t *testing.T) {
@@ -24,9 +24,9 @@ func TestDwolla_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	id := testSecrets.MustGetField("DWOLLA_ID")
-	secret := testSecrets.MustGetField("DWOLLA_SECRET")
-	inactiveSecret := testSecrets.MustGetField("DWOLLA_INACTIVE")
+	id := testSecrets.MustGetField(t, "DWOLLA_ID")
+	secret := testSecrets.MustGetField(t, "DWOLLA_SECRET")
+	inactiveSecret := testSecrets.MustGetField(t, "DWOLLA_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,11 +50,11 @@ func TestDwolla_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Dwolla,
+					DetectorType: detector_typepb.DetectorType_Dwolla,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_Dwolla,
+					DetectorType: detector_typepb.DetectorType_Dwolla,
 					Verified:     true,
 				},
 			},
@@ -70,11 +70,11 @@ func TestDwolla_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Dwolla,
+					DetectorType: detector_typepb.DetectorType_Dwolla,
 					Verified:     false,
 				},
 				{
-					DetectorType: detectorspb.DetectorType_Dwolla,
+					DetectorType: detector_typepb.DetectorType_Dwolla,
 					Verified:     false,
 				},
 			},
@@ -117,7 +117,7 @@ func TestDwolla_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "RawV2", "verificationError", "primarySecret")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Dwolla.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

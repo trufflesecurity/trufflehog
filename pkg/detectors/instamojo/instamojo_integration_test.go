@@ -13,7 +13,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestInstamojo_FromChunk(t *testing.T) {
@@ -23,9 +23,9 @@ func TestInstamojo_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	id := testSecrets.MustGetField("INSTAMOJO_CLIENT_ID")
-	secret := testSecrets.MustGetField("INSTAMOJO_SECRET")
-	inactiveSecret := testSecrets.MustGetField("INSTAMOJO_INACTIVE")
+	id := testSecrets.MustGetField(t, "INSTAMOJO_CLIENT_ID")
+	secret := testSecrets.MustGetField(t, "INSTAMOJO_SECRET")
+	inactiveSecret := testSecrets.MustGetField(t, "INSTAMOJO_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -50,7 +50,7 @@ func TestInstamojo_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Instamojo,
+					DetectorType: detector_typepb.DetectorType_Instamojo,
 					Verified:     true,
 				},
 			},
@@ -67,7 +67,7 @@ func TestInstamojo_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Instamojo,
+					DetectorType: detector_typepb.DetectorType_Instamojo,
 				},
 			},
 			wantErr:             false,

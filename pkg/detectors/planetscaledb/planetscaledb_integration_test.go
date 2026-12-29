@@ -15,7 +15,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestPlanetscaledb_FromChunk(t *testing.T) {
@@ -25,10 +25,10 @@ func TestPlanetscaledb_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	username := testSecrets.MustGetField("PLANET_SCALEDB_USERNAME")
-	host := testSecrets.MustGetField("PLANET_SCALEDB_HOST")
-	password := testSecrets.MustGetField("PLANET_SCALEDB_PASSWORD")
-	inactivePassword := testSecrets.MustGetField("PLANET_SCALEDB_PASSWORD_INACTIVE")
+	username := testSecrets.MustGetField(t, "PLANET_SCALEDB_USERNAME")
+	host := testSecrets.MustGetField(t, "PLANET_SCALEDB_HOST")
+	password := testSecrets.MustGetField(t, "PLANET_SCALEDB_PASSWORD")
+	inactivePassword := testSecrets.MustGetField(t, "PLANET_SCALEDB_PASSWORD_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -53,7 +53,7 @@ func TestPlanetscaledb_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PlanetScaleDb,
+					DetectorType: detector_typepb.DetectorType_PlanetScaleDb,
 					Verified:     true,
 				},
 			},
@@ -69,7 +69,7 @@ func TestPlanetscaledb_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_PlanetScaleDb,
+					DetectorType: detector_typepb.DetectorType_PlanetScaleDb,
 					Verified:     false,
 				},
 			},
@@ -105,7 +105,7 @@ func TestPlanetscaledb_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Planetscaledb.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})

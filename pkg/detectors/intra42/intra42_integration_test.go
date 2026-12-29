@@ -14,7 +14,7 @@ import (
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
-	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detectorspb"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/pb/detector_typepb"
 )
 
 func TestIntra42_FromChunk(t *testing.T) {
@@ -24,9 +24,9 @@ func TestIntra42_FromChunk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not get test secrets from GCP: %s", err)
 	}
-	secret := testSecrets.MustGetField("INTRA42_SECRET")
-	id := testSecrets.MustGetField("INTRA42_ID")
-	inactiveSecret := testSecrets.MustGetField("INTRA42_INACTIVE")
+	secret := testSecrets.MustGetField(t, "INTRA42_SECRET")
+	id := testSecrets.MustGetField(t, "INTRA42_ID")
+	inactiveSecret := testSecrets.MustGetField(t, "INTRA42_INACTIVE")
 
 	type args struct {
 		ctx    context.Context
@@ -51,7 +51,7 @@ func TestIntra42_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Intra42,
+					DetectorType: detector_typepb.DetectorType_Intra42,
 					Verified:     true,
 				},
 			},
@@ -67,7 +67,7 @@ func TestIntra42_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Intra42,
+					DetectorType: detector_typepb.DetectorType_Intra42,
 					Verified:     false,
 				},
 			},
@@ -84,7 +84,7 @@ func TestIntra42_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Intra42,
+					DetectorType: detector_typepb.DetectorType_Intra42,
 					Verified:     false,
 				},
 			},
@@ -101,7 +101,7 @@ func TestIntra42_FromChunk(t *testing.T) {
 			},
 			want: []detectors.Result{
 				{
-					DetectorType: detectorspb.DetectorType_Intra42,
+					DetectorType: detector_typepb.DetectorType_Intra42,
 					Verified:     false,
 				},
 			},
@@ -135,7 +135,7 @@ func TestIntra42_FromChunk(t *testing.T) {
 				}
 			}
 			ignoreOpts := cmpopts.IgnoreFields(detectors.Result{}, "Raw", "verificationError")
-			if diff := cmp.Diff(got, tt.want, ignoreOpts); diff != "" {
+			if diff := cmp.Diff(got, tt.want, ignoreOpts, cmpopts.IgnoreUnexported(detectors.Result{})); diff != "" {
 				t.Errorf("Intra42.FromData() %s diff: (-got +want)\n%s", tt.name, diff)
 			}
 		})
