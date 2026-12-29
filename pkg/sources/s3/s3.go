@@ -348,8 +348,8 @@ type resumePosition struct {
 // determineResumePosition calculates where to resume scanning from based on the last saved checkpoint
 // and the current list of available buckets to scan. It handles several scenarios:
 //
-//  1. If getting the resume point fails or there is no previous bucket saved (CurrentBucket is empty),
-//     we start a new scan from the beginning, this is the safest option.
+//  1. If getting the resume point fails, there is no previous bucket saved (CurrentBucket is empty), or it
+//     was saved by another role, we start a new scan from the beginning, this is the safest option.
 //
 //  2. If the previous bucket exists in our current scan list (exactMatch=true),
 //     we resume from that exact position and use the StartAfter value
@@ -363,14 +363,14 @@ type resumePosition struct {
 //     In this case, we use binary search to find the closest position where the bucket would have been,
 //     allowing us to resume from the nearest available point in our sorted bucket list rather than
 //     restarting the entire scan.
-func determineResumePosition(ctx context.Context, tracker *Checkpointer, buckets []string) resumePosition {
+func determineResumePosition(ctx context.Context, tracker *Checkpointer, role string, buckets []string) resumePosition {
 	resumePoint, err := tracker.ResumePoint(ctx)
 	if err != nil {
 		ctx.Logger().Error(err, "failed to get resume point; starting from the beginning")
 		return resumePosition{isNewScan: true}
 	}
 
-	if resumePoint.CurrentBucket == "" {
+	if resumePoint.CurrentBucket == "" || resumePoint.Role != role {
 		return resumePosition{isNewScan: true}
 	}
 
@@ -396,12 +396,8 @@ func (s *Source) scanBuckets(
 	chunksChan chan *sources.Chunk,
 	totalObjectCount *uint64,
 ) {
-	// Chunks still calls this for each remaining role after a cancel.
-	if ctx.Err() != nil {
-		return
-	}
 	checkpointer := NewCheckpointer(ctx, &s.Progress, false)
-	pos := determineResumePosition(ctx, checkpointer, bucketsToScan)
+	pos := determineResumePosition(ctx, checkpointer, role, bucketsToScan)
 	switch {
 	case pos.isNewScan:
 		ctx.Logger().V(1).Info("Starting new scan from beginning")
@@ -433,7 +429,7 @@ func (s *Source) scanBuckets(
 		)
 
 		var startAfter *string
-		if bucket == pos.bucket && pos.startAfter != "" && role == pos.role {
+		if bucket == pos.bucket && pos.startAfter != "" {
 			startAfter = &pos.startAfter
 			ctx.Logger().V(3).Info(
 				"Resuming bucket scan",
@@ -446,15 +442,15 @@ func (s *Source) scanBuckets(
 		*totalObjectCount += objectCount
 	}
 
-	// A cancelled scan keeps its checkpoint so it can resume from it.
 	if ctx.Err() != nil {
 		return
 	}
+	// The checkpoint stays until Chunks has scanned every role, so a resumed scan skips the finished ones.
 	s.SetProgressComplete(
 		len(bucketsToScan),
 		len(bucketsToScan),
 		fmt.Sprintf("Completed scanning source %s. %d objects scanned.", s.name, *totalObjectCount),
-		"",
+		s.EncodedResumeInfo,
 	)
 }
 
@@ -594,13 +590,31 @@ func isAccessDenied(err error) bool {
 
 // Chunks emits chunks of bytes over a channel.
 func (s *Source) Chunks(ctx context.Context, chunksChan chan *sources.Chunk, _ ...sources.ChunkingTarget) error {
+	checkpointer := NewCheckpointer(ctx, &s.Progress, false)
+	// scanBuckets logs a checkpoint that cannot be read, and starts over.
+	resumePoint, _ := checkpointer.ResumePoint(ctx)
+	// Roles before the checkpoint's role are finished. If that role is no longer configured, scan them all.
+	skipping := resumePoint.CurrentBucket != "" && slices.Contains(s.conn.GetRoles(), resumePoint.Role)
+
 	var totalObjectCount uint64
 	visitor := func(c context.Context, defaultRegionClient *s3.Client, roleArn string, buckets []string) error {
+		if skipping && roleArn != resumePoint.Role {
+			c.Logger().V(1).Info("Skipping role finished before the scan was interrupted")
+			return nil
+		}
+		skipping = false
 		s.scanBuckets(c, defaultRegionClient, roleArn, buckets, chunksChan, &totalObjectCount)
 		return nil
 	}
 
-	return s.visitRoles(ctx, visitor)
+	if err := s.visitRoles(ctx, visitor); err != nil {
+		return err
+	}
+	// A cancelled scan keeps its checkpoint so it can resume from it.
+	if ctx.Err() != nil {
+		return nil
+	}
+	return checkpointer.Complete(ctx, s.Message)
 }
 
 func (s *Source) getRegionalClientForBucket(
@@ -869,6 +883,9 @@ func (s *Source) visitRoles(
 	}
 
 	for _, role := range roles {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		s.metricsCollector.RecordRoleScanned(role)
 
 		roleCtx := ctx

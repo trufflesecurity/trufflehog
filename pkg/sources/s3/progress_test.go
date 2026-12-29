@@ -149,6 +149,14 @@ type fakeS3 struct {
 
 func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	name, key, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")
+	if name == "" && r.Method == http.MethodPost {
+		assumeRole(w)
+		return
+	}
+	if name == "" {
+		f.listBuckets(w)
+		return
+	}
 	bucket, ok := f.buckets[name]
 	if !ok {
 		http.Error(w, "no such bucket", http.StatusNotFound)
@@ -176,6 +184,25 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, _ = w.Write([]byte(body))
+}
+
+// assumeRole answers an STS AssumeRole call with credentials for any role.
+func assumeRole(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "text/xml")
+	_, _ = w.Write([]byte(`<AssumeRoleResponse xmlns="https://sts.amazonaws.com/doc/2011-06-15/"><AssumeRoleResult><Credentials>` +
+		`<AccessKeyId>key</AccessKeyId><SecretAccessKey>secret</SecretAccessKey><SessionToken>token</SessionToken>` +
+		`<Expiration>2099-01-01T00:00:00Z</Expiration></Credentials></AssumeRoleResult></AssumeRoleResponse>`))
+}
+
+func (f *fakeS3) listBuckets(w http.ResponseWriter) {
+	var b strings.Builder
+	b.WriteString(`<ListAllMyBucketsResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Buckets>`)
+	for name := range f.buckets {
+		fmt.Fprintf(&b, `<Bucket><Name>%s</Name></Bucket>`, name)
+	}
+	b.WriteString(`</Buckets></ListAllMyBucketsResult>`)
+	w.Header().Set("Content-Type", "application/xml")
+	_, _ = w.Write([]byte(b.String()))
 }
 
 func (f *fakeS3) list(w http.ResponseWriter, r *http.Request, name string, bucket fakeBucket) {
