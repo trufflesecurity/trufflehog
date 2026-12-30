@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/require"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/engine/ahocorasick"
 )
@@ -84,6 +85,59 @@ func TestAtlassian_Pattern(t *testing.T) {
 
 			if diff := cmp.Diff(expected, actual); diff != "" {
 				t.Errorf("%s diff: (-want +got)\n%s", test.name, diff)
+			}
+		})
+	}
+}
+
+func TestAtlassian_FromData_Verify(t *testing.T) {
+	input := `
+		[INFO] Sending request to the atlassian API
+		[DEBUG] Using Key=aB1cD2eF3gH4iJ5kL6mN7oP8
+		[INFO] Response received: 200 OK
+	`
+
+	tests := []struct {
+		name         string
+		statusCode   int
+		body         string
+		wantVerified bool
+		wantOrg      string
+	}{
+		{
+			name:         "200 with an organization records its name",
+			statusCode:   200,
+			body:         `{"data":[{"attributes":{"name":"Example Org"}}]}`,
+			wantVerified: true,
+			wantOrg:      "Example Org",
+		},
+		{
+			name:         "200 with no organizations does not panic",
+			statusCode:   200,
+			body:         `{"data":[]}`,
+			wantVerified: true,
+		},
+		{
+			name:         "401 is unverified",
+			statusCode:   401,
+			body:         "",
+			wantVerified: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := Scanner{client: common.ConstantResponseHttpClient(tt.statusCode, tt.body)}
+			results, err := s.FromData(context.Background(), true, []byte(input))
+			require.NoError(t, err)
+			require.Len(t, results, 1)
+
+			r := results[0]
+			if r.Verified != tt.wantVerified {
+				t.Errorf("verified = %v, want %v", r.Verified, tt.wantVerified)
+			}
+			if got := r.ExtraData["Organization"]; got != tt.wantOrg {
+				t.Errorf("Organization = %q, want %q", got, tt.wantOrg)
 			}
 		})
 	}
