@@ -47,9 +47,9 @@ func TestCashfree_Pattern(t *testing.T) {
 			want:  []string{},
 		},
 		{
-			name:  "invalid pattern - TEST_KEY should not match",
-			input: fmt.Sprintf("key - '%s'\nclient id - '%s'\n", invalidSecret, "TESTKey12345678901234567890123456789012"),
-			want:  []string{},
+			name:  "valid secret with TEST_KEY client ID is reported unverified",
+			input: fmt.Sprintf("key - '%s'\nclient id - '%s'\n", validSecret, "TESTKey12345678901234567890123456789012"),
+			want:  []string{validSecret},
 		},
 		{
 			name:  "valid secret with bare hex MD5 is reported unverified",
