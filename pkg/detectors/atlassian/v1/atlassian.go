@@ -77,7 +77,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 			isVerified, orgResponse, verificationErr := verifyMatch(ctx, client, match)
 			s1.Verified = isVerified
-			if orgResponse != nil {
+			if orgResponse != nil && len(orgResponse.Data) > 0 {
 				s1.ExtraData["Organization"] = orgResponse.Data[0].Attributes.Name
 			}
 			s1.SetVerificationError(verificationErr, match)
