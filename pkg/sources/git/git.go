@@ -325,18 +325,21 @@ func (s *Source) scanRepos(ctx context.Context, reporter sources.ChunkReporter) 
 // scanRepo scans a single provided repository.
 func (s *Source) scanRepo(ctx context.Context, repoURI string, reporter sources.ChunkReporter) error {
 	var cloneFunc func() (string, *git.Repository, error)
+	clonePath := s.conn.GetClonePath()
 	switch cred := s.conn.GetCredential().(type) {
 	case *sourcespb.Git_BasicAuth:
 		cloneFunc = func() (string, *git.Repository, error) {
 			user := cred.BasicAuth.Username
 			token := cred.BasicAuth.Password
-			return CloneRepoUsingToken(ctx, token, repoURI, s.conn.GetClonePath(), user, true)
+			return CloneRepoUsingToken(ctx, token, repoURI, clonePath, user, true)
 		}
 	case *sourcespb.Git_Unauthenticated:
 		cloneFunc = func() (string, *git.Repository, error) {
-			return CloneRepoUsingUnauthenticated(ctx, repoURI, s.conn.GetClonePath())
+			return CloneRepoUsingUnauthenticated(ctx, repoURI, clonePath)
 		}
 	case *sourcespb.Git_SshAuth:
+		// CloneRepoUsingSSH always clones into a temp directory.
+		clonePath = ""
 		cloneFunc = func() (string, *git.Repository, error) {
 			return CloneRepoUsingSSH(ctx, repoURI)
 		}
@@ -349,7 +352,7 @@ func (s *Source) scanRepo(ctx context.Context, repoURI string, reporter sources.
 		// remove the directory only if it was created as a temporary path, or if it is a clone path and --no-cleanup is not set.
 		// if legacy JSON is enabled, don't remove the directory because we need it for outputting legacy JSON.
 		if !s.conn.GetPrintLegacyJson() {
-			if shouldCleanupClone(path, s.conn.GetClonePath(), s.conn.GetNoCleanup()) {
+			if shouldCleanupClone(path, clonePath, s.conn.GetNoCleanup()) {
 				defer func() { _ = os.RemoveAll(path) }()
 			}
 		}
