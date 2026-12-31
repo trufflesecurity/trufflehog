@@ -1357,7 +1357,7 @@ func (s *Git) ScanStaged(ctx context.Context, repo *git.Repository, path string,
 			defer func() { _ = reader.Close() }()
 
 			data := make([]byte, d.Len())
-			if _, err := reader.Read(data); err != nil {
+			if _, err := io.ReadFull(reader, data); err != nil {
 				logger.Error(err, "error reading diff content for staged")
 				return nil
 			}
