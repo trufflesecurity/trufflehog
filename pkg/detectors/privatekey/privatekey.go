@@ -90,20 +90,19 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 		var passphrase string
 		parsedKey, err := ssh.ParseRawPrivateKey([]byte(token))
-		if err != nil && !isPassphraseError(err) {
-			// A key flattened onto one line, or split by spaces rather than
-			// newlines, is not valid PEM until it is written back out with
-			// wrapped lines (issue #2338). The rewrite is kept when it parses
-			// and also when it turns out to be passphrase protected: an
-			// encrypted key has to reach the passphrase path below, or the
-			// block is dropped even though it holds a key.
-			if canonical := block.canonical(); canonical != token {
-				if key, reErr := ssh.ParseRawPrivateKey([]byte(canonical)); reErr == nil || isPassphraseError(reErr) {
-					token, parsedKey, err = canonical, key, reErr
-					s1.Raw = []byte(token)
-					s1.Redacted = token[0:64]
-					s1.SecretParts = map[string]string{"token": token}
-				}
+		// A block flattened onto one line, or one whose headers share a line
+		// with the body, is not in the form a PEM encoder writes, and
+		// encoding/pem reads such a block's headers and body as one header
+		// (issue #2338). Rebuild it and keep the rebuild when it parses or is
+		// passphrase protected: a flattened encrypted key has to reach the
+		// passphrase path below with its headers intact, or it is reported but
+		// cannot be decrypted.
+		if canonical := block.canonical(); canonical != token {
+			if key, reErr := ssh.ParseRawPrivateKey([]byte(canonical)); reErr == nil || isPassphraseError(reErr) {
+				token, parsedKey, err = canonical, key, reErr
+				s1.Raw = []byte(token)
+				s1.Redacted = token[0:64]
+				s1.SecretParts = map[string]string{"token": token}
 			}
 		}
 		if isPassphraseError(err) {
