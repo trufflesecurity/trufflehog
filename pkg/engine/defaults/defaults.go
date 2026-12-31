@@ -438,6 +438,7 @@ import (
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/knapsackpro"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/kong"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/kontent"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/kustomerauthtoken"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/kraken"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/kucoin"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/kylas"
@@ -1369,6 +1370,7 @@ func buildDetectorList() []detectors.Detector {
 		&knapsackpro.Scanner{},
 		&kong.Scanner{},
 		&kontent.Scanner{},
+		&kustomerauthtoken.Scanner{},
 		&kraken.Scanner{},
 		&kucoin.Scanner{},
 		&kylas.Scanner{},
