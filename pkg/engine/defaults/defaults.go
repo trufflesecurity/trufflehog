@@ -501,6 +501,7 @@ import (
 	microsoftteamswebhookv1 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/microsoftteamswebhook/v1"
 	microsoftteamswebhookv2 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/microsoftteamswebhook/v2"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/mindmeister"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/minimax"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/miro"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/mite"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/mixmax"
@@ -1436,6 +1437,7 @@ func buildDetectorList() []detectors.Detector {
 		&microsoftteamswebhookv1.Scanner{},
 		&microsoftteamswebhookv2.Scanner{},
 		&mindmeister.Scanner{},
+		&minimax.Scanner{},
 		&miro.Scanner{},
 		&mite.Scanner{},
 		&mixmax.Scanner{},
