@@ -18,7 +18,8 @@ import (
 
 // Synthetic keys in the shape MiniMax issues. Not real credentials.
 var (
-	key = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJtaW5pbWF4LXRlc3QiLCJpc3MiOiJtaW5pbWF4In0.c2lnbmF0dXJlLWZvci10ZXN0aW5n"
+	key   = "sk-api-0123456789abcdefABCDEF0123456789abcdef0123456789"
+	cpKey = "sk-cp-0123456789abcdefABCDEF0123456789abcdef0123456789"
 )
 
 func TestMinimax_Pattern(t *testing.T) {
@@ -31,35 +32,36 @@ func TestMinimax_Pattern(t *testing.T) {
 		want  []string
 	}{
 		{
-			name:  "key in an environment file",
+			name:  "pay-as-you-go key in an environment file",
 			input: `MINIMAX_API_KEY=` + key,
 			want:  []string{key},
 		},
 		{
-			name:  "key in a provider config",
-			input: `{"provider":"minimax","apiKey":"` + key + `"}`,
+			name:  "token plan key in a provider config",
+			input: `{"provider":"minimax","apiKey":"` + cpKey + `"}`,
+			want:  []string{cpKey},
+		},
+		{
+			name:  "key without provider keyword",
+			input: `api_key="` + key + `"`,
 			want:  []string{key},
 		},
 		{
 			name:  "two keys",
-			input: `MINIMAX_API_KEY=` + key + "\n" + `minimax_api_key="` + key + `x"`,
-			want:  []string{key, key + "x"},
+			input: `MINIMAX_API_KEY=` + key + "\n" + `token=` + cpKey,
+			want:  []string{key, cpKey},
 		},
 		{
-			name:  "two segments are not a JWT",
-			input: `MINIMAX_API_KEY=eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJtaW5pbWF4In0`,
+			name:  "short placeholder is ignored",
+			input: `MINIMAX_API_KEY=sk-api-your-key-here`,
 		},
 		{
-			name:  "one segment is not a JWT",
-			input: `MINIMAX_API_KEY=eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9`,
+			name:  "generic JWT near minimax is not a MiniMax API key",
+			input: `MINIMAX_API_KEY=eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJtaW5pbWF4LXRlc3QiLCJpc3MiOiJtaW5pbWF4In0.c2lnbmF0dXJlLWZvci10ZXN0aW5n`,
 		},
 		{
-			name:  "a JWT not starting with an eyJ header is not a key",
-			input: `MINIMAX_API_KEY=abc.eyJzdWIiOiJtaW5pbWF4In0.c2ln`,
-		},
-		{
-			name:  "a bare JWT without the provider name is left to other detectors",
-			input: key,
+			name:  "unknown prefix is ignored",
+			input: `MINIMAX_API_KEY=sk-other-0123456789abcdefABCDEF0123456789abcdef0123456789`,
 		},
 	}
 

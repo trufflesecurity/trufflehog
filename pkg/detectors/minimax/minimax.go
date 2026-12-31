@@ -25,17 +25,13 @@ const verifyURL = "https://api.minimax.io/v1/models"
 var (
 	defaultClient = common.SaneHttpClient()
 
-	// MiniMax API keys are JSON Web Tokens: three non-empty base64url segments
-	// separated by dots. A bare JWT is common in source code, so the keyword
-	// prefilter limits the search to chunks that name MiniMax.
-	keyPat = regexp.MustCompile(`\b(eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\b`)
+	// MiniMax API keys use the sk-api- (pay-as-you-go) or sk-cp- (token plan) prefix.
+	keyPat = regexp.MustCompile(`\b(sk-(?:api|cp)-[A-Za-z0-9_-]{32,})\b`)
 )
 
 // Keywords are used for efficiently pre-filtering chunks.
-// MiniMax API keys are stored as MINIMAX_API_KEY or under the provider name, so
-// "minimax" covers both without matching every JWT in a codebase.
 func (s Scanner) Keywords() []string {
-	return []string{"minimax"}
+	return []string{"sk-api-", "sk-cp-"}
 }
 
 // FromData will find and optionally verify MiniMax secrets in a given set of bytes.
