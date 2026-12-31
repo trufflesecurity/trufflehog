@@ -2362,6 +2362,37 @@ func TestEngine_VerificationOverlapWorker_DetectableChunkHasCorrectVerifyFlag(t 
 	})
 }
 
+// TestEngine_Finish_ReturnsAfterDetectorPanic checks that a detector panicking in FromData does not leave Finish waiting
+// on a chunk that was never marked done.
+func TestEngine_Finish_ReturnsAfterDetectorPanic(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	e, err := NewEngine(ctx, &Config{
+		Concurrency: 1,
+		Decoders:    []decoders.Decoder{&decoders.UTF8{}},
+		Detectors: []detectors.Detector{
+			panicDetector{passthroughDetector{detectorType: detector_typepb.DetectorType(-1), keywords: []string{"keyword"}}},
+		},
+		SourceManager: sources.NewManager(sources.WithBufferedOutput(1)),
+		Dispatcher:    NewPrinterDispatcher(new(discardPrinter)),
+	})
+	require.NoError(t, err)
+
+	e.Start(ctx)
+	e.ScanChunk(&sources.Chunk{Data: []byte("keyword")})
+
+	done := make(chan error, 1)
+	go func() { done <- e.Finish(ctx) }()
+
+	select {
+	case err := <-done:
+		require.NoError(t, err)
+	case <-time.After(10 * time.Second):
+		t.Fatal("Finish did not return after a detector panic")
+	}
+}
+
 // TestEngine_VerificationOverlapWorker_SurvivesFromDataPanic checks that a detector panicking in FromData neither kills
 // the verification overlap worker nor leaves the sender's wait group unreleased, and that the other detectors on the
 // same chunk are still forwarded for verification.
