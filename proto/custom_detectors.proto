@@ -53,6 +53,7 @@ message OAuth2Config {
   string token_endpoint = 1;
   oneof grant_config {
     ROPCConfig ropc = 2;
+    ClientCredentialsConfig client_credentials = 4;
   }
   // Request header that carries the access token as "Bearer <token>".
   // Defaults to "Authorization". Detectors that send the secret under test
@@ -70,6 +71,25 @@ message ROPCConfig {
   string client_secret = 4;
   // Space-separated scopes to request. Empty requests no scope.
   string scope = 5;
+}
+
+// ClientCredentialsConfig holds credentials for the OAuth2 client credentials
+// grant (RFC 6749 section 4.4). The client authenticates with private_key_jwt
+// (RFC 7523): it signs a short-lived JWT for each token request, so no secret
+// is sent to the identity provider.
+message ClientCredentialsConfig {
+  string client_id = 1;
+  // PEM-encoded, unencrypted private key. RSA keys (2048 bits or larger) sign
+  // with RS256, and EC P-256 keys sign with ES256.
+  string private_key = 2;
+  // Sent as the JWT "kid" header, for identity providers that hold more than
+  // one public key for the client. Empty sends no "kid".
+  string key_id = 3;
+  // Space-separated scopes to request. Empty requests no scope.
+  string scope = 4;
+  // The JWT "aud" claim. Defaults to the token endpoint. Some identity
+  // providers only accept their issuer identifier here.
+  string audience = 5;
 }
 
 message ValidationConfig {

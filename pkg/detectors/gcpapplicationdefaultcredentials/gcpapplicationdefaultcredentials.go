@@ -80,6 +80,7 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 			Raw:          []byte(detectedClientID),
 			SecretParts: map[string]string{
 				"client_id":     detectedClientID,
+				"client_secret": creds.ClientSecret,
 				"refresh_token": creds.RefreshToken,
 			},
 			RawV2: []byte(detectedClientID + creds.RefreshToken),

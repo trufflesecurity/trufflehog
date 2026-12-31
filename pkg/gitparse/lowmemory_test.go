@@ -73,7 +73,8 @@ func TestLowMemoryScanMatchesSingleProcess(t *testing.T) {
 			// Group sizes small enough that this repository crosses boundaries, which
 			// is the only place the two forms can drift apart.
 			for _, groupSize := range []int{1, 2, 7, 500} {
-				low := NewParser(UseLowMemoryScan())
+				low := NewParser()
+				low.lowMemoryScan = true
 				low.groupSize = groupSize
 
 				lowChan, err := low.RepoPath(ctx, repo, "", base, nil, false)
@@ -111,7 +112,8 @@ func TestLowMemoryScanExcludedGlobs(t *testing.T) {
 	}
 	want := collectDiffs(t, singleChan)
 
-	low := NewParser(UseLowMemoryScan())
+	low := NewParser()
+	low.lowMemoryScan = true
 	low.groupSize = 13
 	lowChan, err := low.RepoPath(ctx, repo, "", "", globs, false)
 	if err != nil {
@@ -135,7 +137,8 @@ func TestLowMemoryScanExcludedGlobs(t *testing.T) {
 func TestLowMemoryScanUnknownHead(t *testing.T) {
 	repo := testRepoRoot(t)
 
-	parser := NewParser(UseLowMemoryScan())
+	parser := NewParser()
+	parser.lowMemoryScan = true
 	if _, err := parser.RepoPath(context.Background(), repo, "no-such-ref-exists", "", nil, false); err == nil {
 		t.Fatal("expected an error for an unknown head, got nil")
 	}
@@ -148,7 +151,8 @@ func TestLowMemoryScanEmptyRepo(t *testing.T) {
 	dir := t.TempDir()
 	runTestGit(t, dir, "init", "-q")
 
-	parser := NewParser(UseLowMemoryScan())
+	parser := NewParser()
+	parser.lowMemoryScan = true
 	diffChan, err := parser.RepoPath(context.Background(), dir, "", "", nil, false)
 	if err != nil {
 		t.Fatalf("RepoPath on an empty repo: %v", err)
@@ -166,7 +170,8 @@ func TestLowMemoryScanAbandonedByConsumer(t *testing.T) {
 	repo := testRepoRoot(t)
 	ctx, cancel := context.WithCancel(context.Background())
 
-	parser := NewParser(UseLowMemoryScan())
+	parser := NewParser()
+	parser.lowMemoryScan = true
 	parser.groupSize = 2
 
 	diffChan, err := parser.RepoPath(ctx, repo, "", "", nil, false)
@@ -269,7 +274,8 @@ func TestTrailingCommitWithoutDiffsIsReported(t *testing.T) {
 	// Group size 1 puts the empty commit at the end of its own stream, which is exactly
 	// where it used to be lost. A real base keeps the scan unabbreviated; without one
 	// the diff filter would drop the empty commit for an unrelated reason.
-	parser := NewParser(UseLowMemoryScan())
+	parser := NewParser()
+	parser.lowMemoryScan = true
 	parser.groupSize = 1
 	base := strings.TrimSpace(testGitOutput(t, dir, "rev-parse", "HEAD~1"))
 

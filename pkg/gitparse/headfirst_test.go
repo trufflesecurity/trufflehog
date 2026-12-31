@@ -52,12 +52,11 @@ func TestWalkHeadFirst(t *testing.T) {
 		t.Fatalf("expected a plain walk to start at the side branch's commit, got %s", commitOf(plain[0]))
 	}
 
-	for name, opts := range map[string][]Option{
-		"single git log": {WalkHeadFirst()},
-		"low memory":     {WalkHeadFirst(), UseLowMemoryScan()},
-	} {
+	for name, lowMemory := range map[string]bool{"single git log": false, "low memory": true} {
 		t.Run(name, func(t *testing.T) {
-			gotChan, err := NewParser(opts...).RepoPath(ctx, dir, "", "", nil, false)
+			parser := NewParser(WalkHeadFirst())
+			parser.lowMemoryScan = lowMemory
+			gotChan, err := parser.RepoPath(ctx, dir, "", "", nil, false)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -1,8 +1,6 @@
 package postman
 
 import (
-	"strings"
-
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui/common"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/tui/components/textinputs"
 )
@@ -54,7 +52,7 @@ func findFirstNonEmptyKey(inputs map[string]textinputs.Input, keys []string) str
 	return ""
 }
 
-func (m postmanCmdModel) Cmd() string {
+func (m postmanCmdModel) Cmd() []string {
 	var command []string
 	command = append(command, "trufflehog", "postman")
 
@@ -66,7 +64,7 @@ func (m postmanCmdModel) Cmd() string {
 	if key != "" {
 		command = append(command, "--"+key+"="+inputs[key].Value)
 	}
-	return strings.Join(command, " ")
+	return command
 }
 
 func (m postmanCmdModel) Summary() string {

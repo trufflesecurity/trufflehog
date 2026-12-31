@@ -4,6 +4,7 @@ package textinputs
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/textinput"
@@ -16,6 +17,7 @@ var (
 	blurredStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
 	noStyle      = lipgloss.NewStyle()
 	helpStyle    = blurredStyle
+	errorStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("196"))
 	// cursorStyle         = focusedStyle.
 	// cursorModeHelpStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("244"))
 )
@@ -44,6 +46,9 @@ type Model struct {
 	submitMsg  string
 	header     string
 	footer     string
+	// oneOf lists keys where at least one must be filled in.
+	oneOf []string
+	err   string
 }
 
 type InputConfig struct {
@@ -56,24 +61,56 @@ type InputConfig struct {
 }
 
 type Input struct {
-	Value     string
-	IsDefault bool
+	Value string
 }
 
+// GetInputs returns what the user typed. Placeholders are hints only and are
+// never returned as values.
 func (m Model) GetInputs() map[string]Input {
 	inputs := make(map[string]Input)
 
 	for i, input := range m.inputs {
-		isDefault := false
-		value := input.Value()
-		if value == "" && m.configs[i].Required {
-			isDefault = true
-			value = input.Placeholder
-		}
-		inputs[m.configs[i].Key] = Input{Value: value, IsDefault: isDefault}
+		inputs[m.configs[i].Key] = Input{Value: input.Value()}
 	}
 
 	return inputs
+}
+
+// Validate returns a message naming the missing fields and the index of the
+// first one to focus, or "" and -1 when the form can be submitted.
+func (m Model) Validate() (string, int) {
+	var missing []string
+	first := -1
+	for i, conf := range m.configs {
+		if conf.Required && m.inputs[i].Value() == "" {
+			missing = append(missing, conf.Label)
+			if first == -1 {
+				first = i
+			}
+		}
+	}
+	if len(missing) > 0 {
+		return "Required: " + strings.Join(missing, ", "), first
+	}
+
+	if len(m.oneOf) == 0 {
+		return "", -1
+	}
+	var labels []string
+	first = -1
+	for i, conf := range m.configs {
+		if !slices.Contains(m.oneOf, conf.Key) {
+			continue
+		}
+		if m.inputs[i].Value() != "" {
+			return "", -1
+		}
+		labels = append(labels, conf.Label)
+		if first == -1 {
+			first = i
+		}
+	}
+	return "Fill in one of: " + strings.Join(labels, ", "), first
 }
 
 func (m Model) GetLabels() map[string]string {
@@ -124,6 +161,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// Did the user press enter while the submit or skip button was focused?
 			// If so, emit the appropriate command.
 			if s == "enter" && m.focusIndex == len(m.inputs) {
+				if msg, idx := m.Validate(); msg != "" {
+					m.err = msg
+					m.focusIndex = idx
+					return m, m.updateFocus()
+				}
+				m.err = ""
 				return m, func() tea.Msg { return SelectNextMsg(0) }
 			} else if s == "enter" && m.focusIndex == -1 {
 				return m, func() tea.Msg { return SelectSkipMsg(0) }
@@ -144,18 +187,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.focusIndex = len(m.inputs)
 			}
 
-			cmds := make([]tea.Cmd, len(m.inputs))
-			for i := 0; i < len(m.inputs); i++ {
-				if i == m.focusIndex {
-					// Set focused state
-					cmds[i] = m.focusInput(i)
-					continue
-				}
-				// Remove focused state
-				m.unfocusInput(i)
-			}
-
-			return m, tea.Batch(cmds...)
+			return m, m.updateFocus()
 		}
 	}
 
@@ -163,6 +195,21 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.updateInputs(msg)
 
 	return m, cmd
+}
+
+// updateFocus focuses the input at focusIndex and blurs the others.
+func (m *Model) updateFocus() tea.Cmd {
+	cmds := make([]tea.Cmd, len(m.inputs))
+	for i := 0; i < len(m.inputs); i++ {
+		if i == m.focusIndex {
+			// Set focused state
+			cmds[i] = m.focusInput(i)
+			continue
+		}
+		// Remove focused state
+		m.unfocusInput(i)
+	}
+	return tea.Batch(cmds...)
 }
 
 func (m *Model) updateInputs(msg tea.Msg) tea.Cmd {
@@ -214,6 +261,10 @@ func (m Model) View() string {
 		fmt.Fprintf(&b, "\n\n%s", m.footer)
 	}
 
+	if m.err != "" {
+		fmt.Fprintf(&b, "\n\n%s", errorStyle.Render(m.err))
+	}
+
 	button := blurredStyle.Render(m.submitMsg)
 	if m.focusIndex == len(m.inputs) {
 		button = focusedStyle.Render(fmt.Sprintf("[ %s ]", m.submitMsg))
@@ -232,7 +283,8 @@ func (m Model) GetLabel(c InputConfig) string {
 	}
 
 	if len(c.Help) > 0 {
-		label.WriteString("\n" + helpStyle.Render(c.Help))
+		label.WriteString("\n")
+		label.WriteString(helpStyle.Render(c.Help))
 	}
 
 	label.WriteString("\n")
@@ -247,6 +299,12 @@ func (m Model) SetSkip(skip bool) Model {
 		}
 		m.focusIndex = -1
 	}
+	return m
+}
+
+// SetRequireOneOf makes the form require at least one of the given keys.
+func (m Model) SetRequireOneOf(keys ...string) Model {
+	m.oneOf = keys
 	return m
 }
 
