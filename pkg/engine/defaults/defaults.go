@@ -141,6 +141,7 @@ import (
 	captainDataV2 "github.com/trufflesecurity/trufflehog/v3/pkg/detectors/captaindata/v2"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/carboninterface"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/cashboard"
+	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/cashfree"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/caspio"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/censys"
 	"github.com/trufflesecurity/trufflehog/v3/pkg/detectors/centralstationcrm"
@@ -1057,6 +1058,7 @@ func buildDetectorList() []detectors.Detector {
 		&calendlyapikey.Scanner{},
 		&calorieninja.Scanner{},
 		&campayn.Scanner{},
+		&cashfree.Scanner{},
 		&cannyio.Scanner{},
 		&capsulecrm.Scanner{},
 		&captainDataV1.Scanner{},
