@@ -10,7 +10,6 @@ import (
 	"sync"
 	"time"
 
-	regexp "github.com/wasilibs/go-re2"
 	"golang.org/x/crypto/ssh"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/common"
@@ -40,13 +39,15 @@ var _ detectors.MaxSecretSizeProvider = (*Scanner)(nil)
 var (
 	// TODO: add base64 encoded key support
 	client = common.RetryableHTTPClient()
-	keyPat = regexp.MustCompile(`(?i)-----\s*?BEGIN[ A-Z0-9_-]*?PRIVATE KEY\s*?-----[\s\S]*?----\s*?END[ A-Z0-9_-]*? PRIVATE KEY\s*?-----`)
 )
 
 // Keywords are used for efficiently pre-filtering chunks.
 // Use identifiers in the secret preferably, or the provider name.
+//
+// Every label pemPrivateKeyLabels accepts contains "private key" except the
+// OpenVPN ones, which name the key after the VPN instead.
 func (s Scanner) Keywords() []string {
-	return []string{"private key"}
+	return []string{"private key", "openvpn"}
 }
 
 const maxPrivateKeySize = 4096
@@ -56,12 +57,9 @@ func (s Scanner) MaxSecretSize() int64 { return maxPrivateKeySize }
 
 // FromData will find and optionally verify Privatekey secrets in a given set of bytes.
 func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (results []detectors.Result, err error) {
-	dataStr := string(data)
-
-	matches := keyPat.FindAllString(dataStr, -1)
-	for _, match := range matches {
-		token := Normalize(match)
-		if len(token) < 64 {
+	for _, block := range findPEMPrivateKeys(string(data)) {
+		token := Normalize(block.raw)
+		if len(token) < minPEMBodySize {
 			continue
 		}
 
@@ -74,10 +72,37 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		}
 
 		// set not normalized match as primary secret value so it is used to calculate line of code
-		s1.SetPrimarySecretValue(match)
+		s1.SetPrimarySecretValue(block.raw)
+
+		// Formats x/crypto/ssh cannot decode still carry a private key, so
+		// they are reported unverified and named by their container instead
+		// of being dropped.
+		if !block.ssh {
+			// These containers have no parser to reject a body that is not key
+			// material, so a body that is too short to be one is not reported.
+			if len(block.body) < minPEMBodySize {
+				continue
+			}
+			s1.ExtraData[metaKeyFormat] = block.format
+			results = append(results, s1)
+			continue
+		}
 
 		var passphrase string
 		parsedKey, err := ssh.ParseRawPrivateKey([]byte(token))
+		if err != nil && !strings.Contains(err.Error(), "private key is passphrase protected") {
+			// A key flattened onto one line, or split by spaces rather than
+			// newlines, is not valid PEM until it is written back out with
+			// wrapped lines (issue #2338).
+			if canonical := block.canonical(); canonical != token {
+				if key, reErr := ssh.ParseRawPrivateKey([]byte(canonical)); reErr == nil {
+					token, parsedKey, err = canonical, key, nil
+					s1.Raw = []byte(token)
+					s1.Redacted = token[0:64]
+					s1.SecretParts = map[string]string{"token": token}
+				}
+			}
+		}
 		if err != nil && strings.Contains(err.Error(), "private key is passphrase protected") {
 			s1.ExtraData["encrypted"] = "true"
 			// Instrument the passphrase walk: the key's own header says how
