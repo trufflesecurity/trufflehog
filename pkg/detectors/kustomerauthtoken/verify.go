@@ -15,7 +15,7 @@ import (
 
 const (
 	defaultValidateTokenURL = "https://api.kustomerapp.com/v1/auth/validate/token"
-	maxRedirectHops         = 3
+	maxRedirectHops         = 4
 	maxResponseBody         = 64 * 1024
 )
 
@@ -40,16 +40,12 @@ func isAllowedKustomerAPIHost(host string) bool {
 
 func verifyAuthToken(ctx context.Context, client *http.Client, token string) (bool, map[string]string, error) {
 	reqURL := validateTokenURL
-	for hop := 0; hop <= maxRedirectHops; hop++ {
+	for hop := 0; hop < maxRedirectHops; hop++ {
 		verified, extra, nextURL, err := validateTokenOnce(ctx, client, reqURL, token)
-		if nextURL != "" {
-			if hop == maxRedirectHops {
-				return false, nil, fmt.Errorf("too many redirects")
-			}
-			reqURL = nextURL
-			continue
+		if nextURL == "" {
+			return verified, extra, err
 		}
-		return verified, extra, err
+		reqURL = nextURL
 	}
 	return false, nil, fmt.Errorf("too many redirects")
 }
@@ -62,7 +58,8 @@ func validateTokenOnce(ctx context.Context, client *http.Client, reqURL, token s
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Accept", "application/json")
 
-	res, err := detectors.DoWithDedup(client, detector_typepb.DetectorType_KustomerAuthToken, token, req)
+	dedupKey := token + ":" + reqURL
+	res, err := detectors.DoWithDedup(client, detector_typepb.DetectorType_KustomerAuthToken, dedupKey, req)
 	if err != nil {
 		return false, nil, "", err
 	}
@@ -119,9 +116,9 @@ func validateTokenOnce(ctx context.Context, client *http.Client, reqURL, token s
 func isPodRedirectStatus(code int) bool {
 	switch code {
 	case http.StatusMovedPermanently, // 301
-		http.StatusFound,              // 302
-		http.StatusTemporaryRedirect,  // 307
-		http.StatusPermanentRedirect:  // 308
+		http.StatusFound,             // 302
+		http.StatusTemporaryRedirect, // 307
+		http.StatusPermanentRedirect: // 308
 		return true
 	default:
 		return false

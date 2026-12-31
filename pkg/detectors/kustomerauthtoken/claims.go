@@ -11,17 +11,16 @@ import (
 const (
 	claimIssAPI      = "urn:api"
 	claimAudConsumer = "urn:consumer"
-	claimAudPrivate   = "urn:private"
-	claimIDInternal   = "internal"
-	claimTypeEdge     = "edge-session"
-	claimTypeMFA      = "mfa"
-	audEventProv      = "urn:kustomer:event-provenance"
+	claimAudPrivate  = "urn:private"
+	claimIDInternal  = "internal"
+	claimTypeEdge    = "edge-session"
+	claimTypeMFA     = "mfa"
 )
 
 var mongoObjectIDPat = regexp.MustCompile(`^[0-9a-f]{24}$`)
 
-// isAuthTokenJWT reports whether decoded header and claims match Kustomer AuthToken JWT rules.
-func isAuthTokenJWT(header map[string]any, claims jwt.MapClaims) bool {
+// isAuthTokenJWT reports whether claims match Kustomer AuthToken JWT rules.
+func isAuthTokenJWT(claims jwt.MapClaims) bool {
 	iss, ok := stringClaim(claims, "iss")
 	if !ok || iss != claimIssAPI {
 		return false
@@ -46,13 +45,6 @@ func isAuthTokenJWT(header map[string]any, claims jwt.MapClaims) bool {
 	if !mongoObjectIDPat.MatchString(id) || !mongoObjectIDPat.MatchString(user) || !mongoObjectIDPat.MatchString(org) {
 		return false
 	}
-	if _, hasCustomer := claims["customer"]; hasCustomer && !okUser {
-		return false
-	}
-	if _, hasVerified := claims["verified"]; hasVerified && !okUser {
-		return false
-	}
-	_ = header // kst is optional metadata only; shape is validated via claims.
 	return true
 }
 
@@ -75,16 +67,6 @@ func audienceAllowed(claims jwt.MapClaims) bool {
 			}
 		}
 		return true
-	case []string:
-		if len(v) == 0 {
-			return false
-		}
-		for _, s := range v {
-			if !isAllowedAudience(s) {
-				return false
-			}
-		}
-		return true
 	default:
 		return false
 	}
@@ -98,9 +80,6 @@ func isAllowedAudience(aud string) bool {
 		return false
 	}
 	if strings.Contains(aud, "event-provenance") {
-		return false
-	}
-	if aud == audEventProv {
 		return false
 	}
 	return false

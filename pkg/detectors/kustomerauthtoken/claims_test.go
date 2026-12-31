@@ -16,9 +16,9 @@ const (
 
 func validAuthTokenClaims() jwt.MapClaims {
 	return jwt.MapClaims{
-		"iss": "urn:api",
-		"aud": "urn:consumer",
-		"id":  testID,
+		"iss":  "urn:api",
+		"aud":  "urn:consumer",
+		"id":   testID,
 		"user": testUser,
 		"org":  testOrg,
 	}
@@ -37,10 +37,9 @@ func signTestToken(t *testing.T, claims jwt.MapClaims, header map[string]any) st
 
 func TestIsAuthTokenJWT(t *testing.T) {
 	tests := []struct {
-		name    string
-		claims  jwt.MapClaims
-		header  map[string]any
-		want    bool
+		name   string
+		claims jwt.MapClaims
+		want   bool
 	}{
 		{
 			name:   "valid consumer aud",
@@ -57,10 +56,10 @@ func TestIsAuthTokenJWT(t *testing.T) {
 			want: true,
 		},
 		{
-			name: "valid aud array",
+			name: "valid aud json array of any",
 			claims: func() jwt.MapClaims {
 				c := validAuthTokenClaims()
-				c["aud"] = []string{"urn:consumer"}
+				c["aud"] = []any{"urn:consumer"}
 				return c
 			}(),
 			want: true,
@@ -111,24 +110,12 @@ func TestIsAuthTokenJWT(t *testing.T) {
 			want: false,
 		},
 		{
-			name: "customer without user",
+			name: "missing user",
 			claims: jwt.MapClaims{
-				"iss":      "urn:api",
-				"aud":      "urn:consumer",
-				"id":       testID,
-				"org":      testOrg,
-				"customer": "507f191e810c19729de860ec",
-			},
-			want: false,
-		},
-		{
-			name: "verified without user",
-			claims: jwt.MapClaims{
-				"iss":      "urn:api",
-				"aud":      "urn:consumer",
-				"id":       testID,
-				"org":      testOrg,
-				"verified": true,
+				"iss": "urn:api",
+				"aud": "urn:consumer",
+				"id":  testID,
+				"org": testOrg,
 			},
 			want: false,
 		},
@@ -142,17 +129,11 @@ func TestIsAuthTokenJWT(t *testing.T) {
 			},
 			want: false,
 		},
-		{
-			name:   "optional kst header",
-			claims: validAuthTokenClaims(),
-			header: map[string]any{"kst": "kapi_us1"},
-			want:   true,
-		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := isAuthTokenJWT(tt.header, tt.claims)
+			got := isAuthTokenJWT(tt.claims)
 			assert.Equal(t, tt.want, got)
 		})
 	}
@@ -166,7 +147,8 @@ func TestFromData_DecodeTier(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	assert.Equal(t, token, string(results[0].Raw))
-	assert.Equal(t, testID, results[0].SecretParts["auth_token_id"])
+	assert.Equal(t, token, results[0].SecretParts["key"])
+	assert.Equal(t, testID, results[0].ExtraData["auth_token_id"])
 	assert.False(t, results[0].Verified)
 }
 

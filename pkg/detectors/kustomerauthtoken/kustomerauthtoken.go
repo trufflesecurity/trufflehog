@@ -19,26 +19,41 @@ var (
 	defaultClient = detectors.NewClientWithDedup(detectors.DetectorHttpClientWithNoLocalAddresses)
 
 	jwtKeyPat = regexp.MustCompile(`\b((?:eyJ|ewogIC|ewoid)[A-Za-z0-9_-]{12,}={0,2}\.(?:eyJ|ewo)[A-Za-z0-9_-]{12,}={0,2}\.[A-Za-z0-9_-]{12,})\b`)
-
-	authTokenParser = jwt.NewParser(
-		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
-		jwt.WithoutClaimsValidation(),
-	)
 )
 
 // Ensure the Scanner satisfies the interfaces at compile time.
 var _ interface {
 	detectors.Detector
 	detectors.MaxSecretSizeProvider
+	detectors.CustomFalsePositiveChecker
 } = (*Scanner)(nil)
 
+// maxAuthTokenJWTSize accommodates role-heavy OAuth tokens above the engine default.
+const maxAuthTokenJWTSize = 8192
+
 func (s Scanner) MaxSecretSize() int64 {
-	return 4096
+	return maxAuthTokenJWTSize
 }
 
-// Keywords pre-filter chunks. InVybjphcGki commonly appears in the base64url payload when iss is urn:api.
+// Keywords pre-filter chunks. Brand strings plus base64url fragments from AuthToken JWT
+// header (kst) and payload (iss urn:api, aud urn:consumer|urn:private) so bare API_KEY=<jwt> matches.
 func (s Scanner) Keywords() []string {
-	return []string{"kustomer", "kustomerapp", "kapi_", "InVybjphcGki"}
+	return []string{
+		"kustomer",
+		"kustomerapp",
+		"ImtzdCI6I", // header: "kst":
+		"aXNzIjoidXJuOmFwaS",
+		"c3MiOiJ1cm46YXBp",
+		"LCJpc3MiOiJ1cm46YXBp",
+		"YXVkIjoidXJuOmNvbnN1bWVy",
+		"YXVkIjoidXJuOnByaXZhdGUi",
+	}
+}
+
+// IsFalsePositive skips the English wordlist check; AuthToken JWTs are base64url and
+// often contain dictionary-like substrings by chance.
+func (s Scanner) IsFalsePositive(result detectors.Result) (bool, string) {
+	return detectors.IsKnownFalsePositive(string(result.Raw), detectors.DefaultFalsePositives, false)
 }
 
 // FromData finds Kustomer AuthToken JWTs and optionally verifies them against the public API.
@@ -53,24 +68,29 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		}
 
 		claims := jwt.MapClaims{}
-		parsed, _, parseErr := authTokenParser.ParseUnverified(match, claims)
+		parsed, _, parseErr := jwt.NewParser().ParseUnverified(match, claims)
 		if parseErr != nil {
 			continue
 		}
-		if parsed.Method.Alg() != jwt.SigningMethodHS256.Alg() {
+		if parsed.Method == nil || parsed.Method.Alg() != jwt.SigningMethodHS256.Alg() {
 			continue
 		}
 
-		if !isAuthTokenJWT(parsed.Header, claims) {
+		if !isAuthTokenJWT(claims) {
 			continue
 		}
 		seen[match] = struct{}{}
 
-		id, _ := stringClaim(claims, "id")
-		user, _ := stringClaim(claims, "user")
-		org, _ := stringClaim(claims, "org")
-
 		extra := map[string]string{}
+		if id, ok := stringClaim(claims, "id"); ok {
+			extra["auth_token_id"] = id
+		}
+		if user, ok := stringClaim(claims, "user"); ok {
+			extra["user_id"] = user
+		}
+		if org, ok := stringClaim(claims, "org"); ok {
+			extra["org_id"] = org
+		}
 		if kst, ok := headerString(parsed.Header, "kst"); ok {
 			extra["kst"] = kst
 		}
@@ -78,13 +98,8 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		s1 := detectors.Result{
 			DetectorType: detector_typepb.DetectorType_KustomerAuthToken,
 			Raw:          []byte(match),
-			SecretParts: map[string]string{
-				"key":           match,
-				"auth_token_id": id,
-				"user_id":       user,
-				"org_id":        org,
-			},
-			ExtraData: extra,
+			SecretParts:  map[string]string{"key": match},
+			ExtraData:    extra,
 		}
 
 		if verify {
