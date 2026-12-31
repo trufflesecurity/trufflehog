@@ -90,20 +90,23 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 
 		var passphrase string
 		parsedKey, err := ssh.ParseRawPrivateKey([]byte(token))
-		if err != nil && !strings.Contains(err.Error(), "private key is passphrase protected") {
+		if err != nil && !isPassphraseError(err) {
 			// A key flattened onto one line, or split by spaces rather than
 			// newlines, is not valid PEM until it is written back out with
-			// wrapped lines (issue #2338).
+			// wrapped lines (issue #2338). The rewrite is kept when it parses
+			// and also when it turns out to be passphrase protected: an
+			// encrypted key has to reach the passphrase path below, or the
+			// block is dropped even though it holds a key.
 			if canonical := block.canonical(); canonical != token {
-				if key, reErr := ssh.ParseRawPrivateKey([]byte(canonical)); reErr == nil {
-					token, parsedKey, err = canonical, key, nil
+				if key, reErr := ssh.ParseRawPrivateKey([]byte(canonical)); reErr == nil || isPassphraseError(reErr) {
+					token, parsedKey, err = canonical, key, reErr
 					s1.Raw = []byte(token)
 					s1.Redacted = token[0:64]
 					s1.SecretParts = map[string]string{"token": token}
 				}
 			}
 		}
-		if err != nil && strings.Contains(err.Error(), "private key is passphrase protected") {
+		if isPassphraseError(err) {
 			s1.ExtraData["encrypted"] = "true"
 			// Instrument the passphrase walk: the key's own header says how
 			// expensive each attempt is (the KDF round count is chosen by
@@ -220,6 +223,14 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	}
 
 	return results, nil
+}
+
+// isPassphraseError reports whether err is x/crypto/ssh saying the key is
+// encrypted. The message is matched rather than the error type because the
+// package returns *ssh.PassphraseMissingError from more than one path and the
+// detector already relied on the message.
+func isPassphraseError(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "private key is passphrase protected")
 }
 
 func (s Scanner) IsFalsePositive(_ detectors.Result) (bool, string) {
