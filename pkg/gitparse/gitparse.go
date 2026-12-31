@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-logr/logr"
@@ -289,6 +290,34 @@ type gitArgs struct {
 	log    []string
 	show   []string
 	paths  []string
+
+	// failures collects the errors of git processes that start and then fail.
+	// When it is nil those errors are only logged.
+	failures *walkFailures
+}
+
+// walkFailures collects errors from the goroutines that run git. Each error is
+// added before the channel fed by that git is closed, so whoever has read the
+// channel to its end sees them all. A nil *walkFailures keeps nothing.
+type walkFailures struct {
+	mu  sync.Mutex
+	err error
+}
+
+// add keeps err, unless ctx has ended and git was simply stopped with it.
+func (f *walkFailures) add(ctx context.Context, err error) {
+	if f == nil || common.IsDone(ctx) {
+		return
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.err = errors.Join(f.err, err)
+}
+
+func (f *walkFailures) get() error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.err
 }
 
 // RepoPath scans a git repo at the given path `source`.  It returns a channel
@@ -343,13 +372,16 @@ func (c *Parser) walk(ctx context.Context, args gitArgs) (chan *Diff, error) {
 	)
 	showCmd.Env = args.env
 
-	return c.executeCommand(ctx, showCmd, false)
+	return c.executeCommand(ctx, showCmd, false, args.failures)
 }
 
 // walksInOrder hands on every diff from the first walk, then every diff from the
-// rest. The second walk starts only once the first is done, so if it cannot start,
-// that error arrives as the Err of a last Diff.
+// rest. If either walk fails after this returns, everything else is still walked,
+// and the error arrives as the Err of a last Diff.
 func (c *Parser) walksInOrder(ctx context.Context, first, rest gitArgs) (chan *Diff, error) {
+	failures := &walkFailures{}
+	first.failures, rest.failures = failures, failures
+
 	firstDiffs, err := c.walk(ctx, first)
 	if err != nil {
 		return nil, err
@@ -363,16 +395,16 @@ func (c *Parser) walksInOrder(ctx context.Context, first, rest gitArgs) (chan *D
 		if !forwardDiffs(ctx, firstDiffs, diffChan) {
 			return
 		}
-		if common.IsDone(ctx) {
-			return
-		}
 		restDiffs, err := c.walk(ctx, rest)
 		if err != nil {
-			err = fmt.Errorf("failed to walk the commits HEAD does not reach: %w", err)
-			_ = common.CancellableWrite(ctx, diffChan, &Diff{Err: err})
+			failures.add(ctx, err)
+		} else if !forwardDiffs(ctx, restDiffs, diffChan) {
 			return
 		}
-		forwardDiffs(ctx, restDiffs, diffChan)
+		if err := failures.get(); err != nil {
+			err = fmt.Errorf("failed to walk all of the history: %w", err)
+			_ = common.CancellableWrite(ctx, diffChan, &Diff{Err: err})
+		}
 	}()
 	return diffChan, nil
 }
@@ -444,8 +476,9 @@ func (c *Parser) repoPathLowMemory(ctx context.Context, args gitArgs) (chan *Dif
 			logCmd.Env = args.env
 			logCmd.Stdin = strings.NewReader(strings.Join(group, "\n") + "\n")
 
-			diffGroup, err := c.executeCommand(ctx, logCmd, false)
+			diffGroup, err := c.executeCommand(ctx, logCmd, false, args.failures)
 			if err != nil {
+				args.failures.add(ctx, err)
 				ctx.Logger().Error(err, "Error executing git log for commit group.")
 				return
 			}
@@ -555,7 +588,9 @@ func (c *Parser) enumerateCommits(ctx context.Context, args gitArgs) (chan []str
 		defer close(commitGroups)
 		defer func() {
 			if err := cmd.Wait(); err != nil {
-				ctx.Logger().Error(err, "git rev-list exited with error", "stderr", strings.TrimSpace(stderr.String()))
+				reason := strings.TrimSpace(stderr.String())
+				ctx.Logger().Error(err, "git rev-list exited with error", "stderr", reason)
+				args.failures.add(ctx, fmt.Errorf("git rev-list: %w: %s", err, reason))
 			}
 		}()
 
@@ -583,6 +618,7 @@ func (c *Parser) enumerateCommits(ctx context.Context, args gitArgs) (chan []str
 
 		if err := s.Err(); err != nil {
 			ctx.Logger().Error(err, "error reading commit list")
+			args.failures.add(ctx, fmt.Errorf("error reading commit list: %w", err))
 		}
 	}()
 
@@ -700,22 +736,21 @@ func (c *Parser) Staged(ctx context.Context, source string) (chan *Diff, error) 
 		cmd.Env = env
 	}
 
-	return c.executeCommand(ctx, cmd, true)
+	return c.executeCommand(ctx, cmd, true, nil)
 }
 
 // executeCommand runs an exec.Cmd, reads stdout and stderr, and waits for the Cmd to complete.
 // waitDelay specifies how long to wait after context cancellation before forcefully killing the process.
-func (c *Parser) executeCommand(ctx context.Context, cmd *exec.Cmd, isStaged bool) (chan *Diff, error) {
+// If the Cmd fails after it started, the error goes to failures.
+func (c *Parser) executeCommand(ctx context.Context, cmd *exec.Cmd, isStaged bool, failures *walkFailures) (chan *Diff, error) {
 	diffChan := make(chan *Diff, 64)
 
 	stdOut, err := cmd.StdoutPipe()
 	if err != nil {
 		return nil, err
 	}
-	stdErr, err := cmd.StderrPipe()
-	if err != nil {
-		return nil, err
-	}
+	stdErr, stdErrWriter := io.Pipe()
+	cmd.Stderr = stdErrWriter
 
 	// Set WaitDelay to allow the command additional time to exit after context cancellation
 	cmd.WaitDelay = c.waitDelay
@@ -725,29 +760,45 @@ func (c *Parser) executeCommand(ctx context.Context, cmd *exec.Cmd, isStaged boo
 		return nil, err
 	}
 
+	// git says why it failed on the last line it prints to stderr.
+	var lastStdErr string
+	stdErrDone := make(chan struct{})
 	go func() {
+		defer close(stdErrDone)
 		scanner := bufio.NewScanner(stdErr)
 		for scanner.Scan() {
-			ctx.Logger().V(2).Info(scanner.Text())
+			lastStdErr = scanner.Text()
+			ctx.Logger().V(2).Info(lastStdErr)
 		}
+		// The scanner stops at a very long line. Keep reading so git never blocks.
+		_, _ = io.Copy(io.Discard, stdErr)
 	}()
 
 	go func() {
-		defer func() {
-			if err := cmd.Wait(); err != nil {
-				ctx.Logger().V(2).Info("Error waiting for git command to complete.", "error", err)
-			}
-		}()
-		c.FromReader(ctx, stdOut, diffChan, isStaged)
+		defer close(diffChan)
+		c.parse(ctx, stdOut, diffChan, isStaged)
 		if err := stdOut.Close(); err != nil {
 			ctx.Logger().V(2).Info("Error closing git stdout pipe.", "error", err)
+		}
+		err := cmd.Wait()
+		_ = stdErrWriter.Close()
+		<-stdErrDone
+		if err != nil {
+			ctx.Logger().V(2).Info("Error waiting for git command to complete.", "error", err)
+			failures.add(ctx, fmt.Errorf("git log: %w: %s", err, lastStdErr))
 		}
 	}()
 
 	return diffChan, nil
 }
 
+// FromReader parses git output into diffChan, and closes diffChan at the end.
 func (c *Parser) FromReader(ctx context.Context, stdOut io.Reader, diffChan chan *Diff, isStaged bool) {
+	defer close(diffChan)
+	c.parse(ctx, stdOut, diffChan, isStaged)
+}
+
+func (c *Parser) parse(ctx context.Context, stdOut io.Reader, diffChan chan *Diff, isStaged bool) {
 	outReader := bufio.NewReader(stdOut)
 	var (
 		currentCommit *Commit
@@ -769,7 +820,6 @@ func (c *Parser) FromReader(ctx context.Context, stdOut io.Reader, diffChan chan
 	currentDiff := diff(currentCommit)
 
 	defer common.RecoverWithExit(ctx)
-	defer close(diffChan)
 	for !common.IsDone(ctx) {
 
 		line, err := outReader.ReadBytes([]byte("\n")[0])

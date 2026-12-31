@@ -208,20 +208,48 @@ func TestScanChangesOnceFileNamedHEAD(t *testing.T) {
 	}
 }
 
-// TestScanChangesOnceReportsBrokenRef checks that the scan fails, rather than
-// looking complete, when only the commits outside HEAD cannot be listed.
-func TestScanChangesOnceReportsBrokenRef(t *testing.T) {
-	repo, _, _, _ := newRepeatedChangeRepo(t, "a.txt", "base\nchanged line\n")
-	missing := strings.Repeat("12", 20)
-	require.NoError(t, os.WriteFile(filepath.Join(repo, ".git", "refs", "heads", "broken"), []byte(missing+"\n"), 0o644))
-	scanChangesOnceForTest(t)
-	feature.UseGitLowMemoryScan.Store(true)
-	t.Cleanup(func() { feature.UseGitLowMemoryScan.Store(false) })
+// TestScanChangesOnceReportsFailedWalk checks that when git cannot walk part of
+// the history, the scan covers the rest and then fails, rather than looking complete.
+func TestScanChangesOnceReportsFailedWalk(t *testing.T) {
+	removeObject := func(t *testing.T, repo, hash string) {
+		t.Helper()
+		require.NoError(t, os.Remove(filepath.Join(repo, ".git", "objects", hash[:2], hash[2:])))
+	}
+	for _, tt := range []struct {
+		name     string
+		breakGit func(t *testing.T, repo, base string)
+	}{
+		{"ref to a missing commit", func(t *testing.T, repo, _ string) {
+			ref := filepath.Join(repo, ".git", "refs", "heads", "broken")
+			require.NoError(t, os.WriteFile(ref, []byte(strings.Repeat("12", 20)+"\n"), 0o644))
+		}},
+		{"missing commit behind HEAD", func(t *testing.T, repo, base string) {
+			removeObject(t, repo, base)
+		}},
+		{"missing file on another branch", func(t *testing.T, repo, _ string) {
+			runGitForTest(t, repo, nil, "checkout", "--quiet", "-b", "other")
+			commitFileAt(t, repo, "b.txt", "only here\n", "2026-01-04T00:00:00Z")
+			blob := runGitForTest(t, repo, nil, "rev-parse", "HEAD:b.txt")
+			runGitForTest(t, repo, nil, "checkout", "--quiet", "main")
+			removeObject(t, repo, blob)
+		}},
+	} {
+		for mode, lowMemory := range map[string]bool{"single git log": false, "low memory": true} {
+			t.Run(tt.name+"/"+mode, func(t *testing.T) {
+				repo, base, _, _ := newRepeatedChangeRepo(t, "a.txt", "base\nchanged line\n")
+				newest := commitFileAt(t, repo, "c.txt", "newest on main\n", "2026-01-05T00:00:00Z")
+				tt.breakGit(t, repo, base)
+				scanChangesOnceForTest(t)
+				feature.UseGitLowMemoryScan.Store(lowMemory)
+				t.Cleanup(func() { feature.UseGitLowMemoryScan.Store(false) })
 
-	var reporter changeReporter
-	err := scanRepoForTest(t, newDedupeTestGit(false), repo, &reporter)
-	assert.ErrorContains(t, err, "bad object")
-	assert.NotEmpty(t, reporter.got["a.txt"], "what HEAD reaches is still scanned")
+				var reporter changeReporter
+				err := scanRepoForTest(t, newDedupeTestGit(false), repo, &reporter)
+				assert.ErrorContains(t, err, "fatal: ")
+				assert.Equal(t, []string{newest}, reporter.got["c.txt"], "what git could read is still scanned")
+			})
+		}
+	}
 }
 
 // TestScanChangesOnceRetriesFailedChange checks that when the first copy of a
