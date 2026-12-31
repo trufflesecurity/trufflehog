@@ -94,7 +94,10 @@ func validateTokenOnce(ctx context.Context, client *http.Client, reqURL, token s
 		return true, extra, "", nil
 	case http.StatusUnauthorized, http.StatusForbidden:
 		return false, nil, "", nil
-	case http.StatusFound, http.StatusTemporaryRedirect:
+	default:
+		if !isPodRedirectStatus(res.StatusCode) {
+			return false, nil, "", fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
+		}
 		loc := res.Header.Get("Location")
 		if loc == "" {
 			return false, nil, "", fmt.Errorf("redirect without Location header")
@@ -103,12 +106,25 @@ func validateTokenOnce(ctx context.Context, client *http.Client, reqURL, token s
 		if parseErr != nil {
 			return false, nil, "", parseErr
 		}
-		if next.Scheme != "https" || !isAllowedKustomerAPIHost(next.Host) {
-			return false, nil, "", fmt.Errorf("redirect to untrusted host %q", next.Host)
+		if next.Scheme != "https" || !isAllowedKustomerAPIHost(next.Hostname()) {
+			return false, nil, "", fmt.Errorf("redirect to untrusted host %q", next.Hostname())
 		}
 		return false, nil, next.String(), nil
+	}
+}
+
+// isPodRedirectStatus reports cross-pod redirect responses from api.kustomerapp.com.
+// GET validate/token uses 301 for tokens homed in another region; 302/307 also appear;
+// 308 is documented for non-GET methods and is followed here for robustness.
+func isPodRedirectStatus(code int) bool {
+	switch code {
+	case http.StatusMovedPermanently, // 301
+		http.StatusFound,              // 302
+		http.StatusTemporaryRedirect,  // 307
+		http.StatusPermanentRedirect:  // 308
+		return true
 	default:
-		return false, nil, "", fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
+		return false
 	}
 }
 

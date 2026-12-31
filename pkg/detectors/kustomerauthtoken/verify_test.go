@@ -93,11 +93,52 @@ func TestVerifyAuthToken(t *testing.T) {
 		assert.False(t, ok)
 	})
 
+	t.Run("301 pod redirect then 200", func(t *testing.T) {
+		var calls []string
+		client := testVerifyClient(func(req *http.Request) (*http.Response, error) {
+			calls = append(calls, req.URL.String())
+			switch req.URL.Hostname() {
+			case "api.kustomerapp.com":
+				return httpResponse(http.StatusMovedPermanently, "", map[string]string{
+					"Location": "https://eu.api.kustomerapp.com/v1/auth/validate/token",
+				}), nil
+			case "eu.api.kustomerapp.com":
+				return httpResponse(http.StatusOK, validValidationJSON(), nil), nil
+			default:
+				t.Fatalf("unexpected host %q", req.URL.Hostname())
+				return nil, nil
+			}
+		})
+		ok, _, err := verifyAuthToken(ctx, client, token)
+		require.NoError(t, err)
+		assert.True(t, ok)
+		require.Len(t, calls, 2)
+	})
+
+	t.Run("308 pod redirect then 200", func(t *testing.T) {
+		client := testVerifyClient(func(req *http.Request) (*http.Response, error) {
+			switch req.URL.Hostname() {
+			case "api.kustomerapp.com":
+				return httpResponse(http.StatusPermanentRedirect, "", map[string]string{
+					"Location": "https://in.api.kustomerapp.com/v1/auth/validate/token",
+				}), nil
+			case "in.api.kustomerapp.com":
+				return httpResponse(http.StatusOK, validValidationJSON(), nil), nil
+			default:
+				t.Fatalf("unexpected host %q", req.URL.Hostname())
+				return nil, nil
+			}
+		})
+		ok, _, err := verifyAuthToken(ctx, client, token)
+		require.NoError(t, err)
+		assert.True(t, ok)
+	})
+
 	t.Run("307 pod redirect then 200", func(t *testing.T) {
 		var calls []string
 		client := testVerifyClient(func(req *http.Request) (*http.Response, error) {
 			calls = append(calls, req.URL.String())
-			switch req.URL.Host {
+			switch req.URL.Hostname() {
 			case "api.kustomerapp.com":
 				return httpResponse(http.StatusTemporaryRedirect, "", map[string]string{
 					"Location": "https://eu.api.kustomerapp.com/v1/auth/validate/token",
@@ -105,7 +146,7 @@ func TestVerifyAuthToken(t *testing.T) {
 			case "eu.api.kustomerapp.com":
 				return httpResponse(http.StatusOK, validValidationJSON(), nil), nil
 			default:
-				t.Fatalf("unexpected host %q", req.URL.Host)
+				t.Fatalf("unexpected host %q", req.URL.Hostname())
 				return nil, nil
 			}
 		})
@@ -135,6 +176,15 @@ func TestVerifyAuthToken(t *testing.T) {
 		assert.False(t, ok)
 		require.Error(t, err)
 	})
+}
+
+func TestIsPodRedirectStatus(t *testing.T) {
+	assert.True(t, isPodRedirectStatus(http.StatusMovedPermanently))
+	assert.True(t, isPodRedirectStatus(http.StatusFound))
+	assert.True(t, isPodRedirectStatus(http.StatusTemporaryRedirect))
+	assert.True(t, isPodRedirectStatus(http.StatusPermanentRedirect))
+	assert.False(t, isPodRedirectStatus(http.StatusOK))
+	assert.False(t, isPodRedirectStatus(http.StatusBadGateway))
 }
 
 func TestIsAllowedKustomerAPIHost(t *testing.T) {
