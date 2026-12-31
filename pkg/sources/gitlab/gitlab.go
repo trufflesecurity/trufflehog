@@ -513,7 +513,11 @@ func (s *Source) Validate(ctx context.Context) []error {
 	}
 
 	if len(repos) == 0 {
-		errs = append(errs, fmt.Errorf("ignore patterns excluded all projects"))
+		if len(s.includeRepos) > 0 || len(s.ignoreRepos) > 0 {
+			errs = append(errs, fmt.Errorf("no scannable projects found (all projects were excluded by include/ignore patterns, have disabled repositories, or have empty clone URLs)"))
+		} else {
+			errs = append(errs, fmt.Errorf("no scannable projects found (no accessible projects, or all have disabled repositories or empty clone URLs)"))
+		}
 	}
 
 	return errs

@@ -532,3 +532,49 @@ func TestSource_ChunkUnit_DisabledAndFailedRepos(t *testing.T) {
 		assert.Empty(t, reporter.ChunkErrs)
 	})
 }
+
+func TestValidateNoScannableProjectsMessage(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/api/v4/user":
+			_, _ = w.Write([]byte(`{"id":1,"username":"tester"}`))
+		case "/api/v4/projects":
+			_, _ = w.Write([]byte(`[
+				{"id":1,"path_with_namespace":"org/disabled","http_url_to_repo":"https://gitlab.example.com/org/disabled.git","repository_access_level":"disabled"},
+				{"id":2,"path_with_namespace":"org/empty-url","http_url_to_repo":"","repository_access_level":"enabled"}
+			]`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	newSource := func(t *testing.T, ignoreRepos []string) *Source {
+		t.Helper()
+		conn, err := anypb.New(&sourcespb.GitLab{
+			Credential:  &sourcespb.GitLab_Token{Token: "glpat-validatetest"},
+			Endpoint:    "https://gitlab.example.com",
+			IgnoreRepos: ignoreRepos,
+		})
+		require.NoError(t, err)
+		s := &Source{}
+		require.NoError(t, s.Init(context.Background(), "test validate", 1, 1, false, conn, 1))
+		s.url = srv.URL + "/"
+		return s
+	}
+
+	t.Run("no filter patterns configured", func(t *testing.T) {
+		errs := newSource(t, nil).Validate(context.Background())
+		require.Len(t, errs, 1)
+		assert.NotContains(t, errs[0].Error(), "ignore patterns")
+		assert.Contains(t, errs[0].Error(), "disabled repositories")
+	})
+
+	t.Run("filter patterns configured", func(t *testing.T) {
+		errs := newSource(t, []string{"org/other*"}).Validate(context.Background())
+		require.Len(t, errs, 1)
+		assert.Contains(t, errs[0].Error(), "include/ignore patterns")
+		assert.Contains(t, errs[0].Error(), "disabled repositories")
+	})
+}
