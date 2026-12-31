@@ -139,6 +139,55 @@ func TestPrivatekey_FlattenedKeyReported(t *testing.T) {
 	}
 }
 
+// TestPrivatekey_FlattenedEncryptedKeyReported covers the case a review of the
+// first version of this change caught: a passphrase-protected key whose line
+// breaks were replaced by spaces parses only after it is wrapped again, and
+// that second parse reports the passphrase rather than a key. The rewrite has
+// to be kept, or the finding is dropped instead of reaching the crack path.
+func TestPrivatekey_FlattenedEncryptedKeyReported(t *testing.T) {
+	d := Scanner{}
+	// A short encrypted body keeps the crack walk to one failing attempt: the
+	// point of the test is that the finding is not dropped, not the walk.
+	flattened := "-----BEGIN OPENSSH PRIVATE KEY----- " +
+		"Proc-Type: 4,ENCRYPTED DEK-Info: DES-EDE3-CBC,0123456789ABCDEF QUJD " +
+		"-----END OPENSSH PRIVATE KEY-----"
+	input := fmt.Sprintf("%s = '%s'", keyword, flattened)
+
+	results, err := d.FromData(context.Background(), false, []byte(input))
+	if err != nil {
+		t.Fatalf("FromData error = %v", err)
+	}
+	if len(results) != 1 {
+		t.Fatalf("expected 1 result for a flattened encrypted key, got %d", len(results))
+	}
+	if results[0].ExtraData["encrypted"] != "true" {
+		t.Errorf("expected ExtraData[\"encrypted\"] = \"true\", got %q", results[0].ExtraData["encrypted"])
+	}
+}
+
+// TestPrivatekey_FlattenedHeadersWithBody checks that a header sharing its line
+// with the body does not swallow the body: "Proc-Type" and "DEK-Info" carry a
+// single value, and what follows them is the key.
+func TestPrivatekey_FlattenedHeadersWithBody(t *testing.T) {
+	d := Scanner{}
+	key := "-----BEGIN RSA PRIVATE KEY-----\n" +
+		"Proc-Type: 4,ENCRYPTED DEK-Info: DES-EDE3-CBC,0123456789ABCDEF " +
+		strings.Repeat("QUJD", 16) + "\n" +
+		"-----END RSA PRIVATE KEY-----"
+	input := fmt.Sprintf("%s = '%s'", keyword, key)
+
+	results, err := d.FromData(context.Background(), false, []byte(input))
+	if err != nil {
+		t.Fatalf("FromData error = %v", err)
+	}
+	if len(results) != 1 {
+		t.Fatalf("expected 1 result for a flattened encrypted block, got %d", len(results))
+	}
+	if results[0].ExtraData["encrypted"] != "true" {
+		t.Errorf("expected the finding to be marked encrypted, got %q", results[0].ExtraData["encrypted"])
+	}
+}
+
 // TestPrivatekey_NoKeyMaterialNotReported guards the other half of #2507: the
 // body has to look like key material. Prose that mentions a header, a block
 // with an empty body, and a block whose body is not base64 are not findings.
