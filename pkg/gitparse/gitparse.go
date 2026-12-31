@@ -75,7 +75,12 @@ type Diff struct {
 
 	Commit *Commit
 
+	// Err is set when part of the history could not be walked. It comes on a last
+	// Diff that holds nothing else, not even a Commit.
+	Err error
+
 	contentWriter contentWriter
+	incomplete    bool
 }
 
 type diffOption func(*Diff)
@@ -114,13 +119,39 @@ func (d *Diff) ReadCloser() (io.ReadCloser, error) { return d.contentWriter.Read
 // write delegates to the contentWriter.
 func (d *Diff) write(p []byte) error {
 	_, err := d.contentWriter.Write(p)
+	if err != nil {
+		d.incomplete = true
+	}
 	return err
 }
 
 // finalize ensures proper closure of resources associated with the Diff.
 // handle the final flush in the finalize method, in case there's data remaining in the buffer.
 // This method should be called to release resources, especially when writing to a file.
-func (d *Diff) finalize() error { return d.contentWriter.CloseForWriting() }
+func (d *Diff) finalize() error {
+	err := d.contentWriter.CloseForWriting()
+	if err != nil {
+		d.incomplete = true
+	}
+	return err
+}
+
+// Incomplete reports whether some of the content could not be stored, for
+// example because the disk was full.
+func (d *Diff) Incomplete() bool { return d.incomplete }
+
+// Discard releases the content of a diff that nobody will read. A large diff can
+// be in a temp file, which is only deleted once its reader is closed.
+func (d *Diff) Discard() error {
+	if d.contentWriter == nil || d.Len() == 0 {
+		return nil
+	}
+	reader, err := d.ReadCloser()
+	if err != nil || reader == nil {
+		return err
+	}
+	return reader.Close()
+}
 
 // Commit contains commit header info and diffs.
 type Commit struct {
@@ -142,11 +173,9 @@ type Parser struct {
 	waitDelay     time.Duration
 
 	useCustomContentWriter bool
-	// headFirst makes a scan of every ref walk the commits reachable from HEAD
-	// before the rest. See WalkHeadFirst.
-	headFirst bool
 
-	// lowMemoryScan and groupSize let tests change these mode without a global (feature flag)
+	// headFirst, lowMemoryScan and groupSize let tests change these mode without a global (feature flag)
+	headFirst     bool
 	lowMemoryScan bool
 	groupSize     int
 }
@@ -208,15 +237,6 @@ func (state ParseState) String() string {
 // UseCustomContentWriter sets useCustomContentWriter option.
 func UseCustomContentWriter() Option {
 	return func(parser *Parser) { parser.useCustomContentWriter = true }
-}
-
-// WalkHeadFirst makes a scan of every ref walk the commits reachable from HEAD
-// first, then the commits only other refs reach. The commits are the same as
-// with --all, in a different order. When each change is scanned only once, this
-// keeps a change that is on the default branch at its default-branch commit,
-// rather than at a newer copy on a pull request ref.
-func WalkHeadFirst() Option {
-	return func(parser *Parser) { parser.headFirst = true }
 }
 
 // WithMaxDiffSize sets maxDiffSize option. Diffs larger than maxDiffSize will
@@ -301,9 +321,9 @@ func (c *Parser) RepoPath(
 ) (chan *Diff, error) {
 	args := c.prepGitArgs(source, head, base, excludedGlobs, isBare)
 
-	if c.headFirst && head == "" && base == "" && resolvesToCommit(ctx, args, "HEAD") {
-		first := c.prepGitArgs(source, "HEAD", "", excludedGlobs, isBare)
-		// args.log ends in --all, so this is everything HEAD does not reach.
+	if head == "" && c.useHeadFirst() && resolvesToCommit(ctx, args, "HEAD") {
+		first := c.prepGitArgs(source, "HEAD", base, excludedGlobs, isBare)
+		// args.log selects every ref, so this leaves what HEAD does not reach.
 		args.log = append(args.log, "^HEAD")
 		return c.walksInOrder(ctx, first, args)
 	}
@@ -327,7 +347,8 @@ func (c *Parser) walk(ctx context.Context, args gitArgs) (chan *Diff, error) {
 }
 
 // walksInOrder hands on every diff from the first walk, then every diff from the
-// rest. The second walk starts only once the first is done.
+// rest. The second walk starts only once the first is done, so if it cannot start,
+// that error arrives as the Err of a last Diff.
 func (c *Parser) walksInOrder(ctx context.Context, first, rest gitArgs) (chan *Diff, error) {
 	firstDiffs, err := c.walk(ctx, first)
 	if err != nil {
@@ -342,9 +363,13 @@ func (c *Parser) walksInOrder(ctx context.Context, first, rest gitArgs) (chan *D
 		if !forwardDiffs(ctx, firstDiffs, diffChan) {
 			return
 		}
+		if common.IsDone(ctx) {
+			return
+		}
 		restDiffs, err := c.walk(ctx, rest)
 		if err != nil {
-			ctx.Logger().Error(err, "Error walking the commits HEAD does not reach.")
+			err = fmt.Errorf("failed to walk the commits HEAD does not reach: %w", err)
+			_ = common.CancellableWrite(ctx, diffChan, &Diff{Err: err})
 			return
 		}
 		forwardDiffs(ctx, restDiffs, diffChan)
@@ -357,7 +382,9 @@ func (c *Parser) walksInOrder(ctx context.Context, first, rest gitArgs) (chan *D
 func forwardDiffs(ctx context.Context, in <-chan *Diff, out chan<- *Diff) bool {
 	for d := range in {
 		if err := common.CancellableWrite(ctx, out, d); err != nil {
-			for range in { //nolint:revive // draining
+			_ = d.Discard()
+			for d := range in {
+				_ = d.Discard()
 			}
 			return false
 		}
@@ -456,6 +483,15 @@ func (c *Parser) repoPathLowMemory(ctx context.Context, args gitArgs) (chan *Dif
 // Outside tests it is controlled by a feature flag for now.
 func (c *Parser) useLowMemoryScan() bool {
 	return c.lowMemoryScan || feature.UseGitLowMemoryScan.Load()
+}
+
+// useHeadFirst returns whether a scan of every ref walks the commits reachable
+// from HEAD first, then the commits only other refs reach. The commits are the same,
+// in a different order. When each change is scanned only once, this keeps a change
+// that is on the default branch at its default-branch commit, rather than at a newer
+// copy on a pull request ref.
+func (c *Parser) useHeadFirst() bool {
+	return c.headFirst || feature.GitScanChangesOnce.Load()
 }
 
 // commitGroupSize returns the group size to use for lowMemoryScan, the number
@@ -577,7 +613,9 @@ func (c *Parser) prepGitArgs(source string, head string, base string, excludedGl
 			// Print full blob names on the index line, so binary files can be read by name.
 			"--full-index",
 		},
-		paths: []string{},
+		// Without the --, git refuses a revision that is also the name of a file,
+		// such as a file called HEAD.
+		paths: []string{"--"},
 	}
 
 	if abbreviatedLog {
@@ -614,7 +652,7 @@ func (c *Parser) prepGitArgs(source string, head string, base string, excludedGl
 
 	// Pathspecs live in their own slice so `--` always trails every revision.
 	if len(excludedGlobs) != 0 {
-		args.paths = []string{"--", "."}
+		args.paths = append(args.paths, ".")
 		for _, glob := range excludedGlobs {
 			// This is not directly doc'd but added in git 1.9.0 and found in pathspec.c
 			args.paths = append(args.paths, ":(exclude)"+glob)

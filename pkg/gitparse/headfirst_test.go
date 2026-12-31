@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/trufflesecurity/trufflehog/v3/pkg/context"
+	bufferedfilewriter "github.com/trufflesecurity/trufflehog/v3/pkg/writers/buffered_file_writer"
 )
 
 // commitAt writes name and commits it with both dates set to date, so the order
@@ -54,8 +55,8 @@ func TestWalkHeadFirst(t *testing.T) {
 
 	for name, lowMemory := range map[string]bool{"single git log": false, "low memory": true} {
 		t.Run(name, func(t *testing.T) {
-			parser := NewParser(WalkHeadFirst())
-			parser.lowMemoryScan = lowMemory
+			parser := NewParser()
+			parser.headFirst, parser.lowMemoryScan = true, lowMemory
 			gotChan, err := parser.RepoPath(ctx, dir, "", "", nil, false)
 			if err != nil {
 				t.Fatal(err)
@@ -85,12 +86,46 @@ func TestWalkHeadFirstEmptyRepo(t *testing.T) {
 	runTestGit(t, dir, "init", "--quiet")
 
 	// No HEAD commit yet, so the walk falls back to a plain --all.
-	diffChan, err := NewParser(WalkHeadFirst()).RepoPath(context.Background(), dir, "", "", nil, false)
+	parser := NewParser()
+	parser.headFirst = true
+	diffChan, err := parser.RepoPath(context.Background(), dir, "", "", nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := collectDiffs(t, diffChan); len(got) != 0 {
 		t.Fatalf("got %d diffs from an empty repository", len(got))
+	}
+}
+
+// TestForwardDiffsDiscardsOnCancel checks that diffs dropped because the scan
+// stopped do not leave their temp files behind.
+func TestForwardDiffsDiscardsOnCancel(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+
+	in := make(chan *Diff, 2)
+	for range cap(in) {
+		d := newDiff(&Commit{}, withCustomContentWriter(bufferedfilewriter.New(bufferedfilewriter.WithThreshold(1))))
+		if err := d.write([]byte("content")); err != nil {
+			t.Fatal(err)
+		}
+		if err := d.finalize(); err != nil {
+			t.Fatal(err)
+		}
+		in <- d
+	}
+	close(in)
+	if files, _ := os.ReadDir(tmp); len(files) != cap(in) {
+		t.Fatalf("got %d temp files before the walk, want %d", len(files), cap(in))
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if forwardDiffs(ctx, in, make(chan *Diff)) {
+		t.Fatal("forwardDiffs reported success after the scan stopped")
+	}
+	if files, _ := os.ReadDir(tmp); len(files) != 0 {
+		t.Fatalf("%d temp files left behind", len(files))
 	}
 }
 
