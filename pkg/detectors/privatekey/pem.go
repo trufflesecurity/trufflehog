@@ -174,8 +174,29 @@ func cleanPEMBody(body string) (core string, headers []string, ok bool) {
 		}
 		// Header lines look like "Proc-Type: 4,ENCRYPTED", "DEK-Info: ..."
 		// or the SSH2 format's "Comment: ...". Base64 never contains a colon.
-		if name, _, found := strings.Cut(line, ":"); found && isPEMHeaderName(name) {
-			headers = append(headers, line)
+		//
+		// A block flattened onto one line carries its headers and its body on
+		// that line, so a header is only taken up to the end of its value: the
+		// rest of the line is checked again instead of being dropped with it.
+		for {
+			name, rest, found := strings.Cut(line, ":")
+			if !found || !isPEMHeaderName(name) {
+				break
+			}
+			header, remainder := line, ""
+			if !headerTakesRestOfLine(name) {
+				rest = strings.TrimSpace(rest)
+				if value, tail, ok := strings.Cut(rest, " "); ok {
+					header, remainder = name+":"+value, strings.TrimSpace(tail)
+				}
+			}
+			headers = append(headers, strings.TrimSpace(header))
+			line = remainder
+			if line == "" {
+				break
+			}
+		}
+		if line == "" {
 			continue
 		}
 		// A key whose newlines were replaced by spaces keeps the whole body
@@ -220,6 +241,19 @@ func hasEncryptedHeader(headers []string) bool {
 		}
 	}
 	return false
+}
+
+// headerTakesRestOfLine reports whether a header's value runs to the end of
+// the line, which is true for the free-text headers a block can carry. The
+// encoding headers are followed by a single value and then, in a flattened
+// block, by the next header or the body.
+func headerTakesRestOfLine(name string) bool {
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case "proc-type", "dek-info":
+		return false
+	default:
+		return true
+	}
 }
 
 // isPEMHeaderName reports whether name is shaped like a PEM header name, which
