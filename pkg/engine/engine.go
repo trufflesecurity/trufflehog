@@ -1216,6 +1216,9 @@ func (e *Engine) detectorWorker(ctx context.Context) {
 }
 
 func (e *Engine) detectChunk(ctx context.Context, data detectableChunk) {
+	// Deferred so a detector panic still releases the sender. Otherwise Finish waits forever.
+	defer data.wgDoneFn()
+
 	// start feeds only the printAvgDetectorTime report, so it is left at its zero value when that option is off and
 	// must not be read outside that report's code. It is taken once per chunk, so each duration the report records
 	// spans every match processed so far. detectorExecutionDuration times each match on its own instead; see
@@ -1357,8 +1360,6 @@ func (e *Engine) detectChunk(ctx context.Context, data detectableChunk) {
 	matchesPerChunk.Observe(float64(matchCount))
 
 	ctx.Logger().V(5).Info("Finished detecting chunk")
-
-	data.wgDoneFn()
 }
 
 func (e *Engine) filterResults(
