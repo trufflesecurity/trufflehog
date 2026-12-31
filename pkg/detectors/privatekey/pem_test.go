@@ -165,6 +165,51 @@ func TestPrivatekey_FlattenedEncryptedKeyReported(t *testing.T) {
 	}
 }
 
+// legacyEncryptedRSAKey is a throwaway RSA key in the legacy PEM form, where
+// the cipher is named in Proc-Type and DEK-Info headers. Its passphrase is
+// "123456", which is in the detector's wordlist, so the crack walk has to
+// recover it.
+var legacyEncryptedRSAKey = `-----BEGIN RSA PRIVATE KEY-----
+Proc-Type: 4,ENCRYPTED
+DEK-Info: AES-128-CBC,99564B4A7C0B2F2EAF6EE65DA187EE3F
+
+cy6RRi0IUFPeZiSQX29qFcR7CO/q62JyA9hVEDpNL0hNfyzJqLb2ERpD+/ia2wav
+YxJtKSCJdj6fEPsZiVO9Eli2QgFjGz3e37W+4KWlHOXC0GgkRsvnlgrTCcGB2sTn
+dPSyZgiuMkWso7/WquidIBeQeHx0xnVBOXENnIsuYI+laeUBvRhTauOMfo5mcHrZ
+Gz1XKDAfNCoMvXqGmdrkmhmmhB2WIUpX3HEb4hskPZEEdzQiew+xRi2uJ5/BtOwh
+2fCQx0XYI8MnvXWDgxG5UJM5OmBe0n9P5itrKU2wXjlWmxsaCAW+aZJ6h10gdpSn
+vXNbC77pmS/dxUDIJcwmW0Zpw9KEiSDBYRAbrsYZs4WPrfRUirsHswQZlM+cQpjt
+rB7T9+3E0pG9HYBv3tT9a/F9JPDhh/GqhA+pv4XmzOvmO4pZdkpbBwHHhD1DFv3h
+21R890BmZho1h7LMkF6AGDpCLg53Njdpl273alkxXq+MrvUb3+xIjGFMZQSfTjci
+2caBcKiBdBkS6lPy3YI2Y7UMAixeaNSp+aW5++/tPAvnHlAtyFwxgPEbll3FEQtw
+QGMyMyQyVdXAAbKiHDZW0m6Cf35BBAFXc2wxQD+HOO3oWxLms9yU8UAe1PoSEb8s
+TK4/gIkfG+zoXJo67W3m1c4pInYOS+g2UL0Sx5N+drx5egd0dpABSDXkGXh1Vb9Y
+vlde3BG+gkIUtUtZu1uS6WQ3004HbbOxGBqFRwHNbGIMYW+DTM5dgUzOroN2ERHO
+gyJ4Gr1RhUDteAadez5s7nvmFtYIMMReiXgZyUKhib8e/BmN45TOO37uas43gO78
+-----END RSA PRIVATE KEY-----`
+
+// TestPrivatekey_FlattenedLegacyEncryptedKeyCracked covers the second half of
+// the flattened-key case: a legacy encrypted block whose headers and body were
+// flattened onto one line is read by encoding/pem as headers alone. The block
+// has to be rebuilt before the passphrase walk, or the key is reported but can
+// never be decrypted, even with the right passphrase.
+func TestPrivatekey_FlattenedLegacyEncryptedKeyCracked(t *testing.T) {
+	lines := strings.Split(strings.TrimSpace(legacyEncryptedRSAKey), "\n")
+	flattened := lines[0] + "\n" + strings.Join(lines[1:len(lines)-1], " ") + "\n" + lines[len(lines)-1]
+	input := fmt.Sprintf("%s = '%s'", keyword, flattened)
+
+	results, err := Scanner{}.FromData(context.Background(), false, []byte(input))
+	if err != nil {
+		t.Fatalf("FromData error = %v", err)
+	}
+	if len(results) != 1 {
+		t.Fatalf("expected 1 result for a flattened legacy encrypted key, got %d", len(results))
+	}
+	if got := results[0].ExtraData["cracked_encryption_passphrase"]; got != "true" {
+		t.Errorf("expected the passphrase to be recovered, got %q", got)
+	}
+}
+
 // TestPrivatekey_FlattenedHeadersWithBody checks that a header sharing its line
 // with the body does not swallow the body: "Proc-Type" and "DEK-Info" carry a
 // single value, and what follows them is the key.
