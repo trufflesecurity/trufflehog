@@ -934,17 +934,28 @@ func (s *Git) ScanCommits(ctx context.Context, repo *git.Repository, path string
 		depth          int64
 		lastCommitHash string
 		blobs          = newBlobReader(repoCtx, gitDir)
+		seen           *seenChanges
 	)
 	defer func() {
 		if err := blobs.close(); err != nil {
 			logger.V(2).Info("git cat-file --batch exited with error", "error", err)
 		}
 	}()
+	if feature.GitScanChangesOnce.Load() {
+		seen = newSeenChanges()
+		defer func() {
+			logger.V(2).Info("skipped file changes already scanned", "count", seen.skipped)
+		}()
+	}
 
 	for diff := range diffChan {
 		if scanOptions.MaxDepth > 0 && depth >= scanOptions.MaxDepth {
 			logger.V(4).Info("reached max depth, stopping scan", "depth", depth)
 			break
+		}
+
+		if diff.Err != nil {
+			return diff.Err
 		}
 
 		commit := diff.Commit
@@ -998,7 +1009,16 @@ func (s *Git) ScanCommits(ctx context.Context, repo *git.Repository, path string
 
 		if !scanOptions.Filter.Pass(fileName) {
 			logger.V(4).Info("skipping file", "commit", fullHash, "path", fileName, "reason", "excluded by path filter")
+			discardDiff(repoCtx, diff)
 			continue
+		}
+
+		if seen.skip(diff, depth) {
+			discardDiff(repoCtx, diff)
+			continue
+		}
+		if diff.Incomplete() {
+			seen.markFailed(diff)
 		}
 
 		// Handle binary files by reading the entire file rather than using the diff.
@@ -1041,6 +1061,7 @@ func (s *Git) ScanCommits(ctx context.Context, repo *git.Repository, path string
 				err = HandleBinary(repoCtx, gitDir, reporter, chunkSkel, commitHash, fileName, s.skipArchives)
 			}
 			if err != nil {
+				seen.markFailed(diff)
 				logger.Error(
 					err,
 					"error handling binary file",
@@ -1052,7 +1073,9 @@ func (s *Git) ScanCommits(ctx context.Context, repo *git.Repository, path string
 		}
 
 		if diff.Len() > sources.DefaultChunkSize+sources.DefaultPeekSize {
-			s.gitChunk(repoCtx, diff, fileName, email, fullHash, when, remoteURL, reporter)
+			if err := s.gitChunk(repoCtx, diff, fileName, email, fullHash, when, remoteURL, reporter); err != nil {
+				seen.markFailed(diff)
+			}
 			continue
 		}
 
@@ -1069,6 +1092,7 @@ func (s *Git) ScanCommits(ctx context.Context, repo *git.Repository, path string
 
 			reader, err := d.ReadCloser()
 			if err != nil {
+				seen.markFailed(diff)
 				logger.Error(
 					err, "error creating reader for commits",
 					"commit", fullHash,
@@ -1080,6 +1104,7 @@ func (s *Git) ScanCommits(ctx context.Context, repo *git.Repository, path string
 
 			data := make([]byte, d.Len())
 			if _, err := io.ReadFull(reader, data); err != nil {
+				seen.markFailed(diff)
 				logger.Error(
 					err, "error reading diff content for commit",
 					"commit", fullHash,
@@ -1110,11 +1135,13 @@ func (s *Git) ScanCommits(ctx context.Context, repo *git.Repository, path string
 	return nil
 }
 
-func (s *Git) gitChunk(ctx context.Context, diff *gitparse.Diff, fileName, email, hash, when, urlMetadata string, reporter sources.ChunkReporter) {
+// gitChunk splits a large diff into chunks and reports them. It logs read errors
+// itself, and returns an error when the diff was not scanned in full.
+func (s *Git) gitChunk(ctx context.Context, diff *gitparse.Diff, fileName, email, hash, when, urlMetadata string, reporter sources.ChunkReporter) error {
 	reader, err := diff.ReadCloser()
 	if err != nil {
 		ctx.Logger().Error(err, "error creating reader for chunk", "filename", fileName, "commit", hash, "file", diff.PathB)
-		return
+		return err
 	}
 	defer func() { _ = reader.Close() }()
 
@@ -1155,8 +1182,7 @@ func (s *Git) gitChunk(ctx context.Context, diff *gitparse.Diff, fileName, email
 					SourceVerify:   s.verify,
 				}
 				if err := reporter.ChunkOk(ctx, chunk); err != nil {
-					// TODO: Return error.
-					return
+					return err
 				}
 
 				newChunkBuffer.Reset()
@@ -1182,8 +1208,7 @@ func (s *Git) gitChunk(ctx context.Context, diff *gitparse.Diff, fileName, email
 					SourceVerify:   s.verify,
 				}
 				if err := reporter.ChunkOk(ctx, chunk); err != nil {
-					// TODO: Return error.
-					return
+					return err
 				}
 				continue
 			}
@@ -1193,6 +1218,7 @@ func (s *Git) gitChunk(ctx context.Context, diff *gitparse.Diff, fileName, email
 			ctx.Logger().Error(err, "error writing to chunk buffer", "filename", fileName, "commit", hash, "file", diff.PathB)
 		}
 	}
+	var readErr error
 	if err := originalChunk.Err(); err != nil {
 		// A single diff line exceeding maxScanTokenSize (e.g. minified JS or a
 		// base64 blob) is an expected condition for pathological files, not a
@@ -1205,6 +1231,7 @@ func (s *Git) gitChunk(ctx context.Context, diff *gitparse.Diff, fileName, email
 				"filename", fileName, "commit", hash, "file", diff.PathB, "max_line_bytes", maxScanTokenSize)
 		} else {
 			ctx.Logger().Error(err, "error scanning chunk", "filename", fileName, "commit", hash, "file", diff.PathB)
+			readErr = err
 		}
 	}
 	// Send anything still in the new chunk buffer
@@ -1227,9 +1254,16 @@ func (s *Git) gitChunk(ctx context.Context, diff *gitparse.Diff, fileName, email
 			SourceVerify:   s.verify,
 		}
 		if err := reporter.ChunkOk(ctx, chunk); err != nil {
-			// TODO: Return error.
-			return
+			return err
 		}
+	}
+	return readErr
+}
+
+// discardDiff releases a diff that will not be scanned.
+func discardDiff(ctx context.Context, diff *gitparse.Diff) {
+	if err := diff.Discard(); err != nil {
+		ctx.Logger().Error(err, "error discarding diff", "commit", diff.Commit.Hash, "path", diff.PathB)
 	}
 }
 

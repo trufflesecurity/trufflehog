@@ -15,6 +15,7 @@ var (
 	UseGitMirror                             atomic.Bool
 	UseGitLowMemoryScan                      atomic.Bool
 	GitLowMemoryScanGroupSize                atomic.Int64
+	GitScanChangesOnce                       atomic.Bool
 	GitlabProjectsPerPage                    atomic.Int64
 	UseGithubGraphQLAPI                      atomic.Bool // use github graphql api to fetch issues, pr's and comments
 	HTMLDecoderEnabled                       atomic.Bool

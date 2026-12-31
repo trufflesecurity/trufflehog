@@ -67,7 +67,8 @@ func TestPrepGitArgs(t *testing.T) {
 	assert.Contains(t, args.show, "--diff-filter=AM")
 	assertNoRangeExclusion(t, args.log)
 	assert.Equal(t, []string{"GIT_DIR=" + filepath.Join(repopath, ".git")}, args.env)
-	assert.Empty(t, args.paths)
+	// Without the --, a file named like a revision makes git refuse to run.
+	assert.Equal(t, []string{"--"}, args.paths)
 
 	// Full history of one branch, with excludes, in a bare repo.
 	args = p.prepGitArgs(repopath, "branchname", "", []string{"some/file.txt", "bloated.dat"}, true)
