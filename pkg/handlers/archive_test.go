@@ -1,9 +1,13 @@
 package handlers
 
 import (
+	"archive/tar"
+	"archive/zip"
 	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/binary"
+	"fmt"
 	regexp "github.com/wasilibs/go-re2"
 	"hash/crc32"
 	"io"
@@ -420,4 +424,98 @@ func TestArchiveHandlerRar5ZeroHeaderSize(t *testing.T) {
 			assert.NotContains(t, dataOrErr.Err.Error(), "panic")
 		}
 	}
+}
+
+type archiveEntry struct {
+	name string
+	data []byte
+}
+
+func gzipBytes(t *testing.T, data []byte) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	w := gzip.NewWriter(&buf)
+	_, err := w.Write(data)
+	require.NoError(t, err)
+	require.NoError(t, w.Close())
+	return buf.Bytes()
+}
+
+func tgzBytes(t *testing.T, entries ...archiveEntry) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	w := tar.NewWriter(&buf)
+	for _, e := range entries {
+		require.NoError(t, w.WriteHeader(&tar.Header{Name: e.name, Mode: 0o600, Size: int64(len(e.data))}))
+		_, err := w.Write(e.data)
+		require.NoError(t, err)
+	}
+	require.NoError(t, w.Close())
+	return gzipBytes(t, buf.Bytes())
+}
+
+func zipBytes(t *testing.T, entries ...archiveEntry) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	w := zip.NewWriter(&buf)
+	for _, e := range entries {
+		f, err := w.Create(e.name)
+		require.NoError(t, err)
+		_, err = f.Write(e.data)
+		require.NoError(t, err)
+	}
+	require.NoError(t, w.Close())
+	return buf.Bytes()
+}
+
+func setMaxDepth(t *testing.T, depth int) {
+	t.Helper()
+	old := maxDepth
+	SetArchiveMaxDepth(depth)
+	t.Cleanup(func() { SetArchiveMaxDepth(old) })
+}
+
+// The limit counts nested archives the same way for every format.
+func TestArchiveHandlerMaxDepth(t *testing.T) {
+	wrappers := map[string]func(data []byte) []byte{
+		"tgz": func(data []byte) []byte { return tgzBytes(t, archiveEntry{"inner", data}) },
+		"zip": func(data []byte) []byte { return zipBytes(t, archiveEntry{"inner", data}) },
+		"gz":  func(data []byte) []byte { return gzipBytes(t, data) },
+	}
+
+	for format, wrap := range wrappers {
+		for _, limit := range []int{1, 2, maxDepth} {
+			t.Run(fmt.Sprintf("%s limit %d", format, limit), func(t *testing.T) {
+				setMaxDepth(t, limit)
+
+				data := []byte("secret")
+				for range limit {
+					data = wrap(data)
+				}
+				chunks, errs := handleArchive(t, data)
+				assert.Empty(t, errs)
+				assert.Equal(t, [][]byte{[]byte("secret")}, chunks)
+
+				chunks, errs = handleArchive(t, wrap(data))
+				assert.Empty(t, chunks)
+				require.Len(t, errs, 1)
+				assert.ErrorIs(t, errs[0], ErrMaxDepthReached)
+			})
+		}
+	}
+}
+
+func TestArchiveHandlerMaxDepthContinuesPastDeepEntry(t *testing.T) {
+	setMaxDepth(t, 1)
+
+	chunks, errs := handleArchive(t, tgzBytes(t,
+		archiveEntry{"before.txt", []byte("before")},
+		archiveEntry{"deep.tgz", tgzBytes(t, archiveEntry{"deep.txt", []byte("deep")})},
+		archiveEntry{"zafter.txt", []byte("after")},
+	))
+
+	assert.Equal(t, [][]byte{[]byte("before"), []byte("after")}, chunks)
+	require.Len(t, errs, 1)
+	assert.ErrorIs(t, errs[0], ErrProcessingWarning)
+	assert.ErrorIs(t, errs[0], ErrMaxDepthReached)
 }
