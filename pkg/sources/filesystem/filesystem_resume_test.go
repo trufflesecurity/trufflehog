@@ -170,7 +170,7 @@ func TestResumptionWithSymlinkedDirectory(t *testing.T) {
 	// once the root is done.
 	first := Source{}
 	require.NoError(t, first.Init(ctx, "test symlink resume", 0, 0, false, conn, 1))
-	require.NoError(t, first.scanDir(ctx, make(chan *sources.Chunk, 10), root, 0, root))
+	require.NoError(t, first.scanDir(ctx, sources.ChanReporter{Ch: make(chan *sources.Chunk, 10)}, root, 0, root))
 	resumePoint := first.GetEncodedResumeInfoFor(root)
 	assert.Equal(t, filepath.Join(root, "link"), resumePoint)
 

@@ -2,6 +2,7 @@ package filesystem
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -118,7 +119,7 @@ func TestScanFile(t *testing.T) {
 	ctx := trContext.WithLogger(trContext.Background(), logr.Discard())
 	go func() {
 		defer close(chunksChan)
-		err = source.scanFile(ctx, chunksChan, tmpfile.Name())
+		err = source.scanFile(ctx, sources.ChanReporter{Ch: chunksChan}, tmpfile.Name())
 		assert.Nil(t, err)
 	}()
 
@@ -150,7 +151,7 @@ func TestScanBinaryFile(t *testing.T) {
 
 	go func() {
 		defer close(chunksChan)
-		errChan <- source.scanFile(ctx, chunksChan, tmpfile.Name())
+		errChan <- source.scanFile(ctx, sources.ChanReporter{Ch: chunksChan}, tmpfile.Name())
 	}()
 
 	err = <-errChan
@@ -273,6 +274,43 @@ func TestChunkUnit(t *testing.T) {
 	assert.Contains(t, dataFound, "foo")
 	assert.Contains(t, dataFound, "bar")
 	assert.Contains(t, dataFound, "baz")
+}
+
+func TestChunkUnitReportsUnreadablePaths(t *testing.T) {
+	t.Parallel()
+	if os.Geteuid() == 0 {
+		t.Skip("root can read every file")
+	}
+	ctx := trContext.Background()
+
+	root := t.TempDir()
+	lockedDir := filepath.Join(root, "b-locked")
+	lockedFile := filepath.Join(root, "c-locked.txt")
+	require.NoError(t, os.WriteFile(filepath.Join(root, "a.txt"), []byte("before"), 0o600))
+	require.NoError(t, os.Mkdir(lockedDir, 0o000))
+	require.NoError(t, os.WriteFile(lockedFile, []byte("locked"), 0o000))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "d.txt"), []byte("after"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "empty.txt"), nil, 0o600))
+
+	conn, err := anypb.New(&sourcespb.Filesystem{})
+	require.NoError(t, err)
+	s := Source{}
+	require.NoError(t, s.Init(ctx, "test unreadable paths", 0, 0, true, conn, 1))
+
+	reporter := sourcestest.SafeTestReporter{}
+	require.NoError(t, s.ChunkUnit(ctx, sources.CommonSourceUnit{ID: root}, &reporter))
+
+	var data []string
+	for _, chunk := range reporter.Chunks {
+		data = append(data, string(chunk.Data))
+	}
+	assert.ElementsMatch(t, []string{"before", "after"}, data)
+
+	require.Len(t, reporter.ChunkErrs, 2)
+	reported := errors.Join(reporter.ChunkErrs...)
+	assert.ErrorIs(t, reported, os.ErrPermission)
+	assert.ErrorContains(t, reported, lockedDir)
+	assert.ErrorContains(t, reported, lockedFile)
 }
 
 func TestEnumerateReporterErr(t *testing.T) {
