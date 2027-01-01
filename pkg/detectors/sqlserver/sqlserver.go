@@ -55,7 +55,20 @@ var (
 	// SQLServer connection string is a semicolon delimited set of case-insensitive parameters which may go in any order.
 	// Values stop at a line break, so a parameter without a trailing semicolon
 	// doesn't run on into the next line.
-	pattern = regexp.MustCompile("(?:\n|`|'|\"| )?((?:[A-Za-z0-9_ ]+=[^;$'`\"$\r\n]+;?){3,})(?:'|`|\"|\r\n|\n)?")
+	// A value may contain dollars and backticks (real credentials do), as long
+	// as it does not end in a backtick: that closing backtick may be the quote
+	// around the whole connection string, which the trailing alternation
+	// consumes. A dollar followed by "(" or "{" stays out of the match, so
+	// templated typed parameters (Encrypt=$(FLAG), Timeout=${T}) still end the
+	// match the way they did before, and msdsn.Parse keeps working; a dollar
+	// followed by any other character (Ab$cdFakeOnly123) is part of the value.
+	pattern = regexp.MustCompile("(?:\n|`|'|\"| )?((?:[A-Za-z0-9_ ]+=(?:[^;'`\"$\r\n]|\\$[^;'`\"$\r\n({])(?:(?:`+(?:[^;'`\"$\r\n]|\\$[^;'`\"$\r\n({])+)|(?:[^;'`\"$\r\n]|\\$[^;'`\"$\r\n({]))*;?){3,})(?:'|`|\"|\r\n|\n)?")
+
+	// A password that is exactly one $-style template placeholder is not a
+	// credential: shell/make $(cmd) and ${var} forms cannot match the value
+	// pattern at all, but a bare environment reference like $DbPassword can,
+	// so it is skipped here.
+	dollarPlaceholderPattern = regexp.MustCompile(`^\$[A-Za-z_][A-Za-z0-9_]*$`)
 )
 
 // Keywords are used for efficiently pre-filtering chunks.
@@ -77,6 +90,10 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 		}
 
 		if paramsUnsafe.Password == "" {
+			continue
+		}
+
+		if dollarPlaceholderPattern.MatchString(paramsUnsafe.Password) {
 			continue
 		}
 

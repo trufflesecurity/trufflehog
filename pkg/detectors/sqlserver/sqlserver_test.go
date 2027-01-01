@@ -169,3 +169,93 @@ func TestSqlServer_PreDialAddress(t *testing.T) {
 		})
 	}
 }
+
+func TestSqlServer_FromData_SpecialCharsInPassword(t *testing.T) {
+	// TruffleHog must report passwords containing the characters a real
+	// credential can have ($ and backticks) instead of truncating them at
+	// the first one, and must keep skipping template placeholders that
+	// only look like values (issue #5501, in the spirit of #5192).
+	tests := []struct {
+		name     string
+		input    string
+		wantRaw  string
+		wantNone bool
+	}{
+		{
+			name:    "dollar inside the password is reported whole",
+			input:   `Server=TEST-SQL02;Database=Demo;User Id=demo_user;Password=Ab$cdFakeOnly123;TrustServerCertificate=True`,
+			wantRaw: "Ab$cdFakeOnly123",
+		},
+		{
+			name:    "backtick inside the password is reported whole",
+			input:   "Server=TEST-SQL03;Database=Demo;User Id=demo_user;Password=Ab`cdFakeOnly123;TrustServerCertificate=True",
+			wantRaw: "Ab`cdFakeOnly123",
+		},
+		{
+			name:     "a whole $NAME token is a placeholder, not a secret",
+			input:    `Server=TEST-SQL04;Database=Demo;User Id=demo_user;Password=$db_password;TrustServerCertificate=True`,
+			wantNone: true,
+		},
+		{
+			name:     "a whole $(...) token never matches a value",
+			input:    `Server=TEST-SQL05;Database=Demo;User Id=demo_user;Password=$(DbPassword);TrustServerCertificate=True`,
+			wantNone: true,
+		},
+		{
+			name:     "a whole ${...} token never matches a value",
+			input:    `Server=TEST-SQL06;Database=Demo;User Id=demo_user;Password=${DB_PASSWORD};TrustServerCertificate=True`,
+			wantNone: true,
+		},
+		{
+			name:    "plain password keeps working",
+			input:   `Server=TEST-SQL01;Database=Demo;User Id=demo_user;Password=AbcdFakeOnly123;TrustServerCertificate=True`,
+			wantRaw: "AbcdFakeOnly123",
+		},
+		{
+			name:    "a templated typed parameter after the password does not discard the match",
+			input:   `Server=TEST-SQL07;Database=Demo;User Id=demo_user;Password=real$pw!;Encrypt=$(BOOL);TrustServerCertificate=True`,
+			wantRaw: "real$pw!",
+		},
+		{
+			// The consecutive key=value run still ends at the first
+			// parameter whose value does not match, so a password behind a
+			// templated parameter is out of reach - exactly as before this
+			// change.
+			name:     "a templated typed parameter in the middle still ends the run",
+			input:    `Server=TEST-SQL08;Database=Demo;User Id=demo_user;Timeout=${T};Password=real$pw!;TrustServerCertificate=True`,
+			wantNone: true,
+		},
+		{
+			name:    "a trailing dollar is not captured, it could close a template expression",
+			input:   `Server=TEST-SQL09;Database=Demo;User Id=demo_user;Password=real$pw$;TrustServerCertificate=True`,
+			wantRaw: "real$pw",
+		},
+		{
+			name:    "a backtick-quoted whole connection string is not swallowed",
+			input:   "`Server=TEST-SQL10;Database=Demo;User Id=demo_user;Password=plainpw;`",
+			wantRaw: "plainpw",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := Scanner{}.FromData(context.Background(), false, []byte(test.input))
+			if err != nil {
+				t.Errorf("error = %v", err)
+				return
+			}
+			if test.wantNone {
+				if len(got) != 0 {
+					t.Errorf("expected no results, got %d: first Raw = %q", len(got), string(got[0].Raw))
+				}
+				return
+			}
+			if len(got) != 1 {
+				t.Fatalf("expected 1 result, got %d", len(got))
+			}
+			if string(got[0].Raw) != test.wantRaw {
+				t.Errorf("Raw = %q, want %q", string(got[0].Raw), test.wantRaw)
+			}
+		})
+	}
+}
