@@ -29,6 +29,7 @@ func TestAIHubMix_Pattern(t *testing.T) {
 		{name: "anthropic style config", input: "ANTHROPIC_BASE_URL=https://aihubmix.com\nANTHROPIC_AUTH_TOKEN=sk-Qw7xNp2rTz9vKmL5eBc8dF3gJ4hR6tYu", want: []string{"sk-Qw7xNp2rTz9vKmL5eBc8dF3gJ4hR6tYu"}},
 		{name: "json", input: "{\"AIHUBMIX_API_KEY\": \"sk-Qw7xNp2rTz9vKmL5eBc8dF3gJ4hR6tYu\"}", want: []string{"sk-Qw7xNp2rTz9vKmL5eBc8dF3gJ4hR6tYu"}},
 		{name: "gateway form", input: "AIHUBMIX_API_KEY=sk-gateway-Qw7xNp2rTz9vKmL5eBc8dF3gJ4hR6tYu", want: []string{"sk-gateway-Qw7xNp2rTz9vKmL5eBc8dF3gJ4hR6tYu"}},
+		{name: "48 characters", input: "AIHUBMIX_API_KEY=sk-Qw7xNp2rTz9vKmL5eBc8dF3gQw7xNp2rTz9vKmL5eBc8dF3g", want: []string{"sk-Qw7xNp2rTz9vKmL5eBc8dF3gQw7xNp2rTz9vKmL5eBc8dF3g"}},
 		{name: "64 characters", input: "AIHUBMIX_API_KEY=sk-Qw7xNp2rTz9vKmL5eBc8dF3gJ4hR6tYuQw7xNp2rTz9vKmL5eBc8dF3gJ4hR6tYu", want: []string{"sk-Qw7xNp2rTz9vKmL5eBc8dF3gJ4hR6tYuQw7xNp2rTz9vKmL5eBc8dF3gJ4hR6tYu"}},
 		{name: "too short", input: "AIHUBMIX_API_KEY=sk-Qw7xNp2rTz9vKmL5eBc8dF3gJ4hR6tY", want: []string{}},
 		{name: "too long", input: "AIHUBMIX_API_KEY=sk-Qw7xNp2rTz9vKmL5eBc8dF3gJ4hR6tYuQw7xNp2rTz9vKmL5eBc8dF3gJ4hR6tYua", want: []string{}},
@@ -81,12 +82,16 @@ func TestAIHubMix_VerifyMatch(t *testing.T) {
 	tests := []struct {
 		name         string
 		responseCode int
+		responseBody string
 		transportErr error
 		wantVerified bool
 		wantErr      string
 	}{
 		{name: "200 - verified", responseCode: http.StatusOK, wantVerified: true},
-		{name: "401 - unverified", responseCode: http.StatusUnauthorized},
+		{name: "401 invalid key - unverified", responseCode: http.StatusUnauthorized, responseBody: `{"error": {"code": "authentication_failed", "message": "Authentication failed: invalid or missing API key.", "type": "invalid_request_error"}}`},
+		{name: "401 usage limit reached - verified", responseCode: http.StatusUnauthorized, responseBody: `{"error": {"code": "key_quota_exhausted", "message": "Due to the usage limit set on your key, the current limit has been exhausted."}}`, wantVerified: true},
+		{name: "401 without error code - unverified", responseCode: http.StatusUnauthorized, responseBody: "{}"},
+		{name: "401 not JSON - verification error", responseCode: http.StatusUnauthorized, responseBody: "<html></html>", wantErr: "invalid character"},
 		{name: "403 - unverified", responseCode: http.StatusForbidden},
 		{name: "404 - verification error", responseCode: http.StatusNotFound, wantErr: "unexpected HTTP response status 404"},
 		{name: "429 - verification error", responseCode: http.StatusTooManyRequests, wantErr: "unexpected HTTP response status 429"},
@@ -107,7 +112,7 @@ func TestAIHubMix_VerifyMatch(t *testing.T) {
 					return &http.Response{
 						Request:    req,
 						StatusCode: tt.responseCode,
-						Body:       io.NopCloser(strings.NewReader("{}")),
+						Body:       io.NopCloser(strings.NewReader(tt.responseBody)),
 					}, nil
 				},
 			}}}

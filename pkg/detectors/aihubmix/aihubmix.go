@@ -2,6 +2,7 @@ package aihubmix
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -23,8 +24,8 @@ var _ detectors.Detector = (*Scanner)(nil)
 var (
 	defaultClient = common.SaneHttpClient()
 	// AIHubMix keys use the generic "sk-" prefix shared with many providers, so a match
-	// needs "aihubmix" nearby. The body length is not documented: 32 to 64 is an
-	// assumption. AIHubMix's API spec also shows the form "sk-gateway-...".
+	// needs "aihubmix" nearby. The body length is not documented: a real key had 48
+	// characters, and 32 to 64 allows for variation. AIHubMix's API spec also shows the form "sk-gateway-...".
 	keyPat = regexp.MustCompile(detectors.PrefixRegex([]string{"aihubmix"}) + `\b(sk-(?:gateway-)?[A-Za-z0-9]{32,64})\b`)
 )
 
@@ -69,6 +70,12 @@ func (s Scanner) FromData(ctx context.Context, verify bool, data []byte) (result
 	return
 }
 
+type errorResponse struct {
+	Error struct {
+		Code string `json:"code"`
+	} `json:"error"`
+}
+
 func verifyMatch(ctx context.Context, client *http.Client, token string) (bool, error) {
 	// Listing tasks is read-only, costs nothing and requires a valid key.
 	// /v1/models cannot be used: it answers 200 without any key.
@@ -90,7 +97,16 @@ func verifyMatch(ctx context.Context, client *http.Client, token string) (bool, 
 	switch res.StatusCode {
 	case http.StatusOK:
 		return true, nil
-	case http.StatusUnauthorized, http.StatusForbidden:
+	case http.StatusUnauthorized:
+		// A valid key that has reached its usage limit also gets a 401. Only the error
+		// code tells it apart from an invalid key ("authentication_failed"). The key
+		// works again once the limit is raised, so it counts as verified.
+		var body errorResponse
+		if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+			return false, fmt.Errorf("decoding HTTP 401 response: %w", err)
+		}
+		return body.Error.Code == "key_quota_exhausted", nil
+	case http.StatusForbidden:
 		return false, nil
 	default:
 		return false, fmt.Errorf("unexpected HTTP response status %d", res.StatusCode)
