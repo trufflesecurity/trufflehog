@@ -608,7 +608,7 @@ trufflehog git https://github.com/trufflesecurity/trufflehog.git
 
 ## 配置
 
-TruffleHog 支持通过 `--config` 选项提供的配置文件定义[自定义正则检测器](#custom-regex-detector-alpha)与多个数据源。正则检测器可用于任何子命令，而配置中定义的数据源仅用于 `multi-scan` 子命令。
+TruffleHog 支持通过 `--config` 选项提供的配置文件定义[自定义正则检测器](#自定义正则检测器alpha)与多个数据源。正则检测器可用于任何子命令，而配置中定义的数据源仅用于 `multi-scan` 子命令。
 
 数据源的配置格式见 Truffle Security 的[数据源配置文档页面](https://trufflesecurity.com/docs/connect-sources)。
 
