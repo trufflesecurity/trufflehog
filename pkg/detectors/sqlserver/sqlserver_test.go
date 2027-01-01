@@ -169,3 +169,84 @@ func TestSqlServer_PreDialAddress(t *testing.T) {
 		})
 	}
 }
+
+func TestSqlServer_FromData_SpecialCharsInPassword(t *testing.T) {
+	// TruffleHog must report passwords containing the characters a real
+	// credential can have ($ and backticks) instead of truncating them at
+	// the first one, and must keep skipping template placeholders that
+	// only look like values (issue #5501, in the spirit of #5192).
+	tests := []struct {
+		name     string
+		input    string
+		wantRaw  string
+		wantNone bool
+	}{
+		{
+			name:    "dollar inside the password is reported whole",
+			input:   `Server=TEST-SQL02;Database=Demo;User Id=demo_user;Password=Ab$cdFakeOnly123;TrustServerCertificate=True`,
+			wantRaw: "Ab$cdFakeOnly123",
+		},
+		{
+			name:    "backtick inside the password is reported whole",
+			input:   "Server=TEST-SQL03;Database=Demo;User Id=demo_user;Password=Ab`cdFakeOnly123;TrustServerCertificate=True",
+			wantRaw: "Ab`cdFakeOnly123",
+		},
+		{
+			name:     "a whole $NAME token is a placeholder, not a secret",
+			input:    `Server=TEST-SQL04;Database=Demo;User Id=demo_user;Password=$db_password;TrustServerCertificate=True`,
+			wantNone: true,
+		},
+		{
+			name:     "a whole $(...) token is a placeholder, not a secret",
+			input:    `Server=TEST-SQL05;Database=Demo;User Id=demo_user;Password=$(DbPassword);TrustServerCertificate=True`,
+			wantNone: true,
+		},
+		{
+			name:     "a whole ${...} token is a placeholder, not a secret",
+			input:    `Server=TEST-SQL06;Database=Demo;User Id=demo_user;Password=${DB_PASSWORD};TrustServerCertificate=True`,
+			wantNone: true,
+		},
+		{
+			name:    "plain password keeps working",
+			input:   `Server=TEST-SQL01;Database=Demo;User Id=demo_user;Password=AbcdFakeOnly123;TrustServerCertificate=True`,
+			wantRaw: "AbcdFakeOnly123",
+		},
+		{
+			name:    "a $ in the middle of a longer value is reported whole",
+			input:   `Server=TEST-SQL07;Database=Demo;User Id=demo_user;Password=$(1)real$pw!;TrustServerCertificate=True`,
+			wantRaw: "$(1)real$pw!",
+		},
+		{
+			name:    "a password ending in $ is reported whole",
+			input:   `Server=TEST-SQL08;Database=Demo;User Id=demo_user;Password=real$pw$;TrustServerCertificate=True`,
+			wantRaw: "real$pw$",
+		},
+		{
+			name:    "a backtick-quoted whole connection string is not swallowed",
+			input:   "`Server=TEST-SQL09;Database=Demo;User Id=demo_user;Password=plainpw;`",
+			wantRaw: "plainpw",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := Scanner{}.FromData(context.Background(), false, []byte(test.input))
+			if err != nil {
+				t.Errorf("error = %v", err)
+				return
+			}
+			if test.wantNone {
+				if len(got) != 0 {
+					t.Errorf("expected no results, got %d: first Raw = %q", len(got), string(got[0].Raw))
+				}
+				return
+			}
+			if len(got) != 1 {
+				t.Fatalf("expected 1 result, got %d", len(got))
+			}
+			if string(got[0].Raw) != test.wantRaw {
+				t.Errorf("Raw = %q, want %q", string(got[0].Raw), test.wantRaw)
+			}
+		})
+	}
+}
