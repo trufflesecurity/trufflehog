@@ -58,14 +58,17 @@ var (
 	// A value may contain dollars and backticks (real credentials do), as long
 	// as it does not end in a backtick: that closing backtick may be the quote
 	// around the whole connection string, which the trailing alternation
-	// consumes.
-	pattern = regexp.MustCompile("(?:\n|`|'|\"| )?((?:[A-Za-z0-9_ ]+=[^;'`\"\r\n]*(?:`+[^;'`\"\r\n]+)*;?){3,})(?:'|`|\"|\r\n|\n)?")
+	// consumes. A dollar followed by "(" or "{" stays out of the match, so
+	// templated typed parameters (Encrypt=$(FLAG), Timeout=${T}) still end the
+	// match the way they did before, and msdsn.Parse keeps working; a dollar
+	// followed by any other character (Ab$cdFakeOnly123) is part of the value.
+	pattern = regexp.MustCompile("(?:\n|`|'|\"| )?((?:[A-Za-z0-9_ ]+=(?:[^;'`\"$\r\n]|\\$[^;'`\"$\r\n({])(?:(?:`+(?:[^;'`\"$\r\n]|\\$[^;'`\"$\r\n({])+)|(?:[^;'`\"$\r\n]|\\$[^;'`\"$\r\n({]))*;?){3,})(?:'|`|\"|\r\n|\n)?")
 
 	// A password that is exactly one $-style template placeholder is not a
-	// credential. Removing $ from the value class above lets these through,
-	// so they are skipped here instead: shell/make $(cmd) and ${var} forms,
-	// and bare environment references like $DbPassword.
-	dollarPlaceholderPattern = regexp.MustCompile(`^\$\([^()]*\)$|^\$\{[^{}]*\}$|^\$[A-Za-z_][A-Za-z0-9_]*$`)
+	// credential: shell/make $(cmd) and ${var} forms cannot match the value
+	// pattern at all, but a bare environment reference like $DbPassword can,
+	// so it is skipped here.
+	dollarPlaceholderPattern = regexp.MustCompile(`^\$[A-Za-z_][A-Za-z0-9_]*$`)
 )
 
 // Keywords are used for efficiently pre-filtering chunks.

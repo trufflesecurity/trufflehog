@@ -197,12 +197,12 @@ func TestSqlServer_FromData_SpecialCharsInPassword(t *testing.T) {
 			wantNone: true,
 		},
 		{
-			name:     "a whole $(...) token is a placeholder, not a secret",
+			name:     "a whole $(...) token never matches a value",
 			input:    `Server=TEST-SQL05;Database=Demo;User Id=demo_user;Password=$(DbPassword);TrustServerCertificate=True`,
 			wantNone: true,
 		},
 		{
-			name:     "a whole ${...} token is a placeholder, not a secret",
+			name:     "a whole ${...} token never matches a value",
 			input:    `Server=TEST-SQL06;Database=Demo;User Id=demo_user;Password=${DB_PASSWORD};TrustServerCertificate=True`,
 			wantNone: true,
 		},
@@ -212,18 +212,27 @@ func TestSqlServer_FromData_SpecialCharsInPassword(t *testing.T) {
 			wantRaw: "AbcdFakeOnly123",
 		},
 		{
-			name:    "a $ in the middle of a longer value is reported whole",
-			input:   `Server=TEST-SQL07;Database=Demo;User Id=demo_user;Password=$(1)real$pw!;TrustServerCertificate=True`,
-			wantRaw: "$(1)real$pw!",
+			name:    "a templated typed parameter after the password does not discard the match",
+			input:   `Server=TEST-SQL07;Database=Demo;User Id=demo_user;Password=real$pw!;Encrypt=$(BOOL);TrustServerCertificate=True`,
+			wantRaw: "real$pw!",
 		},
 		{
-			name:    "a password ending in $ is reported whole",
-			input:   `Server=TEST-SQL08;Database=Demo;User Id=demo_user;Password=real$pw$;TrustServerCertificate=True`,
-			wantRaw: "real$pw$",
+			// The consecutive key=value run still ends at the first
+			// parameter whose value does not match, so a password behind a
+			// templated parameter is out of reach - exactly as before this
+			// change.
+			name:     "a templated typed parameter in the middle still ends the run",
+			input:    `Server=TEST-SQL08;Database=Demo;User Id=demo_user;Timeout=${T};Password=real$pw!;TrustServerCertificate=True`,
+			wantNone: true,
+		},
+		{
+			name:    "a trailing dollar is not captured, it could close a template expression",
+			input:   `Server=TEST-SQL09;Database=Demo;User Id=demo_user;Password=real$pw$;TrustServerCertificate=True`,
+			wantRaw: "real$pw",
 		},
 		{
 			name:    "a backtick-quoted whole connection string is not swallowed",
-			input:   "`Server=TEST-SQL09;Database=Demo;User Id=demo_user;Password=plainpw;`",
+			input:   "`Server=TEST-SQL10;Database=Demo;User Id=demo_user;Password=plainpw;`",
 			wantRaw: "plainpw",
 		},
 	}
