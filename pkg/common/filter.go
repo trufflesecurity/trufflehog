@@ -89,6 +89,9 @@ func FilterRulesFromFile(source string) (*FilterRuleSet, error) {
 		}
 		rules = append(rules, pattern)
 	}
+	if err := scanner.Err(); err != nil {
+		return nil, fmt.Errorf("failed to read filter file: %w", err)
+	}
 	return &rules, nil
 }
 
