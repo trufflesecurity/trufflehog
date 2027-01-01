@@ -129,6 +129,7 @@ func (s *Source) canFollowSymlinks() bool {
 
 // Chunks emits chunks of bytes over a channel.
 func (s *Source) Chunks(ctx trContext.Context, chunksChan chan *sources.Chunk, _ ...sources.ChunkingTarget) error {
+	reporter := sources.ChanReporter{Ch: chunksChan}
 	for i, rootPath := range s.paths {
 		if common.IsDone(ctx) {
 			return nil
@@ -143,7 +144,7 @@ func (s *Source) Chunks(ctx trContext.Context, chunksChan chan *sources.Chunk, _
 			continue
 		}
 
-		if err := s.scanRootPath(pathCtx, chunksChan, rootPath, fileInfo); err != nil && !errors.Is(err, io.EOF) {
+		if err := s.scanRootPath(pathCtx, reporter, rootPath, fileInfo); err != nil && !errors.Is(err, io.EOF) {
 			pathCtx.Logger().Error(err, "error scanning filesystem")
 		}
 	}
@@ -155,7 +156,7 @@ func (s *Source) Chunks(ctx trContext.Context, chunksChan chan *sources.Chunk, _
 // It is shared by Chunks and ChunkUnit so both scan and log a root path the same way.
 func (s *Source) scanRootPath(
 	ctx trContext.Context,
-	chunksChan chan *sources.Chunk,
+	reporter sources.ChunkReporter,
 	rootPath string,
 	fileInfo os.FileInfo,
 ) error {
@@ -167,11 +168,11 @@ func (s *Source) scanRootPath(
 	switch {
 	case fileInfo.Mode()&os.ModeSymlink != 0:
 		ctx.Logger().V(2).Info("scanning path", "type", "symlink")
-		err = s.scanSymlink(ctx, chunksChan, rootPath, initialDepth, cleanPath)
+		err = s.scanSymlink(ctx, reporter, rootPath, initialDepth, cleanPath)
 		s.ClearEncodedResumeInfoFor(rootPath)
 	case fileInfo.IsDir():
 		ctx.Logger().V(2).Info("scanning path", "type", "dir")
-		err = s.scanDir(ctx, chunksChan, rootPath, initialDepth, cleanPath)
+		err = s.scanDir(ctx, reporter, rootPath, initialDepth, cleanPath)
 		s.ClearEncodedResumeInfoFor(rootPath)
 	case !fileInfo.Mode().IsRegular():
 		// The user asked for this path, so tell them it was not scanned.
@@ -180,7 +181,7 @@ func (s *Source) scanRootPath(
 	default:
 		ctx.Logger().V(2).Info("scanning path", "type", "file")
 		// TODO: Finer grain error tracking of individual chunks (in the case of archives).
-		err = s.scanFile(ctx, chunksChan, cleanPath)
+		err = s.scanFile(ctx, reporter, cleanPath)
 	}
 
 	ctx.Logger().V(2).Info("finished scanning path", "duration", time.Since(start).String())
@@ -189,7 +190,7 @@ func (s *Source) scanRootPath(
 
 func (s *Source) scanSymlink(
 	ctx trContext.Context,
-	chunksChan chan *sources.Chunk,
+	reporter sources.ChunkReporter,
 	rootPath string,
 	depth int,
 	path string,
@@ -238,9 +239,9 @@ func (s *Source) scanSymlink(
 
 	switch targetType {
 	case "symlink":
-		return s.scanSymlink(ctx, chunksChan, rootPath, depth, resolvedPath)
+		return s.scanSymlink(ctx, reporter, rootPath, depth, resolvedPath)
 	case "dir":
-		return s.scanDir(ctx, chunksChan, rootPath, depth, resolvedPath)
+		return s.scanDir(ctx, reporter, rootPath, depth, resolvedPath)
 	}
 
 	if s.filter != nil && !s.filter.Pass(resolvedPath) {
@@ -252,10 +253,22 @@ func (s *Source) scanSymlink(
 		ctx.Logger().V(4).Info("skipping file", "path", resolvedPath, "reason", "not a regular file")
 		return nil
 	}
-	if err := s.scanFile(ctx, chunksChan, resolvedPath); err != nil {
-		ctx.Logger().Error(err, "error scanning file", "path", resolvedPath)
+	if err := s.scanFile(ctx, reporter, resolvedPath); err != nil {
+		reportPathErr(ctx, reporter, err, "error scanning file", resolvedPath)
 	}
 	return nil
+}
+
+// reportPathErr logs and reports that path could not be scanned. The scan goes on
+// with the next path, so without the report the job would look complete.
+func reportPathErr(ctx trContext.Context, reporter sources.ChunkReporter, err error, msg, path string) {
+	ctx.Logger().Error(err, msg, "path", path)
+	if ctx.Err() != nil {
+		return // The whole scan was stopped, this path did not fail on its own.
+	}
+	if err := reporter.ChunkErr(ctx, fmt.Errorf("%s %q: %w", msg, path, err)); err != nil {
+		ctx.Logger().Error(err, "failed to report scan error", "path", path)
+	}
 }
 
 // startScan records that the scan of path has started. It must be called in
@@ -324,7 +337,7 @@ func comparePathsForResume(a, b string) int {
 
 func (s *Source) scanDir(
 	ctx trContext.Context,
-	chunksChan chan *sources.Chunk,
+	reporter sources.ChunkReporter,
 	rootPath string,
 	depth int,
 	path string,
@@ -414,8 +427,8 @@ func (s *Source) scanDir(
 			// traverse into it to find where to resume.
 			if entry.IsDir() && strings.HasPrefix(resumeAfter, entryPath+string(filepath.Separator)) {
 				// Recurse into this directory to find the resume point.
-				if err := s.scanDir(ctx, chunksChan, rootPath, depth, entryPath); err != nil {
-					ctx.Logger().Error(err, "error scanning directory", "path", entryPath)
+				if err := s.scanDir(ctx, reporter, rootPath, depth, entryPath); err != nil {
+					reportPathErr(ctx, reporter, err, "error scanning directory", entryPath)
 				}
 				// After recursing, clear local resumeAfter. The child scanDir will have
 				// handled resumption within its subtree, and subsequent entries in this
@@ -431,15 +444,15 @@ func (s *Source) scanDir(
 			if trackResume {
 				s.startScan(rootPath, entryPath)
 			}
-			if err := s.scanSymlink(ctx, chunksChan, rootPath, depth, entryPath); err != nil {
-				ctx.Logger().Error(err, "error scanning symlink", "path", entryPath)
+			if err := s.scanSymlink(ctx, reporter, rootPath, depth, entryPath); err != nil {
+				reportPathErr(ctx, reporter, err, "error scanning symlink", entryPath)
 			}
 			if trackResume {
 				s.finishScan(rootPath, entryPath)
 			}
 		} else if entry.IsDir() {
-			if err := s.scanDir(ctx, chunksChan, rootPath, depth, entryPath); err != nil {
-				ctx.Logger().Error(err, "error scanning directory", "path", entryPath)
+			if err := s.scanDir(ctx, reporter, rootPath, depth, entryPath); err != nil {
+				reportPathErr(ctx, reporter, err, "error scanning directory", entryPath)
 			}
 		} else {
 			if !entry.Type().IsRegular() {
@@ -450,8 +463,8 @@ func (s *Source) scanDir(
 				s.startScan(rootPath, entryPath)
 			}
 			workerPool.Go(func() error {
-				if err := s.scanFile(ctx, chunksChan, entryPath); err != nil {
-					ctx.Logger().Error(err, "error scanning file", "path", entryPath)
+				if err := s.scanFile(ctx, reporter, entryPath); err != nil {
+					reportPathErr(ctx, reporter, err, "error scanning file", entryPath)
 				}
 				if trackResume {
 					s.finishScan(rootPath, entryPath)
@@ -466,7 +479,7 @@ func (s *Source) scanDir(
 	return nil
 }
 
-func (s *Source) scanFile(ctx trContext.Context, chunksChan chan *sources.Chunk, path string) error {
+func (s *Source) scanFile(ctx trContext.Context, reporter sources.ChunkReporter, path string) error {
 	fileCtx := trContext.WithValues(ctx, "path", path)
 
 	fileInfo, err := os.Lstat(path)
@@ -504,7 +517,7 @@ func (s *Source) scanFile(ctx trContext.Context, chunksChan chan *sources.Chunk,
 		SourceVerify: s.verify,
 	}
 
-	err = handlers.HandleFile(fileCtx, inputFile, chunkSkel, sources.ChanReporter{Ch: chunksChan})
+	err = handlers.HandleFile(fileCtx, inputFile, chunkSkel, reporter)
 	fileCtx.Logger().V(5).Info("finished scanning file", "duration", time.Since(start).String())
 	return err
 }
@@ -545,7 +558,7 @@ func (s *Source) ChunkUnit(ctx trContext.Context, unit sources.SourceUnit, repor
 	go func() {
 		defer close(ch)
 		// TODO: Finer grain error tracking of individual chunks.
-		scanErr = s.scanRootPath(ctx, ch, rootPath, fileInfo)
+		scanErr = s.scanRootPath(ctx, unitReporter{sources.ChanReporter{Ch: ch}, reporter}, rootPath, fileInfo)
 	}()
 
 	for chunk := range ch {
@@ -562,4 +575,15 @@ func (s *Source) ChunkUnit(ctx trContext.Context, unit sources.SourceUnit, repor
 		return reporter.ChunkErr(ctx, scanErr)
 	}
 	return nil
+}
+
+// unitReporter sends chunks to ChunkUnit's channel and errors straight to the
+// caller, because the channel only carries chunks.
+type unitReporter struct {
+	sources.ChanReporter
+	errs sources.ChunkReporter
+}
+
+func (r unitReporter) ChunkErr(ctx trContext.Context, err error) error {
+	return r.errs.ChunkErr(ctx, err)
 }
