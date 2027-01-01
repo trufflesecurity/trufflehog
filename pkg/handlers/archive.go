@@ -21,9 +21,7 @@ const (
 )
 
 var (
-	// NOTE: This is a temporary workaround for |openArchive| incrementing depth twice per archive.
-	// See: https://github.com/trufflesecurity/trufflehog/issues/2942
-	maxDepth   = 5 * 2
+	maxDepth   = 10      // nested archives, a compressed tar counts as one
 	maxSize    = 2 << 30 // 2 GB
 	maxTimeout = time.Duration(60) * time.Second
 )
@@ -50,7 +48,7 @@ func newArchiveHandler() *archiveHandler {
 // - Context cancellation
 // - Context deadline exceeded
 // - Panics during archive processing (recovered and returned as fatal errors)
-// - Maximum archive depth exceeded
+// - Maximum archive depth exceeded by repeated compression of the input itself
 // - Unknown archive formats
 // - Errors opening decompressors
 // - Errors creating readers for decompressed content
@@ -61,6 +59,7 @@ func newArchiveHandler() *archiveHandler {
 // - Files exceeding maximum size limits
 // - Files with ignored extensions or binary content
 // - Errors opening individual files within archives
+// - Nested archives past the maximum depth
 func (h *archiveHandler) HandleFile(ctx logContext.Context, input fileReader) chan DataOrErr {
 	dataOrErrChan := make(chan DataOrErr, defaultBufferSize)
 
@@ -117,16 +116,18 @@ func (h *archiveHandler) openArchive(
 		return ctx.Err()
 	}
 
-	if depth >= maxDepth {
-		h.metrics.incMaxArchiveDepthCount()
-		return ErrMaxDepthReached
-	}
-
 	if reader.format == nil {
 		if depth > 0 {
 			return h.handleNonArchiveContent(ctx, newMimeTypeReaderFromFileReader(reader), dataOrErrChan)
 		}
 		return fmt.Errorf("unknown archive format")
+	}
+
+	// Checked after the plain file case above, so that files inside the deepest
+	// allowed archive are still scanned.
+	if depth >= maxDepth {
+		h.metrics.incMaxArchiveDepthCount()
+		return ErrMaxDepthReached
 	}
 
 	switch archive := reader.format.(type) {
@@ -152,7 +153,13 @@ func (h *archiveHandler) openArchive(
 		}
 		defer func() { _ = rdr.Close() }()
 
-		return h.openArchive(ctx, depth+1, rdr, dataOrErrChan)
+		// A compressed archive such as .tar.gz is one level, and the extract step
+		// below counts it. Anything else counts here, so that repeated
+		// compression still reaches the limit.
+		if _, ok := rdr.format.(archives.Extractor); !ok {
+			depth++
+		}
+		return h.openArchive(ctx, depth, rdr, dataOrErrChan)
 	case archives.Extractor:
 		err := archive.Extract(logContext.WithValue(ctx, depthKey, depth+1), reader, h.extractorHandler(dataOrErrChan))
 		if err != nil {
@@ -241,6 +248,15 @@ func (h *archiveHandler) extractorHandler(dataOrErrChan chan DataOrErr) func(con
 		h.metrics.observeFileSize(fileSize)
 
 		lCtx.Logger().V(4).Info("Opened file successfully", "filename", file.Name(), "size", file.Size())
-		return h.openArchive(lCtx, depth, rdr, dataOrErrChan)
+		err = h.openArchive(lCtx, depth, rdr, dataOrErrChan)
+		if errors.Is(err, ErrMaxDepthReached) {
+			// Returning the error would make the extractor skip every entry after
+			// this one.
+			h.metrics.incErrors()
+			return common.CancellableWrite(ctx, dataOrErrChan, DataOrErr{
+				Err: fmt.Errorf("%w: skipping file %s: %w", ErrProcessingWarning, file.Name(), err),
+			})
+		}
+		return err
 	}
 }
