@@ -149,7 +149,12 @@ func newFileReader(ctx context.Context, r io.Reader) (fReader fileReader, err er
 			logContext.AddLogger(ctx).Logger().V(3).Info(
 				"error checking for APK, falling back to normal handling", "error", apkErr)
 		case isAPK:
-			return handleAPKFile(&fReader)
+			setAPKMime(&fReader)
+		}
+		// mimetype reports an APK after seeing any one typical entry name. Without the
+		// rest of an APK the file is a plain zip, and the APK handler can't read it.
+		if !isAPK && fReader.mime.String() == string(apkMime) {
+			fReader.mime = mimetype.Lookup(string(zipMime))
 		}
 
 		// isAPKFile inspects the archive via zip.NewReader, which leaves the reader positioned mid-stream.
@@ -161,7 +166,7 @@ func newFileReader(ctx context.Context, r io.Reader) (fReader fileReader, err er
 
 	// If a MIME type is known to not be an archive type, we might as well return here rather than
 	// paying the I/O penalty of an archiver.Identify() call that won't identify anything.
-	if _, ok := skipArchiverMimeTypes[mimeType(mime.String())]; ok {
+	if _, ok := skipArchiverMimeTypes[mimeType(fReader.mime.String())]; ok {
 		return fReader, nil
 	}
 
@@ -169,7 +174,9 @@ func newFileReader(ctx context.Context, r io.Reader) (fReader fileReader, err er
 	format, _, err = archives.Identify(ctx, "", fReader)
 	switch {
 	case err == nil:
-		fReader.isGenericArchive = true
+		// An APK has its own handler, so it is not a generic archive. It still needs the
+		// zip format, for when it is nested in an archive or its resources can't be read.
+		fReader.isGenericArchive = fReader.mime.String() != string(apkMime)
 		fReader.format = format
 
 	case errors.Is(err, archives.NoMatch):
@@ -320,7 +327,6 @@ var skipArchiverMimeTypes = map[mimeType]struct{}{
 	pyScriptMime: {},
 	tclTextMime:  {},
 	tclMime:      {},
-	apkMime:      {},
 	msgMime:      {},
 	docMime:      {},
 }
@@ -513,13 +519,20 @@ func isFatal(err error) bool {
 
 // shouldHandleAsAPK reports whether the file should be inspected as a potential APK.
 // Detection is content-based (file magic): after confirming the file is a zip/jar, the caller runs isAPKFile, which
-// inspects the archive entries for APK markers such as AndroidManifest.xml and classes.dex.
+// inspects the archive entries for AndroidManifest.xml, classes.dex and resources.arsc.
+// Files that mimetype already calls an APK are inspected too, because its check is looser.
 // It deliberately does NOT rely on the file extension so APKs are detected regardless of the source or filename.
 // Note: Don't extend the mimetype package with APK detection function. It would require adjusting settings
 // so that all files are fully read into a byte slice for detection (mimetype.SetLimit(0)), which would bloat memory.
 func shouldHandleAsAPK(fReader fileReader) bool {
-	return feature.EnableAPKHandler.Load() &&
-		(fReader.mime.String() == string(zipMime) || fReader.mime.String() == string(jarMime))
+	switch mimeType(fReader.mime.String()) {
+	case apkMime:
+		return true
+	case zipMime, jarMime:
+		return feature.EnableAPKHandler.Load()
+	default:
+		return false
+	}
 }
 
 func isAPKFile(r *fileReader) (bool, error) {
@@ -531,6 +544,7 @@ func isAPKFile(r *fileReader) (bool, error) {
 
 	hasManifest := false
 	hasClasses := false
+	hasResources := false
 
 	for _, file := range zipReader.File {
 		switch file.Name {
@@ -538,10 +552,12 @@ func isAPKFile(r *fileReader) (bool, error) {
 			hasManifest = true
 		case "classes.dex":
 			hasClasses = true
+		case "resources.arsc":
+			hasResources = true
 		default:
 			// Skip other files.
 		}
-		if hasManifest && hasClasses {
+		if hasManifest && hasClasses && hasResources {
 			return true, nil
 		}
 	}
@@ -549,15 +565,9 @@ func isAPKFile(r *fileReader) (bool, error) {
 	return false, nil
 }
 
-// handleAPKFile configures the MIME type for an APK and resets the reader.
-func handleAPKFile(fReader *fileReader) (fileReader, error) {
+// setAPKMime configures the MIME type for an APK.
+func setAPKMime(fReader *fileReader) {
 	// Extend the MIME type to recognize APK files
 	mimetype.Lookup("application/zip").Extend(func(r []byte, l uint32) bool { return false }, string(apkMime), ".apk")
 	fReader.mime = mimetype.Lookup(string(apkMime))
-
-	// Reset reader for further handling
-	if _, err := fReader.Seek(0, io.SeekStart); err != nil {
-		return *fReader, fmt.Errorf("error resetting reader after APK detection: %w", err)
-	}
-	return *fReader, nil
 }

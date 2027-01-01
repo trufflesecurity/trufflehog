@@ -144,8 +144,9 @@ func newAPKHandler() *apkHandler {
 // HandleFile processes apk formatted files.
 // Fatal errors that will stop processing:
 // - Unable to create ZIP reader from input
-// - Unable to parse resources.arsc file
 // - Panics during processing (recovered but returned as errors)
+//
+// A file whose resources.arsc can't be parsed is scanned as a plain zip instead.
 //
 // Non-fatal errors that will be logged and continue processing:
 // - Failed to process individual files within the APK
@@ -176,6 +177,11 @@ func (h *apkHandler) HandleFile(ctx logContext.Context, input fileReader) chan D
 
 		resTable, err := parseResTable(zipReader)
 		if err != nil {
+			ctx.Logger().V(2).Info("failed to parse resources.arsc, scanning APK as a zip", "error", err)
+			err = h.scanAsZip(ctx, input, apkChan)
+			if err == nil {
+				h.metrics.incFilesProcessed()
+			}
 			h.measureLatencyAndHandleErrors(ctx, start, err, apkChan)
 			return
 		}
@@ -193,6 +199,14 @@ func (h *apkHandler) HandleFile(ctx logContext.Context, input fileReader) chan D
 	}()
 
 	return apkChan
+}
+
+// scanAsZip scans a file that the APK parser can't read, so that its contents are not skipped.
+func (h *apkHandler) scanAsZip(ctx logContext.Context, input fileReader, apkChan chan DataOrErr) error {
+	if _, err := input.Seek(0, io.SeekStart); err != nil {
+		return fmt.Errorf("error resetting reader after APK parsing: %w", err)
+	}
+	return newArchiveHandler().openArchive(ctx, 0, input, apkChan)
 }
 
 // processAPK processes the apk file and sends the extracted data to the provided channel.
@@ -294,7 +308,14 @@ func createZipReader(input fileReader) (*zip.Reader, error) {
 }
 
 // parseResTable parses the resources.arsc file and returns the ResourceTable.
-func parseResTable(zipReader *zip.Reader) (*apkparser.ResourceTable, error) {
+func parseResTable(zipReader *zip.Reader) (table *apkparser.ResourceTable, err error) {
+	// The parser can panic on malformed input. Return that as an error, so the caller can still scan the file.
+	defer func() {
+		if r := recover(); r != nil {
+			table, err = nil, fmt.Errorf("panic parsing resources.arsc: %v", r)
+		}
+	}()
+
 	for _, file := range zipReader.File {
 		if file.Name == "resources.arsc" {
 			rdr, err := openFile(file)
