@@ -106,8 +106,8 @@ matchLoop:
 
 			if verify {
 				ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-				defer cancel()
 				pingRes := j.ping(ctx)
+				cancel()
 				result.Verified = pingRes.err == nil
 				// If there's a ping error that is marked as "determinate" we throw it away. We do this because this was the
 				// behavior before tri-state verification was introduced and preserving it allows us to gradually migrate

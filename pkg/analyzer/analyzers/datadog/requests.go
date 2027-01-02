@@ -75,11 +75,11 @@ func DetectDomain(client *http.Client, apiKey string, appKey string) (string, er
 		endpoint := domain + endpoints[ResourceTypeValidate]
 
 		ctx, cancel := context.WithTimeout(context.Background(), defaultTimeout)
-		defer cancel()
 
 		// Create request
 		req, err := http.NewRequestWithContext(ctx, "GET", endpoint, http.NoBody)
 		if err != nil {
+			cancel()
 			continue // Skip to next domain if request creation fails
 		}
 
@@ -91,18 +91,18 @@ func DetectDomain(client *http.Client, apiKey string, appKey string) (string, er
 		}
 
 		resp, err := client.Do(req)
-
 		if err != nil {
+			cancel()
 			continue // Skip to next domain if request fails
 		}
 
-		defer func() {
-			_, _ = io.Copy(io.Discard, resp.Body)
-			_ = resp.Body.Close()
-		}()
+		statusCode := resp.StatusCode
+		_, _ = io.Copy(io.Discard, resp.Body)
+		_ = resp.Body.Close()
+		cancel()
 
 		// If we get a response that's not a connection error, this domain works
-		if resp.StatusCode == http.StatusOK {
+		if statusCode == http.StatusOK {
 			return domain, nil
 		}
 	}
